@@ -84,17 +84,17 @@
   .cat g{transform-box:view-box}
   .cat .whole{transform-origin:100px 195px;transition:transform .4s ease}
   .cat .body{transform-origin:100px 190px;animation:breathe 3s ease-in-out infinite}
-  .cat .head{transform-origin:100px 122px;transition:transform .4s ease;animation:headIdle 7s ease-in-out infinite var(--hd,0s)}
+  .cat .head{transform-origin:100px 100px;transition:transform .4s ease;animation:headIdle 7s ease-in-out infinite var(--hd,0s)}
   .cat .eyes{animation:blink 4.6s infinite var(--bd,0s)}
   .cat .closed,.cat .tongue,.cat .yawn,.cat .pad,.cat .zzz{opacity:0}
   .cat .el{animation:twitchL 8s infinite var(--ed,0s)}
   .cat .er{animation:twitchR 9s infinite var(--ed,0s)}
   .cat .tail{animation:tailIdle 4s ease-in-out infinite}
-  .cat .fl,.cat .fr{transition:transform .35s ease}
+  .cat .fl,.cat .fr,.cat .ftl,.cat .ftr{transition:transform .35s ease}
 
   @keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.03)}}
   @keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
-  @keyframes headIdle{0%,35%,100%{transform:rotate(0)}45%,75%{transform:rotate(5deg)}}
+  @keyframes headIdle{0%,35%,100%{transform:translate(0,0)}45%,75%{transform:translate(3px,0) rotate(2deg)}}
   @keyframes twitchL{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(-14deg)}94%{transform:rotate(3deg)}97%{transform:rotate(-8deg)}}
   @keyframes twitchR{0%,88%,100%{transform:rotate(0)}91%{transform:rotate(14deg)}94%{transform:rotate(-3deg)}97%{transform:rotate(8deg)}}
   @keyframes tailIdle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(6deg)}}
@@ -103,10 +103,10 @@
   .cat[data-a=wag] .tail{animation:wag .42s ease-in-out infinite alternate}
   .cat[data-a=wag] .head{animation:wagHead 1.6s ease-in-out infinite}
   @keyframes wag{0%{transform:rotate(-16deg)}100%{transform:rotate(20deg)}}
-  @keyframes wagHead{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(-3deg) translateY(-1px)}}
+  @keyframes wagHead{0%,100%{transform:translate(-3px,0)}50%{transform:translate(-2px,-1px)}}
 
   /* 睡觉 */
-  .cat[data-a=sleep] .whole{transform:translateY(5px) scale(1.07,.9)}
+  .cat[data-a=sleep] .whole{transform:translateY(3px) scale(1.06,.92)}
   .cat[data-a=sleep] .head{animation:sleepHead 4s ease-in-out infinite}
   .cat[data-a=sleep] .body{animation:breathe 4s ease-in-out infinite}
   .cat[data-a=sleep] .eyes{opacity:0;animation:none}
@@ -117,7 +117,7 @@
   .cat[data-a=sleep] .zzz text{animation:zzz 3s ease-in infinite}
   .cat[data-a=sleep] .zzz text:nth-child(2){animation-delay:1s}
   .cat[data-a=sleep] .zzz text:nth-child(3){animation-delay:2s}
-  @keyframes sleepHead{0%,100%{transform:translate(0,9px) rotate(-6deg)}50%{transform:translate(0,10px) rotate(-6deg)}}
+  @keyframes sleepHead{0%,100%{transform:translate(0,5px)}50%{transform:translate(0,6px)}}
   @keyframes tailSleep{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(-4deg)}}
   @keyframes zzz{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(14px,-30px)}}
 
@@ -128,8 +128,8 @@
   .cat[data-a=lick] .eyes{opacity:0;animation:none}
   .cat[data-a=lick] .closed{opacity:1}
   .cat[data-a=lick] .tongue{animation:tongue .7s ease-in-out infinite alternate}
-  @keyframes lickPaw{0%{transform:translate(-6px,-70px) rotate(-26deg)}100%{transform:translate(-7px,-75px) rotate(-14deg)}}
-  @keyframes lickHead{0%{transform:rotate(9deg)}100%{transform:rotate(12deg) translateY(2px)}}
+  @keyframes lickPaw{0%{transform:translate(-9px,-30px) rotate(-30deg)}100%{transform:translate(-10px,-34px) rotate(-18deg)}}
+  @keyframes lickHead{0%{transform:translate(-2px,1px)}100%{transform:translate(-3px,2px)}}
   @keyframes tongue{0%,40%{opacity:0}60%,100%{opacity:1}}
 
   /* 伸懒腰（做一次） */
@@ -142,10 +142,10 @@
   .cat[data-a=stretch] .fl{animation:stretchFL 2.8s ease-in-out both}
   .cat[data-a=stretch] .fr{animation:stretchFR 2.8s ease-in-out both}
   .cat[data-a=stretch] .tail{animation:stretchT 2.8s ease-in-out both}
-  @keyframes stretchW{0%{transform:none}25%,55%{transform:translateY(3px) scale(1.17,.83)}75%{transform:scale(.97,1.05)}100%{transform:none}}
-  @keyframes stretchH{0%{transform:none}25%,55%{transform:translate(0,9px)}70%{transform:translate(0,-5px) rotate(-4deg)}100%{transform:none}}
-  @keyframes stretchFL{0%,100%{transform:none}25%,55%{transform:translate(-13px,2px)}}
-  @keyframes stretchFR{0%,100%{transform:none}25%,55%{transform:translate(13px,2px)}}
+  @keyframes stretchW{0%{transform:none}25%,55%{transform:scale(.92,1.1)}75%{transform:scale(1.05,.95)}100%{transform:none}}
+  @keyframes stretchH{0%,100%{transform:none}25%,55%{transform:translate(0,-2px)}}
+  @keyframes stretchFL{0%,100%{transform:none}25%,55%{transform:translate(-6px,-42px) rotate(30deg)}}
+  @keyframes stretchFR{0%,100%{transform:none}25%,55%{transform:translate(6px,-42px) rotate(-30deg)}}
   @keyframes stretchT{0%,100%{transform:none}30%,60%{transform:rotate(-22deg)}}
   @keyframes eyesOff{0%,18%,80%,100%{opacity:1}22%,76%{opacity:0}}
   @keyframes eyesOn{0%,18%,80%,100%{opacity:0}22%,76%{opacity:1}}
@@ -154,23 +154,22 @@
 
   /* 走路 */
   .cat[data-a=walk] .whole{animation:walkBob .5s linear infinite}
-  .cat[data-a=walk] .fl{animation:step .5s linear infinite}
-  .cat[data-a=walk] .fr{animation:step .5s linear infinite -.25s}
+  .cat[data-a=walk] .ftl{animation:step .5s linear infinite}
+  .cat[data-a=walk] .ftr{animation:step .5s linear infinite -.25s}
+  .cat[data-a=walk] .fl{animation:swing .5s ease-in-out infinite alternate}
+  .cat[data-a=walk] .fr{animation:swing .5s ease-in-out infinite alternate-reverse}
   .cat[data-a=walk] .tail{animation:wag .5s ease-in-out infinite alternate}
   .cat[data-a=walk] .head{animation:none}
   @keyframes walkBob{0%,100%{transform:translateY(0) rotate(-2deg)}25%,75%{transform:translateY(-6px) rotate(0)}50%{transform:translateY(0) rotate(2deg)}}
-  @keyframes step{0%,50%,100%{transform:translateY(0)}25%{transform:translateY(-8px)}}
+  @keyframes swing{0%{transform:translateY(-2px) rotate(-8deg)}100%{transform:translateY(2px) rotate(8deg)}}
+  @keyframes step{0%,50%,100%{transform:translateY(0)}25%{transform:translateY(-6px)}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="paper" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4" result="warp"/>
-    <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="wob"/>
-    <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="9" result="n"/>
-    <feColorMatrix in="n" type="matrix" values="0 0 0 0 .5  0 0 0 0 .33  0 0 0 0 .25  .3 0 0 0 -.14" result="g"/>
-    <feComposite in="g" in2="wob" operator="in" result="gi"/>
-    <feMerge><feMergeNode in="wob"/><feMergeNode in="gi"/></feMerge>
+  <filter id="paper" x="-8%" y="-8%" width="116%" height="116%">
+    <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="3" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
 <div class="wrap">
@@ -242,7 +241,7 @@ const TXT = {
   size:{slim:'小只',normal:'匀称',chubby:'圆滚滚'},
   pattern:{solid:'纯色',tabby:'虎斑',bicolor:'双色',calico:'三花',point:'重点色',spots:'斑点'},
   ear:{pointy:'尖耳',round:'圆耳',big:'大耳',fold:'折耳'},
-  eye:{oval:'小豆眼',dot:'圆豆眼',sleepy:'半眯眼',big:'亮晶晶眼'},
+  eye:{oval:'小豆眼',dot:'芝麻眼',sleepy:'半眯眼',big:'大豆眼'},
   fur:{short:'短毛',fluffy:'长毛'},
   tail:{long:'长尾巴',curl:'卷尾巴',stub:'短尾巴'},
   pad:{pink:'粉色肉球',dark:'黑色肉球',mix:'花色肉球'},
@@ -268,8 +267,8 @@ function genCat(usedNames){
   c.cap = Math.random()<.55;          // 双色：白色盖住大半张脸
   c.fur  = Math.random()<.25 ? 'fluffy':'short';
   c.ear  = W([['pointy',4],['round',3],['big',1],['fold',1]]);
-  c.eye  = W([['oval',5],['dot',2],['sleepy',2],['big',1.2],['iris',1.3]]);
-  const irisK = R(Object.keys(IRIS));
+  c.eye  = c.coat.n==='黑色' && Math.random()<.7 ? 'iris' : W([['oval',6],['dot',2],['sleepy',2],['big',1.2],['iris',1]]);
+  const irisK = c.coat.n==='黑色' ? R(['琥珀','铜']) : R(Object.keys(IRIS));
   c.irisName = irisK; c.irisL = c.irisR = IRIS[irisK];
   if (c.eye==='iris' && c.coat.base===WHITE && Math.random()<.35){ // 稀有：鸳鸯眼
     c.irisL = IRIS['蓝']; c.irisR = IRIS['琥珀']; c.irisName='鸳鸯';
@@ -299,181 +298,158 @@ function traits(c){
   return [TXT.size[c.size], coat, TXT.fur[c.fur], TXT.ear[c.ear], eye, TXT.tail[c.tail], TXT.pad[c.pad]];
 }
 
-/* ================== 把基因画成 SVG ==================
-   造型：头和身体连成一个"麻薯"形，没有脖子；五官小、偏下、分得开。 */
+/* ================== 把基因画成 SVG（v4） ==================
+   造型照参考：站着的高身"豆子"，头身一体；耳朵在两个上角；
+   眼睛小竖椭圆、分得很开；手小小放胸前；平涂、不加渐层；
+   线条是酒红棕、粗细不匀、有断口和第二笔，像手画。 */
 let UID = 0;
 function catSVG(c){
   const id = 'c'+(UID++);
-  const k = {slim:.94, normal:1, chubby:1.07}[c.size];
-  const hrx = 46*k, hry = 38, hcy = 92;
-  const J = 114;                                   // 头和身体接起来的高度
-  const hw = hrx*Math.sqrt(1-((J-hcy)/hry)**2);    // 接口的半宽
-  const L = 100-hw, Rr = 100+hw;
-  const bwid = {slim:44, normal:50, chubby:58}[c.size];
-  const X = (s,dx) => (100 + s*dx*k).toFixed(1);
+  const w  = {slim:34, normal:39, chubby:43}[c.size];   // 头宽(半)
+  const wb = {slim:38, normal:45, chubby:53}[c.size];   // 屁股宽(半)
+  const top = 54, bot = 186;
   const base = c.coat.base, dk = c.coat.dark;
-  const S = `stroke="${OUT}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const LN = '#6f4039';
   const isP = c.pattern==='point', isBi = c.pattern==='bicolor', isCa = c.pattern==='calico';
+  const r = (a,b)=> (a + (Math.sin(id.length*7 + a*13.7 + b*3.1)*.5)).toFixed(1); // 一点点不规则
+
+  // 主线：粗细不匀 + 小断口 + 旁边再描一笔细的
+  const line = (d, wdt=3.2) =>
+    `<path d="${d}" fill="none" stroke="${LN}" stroke-width="${(wdt*.85).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="70 3 38 2.5 55 3"/>` +
+    `<path d="${d}" fill="none" stroke="${LN}" stroke-width="${(wdt*.45).toFixed(1)}" stroke-linecap="round" opacity=".55" transform="translate(.9 .6)"/>`;
 
   let earL = base, earR = base, pawC = base, tailC = base;
   if (isP){ earL = earR = tailC = pawC = dk; }
   if (isBi){ pawC = WHITE; }
   if (isCa){ if (c.cs<0){ earL=c.pA; earR=c.pB; } else { earR=c.pA; earL=c.pB; } tailC = c.pA; }
 
-  // ---- 尾巴 ----
-  const bx = 100 + bwid - 16, by = 184;
-  const tw = (c.fur==='fluffy'?14:9) + (c.tail==='stub'?5:0);
-  const tp = {
-    long:`M${bx} ${by} C${bx+34} ${by+4} ${bx+40} ${by-30} ${bx+28} ${by-54}`,
-    curl:`M${bx} ${by} C${bx+36} ${by+4} ${bx+42} ${by-40} ${bx+28} ${by-46} C${bx+18} ${by-50} ${bx+20} ${by-62} ${bx+30} ${by-60}`,
-    stub:`M${bx-4} ${by} Q${bx+12} ${by+2} ${bx+14} ${by-8}`,
-  }[c.tail];
-  let tail = `<path d="${tp}" fill="none" stroke="${OUT}" stroke-width="${tw+6}" stroke-linecap="round"/>
-    <path d="${tp}" fill="none" stroke="${tailC}" stroke-width="${tw}" stroke-linecap="round"/>`;
-  if (c.pattern==='tabby' && c.tail!=='stub') tail += `<path d="${tp}" fill="none" stroke="${dk}" stroke-width="${tw}" stroke-dasharray="5 9" stroke-dashoffset="-14"/>`;
-  if (isBi && c.tail!=='stub') tail += `<path d="${tp}" fill="none" stroke="${WHITE}" stroke-width="${tw}" stroke-linecap="round" pathLength="100" stroke-dasharray="0 84 16"/>`;
+  // ---- 身形：一个高高的豆子 ----
+  const sil = `M${100-w} 86 C${100-w} ${top+6} ${100-w*.55} ${top} 100 ${top} C${100+w*.55} ${top} ${100+w} ${top+6} ${100+w} 86
+    C${100+w+1} 112 ${100+wb} 136 ${100+wb} 160 C${100+wb} ${bot-2} ${100+wb-16} ${bot} 100 ${bot}
+    C${100-wb+16} ${bot} ${100-wb} ${bot-2} ${100-wb} 160 C${100-wb} 136 ${100-w-1} 112 ${100-w} 86 Z`;
 
-  // ---- 身体（梨形，上面接着头） ----
-  const bodyOpen = `M${L} ${J} C${L-3} ${J+28} ${100-bwid} 166 ${100-bwid+8} 181 Q100 195 ${100+bwid-8} 181 C${100+bwid} 166 ${Rr+3} ${J+28} ${Rr} ${J}`;
-  const bodyClosed = bodyOpen + ' Z';
-  let bodyPat = '';
-  if (c.pattern==='tabby'){
-    for (let i=0;i<3;i++){
-      const y = 134+i*14, ex = 100-bwid+6+i*-2;
-      bodyPat += `<path d="M${ex-4} ${y} Q${ex+10} ${y+2} ${ex+15} ${y+8}" fill="none" stroke="${dk}" stroke-width="4.5" stroke-linecap="round"/>`;
-      bodyPat += `<path d="M${200-ex+4} ${y} Q${200-ex-10} ${y+2} ${200-ex-15} ${y+8}" fill="none" stroke="${dk}" stroke-width="4.5" stroke-linecap="round"/>`;
-    }
+  // ---- 耳朵 ----
+  function ear(s, col, cls){
+    const X = dx => (100 + s*dx).toFixed(1);
+    let o, i = '';
+    if (c.ear==='pointy'){ o = `M${X(w-2)} 84 L${X(w+3)} 40 Q${X(w+3)} 33 ${X(w-3)} 37 L${X(w*.3)} ${top+2} Z`;
+                           i = `M${X(w-5)} 72 L${X(w)} 46 Q${X(w-1)} 43 ${X(w-4)} 46 L${X(w*.48)} ${top+5} Z`; }
+    else if (c.ear==='round'){ o = `M${X(w-1)} 84 Q${X(w+6)} 40 ${X(w-8)} 39 Q${X(w*.45)} 40 ${X(w*.3)} ${top+2} Z`;
+                           i = `M${X(w-5)} 72 Q${X(w)} 47 ${X(w-9)} 46 Q${X(w*.55)} 48 ${X(w*.48)} ${top+6} Z`; }
+    else if (c.ear==='big'){ o = `M${X(w-1)} 88 L${X(w+5)} 30 Q${X(w+5)} 22 ${X(w-2)} 26 L${X(w*.2)} ${top+3} Z`;
+                           i = `M${X(w-5)} 74 L${X(w+1)} 38 Q${X(w)} 34 ${X(w-4)} 37 L${X(w*.4)} ${top+6} Z`; }
+    else { o = `M${X(w*.25)} ${top+5} Q${X(w*.35)} ${top-6} ${X(w-2)} ${top-2} Q${X(w+4)} ${top+4} ${X(w-2)} ${top+14} Q${X(w*.6)} ${top+6} ${X(w*.25)} ${top+5} Z`; }
+    return `<g class="${cls}" style="transform-origin:${X(w*.7)}px 66px">
+      <path d="${o}" fill="${col}"/>${i?`<path d="${i}" fill="#f2c4bd"/>`:''}${line(o,3)}</g>`;
   }
-  if (isBi) bodyPat += `<ellipse cx="100" cy="164" rx="${bwid*.6}" ry="34" fill="${WHITE}"/>`;
-  else if (!isP && c.coat.n!=='白色' && c.coat.n!=='奶油色' && !isCa) bodyPat += `<ellipse cx="100" cy="166" rx="${bwid*.5}" ry="26" fill="${mix(base,'#ffffff',.35)}"/>`;
-  if (isCa) bodyPat += `<ellipse cx="${100+c.cs*bwid*.65}" cy="146" rx="22" ry="20" fill="${c.pB}"/><ellipse cx="${100-c.cs*bwid*.6}" cy="178" rx="20" ry="14" fill="${c.pA}"/>`;
-  if (c.pattern==='spots') c.spots.forEach(s=> bodyPat += `<circle cx="${100+s.x*bwid}" cy="${s.y}" r="${s.r}" fill="${dk}"/>`);
-  if (isP) bodyPat += `<ellipse cx="100" cy="164" rx="${bwid*.6}" ry="30" fill="#fff8ee" opacity=".6"/>`;
-  let ruff = '';
-  if (c.fur==='fluffy'){
-    const rc = isBi ? WHITE : mix(base,'#ffffff',.45);
-    ruff = `<path d="M82 120 Q100 128 118 120 L115 132 L109 127 L104 136 L100 128 L96 136 L91 127 L85 132 Z" fill="${rc}" stroke="${OUT}" stroke-width="2.2" stroke-linejoin="round"/>`;
-  }
+  const earsBack = c.ear==='fold' ? '' : ear(-1,earL,'ear el')+ear(1,earR,'ear er');
+  const earsFront = c.ear==='fold' ? ear(-1,earL,'ear el')+ear(1,earR,'ear er') : '';
 
-  // ---- 耳朵（小小的，在头顶两侧） ----
-  function earPath(t,s){
-    if (t==='pointy') return [`M${X(s,42)} 72 L${X(s,40)} 47 Q${X(s,39)} 40 ${X(s,33)} 43 L${X(s,13)} 60 Z`,
-                              `M${X(s,36)} 64 L${X(s,36)} 51 Q${X(s,35)} 47 ${X(s,31)} 50 L${X(s,21)} 59 Z`];
-    if (t==='round')  return [`M${X(s,42)} 72 Q${X(s,45)} 42 ${X(s,31)} 43 Q${X(s,21)} 46 ${X(s,13)} 60 Z`,
-                              `M${X(s,36)} 64 Q${X(s,38)} 50 ${X(s,30)} 50 Q${X(s,24)} 52 ${X(s,20)} 60 Z`];
-    if (t==='big')    return [`M${X(s,44)} 76 L${X(s,45)} 37 Q${X(s,44)} 29 ${X(s,37)} 33 L${X(s,11)} 60 Z`,
-                              `M${X(s,38)} 66 L${X(s,39)} 45 Q${X(s,38)} 40 ${X(s,34)} 43 L${X(s,19)} 59 Z`];
-    return [`M${X(s,13)} 61 Q${X(s,16)} 51 ${X(s,29)} 52 Q${X(s,41)} 54 ${X(s,39)} 65 Q${X(s,26)} 60 ${X(s,13)} 61 Z`, ''];
-  }
-  const earG = (s,col,cls) => {
-    const [o,i] = earPath(c.ear,s);
-    return `<g class="${cls}" style="transform-origin:${X(s,28)}px 62px"><path d="${o}" fill="${col}" ${S}/>${i?`<path d="${i}" fill="#f3bcb8"/>`:''}</g>`;
-  };
-  const earsBack = c.ear==='fold' ? '' : earG(-1,earL,'ear el')+earG(1,earR,'ear er');
-  const earsFront = c.ear==='fold' ? earG(-1,earL,'ear el')+earG(1,earR,'ear er') : '';
-
-  // ---- 头 ----
-  const headShape = `<ellipse cx="100" cy="${hcy}" rx="${hrx}" ry="${hry}"/>`;
-  const headArc = `M${L} ${J} A${hrx} ${hry} 0 1 1 ${Rr} ${J}`;   // 只描上半圈，下面直接接身体
-  let tufts = '';
-  if (c.fur==='fluffy'){
-    const tc = isBi ? WHITE : base;
-    tufts = `<path d="M${L+4} ${J-10} L${L-9} ${J-4} L${L+1} ${J} L${L-5} ${J+7} L${L+10} ${J+4} Z" fill="${tc}" ${S}/>
-             <path d="M${Rr-4} ${J-10} L${Rr+9} ${J-4} L${Rr-1} ${J} L${Rr+5} ${J+7} L${Rr-10} ${J+4} Z" fill="${tc}" ${S}/>`;
-  }
-  const ey = c.eyeY;
-  let headPat = '';
-  if (c.pattern==='tabby'){
-    headPat += `<g fill="none" stroke="${dk}" stroke-width="4" stroke-linecap="round">
-      <path d="M94 56 L95.5 66"/><path d="M100 54 L100 68"/><path d="M106 56 L104.5 66"/>
-      <path d="M${100-hrx-2} 86 L${100-hrx+10} 88"/><path d="M${100-hrx-1} 94 L${100-hrx+8} 95"/>
-      <path d="M${100+hrx+2} 86 L${100+hrx-10} 88"/><path d="M${100+hrx+1} 94 L${100+hrx-8} 95"/></g>`;
-  }
+  // ---- 花纹（剪在身形里面） ----
+  const ey = c.eyeY - 6;                 // 眼睛高度 ~89–93
+  let pat = '';
   if (isBi){
-    if (c.cap) headPat += `<path d="M${100-hrx-4} ${ey+30} Q${100-hrx+6} ${ey-12} 100 ${ey-16} Q${100+hrx-6} ${ey-12} ${100+hrx+4} ${ey+30} Z" fill="${WHITE}"/>`;
-    else headPat += `<ellipse cx="100" cy="${ey+12}" rx="26" ry="16" fill="${WHITE}"/>`;
+    pat += c.cap
+      ? `<path d="M${100-w-6} ${ey+40} Q${100-w+4} ${ey-6} 100 ${ey-10} Q${100+w-4} ${ey-6} ${100+w+6} ${ey+40} Z" fill="${WHITE}"/>`
+      : `<ellipse cx="100" cy="${ey+13}" rx="${w*.62}" ry="15" fill="${WHITE}"/>`;
+    pat += `<ellipse cx="100" cy="160" rx="${wb*.62}" ry="34" fill="${WHITE}"/>`;
+  } else if (!isP && !isCa && !['白色','奶油色'].includes(c.coat.n)){
+    pat += `<ellipse cx="100" cy="158" rx="${wb*.55}" ry="30" fill="${mix(base,'#ffffff',.55)}"/>`;
+  }
+  if (c.pattern==='tabby'){
+    pat += `<g fill="none" stroke="${dk}" stroke-width="4" stroke-linecap="round">
+      <path d="M93 ${top+2} L94.5 ${top+12}"/><path d="M100 ${top} L100 ${top+14}"/><path d="M107 ${top+2} L105.5 ${top+12}"/>`;
+    for (let i=0;i<4;i++){ const y = 96+i*16, xl = 100-(w+(wb-w)*(i/4))-2;
+      pat += `<path d="M${xl} ${y} q12 2 15 9"/><path d="M${200-xl} ${y} q-12 2 -15 9"/>`; }
+    pat += `</g>`;
   }
   if (isCa){
-    headPat += `<ellipse cx="${100+c.cs*30}" cy="62" rx="28" ry="20" fill="${c.pA}"/>`;
-    headPat += `<ellipse cx="${100-c.cs*36}" cy="74" rx="16" ry="14" fill="${c.pB}"/>`;
+    pat += `<ellipse cx="${100+c.cs*w*.75}" cy="${top+14}" rx="${w*.8}" ry="22" fill="${c.pA}"/>`;
+    pat += `<ellipse cx="${100-c.cs*w*.9}" cy="${top+28}" rx="16" ry="14" fill="${c.pB}"/>`;
+    pat += `<ellipse cx="${100+c.cs*wb*.8}" cy="138" rx="22" ry="20" fill="${c.pB}"/><ellipse cx="${100-c.cs*wb*.75}" cy="172" rx="20" ry="15" fill="${c.pA}"/>`;
   }
-  if (c.pattern==='spots') headPat += `<circle cx="${100+c.headSpot.x}" cy="62" r="${c.headSpot.r}" fill="${dk}"/>`;
-
-  const sh = mix(base,'#a5786a',.22), hi = mix(base,'#ffffff',.3);
-  const grad = (gid,cx,cy) => `<radialGradient id="${gid}" cx="${cx}" cy="${cy}" r=".8"><stop offset="0" stop-color="${hi}" stop-opacity=".45"/><stop offset=".55" stop-color="${base}" stop-opacity="0"/><stop offset="1" stop-color="${sh}" stop-opacity=".3"/></radialGradient>`;
-  let defs = grad(id+'gb',.45,.35) + grad(id+'gh',.42,.3) +
-    `<clipPath id="${id}h">${headShape}</clipPath><clipPath id="${id}b"><path d="${bodyClosed}"/></clipPath>`;
+  if (c.pattern==='spots'){
+    c.spots.forEach(s=> pat += `<circle cx="${100+s.x*wb}" cy="${s.y-4}" r="${s.r}" fill="${dk}"/>`);
+    pat += `<circle cx="${100+c.headSpot.x}" cy="${top+10}" r="${c.headSpot.r}" fill="${dk}"/>`;
+  }
+  let defs = `<clipPath id="${id}s"><path d="${sil}"/></clipPath>`;
   if (isP){
-    defs += `<radialGradient id="${id}g"><stop offset="0" stop-color="${dk}" stop-opacity=".9"/><stop offset=".6" stop-color="${dk}" stop-opacity=".6"/><stop offset="1" stop-color="${dk}" stop-opacity="0"/></radialGradient>`;
-    headPat += `<ellipse cx="100" cy="${ey+6}" rx="32" ry="24" fill="url(#${id}g)"/>`;
+    defs += `<radialGradient id="${id}g"><stop offset="0" stop-color="${dk}" stop-opacity=".75"/><stop offset=".7" stop-color="${dk}" stop-opacity=".55"/><stop offset="1" stop-color="${dk}" stop-opacity="0"/></radialGradient>`;
+    pat += `<ellipse cx="100" cy="${ey+7}" rx="${w*.6}" ry="15" fill="url(#${id}g)"/>`;
   }
 
-  // ---- 眼睛：小、竖、分开 ----
-  const g = c.gap*k, ex = [100-g, 100+g];
-  const INK = '#3a2a26';
+  // ---- 脸 ----
+  const g = w - 13 + (c.gap-21)*.5;     // 眼距：分得很开
+  const ex = [100-g, 100+g];
+  const INK = '#3b2622';
   function eye(x,i){
-    if (c.eye==='oval')  return `<ellipse cx="${x}" cy="${ey}" rx="3.3" ry="5" fill="${INK}"/><circle cx="${x+1}" cy="${ey-2}" r="1.1" fill="#fff"/>`;
-    if (c.eye==='dot')   return `<circle cx="${x}" cy="${ey}" r="3.6" fill="${INK}"/><circle cx="${x+1}" cy="${ey-1.3}" r="1.1" fill="#fff"/>`;
-    if (c.eye==='sleepy')return `<path d="M${x-4.2} ${ey-1} L${x+4.2} ${ey-1} A4.2 4.6 0 0 1 ${x-4.2} ${ey-1} Z" fill="${INK}"/><path d="M${x-5} ${ey-1.4} L${x+5} ${ey-1.4}" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>`;
-    if (c.eye==='big')   return `<ellipse cx="${x}" cy="${ey}" rx="4.6" ry="6.2" fill="${INK}"/><circle cx="${x+1.5}" cy="${ey-2.4}" r="1.7" fill="#fff"/><circle cx="${x-1.3}" cy="${ey+2.4}" r=".8" fill="#fff"/>`;
-    return `<ellipse cx="${x}" cy="${ey}" rx="4.6" ry="5.8" fill="${i?c.irisR:c.irisL}" stroke="${INK}" stroke-width="1.6"/><ellipse cx="${x}" cy="${ey+.3}" rx="1.9" ry="3.8" fill="${INK}"/><circle cx="${x+1.4}" cy="${ey-2}" r="1.2" fill="#fff"/>`;
+    if (c.eye==='oval')  return `<ellipse cx="${x}" cy="${ey}" rx="3" ry="5.4" fill="${INK}"/><circle cx="${x+.9}" cy="${ey-2.4}" r="1" fill="#fff"/>`;
+    if (c.eye==='dot')   return `<ellipse cx="${x}" cy="${ey}" rx="2.8" ry="3.6" fill="${INK}"/>`;
+    if (c.eye==='sleepy')return `<path d="M${x-4} ${ey-1} L${x+4} ${ey-1} A4 4.4 0 0 1 ${x-4} ${ey-1} Z" fill="${INK}"/><path d="M${x-5} ${ey-1.3} L${x+5} ${ey-1.3}" stroke="${INK}" stroke-width="1.7" stroke-linecap="round"/>`;
+    if (c.eye==='big')   return `<ellipse cx="${x}" cy="${ey}" rx="3.8" ry="6.2" fill="${INK}"/><circle cx="${x+1.2}" cy="${ey-2.6}" r="1.4" fill="#fff"/>`;
+    return `<ellipse cx="${x}" cy="${ey}" rx="3.8" ry="5.4" fill="${i?c.irisR:c.irisL}"/><ellipse cx="${x}" cy="${ey+.4}" rx="1.4" ry="3.6" fill="${INK}"/>`;
   }
   const eyes = `<g class="eyes" style="transform-origin:100px ${ey}px">${eye(ex[0],0)}${eye(ex[1],1)}</g>`;
-  const closed = `<g class="closed" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round">
-    <path d="M${ex[0]-4.5} ${ey} Q${ex[0]} ${ey+3.5} ${ex[0]+4.5} ${ey}"/><path d="M${ex[1]-4.5} ${ey} Q${ex[1]} ${ey+3.5} ${ex[1]+4.5} ${ey}"/></g>`;
+  const closed = `<g class="closed" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round">
+    <path d="M${ex[0]-4} ${ey+1} Q${ex[0]} ${ey-3} ${ex[0]+4} ${ey+1}"/><path d="M${ex[1]-4} ${ey+1} Q${ex[1]} ${ey-3} ${ex[1]+4} ${ey+1}"/></g>`;
+  const n = ey + 6;
+  const nose = `<ellipse cx="100" cy="${n}" rx="2.6" ry="1.9" fill="${c.noseC}"/>`;
+  const mouthD = { w:`M96.8 ${n+3.4} Q98.4 ${n+5.4} 100 ${n+2.8} Q101.6 ${n+5.4} 103.2 ${n+3.4}`,
+                   v:`M98 ${n+3.6} Q100 ${n+5} 102 ${n+3.6}`, o:'' }[c.mouth];
+  let mouth = c.mouth==='o'
+    ? `<g class="mouth"><ellipse cx="100" cy="${n+5.6}" rx="2" ry="2.6" fill="#a2585c" stroke="${INK}" stroke-width="1.2"/></g>`
+    : `<path class="mouth" d="${mouthD}" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const tongue = `<ellipse class="tongue" cx="100.5" cy="${n+6.6}" rx="2.2" ry="2.4" fill="#ec919a" stroke="${INK}" stroke-width="1.1"/>`;
+  const yawn = `<g class="yawn"><ellipse cx="100" cy="${n+7}" rx="3.8" ry="4.8" fill="#9a4a50" stroke="${INK}" stroke-width="1.4"/><ellipse cx="100" cy="${n+9.4}" rx="2.3" ry="1.6" fill="#ec919a"/></g>`;
+  const blush = c.blush==='none' ? '' :
+    [ex[0]-2, ex[1]+2].map(x=>`<ellipse cx="${x}" cy="${ey+8}" rx="5" ry="2.8" fill="#f1a7a4" opacity=".4"/>`).join('');
+  // 脸颊两边的小毛（手绘感的小撇）
+  const flick = s => `<path d="M${100+s*(w+1)} ${ey+4} l${s*4} -2 M${100+s*(w+1.5)} ${ey+9} l${s*4.5} 0" stroke="${LN}" stroke-width="1.6" stroke-linecap="round"/>`;
+  let tufts = flick(-1)+flick(1);
+  if (c.fur==='fluffy') tufts += [-1,1].map(s=>`<path d="M${100+s*(w-1)} ${ey+14} l${s*7} 3 l${-s*5} 2 l${s*6} 4" fill="none" stroke="${LN}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
 
-  // ---- 鼻子嘴巴：很小 ----
-  const n = ey + 5;
-  const nose = `<path d="M97.2 ${n} Q100 ${n-1} 102.8 ${n} Q101.2 ${n+2.6} 100 ${n+2.8} Q98.8 ${n+2.6} 97.2 ${n} Z" fill="${c.noseC}"/>`;
-  const mouthD = {
-    w:`M96.3 ${n+4.2} Q98.2 ${n+6.4} 100 ${n+3.8} Q101.8 ${n+6.4} 103.7 ${n+4.2}`,
-    v:`M97.5 ${n+4.4} Q100 ${n+6.2} 102.5 ${n+4.4}`,
-    o:`M100 ${n+3.6} L100 ${n+4.3}`,
-  }[c.mouth];
-  let mouth = `<path class="mouth" d="${mouthD}" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if (c.mouth==='o') mouth = `<g class="mouth"><ellipse cx="100" cy="${n+6}" rx="2.2" ry="2.6" fill="#a85a5e" stroke="${INK}" stroke-width="1.3"/></g>`;
-  const tongue = `<ellipse class="tongue" cx="100.6" cy="${n+7.4}" rx="2.4" ry="2.6" fill="#ee8f99" stroke="${INK}" stroke-width="1.2"/>`;
-  const yawn = `<g class="yawn"><ellipse cx="100" cy="${n+7.5}" rx="4.2" ry="5.2" fill="#9a4a50" stroke="${INK}" stroke-width="1.6"/><ellipse cx="100" cy="${n+10}" rx="2.6" ry="1.8" fill="#ee8f99"/></g>`;
-  let blush = '';
-  if (c.blush!=='none'){
-    const bxs = [100-g-6, 100+g+6], byy = ey+7.5;
-    blush = bxs.map(x=>`<ellipse cx="${x}" cy="${byy}" rx="6" ry="3.4" fill="#f2a3a3" opacity=".45"/>`).join('');
-    if (c.blush==='lines') blush += bxs.map(x=>`<path d="M${x-3.5} ${byy+1.6} l2 -3.2 M${x-.5} ${byy+1.6} l2 -3.2 M${x+2.5} ${byy+1.6} l2 -3.2" stroke="#e0858a" stroke-width="1.1" stroke-linecap="round"/>`).join('');
+  // ---- 手（胸前）和脚 ----
+  const padCol = {pink:['#f0a8ae','#f0a8ae'], dark:['#5b4448','#5b4448'], mix:['#f0a8ae','#5b4448']}[c.pad];
+  function arm(s, cls){
+    const x = 100 + s*13, y = 134;
+    const d = `M${x-6} ${y-9} C${x-8} ${y+2} ${x-7} ${y+11} ${x} ${y+11} C${x+7} ${y+11} ${x+8} ${y+2} ${x+6} ${y-9}`;
+    const pad = `<g class="pad"><ellipse cx="${x}" cy="${y+4}" rx="3.2" ry="2.6" fill="${padCol[0]}"/><circle cx="${x-3.4}" cy="${y-1.5}" r="1.4" fill="${padCol[1]}"/><circle cx="${x}" cy="${y-3}" r="1.4" fill="${padCol[0]}"/><circle cx="${x+3.4}" cy="${y-1.5}" r="1.4" fill="${padCol[1]}"/></g>`;
+    return `<g class="${cls}" style="transform-origin:${x}px ${y-8}px"><path d="${d} Z" fill="${pawC}"/>${line(d,2.6)}<path d="M${x-1.5} ${y+7} l0 3 M${x+1.5} ${y+7} l0 3" stroke="${LN}" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>${pad}</g>`;
+  }
+  function foot(s, cls){
+    const x = 100 + s*(wb*.45), y = bot;
+    const d = `M${x-10} ${y-4} C${x-11} ${y+5} ${x+11} ${y+5} ${x+10} ${y-4}`;
+    return `<g class="${cls}" style="transform-origin:${x}px ${y}px"><path d="${d} Z" fill="${pawC}"/>${line(d,3)}</g>`;
   }
 
-  // ---- 前脚（含肉球，舔毛时才看到） ----
-  const padCol = {pink:['#f2a6ae','#f2a6ae'], dark:['#5b4448','#5b4448'], mix:['#f2a6ae','#5b4448']}[c.pad];
-  function paw(s,cls){
-    const x = 100+s*12*k, y = 184;
-    const pad = `<g class="pad"><ellipse cx="${x}" cy="${y+2}" rx="4" ry="3" fill="${padCol[0]}"/>
-      <circle cx="${x-4.5}" cy="${y-2.6}" r="1.8" fill="${padCol[1]}"/><circle cx="${x}" cy="${y-4}" r="1.8" fill="${padCol[0]}"/><circle cx="${x+4.5}" cy="${y-2.6}" r="1.8" fill="${padCol[1]}"/></g>`;
-    return `<g class="${cls}" style="transform-origin:${x}px ${y}px">
-      <ellipse cx="${x}" cy="${y}" rx="9" ry="7" fill="${pawC}" ${S}/>${pad}</g>`;
-  }
+  // ---- 尾巴：从屁股旁边冒出来 ----
+  const bx = 100 - wb + 6, by = 178;
+  const tw = c.fur==='fluffy' ? 13 : 9;
+  const tp = { long:`M${bx} ${by} C${bx-20} ${by} ${bx-26} ${by-14} ${bx-24} ${by-30}`,
+               curl:`M${bx} ${by} C${bx-22} ${by} ${bx-28} ${by-20} ${bx-18} ${by-28} C${bx-12} ${by-32} ${bx-8} ${by-26} ${bx-12} ${by-22}`,
+               stub:`M${bx} ${by} Q${bx-12} ${by} ${bx-13} ${by-8}` }[c.tail];
+  let tail = `<path d="${tp}" fill="none" stroke="${LN}" stroke-width="${tw+6}" stroke-linecap="round"/><path d="${tp}" fill="none" stroke="${tailC}" stroke-width="${tw}" stroke-linecap="round"/>`;
+  if (c.pattern==='tabby' && c.tail!=='stub') tail += `<path d="${tp}" fill="none" stroke="${dk}" stroke-width="${tw}" stroke-dasharray="5 8" stroke-dashoffset="-10"/>`;
 
   return `<svg class="cat" viewBox="0 0 200 200" data-a="idle" style="--bd:${c.bd}s;--hd:${c.hd}s;--ed:${c.ed}s">
   <defs>${defs}</defs>
-  <ellipse cx="100" cy="192" rx="${bwid+12}" ry="5.5" fill="#9c6f55" opacity=".16"/>
+  <ellipse cx="100" cy="${bot+5}" rx="${wb+10}" ry="5" fill="#8a5a48" opacity=".14"/>
   <g class="whole"><g filter="url(#paper)">
     <g class="tail" style="transform-origin:${bx}px ${by}px">${tail}</g>
+    ${foot(-1,'ftl')}${foot(1,'ftr')}
     <g class="body">
-      <path d="${bodyClosed}" fill="${base}"/>
-      <g clip-path="url(#${id}b)">${bodyPat}<ellipse cx="100" cy="${J+3}" rx="${hw+4}" ry="9" fill="${sh}" opacity=".4"/></g>
-      <path d="${bodyClosed}" fill="url(#${id}gb)"/>
-      <path d="${bodyOpen}" fill="none" ${S}/>
-      ${ruff}
+      <g class="head">${earsBack}</g>
+      <path d="${sil}" fill="${base}"/>
+      <g clip-path="url(#${id}s)">${pat}</g>
+      ${line(sil,3.4)}
     </g>
     <g class="head">
-      ${earsBack}${tufts}
-      ${headShape.replace('/>',` fill="${base}"/>`)}
-      <g clip-path="url(#${id}h)">${headPat}<ellipse cx="100" cy="${hcy}" rx="${hrx}" ry="${hry}" fill="url(#${id}gh)"/></g>
-      <path d="${headArc}" fill="none" ${S}/>
-      ${earsFront}${blush}${eyes}${closed}${nose}${mouth}${tongue}${yawn}
+      ${earsFront}${tufts}${blush}${eyes}${closed}${nose}${mouth}${tongue}${yawn}
     </g>
-    ${paw(-1,'fl')}${paw(1,'fr')}
+    ${arm(-1,'fl')}${arm(1,'fr')}
   </g></g>
-  <g class="zzz" fill="${OUT}" font-weight="700" font-family="ui-rounded,sans-serif">
-    <text x="140" y="56" font-size="13">z</text><text x="140" y="56" font-size="17">z</text><text x="140" y="56" font-size="21">Z</text>
+  <g class="zzz" fill="${LN}" font-weight="700" font-family="ui-rounded,sans-serif">
+    <text x="138" y="50" font-size="13">z</text><text x="138" y="50" font-size="17">z</text><text x="138" y="50" font-size="21">Z</text>
   </g>
 </svg>`;
 }
