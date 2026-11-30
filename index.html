@@ -42,6 +42,8 @@
     background:repeating-linear-gradient(90deg,#e8c39e 0 58px,#e2b88f 58px 60px);
     border-top:4px solid #d9ab80}
   .rug{position:absolute;left:18%;right:18%;bottom:7%;height:20%;border-radius:50%;background:#f7d3cf;border:4px dashed #fbe7e3}
+  .grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.3;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .32 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
   .walker{position:absolute;bottom:5%;left:50%;width:150px;margin-left:-75px}
   .flip{transition:transform .25s}
   .flip.right{transform:scaleX(-1)}
@@ -161,6 +163,16 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="paper" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4" result="warp"/>
+    <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="wob"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="9" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 .5  0 0 0 0 .33  0 0 0 0 .25  .7 0 0 0 -.3" result="g"/>
+    <feComposite in="g" in2="wob" operator="in" result="gi"/>
+    <feMerge><feMergeNode in="wob"/><feMergeNode in="gi"/></feMerge>
+  </filter>
+</svg>
 <div class="wrap">
   <h1>KittyCatty <small>第①阶段：猫的样子和动作</small></h1>
 
@@ -169,6 +181,7 @@
     <div class="shelf"></div><div class="pot"></div><div class="book"></div>
     <div class="floor"></div>
     <div class="rug"></div>
+    <div class="grain"></div>
     <div class="walker" id="walker"><div class="flip" id="flip"></div></div>
   </div>
 
@@ -208,7 +221,7 @@ function mix(a,b,t){ // 两个颜色混合
 }
 
 /* ================== 部件素材 ================== */
-const OUT = '#4a3830';        // 描边色（柔和深棕）
+const OUT = '#6e4c3e';        // 描边色（暖棕，像彩铅线）
 const WHITE = '#fffaf3';
 const COATS = [
   {n:'橘色',  base:'#f7c08a', dark:'#e3965a'},
@@ -298,7 +311,7 @@ function catSVG(c){
   const bcy = 150, bry = c.size==='chubby'?41:40;
   const X = (s,dx) => (100 + s*dx*k).toFixed(1);
   const base = c.coat.base, dk = c.coat.dark;
-  const S = `stroke="${OUT}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
+  const S = `stroke="${OUT}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
   const isP = c.pattern==='point', isBi = c.pattern==='bicolor', isCa = c.pattern==='calico';
 
   // 各部件颜色
@@ -383,7 +396,9 @@ function catSVG(c){
     headPat += `<ellipse cx="${100-c.cs*38}" cy="70" rx="18" ry="16" fill="${c.pB}"/>`;
   }
   if (c.pattern==='spots') headPat += `<circle cx="${100+c.headSpot.x}" cy="54" r="${c.headSpot.r}" fill="${dk}"/>`;
-  let defs = `<clipPath id="${id}h">${headShape}</clipPath><clipPath id="${id}b">${bodyShape}</clipPath>`;
+  const sh = mix(base,'#b07a6a',.28), hi = mix(base,'#ffffff',.35);
+  const grad = (gid,cx,cy) => `<radialGradient id="${gid}" cx="${cx}" cy="${cy}" r=".75"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${base}"/><stop offset="1" stop-color="${sh}"/></radialGradient>`;
+  let defs = grad(id+'gb',.42,.3) + grad(id+'gh',.4,.28) + `<clipPath id="${id}h">${headShape}</clipPath><clipPath id="${id}b">${bodyShape}</clipPath>`;
   if (isP){
     defs += `<radialGradient id="${id}g"><stop offset="0" stop-color="${dk}" stop-opacity=".95"/><stop offset=".6" stop-color="${dk}" stop-opacity=".7"/><stop offset="1" stop-color="${dk}" stop-opacity="0"/></radialGradient>`;
     headPat += `<ellipse cx="100" cy="100" rx="36" ry="30" fill="url(#${id}g)"/>`;
@@ -434,23 +449,24 @@ function catSVG(c){
 
   return `<svg class="cat" viewBox="0 0 200 200" data-a="idle" style="--bd:${c.bd}s;--hd:${c.hd}s;--ed:${c.ed}s">
   <defs>${defs}</defs>
-  <g class="whole">
+  <ellipse cx="100" cy="193" rx="${bw+14}" ry="6" fill="#9c6f55" opacity=".18"/>
+  <g class="whole"><g filter="url(#paper)">
     <g class="tail" style="transform-origin:${bx}px ${by}px">${tail}</g>
     <g class="body">
-      ${bodyShape.replace('/>',` fill="${base}"/>`)}
-      <g clip-path="url(#${id}b)">${bodyPat}</g>
+      ${bodyShape.replace('/>',` fill="url(#${id}gb)"/>`)}
+      <g clip-path="url(#${id}b)">${bodyPat}<ellipse cx="100" cy="118" rx="${bw*.9}" ry="12" fill="${sh}" opacity=".45"/><ellipse cx="100" cy="${bcy}" rx="${bw}" ry="${bry}" fill="url(#${id}gb)" opacity=".35"/></g>
       ${bodyShape.replace('/>',` fill="none" ${S}/>`)}
       ${ruff}
     </g>
     <g class="head">
       ${earsBack}${tufts}
-      ${headShape.replace('/>',` fill="${base}"/>`)}
-      <g clip-path="url(#${id}h)">${headPat}</g>
+      ${headShape.replace('/>',` fill="url(#${id}gh)"/>`)}
+      <g clip-path="url(#${id}h)">${headPat}<ellipse cx="100" cy="85" rx="${hrx}" ry="${hry}" fill="url(#${id}gh)" opacity=".35"/></g>
       ${headShape.replace('/>',` fill="none" ${S}/>`)}
       ${earsFront}${blush}${eyes}${closed}${nose}${mouth}${tongue}${yawn}
     </g>
     ${paw(-1,'fl')}${paw(1,'fr')}
-  </g>
+  </g></g>
   <g class="zzz" fill="${OUT}" font-weight="700" font-family="ui-rounded,sans-serif">
     <text x="146" y="58" font-size="14">z</text><text x="146" y="58" font-size="18">z</text><text x="146" y="58" font-size="22">Z</text>
   </g>
