@@ -44,7 +44,7 @@
   .rug{position:absolute;left:18%;right:18%;bottom:7%;height:20%;border-radius:50%;background:#f7d3cf;border:4px dashed #fbe7e3}
   .grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.3;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .32 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-  .walker{position:absolute;bottom:5%;left:50%;width:150px;margin-left:-75px}
+  .walker{position:absolute;bottom:5%;left:50%;width:170px;margin-left:-85px;touch-action:none}
   .flip{transition:transform .25s}
   .flip.right{transform:scaleX(-1)}
 
@@ -82,10 +82,9 @@
         + 五官（代码画，随机组合，叠在脸上）
      动作只控制"整只猫怎么动、换哪张姿势图、五官怎么变"。
      ========================================================= */
-  .walker{width:150px;margin-left:-75px}
   .cat{position:relative;width:100%;aspect-ratio:2000/2400}
   .cat .pose{position:absolute;inset:0;display:none;transform-origin:50% 100%}
-  .cat[data-a=idle] .stand,.cat[data-a=sway] .stand,.cat[data-a=stretch] .stand,.cat[data-a=walk] .stand{display:block}
+  .cat[data-a=idle] .stand,.cat[data-a=sway] .stand,.cat[data-a=stretch] .stand,.cat[data-a=walk] .stand,.cat[data-a=eat] .stand{display:block}
   .cat[data-a=sleep] .sleep,.cat[data-a=lick] .lick{display:block}
   .cat .layer{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
   .cat .layer img,.cat .layer svg{display:block;width:100%;height:auto}
@@ -133,11 +132,43 @@
   @keyframes lickBob{0%{transform:rotate(0)}100%{transform:rotate(2deg) translateY(1%)}}
 
   .cat .happy{opacity:0}
+  /* 开心（被摸得舒服）：眼睛变 ∩ */
+  .cat.joy .eyes{visibility:hidden}
+  .cat.joy .happy{opacity:1}
+  /* 吃饭：闭眼、头一点一点 */
+  .cat[data-a=eat] .stand{animation:eat .45s ease-in-out infinite}
+  .cat[data-a=eat] .eyes{visibility:hidden}
+  .cat[data-a=eat] .closed{opacity:1}
+  @keyframes eat{0%,100%{transform:none}50%{transform:scale(1.015,.965)}}
+
+  /* ---------- 第②阶段：反应、数值 ---------- */
+  .react{transform-origin:50% 100%;transition:transform .28s ease-out}
+  .bubble{position:absolute;left:50%;bottom:100%;margin-bottom:4px;transform:translateX(-50%) scale(.8);
+    background:#fffdf9;border:2px solid var(--line);border-radius:14px;padding:4px 11px;font-size:14px;font-weight:700;
+    white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:3}
+  .bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+  .bubble.bad{color:#c4513f;border-color:#f0b7a8}
+  .fx{position:absolute;pointer-events:none;font-size:20px;animation:floatUp 1.1s ease-out forwards;z-index:4}
+  .fx.small{font-size:12px;font-weight:800;color:#d9736a}
+  @keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
+  .bowl{position:absolute;bottom:6%;width:54px;margin-left:-27px;font-size:34px;text-align:center;line-height:1;z-index:2}
+  .stats{display:grid;gap:8px;margin:12px 2px 0}
+  .stat{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:8px;font-size:14px;font-weight:700}
+  .track{height:14px;border-radius:999px;background:#f3e3d2;overflow:hidden;border:1.5px solid var(--line)}
+  .fill{height:100%;border-radius:999px;transition:width .5s}
+  .fill.full{background:#f2b36b}.fill.love{background:#ee8f9a}
+  .stat .num{text-align:right;color:var(--soft);font-size:13px}
+  .lvl{font-size:12px;color:var(--soft);margin:2px 2px 0}
+  .bigBtn{display:block;width:100%;margin:14px 0 0;padding:14px;border-radius:18px;background:var(--accent);color:#fff;font-size:17px;font-weight:800}
+  .bigBtn:active{transform:scale(.97)}
+  .warn{margin:10px 2px 0;padding:8px 10px;border-radius:12px;background:#fde3dc;color:#a6483a;font-size:13px}
+  .small{display:block;margin:28px auto 0;padding:8px 14px;border-radius:999px;background:transparent;border:1.5px solid var(--line);color:var(--soft);font-size:13px}
+  [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>KittyCatty <small>第①阶段：猫的样子和动作</small></h1>
+  <h1>KittyCatty <small id="stage">第②阶段：一只猫的日常</small></h1>
 
   <div class="room" id="room">
     <div class="window"></div>
@@ -145,12 +176,26 @@
     <div class="floor"></div>
     <div class="rug"></div>
     <div class="grain"></div>
-    <div class="walker" id="walker"><div class="flip" id="flip"></div></div>
+    <div class="walker" id="walker"><div class="bubble" id="bubble"></div><div class="flip" id="flip"></div></div>
   </div>
 
   <div class="info" id="info"></div>
   <div class="chips" id="chips"></div>
 
+  <div id="home" hidden>
+    <div class="stats">
+      <div class="stat"><span>🍚 饱肚</span><div class="track"><div class="fill full" id="fullBar"></div></div><span class="num" id="fullNum"></span></div>
+      <div class="stat"><span>❤️ 好感</span><div class="track"><div class="fill love" id="loveBar"></div></div><span class="num" id="loveNum"></span></div>
+    </div>
+    <div class="lvl" id="lvl"></div>
+    <div class="warn" id="warn" hidden></div>
+    <button class="bigBtn" id="feed">🍚 喂食</button>
+    <p class="tip">用手指在猫身上来回摸：头、脸、身体、尾巴反应不一样。<br>刚认识会爱理不理；好感会慢慢升。肚子饿久了好感会掉。</p>
+    <button class="small" id="reset">换一只猫（会丢掉现在的进度）</button>
+  </div>
+
+  <div id="adopt">
+  <button class="bigBtn" id="adoptBtn">🏠 领养 TA</button>
   <div class="actions" id="actions">
     <button class="act" data-a="idle">😶 发呆</button>
     <button class="act" data-a="sway">🎵 摇摆</button>
@@ -165,7 +210,8 @@
     <button class="reroll" id="reroll">🎲 再来10只</button>
   </div>
   <div class="grid" id="grid"></div>
-  <p class="tip">12 种纯色（有常见、少见、稀有）、三种身材（每种都有站、睡、舔毛图）；五官每只随机。还没有存档。</p>
+  <p class="tip">先选一只领养。领养后会存在这台手机（不用登入）。</p>
+  </div>
 </div>
 
 <script>
@@ -417,7 +463,7 @@ function catHTML(c){
 /* ================== 画面和动作控制 ================== */
 const $ = s => document.querySelector(s);
 const room = $('#room'), walker = $('#walker'), flip = $('#flip');
-let cats = [], sel = 0, mainCat = null, action = 'idle', autoAct = false;
+let cats = [], sel = 0, mainCat = null, action = 'idle', autoAct = false, curStand = null;
 let oneShotT = null, idleT = null, walkLegs = 0;
 
 function setCatAction(el, a){ el.dataset.a = 'idle'; void el.offsetWidth; el.dataset.a = a; }
@@ -433,10 +479,11 @@ function setAction(a, isAuto=false){
   if (isAuto && (a==='sleep'||a==='lick'||a==='sway')) oneShotT = setTimeout(()=>setAction('idle',true), a==='sleep'?9000:3500);
   if (a==='idle') idleT = setTimeout(autoPick, 9000);
 }
-function autoPick(){ setAction(W([['sway',2],['lick',2],['stretch',1.5],['walk',2],['sleep',1]]), true); }
+function autoPick(){
+  if (S && S.full < 20 && Math.random() < .5){ say(R(['喵～饿了','肚子咕咕叫…','饭呢？']), true); idleT = setTimeout(autoPick, 9000); return; }
+  setAction(W([['sway',2],['lick',2],['stretch',1.5],['walk',2],['sleep',1]]), true); }
 
-const HALF = 75;
-function curLeft(){ return walker.offsetLeft + HALF; }
+function curLeft(){ return walker.offsetLeft + walker.offsetWidth/2; }
 function stopWalk(){ walker.style.transition='none'; walker.style.left = curLeft()+'px'; }
 function walkNext(){
   if (action!=='walk') return;
@@ -451,12 +498,15 @@ function walkNext(){
 }
 walker.addEventListener('transitionend', e=>{ if (e.propertyName==='left' && action==='walk') setTimeout(walkNext, 250); });
 
-function showMain(i){
-  sel = i; const c = cats[i];
-  flip.innerHTML = catHTML(c);
+function putCat(c){
+  flip.innerHTML = `<div class="react">${catHTML(c)}</div>`;
   mainCat = flip.querySelector('.cat');
+  curStand = SHAPES[COATS[c.coat].shape || 'cream'].stand[c.size];
   $('#info').innerHTML = `<b>${c.name}</b><span class="sex ${c.sex}">${c.sex==='m'?'♂ 男生':'♀ 女生'}</span>`;
   $('#chips').innerHTML = traits(c).map(t=>`<span class="chip">${t}</span>`).join('');
+}
+function showMain(i){
+  sel = i; putCat(cats[i]);
   document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('sel', j===i));
   setAction('idle');
 }
@@ -486,8 +536,261 @@ $('#grid').addEventListener('click', e=>{
   showMain(+card.dataset.i); window.scrollTo({top:0, behavior:'smooth'});
 });
 $('#reroll').addEventListener('click', newBatch);
-newBatch();
 
+/* =========================================================
+   第②阶段：一只猫的日常
+   存档（localStorage）→ 饱肚、好感跟着真实时间走 → 撸猫、喂食
+   ========================================================= */
+const SAVE_KEY = 'kittycatty.save.v1';
+const HUNGER_PER_H = 8;          // 饱肚每小时 -8：吃饱后约 12 小时饿光
+const LOVE_LOSS_H = .5;          // 饿到 0 之后，每小时好感 -0.5
+const PET_CAP = 12;              // 每天撸猫最多 +12 好感（不能一直刷）
+let S = null, storageOK = true;
+
+function today(){ const d = new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function loadSave(){
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || !s.cat || !COATS[s.cat.coat] || typeof s.full!=='number' || typeof s.love!=='number') throw 0;
+    return s;
+  } catch(e){
+    try { localStorage.setItem(SAVE_KEY+'.broken', localStorage.getItem(SAVE_KEY)||''); } catch(_){}
+    return null;
+  }
+}
+function save(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); storageOK = true; }
+  catch(e){ storageOK = false; }
+  const w = $('#warn');
+  w.hidden = storageOK;
+  if (!storageOK) w.textContent = '⚠️ 进度存不了（可能开了无痕浏览）。关掉页面会丢掉这只猫。';
+}
+// 照真实时间算：离开多久，饱肚就掉多少；饿到 0 之后好感慢慢掉
+function tick(){
+  if (!S) return;
+  const now = Date.now();
+  let h = (now - S.t) / 3600000;
+  if (!(h > 0)) { S.t = now; return 0; }          // 手机时间被调回去：不扣
+  h = Math.min(h, 24*60);
+  const before = S.full;
+  S.full = Math.max(0, S.full - HUNGER_PER_H*h);
+  const starving = Math.max(0, h - before/HUNGER_PER_H);
+  S.love = Math.max(0, S.love - LOVE_LOSS_H*starving);
+  S.t = now;
+  if (S.day !== today()){ S.day = today(); S.petToday = 0; }
+  return h;
+}
+const LEVELS = [[80,'黏人精：走到哪跟到哪'],[60,'很亲近：会主动蹭你'],[40,'朋友：摸头脸都可以'],[20,'有点熟：偶尔给摸'],[0,'爱理不理：还在观察你']];
+function renderStats(){
+  $('#fullBar').style.width = S.full+'%';  $('#fullNum').textContent = Math.round(S.full);
+  $('#loveBar').style.width = S.love+'%';  $('#loveNum').textContent = Math.round(S.love);
+  const lv = LEVELS.find(l=>S.love>=l[0])[1];
+  $('#lvl').textContent = `${S.cat.name}：${lv} · 今天撸猫好感 +${Math.min(S.petToday,PET_CAP)}/${PET_CAP}`;
+}
+
+/* ---------- 气泡、爱心 ---------- */
+let bubbleT = null, lastSay = 0;
+function say(t, bad=false, force=false){
+  const now = Date.now();
+  if (!force && now - lastSay < 900) return;
+  lastSay = now;
+  const b = $('#bubble');
+  b.textContent = t; b.classList.toggle('bad', bad); b.classList.add('show');
+  clearTimeout(bubbleT); bubbleT = setTimeout(()=>b.classList.remove('show'), 1500);
+}
+function fx(txt, x, y, cls=''){
+  const r = room.getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'fx ' + cls; el.textContent = txt;
+  el.style.left = (x - r.left) + 'px'; el.style.top = (y - r.top - 10) + 'px';
+  room.appendChild(el); setTimeout(()=>el.remove(), 1200);
+}
+
+/* ---------- 呼噜声（WebAudio 合成：低沉的噪音，一秒抖 24 下） ---------- */
+let AC = null, purrG = null;
+function purr(sec){
+  try {
+    if (!AC){
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const len = AC.sampleRate*2, buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+      let last = 0;
+      for (let i=0;i<len;i++){ last = (last + .02*(Math.random()*2-1)) / 1.02; d[i] = last*3.5; }
+      const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
+      const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 600;
+      const am = AC.createGain(); am.gain.value = .5;
+      const lfo = AC.createOscillator(); lfo.frequency.value = 24;
+      const lfoG = AC.createGain(); lfoG.gain.value = .5;
+      lfo.connect(lfoG).connect(am.gain);
+      purrG = AC.createGain(); purrG.gain.value = 0;
+      src.connect(lp).connect(am).connect(purrG).connect(AC.destination);
+      src.start(); lfo.start();
+    }
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime;
+    purrG.gain.cancelScheduledValues(t);
+    purrG.gain.setTargetAtTime(1, t, .12);
+    purrG.gain.setTargetAtTime(0, t+sec, .35);
+  } catch(e){}
+}
+
+/* ---------- 撸猫 ----------
+   每个部位：base = 好感满时接受的几率；pen = 好感 0 时扣多少。
+   真猫：头、脸（下巴）最爱；身体普通；尾巴多数不喜欢。 */
+const PET = {
+  head: {base:.95, pen:.5,  ok:['舒服～','咕噜咕噜','再摸摸头'], no:['走开啦','……','嘶～']},
+  face: {base:.9,  pen:.65, ok:['蹭蹭','下巴这里～','咕噜～'],   no:['不要碰脸','嘶！','喵！']},
+  body: {base:.75, pen:.6,  ok:['嗯～','呼噜呼噜','舒服'],       no:['不给摸','喵…','闪开']},
+  tail: {base:.35, pen:.33, ok:['…好吧','尾巴甩甩','勉强可以'],  no:['不准摸尾巴！','哈！','啪！']},
+};
+let recent = [], lastReject = 0, lastPenalty = 0, lastGain = 0, stroke = null, reactT = null;
+
+function catFlipped(){ return flip.classList.contains('right'); }
+function regionAt(x, y){
+  const img = mainCat && mainCat.querySelector('.stand img'); if (!img) return null;
+  const r = img.getBoundingClientRect(); if (!r.width) return null;
+  const st = curStand, f = st.face;
+  const u = (catFlipped() ? r.right - x : x - r.left) / r.width * st.w;
+  const v = (y - r.top) / r.height * st.h;
+  if (u < -st.w*.05 || u > st.w*1.05 || v < -st.h*.05 || v > st.h) return null;
+  if (u > st.w*.78 && v > st.h*.6) return 'tail';
+  if (v < f.ey - f.gap*.55) return 'head';
+  if (v < f.ey + f.gap*1.5 && Math.abs(u - f.cx) < f.gap*2.1) return 'face';
+  return 'body';
+}
+function react(tf, ms=450){
+  const el = flip.firstElementChild; if (!el) return;
+  el.style.transform = tf;
+  clearTimeout(reactT); reactT = setTimeout(()=>{ el.style.transform = ''; }, ms);
+}
+function petOnce(region, x, y){
+  if (!S || !region) return;
+  tick();
+  const now = Date.now(), P = PET[region];
+  recent = recent.filter(t=>now-t < 10000); recent.push(now);
+  clearTimeout(idleT); idleT = setTimeout(autoPick, 7000);
+  const r = mainCat.getBoundingClientRect(), side = x < r.left + r.width/2 ? 1 : -1;  // 1 = 手指在左边
+  const m = catFlipped() ? -1 : 1;   // 猫被翻过来时，里面的左右也要反过来
+
+  // 被拒绝后马上又摸 → 生气，好感 -1
+  if (now - lastReject < 2200){
+    lastReject = now; stroke = null;
+    mainCat.classList.remove('joy');
+    say(R(['哈！','啪！','说了不要！']), true, true); fx('🐾', x, y);
+    if (now - lastPenalty > 6000){ lastPenalty = now; S.love = Math.max(0, S.love - 1); fx('-1', x, y-14, 'small'); }
+    react(`translateX(${side*m*30}px) translateY(-8px) rotate(${side*m*6}deg)`, 600);
+    save(); renderStats(); return;
+  }
+  let p = Math.max(.03, P.base - (1 - S.love/100)*P.pen);
+  const hungry = S.full < 20, over = recent.length > 9;   // 摸太久会烦（真猫也会）
+  if (hungry) p *= .6;
+  if (over) p *= .3;
+
+  if (Math.random() < p){
+    mainCat.classList.add('joy');
+    purr(1.4);
+    fx(region==='tail' ? '✨' : '💗', x, y);
+    say(R(P.ok));
+    if (region==='head') react('translateY(-4px) scale(1.01,1.04)');
+    else if (region==='face') react(`rotate(${-side*m*5}deg)`);
+    else if (region==='body') react(`rotate(${-side*m*3}deg) scale(1.03,.97)`);
+    else react(`rotate(${side*m*2}deg)`, 250);
+    if (S.petToday < PET_CAP && now - lastGain > 1800){
+      S.petToday++; lastGain = now; S.love = Math.min(100, S.love + 1);
+      fx('+1', x+16, y-10, 'small');
+      save(); renderStats();
+    }
+  } else {
+    lastReject = now; stroke = null;
+    mainCat.classList.remove('joy');
+    say(hungry ? '先给我吃的！' : over ? '够了够了！' : R(P.no), true, true);
+    if (region==='tail' || over) fx('🐾', x, y);
+    react(`translateX(${side*m*24}px) rotate(${side*m*5}deg)`, 600);
+  }
+}
+
+walker.addEventListener('pointerdown', e=>{
+  if (!S || busy) return;
+  e.preventDefault();
+  try { walker.setPointerCapture(e.pointerId); } catch(_){}
+  const wasSleep = action === 'sleep';
+  if (action !== 'idle'){ setAction('idle'); clearTimeout(idleT); idleT = setTimeout(autoPick, 7000); }
+  if (wasSleep){ say('喵…？', false, true); stroke = null; return; }   // 先被吵醒
+  stroke = {x:e.clientX, y:e.clientY, t:Date.now(), d:0, moved:0};
+});
+walker.addEventListener('pointermove', e=>{
+  if (!stroke) return;
+  const dd = Math.hypot(e.clientX - stroke.x, e.clientY - stroke.y);
+  stroke.x = e.clientX; stroke.y = e.clientY; stroke.d += dd; stroke.moved += dd;
+  if (stroke.d >= 45){ stroke.d = 0; petOnce(regionAt(e.clientX, e.clientY), e.clientX, e.clientY); }
+});
+function endStroke(e){
+  if (stroke && stroke.moved < 10 && Date.now() - stroke.t < 350) petOnce(regionAt(e.clientX, e.clientY), e.clientX, e.clientY);  // 轻拍
+  stroke = null;
+  setTimeout(()=>mainCat && mainCat.classList.remove('joy'), 900);
+}
+walker.addEventListener('pointerup', endStroke);
+walker.addEventListener('pointercancel', ()=>{ stroke = null; });
+
+/* ---------- 喂食 ---------- */
+let busy = false;
+$('#feed').addEventListener('click', ()=>{
+  if (!S || busy) return;
+  tick();
+  if (S.full >= 85){ say(R(['还不饿','刚吃过啦','嗯…不要']), false, true); return; }
+  busy = true;
+  setAction('idle'); clearTimeout(idleT);
+  const w = room.clientWidth, cx = curLeft();
+  const bx = cx > w/2 ? cx - 70 : cx + 70;
+  const bowl = document.createElement('div');
+  bowl.className = 'bowl'; bowl.textContent = '🥣'; bowl.style.left = bx+'px';
+  room.appendChild(bowl);
+  flip.classList.toggle('right', bx > cx);
+  setTimeout(()=>{ action = 'eat'; setCatAction(mainCat, 'eat'); say('嗯嗯嗯…', false, true); }, 400);
+  setTimeout(()=>{
+    bowl.remove();
+    tick();
+    const wasHungry = S.full < 50;
+    S.full = 100;
+    if (wasHungry){ S.love = Math.min(100, S.love + 2); const r = mainCat.getBoundingClientRect(); fx('💗', r.left+r.width/2, r.top+20); }
+    save(); renderStats();
+    busy = false;
+    setAction('idle');
+    say(wasHungry ? '吃饱了～' : '嗝', false, true);
+  }, 3400);
+});
+
+/* ---------- 领养 / 进入家里 ---------- */
+function enterHome(){
+  document.querySelectorAll('#grid .cat').forEach(s=>clearTimeout(s._t));
+  $('#grid').innerHTML = '';
+  $('#adopt').hidden = true; $('#home').hidden = false;
+  walker.style.transition = 'none'; walker.style.left = '50%';
+  putCat(S.cat);
+  const away = tick();
+  save(); renderStats();
+  setAction('idle');
+  if (S.full < 20) setTimeout(()=>say('饿了…', true, true), 600);
+  else if (away > 3) setTimeout(()=>say('你回来啦', false, true), 600);
+  setInterval(()=>{ tick(); save(); renderStats(); }, 30000);
+}
+document.addEventListener('visibilitychange', ()=>{ if (S && !document.hidden){ tick(); save(); renderStats(); } });
+
+$('#adoptBtn').addEventListener('click', ()=>{
+  const c = cats[sel];
+  if (!confirm(`领养 ${c.name}？\n之后它就是你的猫了。`)) return;
+  const now = Date.now();
+  S = {v:1, cat:c, full:70, love:10, t:now, day:today(), petToday:0, adoptedAt:now};
+  enterHome();
+});
+$('#reset').addEventListener('click', ()=>{
+  if (!confirm(`真的要换？${S.cat.name} 的进度会全部不见。`)) return;
+  try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+  location.reload();
+});
+
+S = loadSave();
+if (S) enterHome(); else newBatch();
 </script>
 </body>
 </html>
