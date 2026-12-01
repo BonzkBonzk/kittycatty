@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KittyCatty">
+<meta name="theme-color" content="#fbe9d7">
+<title>KittyCatty</title>
+<style>
+  :root{
+    --bg:#fff6ec; --ink:#4a3830; --soft:#8a7468; --card:#fffdf9;
+    --accent:#f4a76f; --accent2:#f7cfa8; --line:#efdcc8;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:ui-rounded,"SF Pro Rounded",-apple-system,"PingFang SC","Hiragino Sans GB",sans-serif}
+  body{padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 24px);
+    touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .wrap{max-width:480px;margin:0 auto}
+  h1{font-size:20px;margin:4px 2px 10px;letter-spacing:.5px}
+  h1 small{font-size:12px;color:var(--soft);font-weight:500;margin-left:6px}
+
+  /* ---------- 小屋 ---------- */
+  .room{position:relative;height:290px;border-radius:26px;overflow:hidden;
+    border:3px solid #e9cfb4;
+    background:
+      radial-gradient(circle at 12px 12px,#f7dcc3 2.2px,transparent 2.6px) 0 0/24px 24px,
+      linear-gradient(#fdeedd,#fbe5cf)}
+  .window{position:absolute;left:8%;top:12%;width:30%;height:34%;border-radius:14px 14px 6px 6px;
+    background:linear-gradient(#bfe3f2,#e3f3f7);border:5px solid #fffaf2;
+    box-shadow:0 0 0 3px #e9cfb4}
+  .window::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:#fffaf2}
+  .window::after{content:"";position:absolute;left:14%;top:22%;width:34%;height:16%;border-radius:20px;background:#fff;opacity:.9;
+    box-shadow:30px 12px 0 -2px #fff}
+  .shelf{position:absolute;right:9%;top:20%;width:26%;height:8px;border-radius:4px;background:#d9b08a}
+  .pot{position:absolute;right:14%;top:calc(20% - 26px);width:22px;height:26px;border-radius:4px 4px 8px 8px;background:#f2a68c}
+  .pot::before{content:"";position:absolute;left:-6px;top:-18px;width:14px;height:22px;border-radius:50% 50% 50% 0;background:#9ccc8a;transform:rotate(-20deg)}
+  .pot::after{content:"";position:absolute;left:12px;top:-20px;width:14px;height:22px;border-radius:50% 50% 0 50%;background:#86bd78;transform:rotate(18deg)}
+  .book{position:absolute;right:26%;top:calc(20% - 22px);width:10px;height:22px;border-radius:2px;background:#b9c6e6;box-shadow:12px 4px 0 #f6c88e}
+  .floor{position:absolute;left:0;right:0;bottom:0;height:34%;
+    background:repeating-linear-gradient(90deg,#e8c39e 0 58px,#e2b88f 58px 60px);
+    border-top:4px solid #d9ab80}
+  .rug{position:absolute;left:18%;right:18%;bottom:7%;height:20%;border-radius:50%;background:#f7d3cf;border:4px dashed #fbe7e3}
+  .grain{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.3;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .42 0 0 0 0 .32 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .walker{position:absolute;bottom:5%;left:50%;width:150px;margin-left:-75px}
+  .flip{transition:transform .25s}
+  .flip.right{transform:scaleX(-1)}
+
+  /* ---------- 资料卡 ---------- */
+  .info{margin:12px 2px 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .info b{font-size:20px}
+  .sex{font-size:15px;font-weight:700}
+  .sex.m{color:#6fa3d8}.sex.f{color:#e889a2}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+  .chip{font-size:12px;padding:4px 9px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);color:var(--soft)}
+
+  /* ---------- 动作按钮 ---------- */
+  .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+  button{font:inherit;color:var(--ink);border:none;cursor:pointer}
+  .act{padding:12px 4px;border-radius:16px;background:var(--card);border:2px solid var(--line);font-size:15px;font-weight:600}
+  .act.on{background:var(--accent2);border-color:var(--accent)}
+  .act:active{transform:scale(.96)}
+
+  /* ---------- 这一批 ---------- */
+  .batchHead{display:flex;justify-content:space-between;align-items:center;margin:20px 2px 10px}
+  .batchHead h2{font-size:16px;margin:0}
+  .reroll{padding:9px 14px;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:14px}
+  .reroll:active{transform:scale(.96)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:6px 6px 8px;text-align:center}
+  .card.sel{border-color:var(--accent);background:#fff1e2}
+  .card .mini{width:100%;aspect-ratio:1;border-radius:14px;background:linear-gradient(#fdf0e2 66%,#f1d4b6 66%);display:flex;align-items:flex-end;justify-content:center;padding:4% 10% 6%}
+  .card .mini .cat{width:100%}
+  .card .nm{font-size:14px;font-weight:700;margin-top:4px}
+  .card .tr{font-size:11px;color:var(--soft);margin-top:2px;line-height:1.35}
+  .tip{font-size:12px;color:var(--soft);text-align:center;margin:18px 0 0}
+
+  /* =========================================================
+     猫 = 身体图（AI 手绘，按姿势和身材分文件）
+        + 五官（代码画，随机组合，叠在脸上）
+     动作只控制"整只猫怎么动、换哪张姿势图、五官怎么变"。
+     ========================================================= */
+  .walker{width:150px;margin-left:-75px}
+  .cat{position:relative;width:100%;aspect-ratio:2000/2400}
+  .cat .pose{position:absolute;inset:0;display:none;transform-origin:50% 100%}
+  .cat[data-a=idle] .stand,.cat[data-a=sway] .stand,.cat[data-a=stretch] .stand,.cat[data-a=walk] .stand{display:block}
+  .cat[data-a=sleep] .sleep,.cat[data-a=lick] .lick{display:block}
+  .cat .layer{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
+  .cat .layer img,.cat .layer svg{display:block;width:100%;height:auto}
+  .cat .layer svg{position:absolute;inset:0;height:100%;overflow:visible}
+  .cat .eyes{transform-box:fill-box;transform-origin:50% 50%;animation:blink 4.6s infinite var(--bd,0s)}
+  .cat .closed,.cat .yawn,.cat .zzz{opacity:0}
+
+  .cat .stand{animation:breathe 3s ease-in-out infinite}
+  @keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.022)}}
+  @keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.1)}}
+
+  /* 摇摆 */
+  .cat[data-a=sway] .stand{animation:sway 1.4s ease-in-out infinite alternate}
+  @keyframes sway{0%{transform:rotate(-4deg)}100%{transform:rotate(4deg)}}
+  /* 伸懒腰（做一次） */
+  .cat[data-a=stretch] .stand{animation:stretch 2.8s ease-in-out both}
+  .cat[data-a=stretch] .eyes{animation:eyesOff 2.8s both}
+  .cat[data-a=stretch] .closed{animation:eyesOn 2.8s both}
+  .cat[data-a=stretch] .yawn{animation:eyesOn 2.8s both}
+  .cat[data-a=stretch] .mouth{animation:eyesOff 2.8s both}
+  @keyframes stretch{0%{transform:none}25%,55%{transform:scale(.9,1.1)}75%{transform:scale(1.07,.93)}100%{transform:none}}
+  @keyframes eyesOff{0%,18%,80%,100%{opacity:1}22%,76%{opacity:0}}
+  @keyframes eyesOn{0%,18%,80%,100%{opacity:0}22%,76%{opacity:1}}
+  /* 走路 */
+  .cat[data-a=walk] .stand{animation:walkBob .5s linear infinite}
+  @keyframes walkBob{0%,100%{transform:translateY(0) rotate(-3deg)}25%,75%{transform:translateY(-5%) rotate(0)}50%{transform:translateY(0) rotate(3deg)}}
+  /* 睡觉 */
+  .cat[data-a=sleep] .sleep{animation:breathe 4s ease-in-out infinite}
+  .cat[data-a=sleep] .zzz{opacity:1}
+  .cat .zzz{position:absolute;right:8%;top:30%;font-weight:800;color:#c27637;font-size:14px}
+  .cat .zzz span{position:absolute;animation:zzz 3s ease-in infinite}
+  .cat .zzz span:nth-child(2){animation-delay:1s;font-size:1.3em}
+  .cat .zzz span:nth-child(3){animation-delay:2s;font-size:1.6em}
+  @keyframes zzz{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(16px,-34px)}}
+  /* 舔毛 */
+  .cat[data-a=lick] .lick{animation:lickBob .7s ease-in-out infinite alternate}
+  @keyframes lickBob{0%{transform:rotate(0)}100%{transform:rotate(2deg) translateY(1%)}}
+
+  /* ========== 逐帧动画（翻滚撒娇） ========== */
+  .secHead{margin:2px 2px 6px;font-size:15px;font-weight:700}
+  .secHead small{font-size:11px;color:var(--soft);font-weight:500}
+  .cat .happy{opacity:0}
+  .flipBox{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:8px;margin:0 0 14px}
+  #flipStage{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;
+    background:linear-gradient(#fdf0e2 72%,#f1d4b6 72%)}
+  #flipStage .fr{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);height:auto;opacity:0;transition-property:opacity;transition-timing-function:linear}
+  #flipStage .frShadow{position:absolute;left:50%;bottom:10%;height:5%;transform:translateX(-50%);border-radius:50%;background:rgba(156,111,85,.16)}
+  .flipBtns{display:flex;gap:8px;justify-content:center;margin-top:8px}
+  .flipBtns .act{flex:1;max-width:150px}
+  .flipTip{font-size:11px;color:var(--soft);margin:6px 4px 0;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>KittyCatty <small>第①阶段：猫的样子和动作</small></h1>
+
+  <div class="room" id="room">
+    <div class="window"></div>
+    <div class="shelf"></div><div class="pot"></div><div class="book"></div>
+    <div class="floor"></div>
+    <div class="rug"></div>
+    <div class="grain"></div>
+    <div class="walker" id="walker"><div class="flip" id="flip"></div></div>
+  </div>
+
+  <div class="info" id="info"></div>
+  <div class="chips" id="chips"></div>
+
+  <div class="actions" id="actions">
+    <button class="act" data-a="idle">😶 发呆</button>
+    <button class="act" data-a="sway">🎵 摇摆</button>
+    <button class="act" data-a="stretch">🙆 伸懒腰</button>
+    <button class="act" data-a="sleep">💤 睡觉</button>
+    <button class="act" data-a="lick">👅 舔毛</button>
+    <button class="act" data-a="walk">🐾 走路</button>
+  </div>
+
+  <div class="secHead">翻滚撒娇 <small>逐帧动画（暂定版，奶白）</small></div>
+  <div class="flipBox">
+    <div id="flipStage"></div>
+    <div class="flipBtns"><button class="act on" data-m="idle">😶 站着</button><button class="act" data-m="roll">🌀 翻滚撒娇</button></div>
+    <p class="flipTip">慢慢趴下 → 翻肚皮左右滚 → 慢慢起来。每一帧都是 AI 画好的图，暂时只有奶白一种。</p>
+  </div>
+
+  <div class="batchHead">
+    <h2>这一批 10 只（点一下放进小屋）</h2>
+    <button class="reroll" id="reroll">🎲 再来10只</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="tip">12 种纯色（有常见、少见、稀有）、三种身材（每种都有站、睡、舔毛图）；五官每只随机。还没有存档。</p>
+</div>
+
+<script>
+/* ================== 小工具 ================== */
+const R = a => a[Math.floor(Math.random()*a.length)];
+const RN = (a,b) => a + Math.random()*(b-a);
+function mix(a,b,t){ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const A=p(a),B=p(b);
+  return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function W(pairs){ let t=pairs.reduce((s,p)=>s+p[1],0), r=Math.random()*t;
+  for (const p of pairs){ if((r-=p[1])<0) return p[0]; } return pairs[0][0]; }
+
+/* ================== 素材表 ==================
+   每张身体图：w,h = 原图（去背景后）的像素；face = 脸的位置
+   （两眼中间 cx、眼睛高度 ey、半眼距 gap），用原图像素算。
+   所有图来自同样大小的画布，所以大小比例一致。 */
+const ART = 'assets/cats/';
+const SHAPE = {
+    // k：AI 每张画的猫大小不太一样，用 k 校正，让同一种身材在不同姿势看起来一样大
+    stand: {
+      slim:   {src:'stand_slim.webp',   w:957,  h:1865, k:1.12, face:{cx:430, ey:427, gap:153}},
+      normal: {src:'stand_normal.webp', w:1349, h:2122,         face:{cx:621, ey:501, gap:200}},
+      chubby: {src:'stand_chubby.webp', w:1630, h:2297, k:.93,  face:{cx:736, ey:548, gap:209}},
+    },
+    sleep: {
+      slim:   {src:'sleep_slim.webp',   w:1385, h:933,  k:1.2},
+      normal: {src:'sleep_normal.webp', w:1898, h:1315},
+      chubby: {src:'sleep_chubby.webp', w:1864, h:1280, k:1.12},
+    },
+    lick: {
+      slim:   {src:'lick_slim.webp',   w:1005, h:1973, k:1.06},
+      normal: {src:'lick_normal.webp', w:1484, h:2339, k:.91},
+      chubby: {src:'lick_chubby.webp', w:1514, h:1903, k:1.12},
+    },
+};
+/* 花色：每种都有自己一套图（assets/cats/花色/）。
+   line = 脸上线条颜色（跟身体描边同色系）；wh = 胡须颜色；r = 稀有度 */
+const COATS = {
+  cream:     {name:'奶白',   line:'#c27637', wh:'#c8793c', r:1},
+  orange:    {name:'橘色',   line:'#b8622c', wh:'#b8622c', r:1},
+  gray:      {name:'灰色',   line:'#6e5a5a', wh:'#6e5a5a', r:1},
+  black:     {name:'黑色',   line:'#2e2426', wh:'#e9ddd2', r:1},
+  brown:     {name:'棕色',   line:'#7a4a30', wh:'#7a4a30', r:1},
+  apricot:   {name:'杏色',   line:'#c07840', wh:'#c07840', r:2},
+  blue:      {name:'蓝灰',   line:'#5c5a6e', wh:'#5c5a6e', r:2},
+  smoke:     {name:'烟灰',   line:'#4a3c40', wh:'#e2d6d0', r:2},
+  fawn:      {name:'浅褐',   line:'#9a6a48', wh:'#9a6a48', r:2},
+  chocolate: {name:'巧克力', line:'#5a3424', wh:'#e8d8c8', r:3},
+  lilac:     {name:'丁香紫', line:'#7a6070', wh:'#7a6070', r:3},
+  silver:    {name:'银色',   line:'#7c7280', wh:'#7c7280', r:3},
+};
+const RARITY = {1:{name:'常见', w:10}, 2:{name:'少见', w:4}, 3:{name:'✨稀有', w:1.2}};
+const BOX_W = 2000;   // 猫的框（原图像素）宽
+
+/* ================== 五官种类 ================== */
+const IRIS = {琥珀:'#e6b450', 绿:'#9cc47a', 蓝:'#8db7de', 铜:'#d48f55', 棕:'#b07a48', 灰绿:'#a9bba0'};
+const TXT = {
+  size:{slim:'苗条', normal:'匀称', chubby:'圆滚滚'},
+  eye:{round:'圆眼', almond:'杏仁眼', big:'大眼睛', sleepy:'眯眯眼', up:'上扬眼'},
+  pupil:{slit:'竖瞳', round:'圆瞳'},
+  nose:{oval:'圆鼻', tri:'三角鼻', heart:'爱心鼻'},
+  mouth:{v:'微笑嘴', w:'ω嘴', o:'O嘴'},
+  whisker:{2:'两根胡须', 3:'三根胡须', 0:'没胡须'},
+  blush:{none:'没腮红', plain:'腮红', lines:'害羞腮红'},
+};
+const NAMES = ['团子','麻薯','布丁','奶茶','豆花','年糕','汤圆','芝麻','可乐','橘子','咖啡','饭团','椰子','小虎',
+  '棉花','摩卡','拿铁','栗子','花生','芋圆','雪糕','黑糖','奶盖','肉松','番薯','米糕','糯米','小满','木瓜','豆豆'];
+
+/* ================== 随机一只猫（基因） ================== */
+function genCat(used){
+  const c = {};
+  c.coat  = W(Object.entries(COATS).map(([k,v])=>[k, RARITY[v.r].w]));
+  c.size  = W([['slim',2],['normal',3],['chubby',2]]);
+  c.eye   = W([['round',4],['almond',3],['big',3],['sleepy',.8],['up',2]]);
+  c.pupil = W([['round',4],['slit',1]]);
+  c.irisL = c.irisR = W([['琥珀',3],['绿',2],['蓝',2],['铜',1.5],['棕',2],['灰绿',1]]);
+  // 异瞳：稀有（约 5%）
+  if (Math.random() < .05){ c.irisL='蓝'; c.irisR=R(['琥珀','绿','铜']); }
+  c.gapK  = RN(.93,1.06);         // 眼距
+  c.eyeDy = RN(-12,10);           // 眼睛高低
+  c.nose  = W([['oval',5],['tri',2],['heart',1]]);
+  c.noseC = W([['#f2a08c',4],['#ec8f97',2],['#d98272',1],['#f4b5ae',1]]);
+  c.mouth = W([['v',4],['w',3],['o',1]]);
+  c.whisker = W([[2,5],[3,2],[0,1]]);
+  c.blush = W([['none',3],['plain',2],['lines',1]]);
+  c.sex   = R(['m','f']);
+  c.uid = 'k' + Math.random().toString(36).slice(2,8);
+  let nm; do { nm = R(NAMES); } while (used.has(nm)); used.add(nm); c.name = nm;
+  c.bd = -RN(0,4).toFixed(2);
+  return c;
+}
+function traits(c){
+  const eye = TXT.eye[c.eye] + ' · ' + (c.irisL!==c.irisR ? '✨异瞳' : c.irisL+'色') + TXT.pupil[c.pupil];
+  const co = COATS[c.coat], rare = co.r>1 ? '（'+RARITY[co.r].name+'）' : '';
+  return [TXT.size[c.size], co.name + rare, eye, TXT.nose[c.nose], TXT.mouth[c.mouth], TXT.whisker[c.whisker], TXT.blush[c.blush]];
+}
+
+/* ================== 画五官（原图像素单位，原点 = 两眼中间） ================== */
+const INK = '#3d2418', LINE = '#c27637';
+let RENDER = 0;
+function faceSVG(c){
+  RENDER++;
+  const LINE = COATS[c.coat].line, LID = mix(LINE, '#1e120c', .35);
+  const g = 200*c.gapK, dy = c.eyeDy;
+  // 可爱的眼睛：眼珠占满大半个眼（只在两边露一点眼白）、瞳孔大、反光大、
+  // 上眼线粗、下眼线细。眼珠上半部颜色深一点，像有阴影。
+  function eyeShape(x, y, side){
+    switch (c.eye){
+      case 'almond': return {sh:`<path d="M${x-36} ${y+2} Q${x-30} ${y-38} ${x} ${y-38} Q${x+30} ${y-38} ${x+36} ${y+2} Q${x+30} ${y+36} ${x} ${y+36} Q${x-30} ${y+36} ${x-36} ${y+2} Z"/>`,
+                             up:`M${x-36} ${y+2} Q${x-30} ${y-38} ${x} ${y-38} Q${x+30} ${y-38} ${x+36} ${y+2}`, rx:34, ry:37};
+      case 'big':    return {sh:`<ellipse cx="${x}" cy="${y}" rx="36" ry="44"/>`, up:`M${x-36} ${y} A36 44 0 0 1 ${x+36} ${y}`, rx:36, ry:44};
+      case 'sleepy': return {sh:`<path d="M${x-34} ${y} Q${x} ${y-30} ${x+34} ${y} Q${x+34} ${y+32} ${x} ${y+32} Q${x-34} ${y+32} ${x-34} ${y} Z"/>`,
+                             up:`M${x-36} ${y} Q${x} ${y-30} ${x+36} ${y}`, rx:34, ry:38, low:true};
+      case 'up':     return {sh:`<ellipse cx="${x}" cy="${y}" rx="34" ry="38" transform="rotate(${-side*8} ${x} ${y})"/>`,
+                             up:`M${x-34} ${y} A34 38 0 0 1 ${x+34} ${y}`, rot:-side*8, rx:34, ry:38};
+      default:       return {sh:`<ellipse cx="${x}" cy="${y}" rx="32" ry="38"/>`, up:`M${x-32} ${y} A32 38 0 0 1 ${x+32} ${y}`, rx:32, ry:38};
+    }
+  }
+  function eye(x, iris, side){
+    const y = dy, id = c.uid + '_' + (RENDER) + (side<0?'L':'R');
+    const E = eyeShape(x, y, side);
+    const irx = E.rx*.86, iry = E.ry*.9, iy = y + (E.low ? 10 : 4);
+    const col = mix(IRIS[iris], '#f3e2c8', .15), dark = mix(col, '#5a3220', .45);
+    const gid = id + 'g';
+    const pupil = c.pupil==='slit'
+      ? `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.3}" ry="${iry*.62}" fill="${INK}"/>`
+      : `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.5}" ry="${iry*.52}" fill="${INK}"/>`;
+    const rot = E.rot ? ` transform="rotate(${E.rot} ${x} ${y})"` : '';
+    const ES = 1.7;    // 眼睛整体大小
+    return `<g transform="translate(${x} ${y}) scale(${ES}) translate(${-x} ${-y})">
+      <defs><clipPath id="${id}">${E.sh}</clipPath>
+        <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,'#ffffff',.25)}"/></linearGradient></defs>
+      <g fill="#fff8ec">${E.sh}</g>
+      <g clip-path="url(#${id})"><g class="look">
+        <ellipse cx="${x}" cy="${iy}" rx="${irx}" ry="${iry}" fill="url(#${gid})"/>
+        ${pupil}
+        <ellipse cx="${x+irx*.35}" cy="${iy-iry*.42}" rx="${irx*.34}" ry="${iry*.3}" fill="#fffaf0"/>
+        <circle cx="${x-irx*.38}" cy="${iy+iry*.42}" r="${irx*.14}" fill="#fff" opacity=".9"/>
+      </g></g>
+      <g fill="none" stroke="${LINE}" stroke-width="3.5" opacity=".85">${E.sh}</g>
+      <path d="${E.up}"${rot} fill="none" stroke="${LID}" stroke-width="8" stroke-linecap="round"/>
+    </g>`;
+  }
+  const eyes = `<g class="eyes">${eye(-g, c.irisL, -1)}${eye(g, c.irisR, 1)}</g>`;
+  const closed = `<g class="closed" fill="none" stroke="${LID}" stroke-width="9" stroke-linecap="round">
+    <path d="M${-g-44} ${dy} Q${-g} ${dy+28} ${-g+44} ${dy}"/><path d="M${g-44} ${dy} Q${g} ${dy+28} ${g+44} ${dy}"/></g>`;
+  const ny = 54 + dy*.5;
+  const nose = {
+    oval: `<ellipse cx="0" cy="${ny}" rx="33" ry="20" fill="${c.noseC}"/>`,
+    tri:  `<path d="M-30 ${ny-14} Q0 ${ny-22} 30 ${ny-14} Q12 ${ny+16} 0 ${ny+18} Q-12 ${ny+16} -30 ${ny-14} Z" fill="${c.noseC}"/>`,
+    heart:`<path d="M0 ${ny+18} Q-34 ${ny} -26 ${ny-14} Q-14 ${ny-26} 0 ${ny-8} Q14 ${ny-26} 26 ${ny-14} Q34 ${ny} 0 ${ny+18} Z" fill="${c.noseC}"/>`,
+  }[c.nose];
+  const my = ny + 18;
+  const mouth = {
+    v: `<path class="mouth" d="M0 ${my} L0 ${my+16} M-30 ${my+18} Q-14 ${my+40} 0 ${my+16} Q14 ${my+40} 30 ${my+18}" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    w: `<path class="mouth" d="M-40 ${my+8} Q-20 ${my+38} 0 ${my+12} Q20 ${my+38} 40 ${my+8}" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    o: `<g class="mouth"><path d="M0 ${my} L0 ${my+12}" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><ellipse cx="0" cy="${my+30}" rx="13" ry="16" fill="#b55a54" stroke="${LINE}" stroke-width="7"/></g>`,
+  }[c.mouth];
+  const yawn = `<g class="yawn"><ellipse cx="0" cy="${my+30}" rx="24" ry="30" fill="#9a4a50" stroke="${LINE}" stroke-width="8"/><ellipse cx="0" cy="${my+44}" rx="14" ry="9" fill="#ec919a"/></g>`;
+  let wh = '';
+  if (c.whisker){
+    const sets = [[-392,ny+2,-312,ny+14],[-386,ny+74,-306,ny+52]];
+    if (c.whisker===3) sets.splice(1,0,[-398,ny+40,-310,ny+34]);
+    wh = `<g stroke="${COATS[c.coat].wh}" stroke-width="12" stroke-linecap="round">` +
+      sets.map(([x1,y1,x2,y2])=>`<path d="M${x1} ${y1} L${x2} ${y2}"/><path d="M${-x1} ${y1} L${-x2} ${y2}"/>`).join('') + `</g>`;
+  }
+  let blush = '';
+  if (c.blush!=='none'){
+    blush = [-1,1].map(s=>`<ellipse cx="${s*(g+50)}" cy="${dy+78}" rx="48" ry="24" fill="#f29a94" opacity=".35"/>`).join('');
+    if (c.blush==='lines') blush += [-1,1].map(s=>{ const x=s*(g+50);
+      return `<path d="M${x-24} ${dy+90} l12 -22 M${x-4} ${dy+90} l12 -22 M${x+16} ${dy+90} l12 -22" stroke="#e07f7b" stroke-width="6" stroke-linecap="round" opacity=".7"/>`; }).join('');
+  }
+  const fid = c.uid + '_f' + RENDER;
+  const pencil = `<filter id="${fid}" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -5 3.9" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in" result="tex"/>
+      <feMerge><feMergeNode in="tex"/></feMerge>
+    </filter>`;
+  const happy = `<g class="happy" fill="none" stroke="${LID}" stroke-width="10" stroke-linecap="round">
+    <path d="M${-g-40} ${dy+10} Q${-g} ${dy-26} ${-g+40} ${dy+10}"/><path d="M${g-40} ${dy+10} Q${g} ${dy-26} ${g+40} ${dy+10}"/></g>`;
+  return `<defs>${pencil}</defs><g filter="url(#${fid})">` + blush + wh + nose + mouth + yawn + eyes + closed + happy + `</g>`;
+}
+
+/* ================== 一只猫的 HTML ================== */
+function layer(file, w, h, inner='', k=1){   // k：这张图的猫画得比较大/小时用来校正
+  const pct = (w*k/BOX_W*100).toFixed(2);
+  return `<div class="layer" style="width:${pct}%"><img src="${file}" alt="" draggable="false">${inner}</div>`;
+}
+function catHTML(c){
+  const A = SHAPE, base = ART + c.coat + '/';
+  const st = A.stand[c.size], sl = A.sleep[c.size], lk = A.lick[c.size], f = st.face, u = f.gap/200;
+  const face = `<svg viewBox="0 0 ${st.w} ${st.h}" aria-hidden="true"><g transform="translate(${f.cx} ${f.ey}) scale(${u})">${faceSVG(c)}</g></svg>`;
+  return `<div class="cat" data-a="idle" style="--bd:${c.bd}s">
+    <div class="pose stand">${layer(base+st.src, st.w, st.h, face, st.k||1)}</div>
+    <div class="pose sleep">${layer(base+sl.src, sl.w, sl.h, '', sl.k||1)}<div class="zzz"><span>z</span><span>z</span><span>Z</span></div></div>
+    <div class="pose lick">${layer(base+lk.src, lk.w, lk.h, '', lk.k||1)}</div>
+  </div>`;
+}
+
+/* ================== 画面和动作控制 ================== */
+const $ = s => document.querySelector(s);
+const room = $('#room'), walker = $('#walker'), flip = $('#flip');
+let cats = [], sel = 0, mainCat = null, action = 'idle', autoAct = false;
+let oneShotT = null, idleT = null, walkLegs = 0;
+
+function setCatAction(el, a){ el.dataset.a = 'idle'; void el.offsetWidth; el.dataset.a = a; }
+
+function setAction(a, isAuto=false){
+  action = a; autoAct = isAuto;
+  clearTimeout(oneShotT); clearTimeout(idleT);
+  stopWalk();
+  setCatAction(mainCat, a);
+  document.querySelectorAll('.act').forEach(b=>b.classList.toggle('on', b.dataset.a===a));
+  if (a==='stretch') oneShotT = setTimeout(()=>setAction('idle'), 2900);
+  if (a==='walk'){ walkLegs = isAuto?1:3; walkNext(); }
+  if (isAuto && (a==='sleep'||a==='lick'||a==='sway')) oneShotT = setTimeout(()=>setAction('idle',true), a==='sleep'?9000:3500);
+  if (a==='idle') idleT = setTimeout(autoPick, 9000);
+}
+function autoPick(){ setAction(W([['sway',2],['lick',2],['stretch',1.5],['walk',2],['sleep',1]]), true); }
+
+const HALF = 75;
+function curLeft(){ return walker.offsetLeft + HALF; }
+function stopWalk(){ walker.style.transition='none'; walker.style.left = curLeft()+'px'; }
+function walkNext(){
+  if (action!=='walk') return;
+  if (walkLegs-- <= 0){ setAction('idle', autoAct); return; }
+  const w = room.clientWidth, now = curLeft();
+  let target; do { target = RN(.22,.78)*w; } while (Math.abs(target-now) < w*.18);
+  flip.classList.toggle('right', target > now);
+  const ms = Math.abs(target-now) / 55 * 1000;
+  void walker.offsetWidth;
+  walker.style.transition = `left ${ms}ms linear`;
+  walker.style.left = target+'px';
+}
+walker.addEventListener('transitionend', e=>{ if (e.propertyName==='left' && action==='walk') setTimeout(walkNext, 250); });
+
+function showMain(i){
+  sel = i; const c = cats[i];
+  flip.innerHTML = catHTML(c);
+  mainCat = flip.querySelector('.cat');
+  $('#info').innerHTML = `<b>${c.name}</b><span class="sex ${c.sex}">${c.sex==='m'?'♂ 男生':'♀ 女生'}</span>`;
+  $('#chips').innerHTML = traits(c).map(t=>`<span class="chip">${t}</span>`).join('');
+  document.querySelectorAll('.card').forEach((el,j)=>el.classList.toggle('sel', j===i));
+  setAction('idle');
+}
+
+function miniLoop(el){
+  const a = W([['idle',4],['sway',2],['lick',1.5],['sleep',1.5],['stretch',1],['walk',1]]);
+  setCatAction(el, a);
+  el._t = setTimeout(()=>miniLoop(el), a==='stretch' ? 2900 : RN(3500,7000));
+}
+
+function newBatch(){
+  document.querySelectorAll('#grid .cat').forEach(s=>clearTimeout(s._t));
+  const used = new Set();
+  cats = Array.from({length:10},()=>genCat(used));
+  $('#grid').innerHTML = cats.map((c,i)=>`<div class="card" data-i="${i}">
+      <div class="mini">${catHTML(c)}</div>
+      <div class="nm">${c.name} <span class="sex ${c.sex}">${c.sex==='m'?'♂':'♀'}</span></div>
+      <div class="tr">${traits(c).slice(0,3).join(' · ')}</div></div>`).join('');
+  document.querySelectorAll('#grid .cat').forEach(s=>{ s._t = setTimeout(()=>miniLoop(s), RN(500,4000)); });
+  walker.style.transition='none'; walker.style.left='50%';
+  showMain(0);
+}
+
+$('#actions').addEventListener('click', e=>{ const b=e.target.closest('.act'); if (b) setAction(b.dataset.a); });
+$('#grid').addEventListener('click', e=>{
+  const card = e.target.closest('.card'); if (!card) return;
+  showMain(+card.dataset.i); window.scrollTo({top:0, behavior:'smooth'});
+});
+$('#reroll').addEventListener('click', newBatch);
+newBatch();
+
+/* ===== 示范 E：逐帧动画（每一帧都是 AI 画好的完整图，不做变形，线条不会跑掉） ===== */
+const FR = {"d01":{"w":282,"h":450},"d02":{"w":293,"h":379},"d03":{"w":330,"h":293},"d04":{"w":357,"h":253},"d05":{"w":390,"h":224},"d06":{"w":443,"h":276},"d07":{"w":453,"h":275},"d09":{"w":406,"h":309},"d10":{"w":424,"h":366},"d11":{"w":430,"h":379},"d12":{"w":428,"h":294},"k01":{"w":340,"h":464},"k03":{"w":402,"h":472},"k04":{"w":425,"h":466},"k05":{"w":375,"h":467},"k06":{"w":338,"h":464},"k09":{"w":339,"h":454},"k10":{"w":338,"h":453},"k12":{"w":434,"h":452},"ki01":{"w":353,"h":458},"ki02":{"w":332,"h":460},"ki03":{"w":386,"h":468},"ki04":{"w":373,"h":445},"ki05":{"w":379,"h":434},"ki06":{"w":369,"h":458},"ki07":{"w":353,"h":446},"ki08":{"w":366,"h":439},"ki09":{"w":385,"h":442},"ki10":{"w":372,"h":445},"ki11":{"w":373,"h":451},"ki12":{"w":360,"h":444}};
+// 两张帧表画的猫大小不同：d（趴下那张）为准，k / ki（左右滚＋中间帧）缩小对齐
+const FR_K = n => n[0]==='k' ? .81 : 1;
+const F = (names, ms) => names.map(n => [n, ms]);
+// 趴下：AI 补的中间帧几乎是照抄，没用上；靠换帧时的淡入淡出变顺
+const DOWN = ['d01','d02','d03','d04','d05','d06','d07','d09','d10','d11','d12'];
+// 左右滚：原本的帧 + AI 补的中间帧交错；k02/k07/k08/k11 画成三只耳朵，拿掉
+const ROCK = ['k01','ki01','ki02','k03','ki03','k04','ki04','k05','ki05','k06','ki06','ki07','ki08','k09','ki09','k10','ki10','ki11','k12','ki12'];
+// 节奏照真猫：慢慢开始、慢慢停下（缓入缓出），不是每帧停一样久
+function ease(names, total, edge = 1.6){
+  const n = names.length;
+  const w = names.map((_, i) => 1 + edge * Math.pow(Math.cos(Math.PI * (i + .5) / n), 2));   // 头尾的帧停久一点
+  const sum = w.reduce((a, b) => a + b, 0);
+  return names.map((nm, i) => [nm, Math.round(total * w[i] / sum)]);
+}
+const SEQ_ROLL = [
+  ['d01', 900],
+  ...ease(DOWN.slice(1), 2600),                        // 站 → 躺：约 2.6 秒
+  ['d12', 350],                                        // 躺好，停一下
+  ...ease(ROCK, 2500, .8), ...ease(ROCK, 2700, .8),    // 左右滚两轮，每轮约 2.5 秒
+  ['ki12', 600],                                       // 享受一下
+  ...ease(DOWN.slice(1, -1).reverse(), 2400),          // 慢慢爬起来
+  ['d01', 1400],
+];
+function buildFlip(stage){
+  const base = ART + 'cream/frames/';
+  // 先把所有帧载入（换帧时才不会闪）
+  const imgs = {};
+  for (const n in FR){ const im = new Image(); im.src = base + n + '.webp'; im.alt = ''; im.className = 'fr'; imgs[n] = im; stage.appendChild(im); }
+  const shadow = document.createElement('div'); shadow.className = 'frShadow'; stage.prepend(shadow);
+  let i = 0, timer = null, cur = null;
+  // 换帧时前后两帧短暂重叠（淡入淡出），像动作模糊，跳动感少很多
+  function show(n, ms = 0){
+    const W = stage.clientWidth, u = W / 640, f = FR[n], k = FR_K(n);
+    const im = imgs[n], fade = Math.round(Math.min(ms * .45, 120));   // 淡入淡出最长 0.12 秒，太久会糊
+    im.style.width = (f.w*k*u) + 'px';
+    if (cur && cur !== im){ cur.style.transitionDuration = fade + 'ms'; cur.style.opacity = 0; }
+    im.style.transitionDuration = fade + 'ms'; im.style.opacity = 1;
+    cur = im;
+    shadow.style.width = (Math.min(f.w*k*u*.9, W*.8)) + 'px';
+  }
+  function step(){
+    const [n, ms] = SEQ_ROLL[i]; show(n, ms);
+    i = (i+1) % SEQ_ROLL.length;
+    timer = setTimeout(step, ms);
+  }
+  stage._show = show;
+  stage._play = () => { clearTimeout(timer); i = 0; step(); };
+  stage._stop = () => { clearTimeout(timer); show('d01'); };
+  show('d01');
+}
+(function(){
+  const stage = $('#flipStage');
+  buildFlip(stage);
+  document.querySelector('.flipBtns').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('.flipBtns .act').forEach(x => x.classList.toggle('on', x===b));
+    b.dataset.m==='roll' ? stage._play() : stage._stop();
+  });
+  stage._play();
+  document.querySelector('.flipBtns [data-m=roll]').classList.add('on');
+  document.querySelector('.flipBtns [data-m=idle]').classList.remove('on');
+})();
+</script>
+</body>
+</html>

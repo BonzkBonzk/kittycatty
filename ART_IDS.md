@@ -1,0 +1,66 @@
+# 美术素材编号（Canva media id）
+
+> **2026-12-01 换了 Canva 账号**（旧的额度用完）。下面旧账号的编号，新账号都打不开了（permission_denied）。
+> 要当参考图，就从 Drive 备份重新上传到新账号（create-upload-url → POST 原始 bytes；需要环境允许 www.canva.com）。
+> 新账号已上传：
+> - 基准奶白站姿：**MAHcetZZQIc**（来自 cream_normal.png）
+> - 奶白翻肚皮：**MAHcegYFgmQ**（来自 cream_affection_belly.png）
+
+每次对话都从头开始，这份记录 AI 生成过的图，方便之后继续用（拿来当参考图、再导出高清）。
+高清母档在 Google Drive「KittyCatty 素材」：https://drive.google.com/drive/folders/1Yl-LQsqcqXap24vzO0TfLKrz5VXjR2LB
+
+## 备份状态（2026-12-01）
+- **全部 AI 原图都已备份到 Drive**「KittyCatty 素材 / Canva 原图（AI 生成，2048px）」：https://drive.google.com/drive/folders/126x4bmmOuFuv5-ao09dWfVNfKmWuk2SH
+  - 奶白 5 张（瘦站、瘦睡、瘦舔、胖睡、胖舔）＋ 上层文件夹已有奶白匀称站/睡/舔、胖站（cream_normal/sleep/lick/chubby.png）
+  - 橘虎斑 9 张、三花 9 张、黑白 1 张、暹罗 1 张、早期测试 3 张
+- 去背景、擦五官后的母档在上层文件夹（*_noface.png、*_cutout.png）。
+- Canva 是教育版，随时可能不见：以后每生成一张新图，都要马上导出 2048px 存 Drive。
+
+## 导出高清的方法（2026-12-01 试出来的）
+- 一个 Canva 设计只放一张图最稳（create-design，references 只给 1 个 id，format "Poster (18 × 24 in)"），再 export PNG 宽 2048。
+- 一个设计放很多张会漏页（试过 5 张、9 张都只出 1–2 页）。
+- 下载导出网址需要云端环境 "kittycatty"（允许 export-download.canva.com）。
+
+## 奶白（基准猫，所有其他花色都照它画）
+| 姿势 | 苗条 | 匀称 | 圆滚滚 |
+|---|---|---|---|
+| 站 | MAHcdu9kEbU | MAHccrfxkjc（基准） | MAHccnNiHFY |
+| 睡觉 | MAHcdkn7CFQ | MAHccsci1nc | MAHcdktgbzg |
+| 舔毛 | MAHcdosvg9Y | MAHccmEQ9sQ | MAHcdocITvY |
+
+## 橘虎斑（已备份 Drive，还没进游戏）
+| 姿势 | 苗条 | 匀称 | 圆滚滚 |
+|---|---|---|---|
+| 站 | MAHcd-8BJks | MAHcdzntu4E | MAHcd8x4nng |
+| 睡觉 | MAHcd9ASims | MAHcd17FcUQ | MAHcd97CUNc |
+| 舔毛 | MAHcdw2-ZNA | MAHcd-PiRdI | MAHcd2w7CqM |
+
+## 三花（已备份 Drive，还没进游戏）
+| 姿势 | 苗条 | 匀称 | 圆滚滚 |
+|---|---|---|---|
+| 站 | MAHcd72SxBo | MAHcd-8tP84 | MAHcdyAHt3s |
+| 睡觉 | MAHcd9VOsVg | MAHcd_gWmZg | MAHcd26cJ-I |
+| 舔毛 | MAHcd-bb0HA | MAHcd-Jh2_Y | MAHcdzlt47U |
+
+## 只画了匀称站姿（测试用，已备份 Drive）
+- 黑白（tuxedo）：MAHcdytEH0g
+- 暹罗：MAHcd8ZQ5Gk
+
+## 早期测试图（已备份 Drive）
+- 第一张奶白：MAHccnt2QYg；第一张橘白：MAHccoIjd80；橘白加毛：MAHccsWN8iU
+
+## 撒娇姿势（方法 B 测试，奶白匀称，已备份 Drive）
+- 翻肚皮：MAHceJaelIM（Drive：cream_affection_belly.png）
+- 歪头蹭蹭：MAHceFuV96Y（Drive：cream_affection_rub.png）
+
+## 逐帧动画：连续帧表（奶白匀称，已备份 Drive）
+- 一排 6 帧肚皮朝天左右滚：MAHceT7nb_4（Drive：cream_sheet_roll_row…png）
+- 3×2 六个关键姿势（站→趴→侧躺→翻肚皮→另一边→开心侧躺）：MAHcedkW07k（Drive：cream_sheet_roll_grid…png）
+- 做法：generate-image 时用 LANDSCAPE 比例，提示"animation sprite sheet … N sequential frames …"，参考图给基准猫＋姿势图；导出用 "Presentation (16:9)" 设计、宽 3200。
+- 12 帧肚皮朝天左右滚（2×6）：MAHceTYapdk（Drive：cream_sheet_rock12…png）
+- 12 帧站到翻肚皮（2×6）：MAHceXoAzL8（Drive：cream_sheet_down12…png）
+
+## 新账号（2026-12-01 起）
+- 上传：12 帧左右滚 MAHcepQxCKQ、12 帧站到翻肚皮 MAHcevqXgzc
+- 中间帧：左右滚 MAHceuGGpUk（Drive：cream_sheet_rock_inbetween…）、趴下 MAHcegvuoXk（几乎照抄，未用；Drive：cream_sheet_down_inbetween…）
+- 坏帧：k02、k07、k08、k11 三只耳朵，不用。
