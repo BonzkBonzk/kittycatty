@@ -3,6 +3,13 @@
 每次对话都从头开始，这份记录 AI 生成过的图，方便之后继续用（拿来当参考图、再导出高清）。
 高清母档在 Google Drive「KittyCatty 素材」：https://drive.google.com/drive/folders/1Yl-LQsqcqXap24vzO0TfLKrz5VXjR2LB
 
+## 备份状态（2026-12-01）
+- **全部 AI 原图都已备份到 Drive**「KittyCatty 素材 / Canva 原图（AI 生成，2048px）」：https://drive.google.com/drive/folders/126x4bmmOuFuv5-ao09dWfVNfKmWuk2SH
+  - 奶白 5 张（瘦站、瘦睡、瘦舔、胖睡、胖舔）＋ 上层文件夹已有奶白匀称站/睡/舔、胖站（cream_normal/sleep/lick/chubby.png）
+  - 橘虎斑 9 张、三花 9 张、黑白 1 张、暹罗 1 张、早期测试 3 张
+- 去背景、擦五官后的母档在上层文件夹（*_noface.png、*_cutout.png）。
+- Canva 是教育版，随时可能不见：以后每生成一张新图，都要马上导出 2048px 存 Drive。
+
 ## 导出高清的方法（2026-12-01 试出来的）
 - 一个 Canva 设计只放一张图最稳（create-design，references 只给 1 个 id，format "Poster (18 × 24 in)"），再 export PNG 宽 2048。
 - 一个设计放很多张会漏页（试过 5 张、9 张都只出 1–2 页）。
@@ -15,20 +22,23 @@
 | 睡觉 | MAHcdkn7CFQ | MAHccsci1nc | MAHcdktgbzg |
 | 舔毛 | MAHcdosvg9Y | MAHccmEQ9sQ | MAHcdocITvY |
 
-## 橘虎斑（AI 画好，还没导出、还没进游戏）
+## 橘虎斑（已备份 Drive，还没进游戏）
 | 姿势 | 苗条 | 匀称 | 圆滚滚 |
 |---|---|---|---|
 | 站 | MAHcd-8BJks | MAHcdzntu4E | MAHcd8x4nng |
 | 睡觉 | MAHcd9ASims | MAHcd17FcUQ | MAHcd97CUNc |
 | 舔毛 | MAHcdw2-ZNA | MAHcd-PiRdI | MAHcd2w7CqM |
 
-## 三花（AI 画好，还没导出、还没进游戏）
+## 三花（已备份 Drive，还没进游戏）
 | 姿势 | 苗条 | 匀称 | 圆滚滚 |
 |---|---|---|---|
 | 站 | MAHcd72SxBo | MAHcd-8tP84 | MAHcdyAHt3s |
 | 睡觉 | MAHcd9VOsVg | MAHcd_gWmZg | MAHcd26cJ-I |
 | 舔毛 | MAHcd-bb0HA | MAHcd-Jh2_Y | MAHcdzlt47U |
 
-## 只画了匀称站姿（测试用）
+## 只画了匀称站姿（测试用，已备份 Drive）
 - 黑白（tuxedo）：MAHcdytEH0g
 - 暹罗：MAHcd8ZQ5Gk
+
+## 早期测试图（已备份 Drive）
+- 第一张奶白：MAHccnt2QYg；第一张橘白：MAHccoIjd80；橘白加毛：MAHccsWN8iU
