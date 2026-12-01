@@ -510,10 +510,21 @@ const F = (names, ms) => names.map(n => [n, ms]);
 const DOWN = ['d01','d02','d03','d04','d05','d06','d07','d09','d10','d11','d12'];
 // 左右滚：原本的帧 + AI 补的中间帧交错；k02/k07/k08/k11 画成三只耳朵，拿掉
 const ROCK = ['k01','ki01','ki02','k03','ki03','k04','ki04','k05','ki05','k06','ki06','ki07','ki08','k09','ki09','k10','ki10','ki11','k12','ki12'];
+// 节奏照真猫：慢慢开始、慢慢停下（缓入缓出），不是每帧停一样久
+function ease(names, total, edge = 1.6){
+  const n = names.length;
+  const w = names.map((_, i) => 1 + edge * Math.pow(Math.cos(Math.PI * (i + .5) / n), 2));   // 头尾的帧停久一点
+  const sum = w.reduce((a, b) => a + b, 0);
+  return names.map((nm, i) => [nm, Math.round(total * w[i] / sum)]);
+}
 const SEQ_ROLL = [
-  ['d01', 700], ...F(DOWN.slice(1), 95),
-  ...F(ROCK, 62), ...F(ROCK, 62),
-  ...F(DOWN.slice(1, -1).reverse(), 95), ['d01', 1000],
+  ['d01', 900],
+  ...ease(DOWN.slice(1), 2600),                        // 站 → 躺：约 2.6 秒
+  ['d12', 350],                                        // 躺好，停一下
+  ...ease(ROCK, 2500, .8), ...ease(ROCK, 2700, .8),    // 左右滚两轮，每轮约 2.5 秒
+  ['ki12', 600],                                       // 享受一下
+  ...ease(DOWN.slice(1, -1).reverse(), 2400),          // 慢慢爬起来
+  ['d01', 1400],
 ];
 function buildFlip(stage){
   const base = ART + 'cream/frames/';
@@ -525,7 +536,7 @@ function buildFlip(stage){
   // 换帧时前后两帧短暂重叠（淡入淡出），像动作模糊，跳动感少很多
   function show(n, ms = 0){
     const W = stage.clientWidth, u = W / 640, f = FR[n], k = FR_K(n);
-    const im = imgs[n], fade = Math.round(ms * .45);
+    const im = imgs[n], fade = Math.round(Math.min(ms * .45, 120));   // 淡入淡出最长 0.12 秒，太久会糊
     im.style.width = (f.w*k*u) + 'px';
     if (cur && cur !== im){ cur.style.transitionDuration = fade + 'ms'; cur.style.opacity = 0; }
     im.style.transitionDuration = fade + 'ms'; im.style.opacity = 1;
