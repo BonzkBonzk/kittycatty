@@ -155,7 +155,7 @@
     <button class="reroll" id="reroll">🎲 再来10只</button>
   </div>
   <div class="grid" id="grid"></div>
-  <p class="tip">现在只有奶白色一种花色、三种身材（每种身材都有站、睡、舔毛图）；五官每只随机。还没有存档。</p>
+  <p class="tip">12 种纯色（有常见、少见、稀有）、三种身材（每种都有站、睡、舔毛图）；五官每只随机。还没有存档。</p>
 </div>
 
 <script>
@@ -172,9 +172,7 @@ function W(pairs){ let t=pairs.reduce((s,p)=>s+p[1],0), r=Math.random()*t;
    （两眼中间 cx、眼睛高度 ey、半眼距 gap），用原图像素算。
    所有图来自同样大小的画布，所以大小比例一致。 */
 const ART = 'assets/cats/';
-const COAT_ART = {
-  cream: {
-    name:'奶白',
+const SHAPE = {
     // k：AI 每张画的猫大小不太一样，用 k 校正，让同一种身材在不同姿势看起来一样大
     stand: {
       slim:   {src:'stand_slim.webp',   w:957,  h:1865, k:1.12, face:{cx:430, ey:427, gap:153}},
@@ -191,8 +189,24 @@ const COAT_ART = {
       normal: {src:'lick_normal.webp', w:1484, h:2339, k:.91},
       chubby: {src:'lick_chubby.webp', w:1514, h:1903, k:1.12},
     },
-  },
 };
+/* 花色：每种都有自己一套图（assets/cats/花色/）。
+   line = 脸上线条颜色（跟身体描边同色系）；wh = 胡须颜色；r = 稀有度 */
+const COATS = {
+  cream:     {name:'奶白',   line:'#c27637', wh:'#c8793c', r:1},
+  orange:    {name:'橘色',   line:'#b8622c', wh:'#b8622c', r:1},
+  gray:      {name:'灰色',   line:'#6e5a5a', wh:'#6e5a5a', r:1},
+  black:     {name:'黑色',   line:'#2e2426', wh:'#e9ddd2', r:1},
+  brown:     {name:'棕色',   line:'#7a4a30', wh:'#7a4a30', r:1},
+  apricot:   {name:'杏色',   line:'#c07840', wh:'#c07840', r:2},
+  blue:      {name:'蓝灰',   line:'#5c5a6e', wh:'#5c5a6e', r:2},
+  smoke:     {name:'烟灰',   line:'#4a3c40', wh:'#e2d6d0', r:2},
+  fawn:      {name:'浅褐',   line:'#9a6a48', wh:'#9a6a48', r:2},
+  chocolate: {name:'巧克力', line:'#5a3424', wh:'#e8d8c8', r:3},
+  lilac:     {name:'丁香紫', line:'#7a6070', wh:'#7a6070', r:3},
+  silver:    {name:'银色',   line:'#7c7280', wh:'#7c7280', r:3},
+};
+const RARITY = {1:{name:'常见', w:10}, 2:{name:'少见', w:4}, 3:{name:'✨稀有', w:1.2}};
 const BOX_W = 2000;   // 猫的框（原图像素）宽
 
 /* ================== 五官种类 ================== */
@@ -211,7 +225,8 @@ const NAMES = ['团子','麻薯','布丁','奶茶','豆花','年糕','汤圆','�
 
 /* ================== 随机一只猫（基因） ================== */
 function genCat(used){
-  const c = {coat:'cream'};
+  const c = {};
+  c.coat  = W(Object.entries(COATS).map(([k,v])=>[k, RARITY[v.r].w]));
   c.size  = W([['slim',2],['normal',3],['chubby',2]]);
   c.eye   = W([['round',4],['almond',3],['big',3],['sleepy',.8],['up',2]]);
   c.pupil = W([['round',4],['slit',1]]);
@@ -233,7 +248,8 @@ function genCat(used){
 }
 function traits(c){
   const eye = TXT.eye[c.eye] + ' · ' + (c.irisL!==c.irisR ? '✨异瞳' : c.irisL+'色') + TXT.pupil[c.pupil];
-  return [TXT.size[c.size], COAT_ART[c.coat].name, eye, TXT.nose[c.nose], TXT.mouth[c.mouth], TXT.whisker[c.whisker], TXT.blush[c.blush]];
+  const co = COATS[c.coat], rare = co.r>1 ? '（'+RARITY[co.r].name+'）' : '';
+  return [TXT.size[c.size], co.name + rare, eye, TXT.nose[c.nose], TXT.mouth[c.mouth], TXT.whisker[c.whisker], TXT.blush[c.blush]];
 }
 
 /* ================== 画五官（原图像素单位，原点 = 两眼中间） ================== */
@@ -241,6 +257,7 @@ const INK = '#3d2418', LINE = '#c27637';
 let RENDER = 0;
 function faceSVG(c){
   RENDER++;
+  const LINE = COATS[c.coat].line, LID = mix(LINE, '#1e120c', .35);
   const g = 200*c.gapK, dy = c.eyeDy;
   // 可爱的眼睛：眼珠占满大半个眼（只在两边露一点眼白）、瞳孔大、反光大、
   // 上眼线粗、下眼线细。眼珠上半部颜色深一点，像有阴影。
@@ -277,12 +294,12 @@ function faceSVG(c){
         <ellipse cx="${x+irx*.35}" cy="${iy-iry*.42}" rx="${irx*.34}" ry="${iry*.3}" fill="#fffaf0"/>
         <circle cx="${x-irx*.38}" cy="${iy+iry*.42}" r="${irx*.14}" fill="#fff" opacity=".9"/>
       </g>
-      <g fill="none" stroke="#c27637" stroke-width="3.5" opacity=".85">${E.sh}</g>
-      <path d="${E.up}"${rot} fill="none" stroke="#9a4f24" stroke-width="8" stroke-linecap="round"/>
+      <g fill="none" stroke="${LINE}" stroke-width="3.5" opacity=".85">${E.sh}</g>
+      <path d="${E.up}"${rot} fill="none" stroke="${LID}" stroke-width="8" stroke-linecap="round"/>
     </g>`;
   }
   const eyes = `<g class="eyes">${eye(-g, c.irisL, -1)}${eye(g, c.irisR, 1)}</g>`;
-  const closed = `<g class="closed" fill="none" stroke="#9a4f24" stroke-width="9" stroke-linecap="round">
+  const closed = `<g class="closed" fill="none" stroke="${LID}" stroke-width="9" stroke-linecap="round">
     <path d="M${-g-44} ${dy} Q${-g} ${dy+28} ${-g+44} ${dy}"/><path d="M${g-44} ${dy} Q${g} ${dy+28} ${g+44} ${dy}"/></g>`;
   const ny = 54 + dy*.5;
   const nose = {
@@ -301,7 +318,7 @@ function faceSVG(c){
   if (c.whisker){
     const sets = [[-392,ny+2,-312,ny+14],[-386,ny+74,-306,ny+52]];
     if (c.whisker===3) sets.splice(1,0,[-398,ny+40,-310,ny+34]);
-    wh = `<g stroke="#c8793c" stroke-width="12" stroke-linecap="round">` +
+    wh = `<g stroke="${COATS[c.coat].wh}" stroke-width="12" stroke-linecap="round">` +
       sets.map(([x1,y1,x2,y2])=>`<path d="M${x1} ${y1} L${x2} ${y2}"/><path d="M${-x1} ${y1} L${-x2} ${y2}"/>`).join('') + `</g>`;
   }
   let blush = '';
@@ -328,7 +345,7 @@ function layer(file, w, h, inner='', k=1){   // k：这张图的猫画得比较�
   return `<div class="layer" style="width:${pct}%"><img src="${file}" alt="" draggable="false">${inner}</div>`;
 }
 function catHTML(c){
-  const A = COAT_ART[c.coat], base = ART + c.coat + '/';
+  const A = SHAPE, base = ART + c.coat + '/';
   const st = A.stand[c.size], sl = A.sleep[c.size], lk = A.lick[c.size], f = st.face, u = f.gap/200;
   const face = `<svg viewBox="0 0 ${st.w} ${st.h}" aria-hidden="true"><g transform="translate(${f.cx} ${f.ey}) scale(${u})">${faceSVG(c)}</g></svg>`;
   return `<div class="cat" data-a="idle" style="--bd:${c.bd}s">
