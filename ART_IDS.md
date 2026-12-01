@@ -42,3 +42,7 @@
 
 ## 早期测试图（已备份 Drive）
 - 第一张奶白：MAHccnt2QYg；第一张橘白：MAHccoIjd80；橘白加毛：MAHccsWN8iU
+
+## 撒娇姿势（方法 B 测试，奶白匀称，已备份 Drive）
+- 翻肚皮：MAHceJaelIM（Drive：cream_affection_belly.png）
+- 歪头蹭蹭：MAHceFuV96Y（Drive：cream_affection_rub.png）

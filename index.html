@@ -85,7 +85,7 @@
   .walker{width:150px;margin-left:-75px}
   .cat{position:relative;width:100%;aspect-ratio:2000/2400}
   .cat .pose{position:absolute;inset:0;display:none;transform-origin:50% 100%}
-  .cat[data-a=idle] .stand,.cat[data-a=sway] .stand,.cat[data-a=stretch] .stand,.cat[data-a=walk] .stand{display:block}
+  .cat[data-a=idle] .stand,.cat[data-a=purr] .stand,.cat[data-a=sway] .stand,.cat[data-a=stretch] .stand,.cat[data-a=walk] .stand{display:block}
   .cat[data-a=sleep] .sleep,.cat[data-a=lick] .lick{display:block}
   .cat .layer{position:absolute;bottom:0;left:50%;transform:translateX(-50%)}
   .cat .layer img,.cat .layer svg{display:block;width:100%;height:auto}
@@ -123,11 +123,65 @@
   /* 舔毛 */
   .cat[data-a=lick] .lick{animation:lickBob .7s ease-in-out infinite alternate}
   @keyframes lickBob{0%{transform:rotate(0)}100%{transform:rotate(2deg) translateY(1%)}}
+
+  /* ========== 动作比较：撒娇（三种做法） ========== */
+  .demoHead{margin:2px 2px 6px;font-size:15px;font-weight:700}
+  .demoHead small{font-size:11px;color:var(--soft);font-weight:500}
+  .demo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+  .demoBox{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:5px 5px 7px;text-align:center}
+  .demoBox b{display:block;font-size:13px;margin-top:4px}
+  .demoBox p{font-size:10.5px;color:var(--soft);margin:2px 0 0;line-height:1.3}
+  .demoStage{position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;
+    background:linear-gradient(#fdf0e2 64%,#f1d4b6 64%);display:flex;align-items:flex-end;justify-content:center;padding:0 6% 6%}
+  .demoStage .cat{width:100%}
+  .hearts{position:absolute;inset:0;pointer-events:none}
+  .hearts span{position:absolute;bottom:45%;color:#f08a9a;font-size:14px;opacity:0;animation:heart 2.4s ease-out infinite}
+  .hearts span:nth-child(1){left:22%;animation-delay:0s}
+  .hearts span:nth-child(2){left:62%;animation-delay:.8s;font-size:11px}
+  .hearts span:nth-child(3){left:42%;animation-delay:1.6s;font-size:16px}
+  @keyframes heart{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-70px) scale(1.1)}}
+  .purr{position:absolute;top:8%;right:8%;font-size:10px;color:#c27637;font-weight:700;animation:purr 1.6s ease-in-out infinite}
+  @keyframes purr{0%,100%{opacity:.4;transform:translateX(0)}50%{opacity:1;transform:translateX(2px)}}
+
+  /* A：代码让整张图动 + 换表情 */
+  .cat .happy{opacity:0}
+  .cat[data-a=purr] .stand{display:block;transform-origin:50% 100%;animation:rubA 1.6s ease-in-out infinite}
+  .cat[data-a=purr] .eyes{opacity:0;animation:none}
+  .cat[data-a=purr] .happy{opacity:1}
+  @keyframes rubA{0%,100%{transform:rotate(-6deg) scale(1.02,.98)}50%{transform:rotate(6deg) scale(.98,1.02)}}
+
+  /* B：AI 画的新姿势，轮流换 */
+  .bPose{position:absolute;left:8%;right:8%;bottom:6%;display:none}
+  .bPose img{display:block;width:100%;height:auto}
+  #demoB[data-p=stand] .b-stand,#demoB[data-p=rub] .b-rub,#demoB[data-p=belly] .b-belly{display:block}
+  .b-rub{transform-origin:50% 100%;animation:rubB 1.2s ease-in-out infinite}
+  .b-belly{transform-origin:50% 70%;animation:rock 1.6s ease-in-out infinite}
+  @keyframes rubB{0%,100%{transform:rotate(-3deg) translateX(-2%)}50%{transform:rotate(3deg) translateX(2%)}}
+  @keyframes rock{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+
+  /* C：拆成部件，各自动 */
+  .demoStage .partsCat{position:relative;width:67%;aspect-ratio:1349/2122}
+  .partsCat .p{position:absolute;inset:0;width:100%;height:100%}
+  .partsCat .p img,.partsCat .p svg{position:absolute;inset:0;width:100%;height:100%}
+  .partsCat .tail{transform-origin:86.7% 80%;animation:tailC 1.1s ease-in-out infinite alternate}
+  .partsCat .headWrap{transform-origin:50% 38%;animation:headC 1.6s ease-in-out infinite}
+  .partsCat .arm{transform-origin:62% 52%;animation:armC 3.2s ease-in-out infinite}
+  .partsCat .body{transform-origin:50% 100%;animation:breathe 3s ease-in-out infinite}
+  @keyframes tailC{0%{transform:rotate(-32deg)}100%{transform:rotate(12deg)}}
+  @keyframes headC{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(8deg)}}
+  @keyframes armC{0%,30%,100%{transform:none}45%,85%{transform:translate(-3%,-13%) rotate(-38deg)}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>KittyCatty <small>第①阶段：猫的样子和动作</small></h1>
+
+  <div class="demoHead">动作比较：撒娇 <small>三种做法，选一个</small></div>
+  <div class="demo">
+    <div class="demoBox"><div class="demoStage" id="demoA"></div><b>A 代码让图动</b><p>整只蹭来蹭去＋开心眯眼、爱心</p></div>
+    <div class="demoBox"><div class="demoStage" id="demoB" data-p="stand"></div><b>B AI 画新姿势</b><p>站→蹭蹭→翻肚皮（真的换姿势）</p></div>
+    <div class="demoBox"><div class="demoStage" id="demoC"></div><b>C 拆成部件</b><p>头歪着蹭、摇尾巴、举手要摸</p></div>
+  </div>
 
   <div class="room" id="room">
     <div class="window"></div>
@@ -336,7 +390,9 @@ function faceSVG(c){
       <feComposite in="d" in2="holes" operator="in" result="tex"/>
       <feMerge><feMergeNode in="tex"/></feMerge>
     </filter>`;
-  return `<defs>${pencil}</defs><g filter="url(#${fid})">` + blush + wh + nose + mouth + yawn + eyes + closed + `</g>`;
+  const happy = `<g class="happy" fill="none" stroke="${LID}" stroke-width="10" stroke-linecap="round">
+    <path d="M${-g-40} ${dy+10} Q${-g} ${dy-26} ${-g+40} ${dy+10}"/><path d="M${g-40} ${dy+10} Q${g} ${dy-26} ${g+40} ${dy+10}"/></g>`;
+  return `<defs>${pencil}</defs><g filter="url(#${fid})">` + blush + wh + nose + mouth + yawn + eyes + closed + happy + `</g>`;
 }
 
 /* ================== 一只猫的 HTML ================== */
@@ -428,6 +484,33 @@ $('#grid').addEventListener('click', e=>{
 });
 $('#reroll').addEventListener('click', newBatch);
 newBatch();
+
+/* ===== 动作比较示范 ===== */
+function buildDemos(){
+  const c = genCat(new Set());
+  Object.assign(c, {coat:'cream', size:'normal', eye:'big', irisL:'琥珀', irisR:'琥珀', pupil:'round', blush:'lines', mouth:'w', whisker:2, gapK:1, eyeDy:0});
+  const hearts = '<div class="hearts"><span>♥</span><span>♥</span><span>♥</span></div><div class="purr">呼噜~</div>';
+  // A
+  $('#demoA').innerHTML = catHTML(c) + hearts;
+  $('#demoA .cat').dataset.a = 'purr';
+  // B
+  const st = SHAPE.stand.normal;
+  $('#demoB').innerHTML = `<div class="bPose b-stand">${catHTML(c)}</div>
+    <div class="bPose b-rub"><img src="${ART}cream/aff_rub.webp" alt=""></div>
+    <div class="bPose b-belly" style="bottom:14%"><img src="${ART}cream/aff_belly.webp" alt=""></div>` + hearts;
+  const seq = [['stand',1800],['rub',2600],['belly',3200]]; let i = 0;
+  (function nextB(){ $('#demoB').dataset.p = seq[i][0]; setTimeout(nextB, seq[i][1]); i = (i+1) % seq.length; })();
+  // C
+  const f = st.face, u = f.gap/200, P = ART + 'cream/parts/';
+  $('#demoC').innerHTML = `<div class="partsCat cat" data-a="purr">
+      <div class="p tail"><img src="${P}tail.webp" alt=""></div>
+      <div class="p body"><img src="${P}body.webp" alt=""></div>
+      <div class="p arm"><img src="${P}arm.webp" alt=""></div>
+      <div class="p headWrap"><img src="${P}head.webp" alt="">
+        <svg viewBox="0 0 ${st.w} ${st.h}"><g transform="translate(${f.cx} ${f.ey}) scale(${u})">${faceSVG(c)}</g></svg></div>
+    </div>` + hearts;
+}
+buildDemos();
 </script>
 </body>
 </html>
