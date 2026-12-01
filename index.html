@@ -155,7 +155,7 @@
     <button class="reroll" id="reroll">🎲 再来10只</button>
   </div>
   <div class="grid" id="grid"></div>
-  <p class="tip">现在只有奶白色一种花色、两种身材；五官每只随机。还没有存档。</p>
+  <p class="tip">现在只有奶白色一种花色、三种身材（每种身材都有站、睡、舔毛图）；五官每只随机。还没有存档。</p>
 </div>
 
 <script>
@@ -175,12 +175,22 @@ const ART = 'assets/cats/';
 const COAT_ART = {
   cream: {
     name:'奶白',
+    // k：AI 每张画的猫大小不太一样，用 k 校正，让同一种身材在不同姿势看起来一样大
     stand: {
-      normal: {src:'stand_normal.webp', w:1349, h:2122, face:{cx:621, ey:501, gap:200}},
-      chubby: {src:'stand_chubby.webp', w:1630, h:2297, k:.93, face:{cx:736, ey:548, gap:209}},
+      slim:   {src:'stand_slim.webp',   w:957,  h:1865, k:1.12, face:{cx:430, ey:427, gap:153}},
+      normal: {src:'stand_normal.webp', w:1349, h:2122,         face:{cx:621, ey:501, gap:200}},
+      chubby: {src:'stand_chubby.webp', w:1630, h:2297, k:.93,  face:{cx:736, ey:548, gap:209}},
     },
-    sleep: {src:'sleep.webp', w:1898, h:1315},
-    lick:  {src:'lick.webp',  w:1484, h:2339, k:.91},
+    sleep: {
+      slim:   {src:'sleep_slim.webp',   w:1385, h:933,  k:1.2},
+      normal: {src:'sleep_normal.webp', w:1898, h:1315},
+      chubby: {src:'sleep_chubby.webp', w:1864, h:1280, k:1.12},
+    },
+    lick: {
+      slim:   {src:'lick_slim.webp',   w:1005, h:1973, k:1.06},
+      normal: {src:'lick_normal.webp', w:1484, h:2339, k:.91},
+      chubby: {src:'lick_chubby.webp', w:1514, h:1903, k:1.12},
+    },
   },
 };
 const BOX_W = 2000;   // 猫的框（原图像素）宽
@@ -188,7 +198,7 @@ const BOX_W = 2000;   // 猫的框（原图像素）宽
 /* ================== 五官种类 ================== */
 const IRIS = {琥珀:'#e6b450', 绿:'#9cc47a', 蓝:'#8db7de', 铜:'#d48f55', 棕:'#b07a48', 灰绿:'#a9bba0'};
 const TXT = {
-  size:{normal:'匀称', chubby:'圆滚滚'},
+  size:{slim:'苗条', normal:'匀称', chubby:'圆滚滚'},
   eye:{round:'圆眼', almond:'杏仁眼', big:'大眼睛', sleepy:'眯眯眼', up:'上扬眼'},
   pupil:{slit:'竖瞳', round:'圆瞳'},
   nose:{oval:'圆鼻', tri:'三角鼻', heart:'爱心鼻'},
@@ -202,7 +212,7 @@ const NAMES = ['团子','麻薯','布丁','奶茶','豆花','年糕','汤圆','�
 /* ================== 随机一只猫（基因） ================== */
 function genCat(used){
   const c = {coat:'cream'};
-  c.size  = W([['normal',3],['chubby',2]]);
+  c.size  = W([['slim',2],['normal',3],['chubby',2]]);
   c.eye   = W([['round',4],['almond',3],['big',3],['sleepy',.8],['up',2]]);
   c.pupil = W([['round',4],['slit',1]]);
   c.irisL = c.irisR = W([['琥珀',3],['绿',2],['蓝',2],['铜',1.5],['棕',2],['灰绿',1]]);
@@ -319,12 +329,12 @@ function layer(file, w, h, inner='', k=1){   // k：这张图的猫画得比较�
 }
 function catHTML(c){
   const A = COAT_ART[c.coat], base = ART + c.coat + '/';
-  const st = A.stand[c.size], f = st.face, u = f.gap/200;
+  const st = A.stand[c.size], sl = A.sleep[c.size], lk = A.lick[c.size], f = st.face, u = f.gap/200;
   const face = `<svg viewBox="0 0 ${st.w} ${st.h}" aria-hidden="true"><g transform="translate(${f.cx} ${f.ey}) scale(${u})">${faceSVG(c)}</g></svg>`;
   return `<div class="cat" data-a="idle" style="--bd:${c.bd}s">
     <div class="pose stand">${layer(base+st.src, st.w, st.h, face, st.k||1)}</div>
-    <div class="pose sleep">${layer(base+A.sleep.src, A.sleep.w, A.sleep.h)}<div class="zzz"><span>z</span><span>z</span><span>Z</span></div></div>
-    <div class="pose lick">${layer(base+A.lick.src, A.lick.w, A.lick.h, '', A.lick.k||1)}</div>
+    <div class="pose sleep">${layer(base+sl.src, sl.w, sl.h, '', sl.k||1)}<div class="zzz"><span>z</span><span>z</span><span>Z</span></div></div>
+    <div class="pose lick">${layer(base+lk.src, lk.w, lk.h, '', lk.k||1)}</div>
   </div>`;
 }
 
