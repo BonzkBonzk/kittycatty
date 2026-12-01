@@ -51,3 +51,5 @@
 - 一排 6 帧肚皮朝天左右滚：MAHceT7nb_4（Drive：cream_sheet_roll_row…png）
 - 3×2 六个关键姿势（站→趴→侧躺→翻肚皮→另一边→开心侧躺）：MAHcedkW07k（Drive：cream_sheet_roll_grid…png）
 - 做法：generate-image 时用 LANDSCAPE 比例，提示"animation sprite sheet … N sequential frames …"，参考图给基准猫＋姿势图；导出用 "Presentation (16:9)" 设计、宽 3200。
+- 12 帧肚皮朝天左右滚（2×6）：MAHceTYapdk（Drive：cream_sheet_rock12…png）
+- 12 帧站到翻肚皮（2×6）：MAHceXoAzL8（Drive：cream_sheet_down12…png）

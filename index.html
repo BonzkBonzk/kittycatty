@@ -196,7 +196,7 @@
   <div class="rigBox">
     <div id="flipStage"></div>
     <div class="flipBtns rigBtns"><button class="act on" data-m="idle">😶 站着</button><button class="act" data-m="roll">🌀 翻滚撒娇</button></div>
-    <p class="rigTip">站 → 趴下 → 侧躺 → 翻肚皮 → 肚皮朝天左右滚 → 翻到另一边 → 开心侧躺 → 起来。一秒约 6 帧，像手绘动画。</p>
+    <p class="rigTip">站 → 趴下 → 侧躺 → 翻肚皮 → 肚皮朝天左右滚 → 翻到另一边 → 开心侧躺 → 起来。一秒约 10 帧，每一帧都是画好的图。</p>
   </div>
 
   <div class="room" id="room">
@@ -502,15 +502,16 @@ $('#reroll').addEventListener('click', newBatch);
 newBatch();
 
 /* ===== 示范 E：逐帧动画（每一帧都是 AI 画好的完整图，不做变形，线条不会跑掉） ===== */
-const FR = {"k1_stand":{"w":478,"h":725},"k2_loaf":{"w":553,"h":406},"k3_side":{"w":791,"h":492},"k4_belly":{"w":770,"h":606},"k5_side2":{"w":808,"h":432},"k6_happy":{"w":821,"h":439},"r1":{"w":512,"h":531},"r2":{"w":441,"h":541},"r3":{"w":359,"h":520},"r4":{"w":472,"h":522},"r5":{"w":475,"h":534},"r6":{"w":360,"h":506}};
-// 一排那张的猫画得比较小，放大一点跟另一张一样大
-const FR_K = n => n[0]==='r' ? 1.18 : 1;
-// 翻滚：站 → 趴下 → 侧躺 → 翻肚皮 → 肚皮朝天左右滚两轮 → 翻到另一边 → 开心侧躺 → 趴下 → 站起来
+const FR = {"d01":{"w":282,"h":450},"d02":{"w":293,"h":379},"d03":{"w":330,"h":293},"d04":{"w":357,"h":253},"d05":{"w":390,"h":224},"d06":{"w":443,"h":276},"d07":{"w":453,"h":275},"d08":{"w":441,"h":247},"d09":{"w":406,"h":309},"d10":{"w":424,"h":366},"d11":{"w":430,"h":379},"d12":{"w":428,"h":294},"k01":{"w":340,"h":464},"k02":{"w":384,"h":461},"k03":{"w":402,"h":472},"k04":{"w":425,"h":466},"k05":{"w":375,"h":467},"k06":{"w":338,"h":464},"k07":{"w":436,"h":455},"k08":{"w":337,"h":455},"k09":{"w":339,"h":454},"k10":{"w":338,"h":453},"k11":{"w":342,"h":455},"k12":{"w":434,"h":452}};
+// 两张帧表画的猫大小不同：d（趴下那张）为准，k（左右滚那张）缩小对齐
+const FR_K = n => n[0]==='k' ? .81 : 1;
+// 一秒约 10 帧：站 → 慢慢趴下 → 侧躺 → 翻肚皮 → 肚皮朝天左右滚两轮 → 倒着爬起来
+const F = (names, ms) => names.map(n => [n, ms]);
 const SEQ_ROLL = [
-  ['k1_stand',700],['k2_loaf',230],['k3_side',230],['k4_belly',260],
-  ['r1',170],['r2',170],['r3',170],['r4',170],['r5',170],['r6',170],
-  ['r1',170],['r2',170],['r3',170],['r4',170],['r5',170],['r6',170],
-  ['k4_belly',220],['k5_side2',260],['k6_happy',900],['k3_side',230],['k2_loaf',260],['k1_stand',900],
+  ['d01', 700], ...F(['d02','d03','d04','d05','d06','d07','d09','d10','d11','d12'], 110),
+  ...F(['k01','k02','k03','k04','k05','k06','k07','k08','k09','k10','k11','k12'], 100),
+  ...F(['k01','k02','k03','k04','k05','k06','k07','k08','k09','k10','k11','k12'], 100),
+  ...F(['d11','d10','d09','d06','d05','d04','d03','d02'], 110), ['d01', 1000],
 ];
 function buildFlip(stage){
   const base = ART + 'cream/frames/';
@@ -520,7 +521,7 @@ function buildFlip(stage){
   const shadow = document.createElement('div'); shadow.className = 'frShadow'; stage.prepend(shadow);
   let i = 0, timer = null;
   function show(n){
-    const W = stage.clientWidth, u = W / 1150, f = FR[n], k = FR_K(n);
+    const W = stage.clientWidth, u = W / 640, f = FR[n], k = FR_K(n);
     for (const m in imgs) imgs[m].style.display = m===n ? 'block' : 'none';
     const im = imgs[n];
     im.style.width = (f.w*k*u) + 'px';
@@ -533,8 +534,8 @@ function buildFlip(stage){
   }
   stage._show = show;
   stage._play = () => { clearTimeout(timer); i = 0; step(); };
-  stage._stop = () => { clearTimeout(timer); show('k1_stand'); };
-  show('k1_stand');
+  stage._stop = () => { clearTimeout(timer); show('d01'); };
+  show('d01');
 }
 (function(){
   const stage = $('#flipStage');
