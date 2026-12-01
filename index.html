@@ -109,6 +109,14 @@
   @keyframes stretch{0%{transform:none}25%,55%{transform:scale(.9,1.1)}75%{transform:scale(1.07,.93)}100%{transform:none}}
   @keyframes eyesOff{0%,18%,80%,100%{opacity:1}22%,76%{opacity:0}}
   @keyframes eyesOn{0%,18%,80%,100%{opacity:0}22%,76%{opacity:1}}
+  /* 走路：有四脚走路图的猫换成侧面走路，两格左右脚交替；没有的（花纹）先用旧的弹跳 */
+  .cat.hasWalk[data-a=walk] .stand{display:none}
+  .cat.hasWalk[data-a=walk] .walk{display:block}
+  .cat .walk{transform:scaleX(-1)}                 /* 图是面向右，预设转成面向左；往右走时外层会再翻一次 */
+  .cat .walk .layer{animation:walkBob4 .44s ease-in-out infinite}
+  .cat .walk .wf2{position:absolute;left:0;top:0;width:100%;animation:wstep .44s steps(1) infinite}
+  @keyframes wstep{0%{opacity:0}50%{opacity:1}}
+  @keyframes walkBob4{0%,50%,100%{transform:translateX(-50%) translateY(0)}25%,75%{transform:translateX(-50%) translateY(-2.5%)}}
   /* 走路 */
   .cat[data-a=walk] .stand{animation:walkBob .5s linear infinite}
   @keyframes walkBob{0%,100%{transform:translateY(0) rotate(-3deg)}25%,75%{transform:translateY(-5%) rotate(0)}50%{transform:translateY(0) rotate(3deg)}}
@@ -193,7 +201,10 @@ const SHAPE = {
       normal: {src:'lick_normal.webp', w:1484, h:2339, k:.91},
       chubby: {src:'lick_chubby.webp', w:1514, h:1903, k:1.12},
     },
+    // 四脚走路（侧面，两格左右脚交替）；身材用整体大小微调
+    walk: {f1:'walk_1.webp', f2:'walk_2.webp', w:1226, h:844, k:1.4},
 };
+const WALK_SIZE = {slim:.93, normal:1, chubby:1.07};
 const SHAPES = {
   cream: SHAPE,
   tabby: {
@@ -394,10 +405,12 @@ function catHTML(c){
   const A = SHAPES[COATS[c.coat].shape || 'cream'], base = ART + c.coat + '/';
   const st = A.stand[c.size], sl = A.sleep[c.size], lk = A.lick[c.size], f = st.face, u = f.gap/200;
   const face = `<svg viewBox="0 0 ${st.w} ${st.h}" aria-hidden="true"><g transform="translate(${f.cx} ${f.ey}) scale(${u})">${faceSVG(c)}</g></svg>`;
-  return `<div class="cat" data-a="idle" style="--bd:${c.bd}s">
+  return `<div class="cat${A.walk ? ' hasWalk' : ''}" data-a="idle" style="--bd:${c.bd}s">
     <div class="pose stand">${layer(base+st.src, st.w, st.h, face, st.k||1)}</div>
     <div class="pose sleep">${layer(base+sl.src, sl.w, sl.h, '', sl.k||1)}<div class="zzz"><span>z</span><span>z</span><span>Z</span></div></div>
     <div class="pose lick">${layer(base+lk.src, lk.w, lk.h, '', lk.k||1)}</div>
+    ${A.walk ? `<div class="pose walk"><div class="layer" style="width:${(A.walk.w*A.walk.k*WALK_SIZE[c.size]/BOX_W*100).toFixed(2)}%">
+      <img class="wf1" src="${base+A.walk.f1}" alt="" draggable="false"><img class="wf2" src="${base+A.walk.f2}" alt="" draggable="false"></div></div>` : ''}
   </div>`;
 }
 
