@@ -171,6 +171,11 @@
   @keyframes headC{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(8deg)}}
   @keyframes armC{0%,30%,100%{transform:none}45%,85%{transform:translate(-3%,-13%) rotate(-38deg)}}
 
+  /* 示范 E：逐帧 */
+  #flipStage{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;
+    background:linear-gradient(#fdf0e2 72%,#f1d4b6 72%)}
+  #flipStage .fr{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);height:auto;display:none}
+  #flipStage .frShadow{position:absolute;left:50%;bottom:10%;height:5%;transform:translateX(-50%);border-radius:50%;background:rgba(156,111,85,.16)}
   /* 示范 D */
   .rigBox{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:8px;margin:0 0 14px}
   #rigStage{position:relative;width:100%;max-width:330px;margin:0 auto;aspect-ratio:1870/2320;border-radius:14px;overflow:hidden;
@@ -187,11 +192,11 @@
 <div class="wrap">
   <h1>KittyCatty <small>第①阶段：猫的样子和动作</small></h1>
 
-  <div class="demoHead">动作示范 D：骨骼＋网格变形 <small>身体会弯、会鼓、会挤</small></div>
+  <div class="demoHead">动作示范 E：逐帧动画 <small>每一帧都是画好的图，不变形</small></div>
   <div class="rigBox">
-    <div id="rigStage"></div>
-    <div class="rigBtns"><button class="act on" data-m="idle">😶 发呆</button><button class="act" data-m="purr">🥰 撒娇</button><button class="act" data-m="roll">🌀 翻滚</button></div>
-    <p class="rigTip">发呆：呼吸、眨眼、眼珠乱看、耳朵偶尔抖、尾巴慢慢甩。撒娇：身体左右蹭（越上面弯越多）、头歪着、右手抬起来、尾巴用力甩、眯眼呼噜。翻滚：先蹲低再躺下，在地上左右滚、四脚乱踩、尾巴甩。</p>
+    <div id="flipStage"></div>
+    <div class="flipBtns rigBtns"><button class="act on" data-m="idle">😶 站着</button><button class="act" data-m="roll">🌀 翻滚撒娇</button></div>
+    <p class="rigTip">站 → 趴下 → 侧躺 → 翻肚皮 → 肚皮朝天左右滚 → 翻到另一边 → 开心侧躺 → 起来。一秒约 6 帧，像手绘动画。</p>
   </div>
 
   <div class="room" id="room">
@@ -223,7 +228,6 @@
   <p class="tip">12 种纯色（有常见、少见、稀有）、三种身材（每种都有站、睡、舔毛图）；五官每只随机。还没有存档。</p>
 </div>
 
-<script src="lib/pixi-7.4.2.min.js"></script>
 <script>
 /* ================== 小工具 ================== */
 const R = a => a[Math.floor(Math.random()*a.length)];
@@ -497,262 +501,52 @@ $('#grid').addEventListener('click', e=>{
 $('#reroll').addEventListener('click', newBatch);
 newBatch();
 
-/* ===== 示范 D：骨骼＋网格变形（像 Spine / Live2D 的做法） =====
-   猫拆成 7 块：身体、头、左耳、右耳、尾巴、左手、右手。
-   每块是一张"网格"，每一帧算出每个格点要去哪里，所以会弯、会挤、会鼓，不是硬纸板转动。 */
-const RIG = {
-  w:1349, h:2122, S:.4,
-  parts:{
-    tail:{x:1159,y:1457,w:180,h:360}, body:{x:10,y:553,w:1220,h:1559},
-    armL:{x:278,y:957,w:262,h:263},  armR:{x:712,y:957,w:264,h:265},
-    earL:{x:82,y:10,w:426,h:469},    earR:{x:843,y:16,w:243,h:346},
-    head:{x:67,y:73,w:1107,h:735},
-  },
-  neck:{x:675,y:790}, ground:2100,
-  earLPivot:{x:330,y:250}, earRPivot:{x:1010,y:250},
-  tailBase:{x:1172,y:1690}, armRPivot:{x:880,y:965}, armLPivot:{x:400,y:965},
-};
-const VB = {x:-260, y:-120, w:1870, h:2320};   // 画面范围（原图像素）
-/* 翻滚：用 AI 画的"翻肚皮"那张，拆成 7 块 */
-const ROLL = {
-  S:.4, scale:1.0, center:{x:800, y:1050}, bottom:1550,
-  parts:{
-    tail:{x:9,y:1093,w:387,h:419}, legL:{x:169,y:639,w:269,h:299}, body:{x:98,y:556,w:1251,h:998},
-    legB:{x:626,y:1021,w:268,h:296}, head:{x:572,y:9,w:1037,h:1001},
-    pawL:{x:646,y:516,w:223,h:274}, pawR:{x:899,y:742,w:297,h:276},
-  },
-  neck:{x:980,y:760}, legLBase:{x:330,y:860}, legBBase:{x:760,y:1250},
-  pawLBase:{x:760,y:780}, pawRBase:{x:1040,y:900}, tailBase:{x:330,y:1200},
-};
-
-function buildRig(stage, c){
-  const W = stage.clientWidth, Hh = stage.clientHeight;
-  const app = new PIXI.Application({width:W, height:Hh, backgroundAlpha:0, antialias:true,
-    resolution:Math.min(window.devicePixelRatio||1, 2), autoDensity:true});
-  stage.appendChild(app.view);
-  const k = Math.min(W/VB.w, Hh/VB.h);
-  const world = new PIXI.Container();
-  world.scale.set(k); world.position.set(-VB.x*k + (W - VB.w*k)/2, -VB.y*k + (Hh - VB.h*k)/2);
-  app.stage.addChild(world);
-
-  // 地上的影子
-  const shadow = new PIXI.Graphics();
-  shadow.beginFill(0x9c6f55, .16).drawEllipse(0,0,560,48).endFill();
-  shadow.position.set(640, RIG.ground+20); world.addChild(shadow);
-
-  // 五官：SVG 盖在画布上面，跟着头的位置转
-  const st = SHAPE.stand.normal, f = st.face, u = f.gap/200;
-  const svgWrap = document.createElement('div');
-  svgWrap.className = 'rigFace cat'; svgWrap.dataset.a = 'idle';
-  svgWrap.innerHTML = `<svg viewBox="${VB.x} ${VB.y} ${VB.w} ${VB.h}" preserveAspectRatio="xMidYMid meet">
-    <g id="rigSquash"><g id="rigFaceG"><g transform="translate(${f.cx} ${f.ey}) scale(${u})">${faceSVG(c)}</g></g></g></svg>`;
-  stage.appendChild(svgWrap);
-  const faceG = svgWrap.querySelector('#rigFaceG'), squashG = svgWrap.querySelector('#rigSquash');
-  const looks = svgWrap.querySelectorAll('.look');
-
-  const names = ['tail','body','armL','armR','head','earL','earR'];
-  const rollNames = ['tail','legL','body','legB','head','pawL','pawR'];
-  const base = ART + 'cream/rig/', rbase = ART + 'cream/roll/';
-  const M = {};
-  const standC = new PIXI.Container(); standC.pivot.set(640, RIG.ground); standC.position.set(640, RIG.ground);
-  const rollC = new PIXI.Container(); rollC.pivot.set(ROLL.center.x, ROLL.center.y); rollC.scale.set(ROLL.scale);
-  rollC.visible = false;
-  world.addChild(standC); world.addChild(rollC);
-  function makePlane(key, p, t, seg, container){
-    const plane = new PIXI.SimplePlane(t, seg[0], seg[1]);
-    plane.autoResize = false;
-    const buf = plane.geometry.getBuffer('aVertexPosition');
-    const orig = Float32Array.from(buf.data);      // 贴图像素坐标
-    // 换成原图像素坐标，之后直接在原图坐标里算
-    const ox = new Float32Array(orig.length/2), oy = new Float32Array(orig.length/2);
-    for (let i=0;i<ox.length;i++){ ox[i] = p.x + orig[i*2]/RIG.S; oy[i] = p.y + orig[i*2+1]/RIG.S; }
-    plane.scale.set(1/RIG.S); plane.position.set(p.x, p.y);
-    M[key] = {plane, buf, ox, oy, p};
-    container.addChild(plane);
+/* ===== 示范 E：逐帧动画（每一帧都是 AI 画好的完整图，不做变形，线条不会跑掉） ===== */
+const FR = {"k1_stand":{"w":478,"h":725},"k2_loaf":{"w":553,"h":406},"k3_side":{"w":791,"h":492},"k4_belly":{"w":770,"h":606},"k5_side2":{"w":808,"h":432},"k6_happy":{"w":821,"h":439},"r1":{"w":512,"h":531},"r2":{"w":441,"h":541},"r3":{"w":359,"h":520},"r4":{"w":472,"h":522},"r5":{"w":475,"h":534},"r6":{"w":360,"h":506}};
+// 一排那张的猫画得比较小，放大一点跟另一张一样大
+const FR_K = n => n[0]==='r' ? 1.18 : 1;
+// 翻滚：站 → 趴下 → 侧躺 → 翻肚皮 → 肚皮朝天左右滚两轮 → 翻到另一边 → 开心侧躺 → 趴下 → 站起来
+const SEQ_ROLL = [
+  ['k1_stand',700],['k2_loaf',230],['k3_side',230],['k4_belly',260],
+  ['r1',170],['r2',170],['r3',170],['r4',170],['r5',170],['r6',170],
+  ['r1',170],['r2',170],['r3',170],['r4',170],['r5',170],['r6',170],
+  ['k4_belly',220],['k5_side2',260],['k6_happy',900],['k3_side',230],['k2_loaf',260],['k1_stand',900],
+];
+function buildFlip(stage){
+  const base = ART + 'cream/frames/';
+  // 先把所有帧载入（换帧时才不会闪）
+  const imgs = {};
+  for (const n in FR){ const im = new Image(); im.src = base + n + '.webp'; im.alt = ''; im.className = 'fr'; imgs[n] = im; stage.appendChild(im); }
+  const shadow = document.createElement('div'); shadow.className = 'frShadow'; stage.prepend(shadow);
+  let i = 0, timer = null;
+  function show(n){
+    const W = stage.clientWidth, u = W / 1150, f = FR[n], k = FR_K(n);
+    for (const m in imgs) imgs[m].style.display = m===n ? 'block' : 'none';
+    const im = imgs[n];
+    im.style.width = (f.w*k*u) + 'px';
+    shadow.style.width = (Math.min(f.w*k*u*.9, W*.8)) + 'px';
   }
-  PIXI.Assets.load([...names.map(n => base + n + '.webp'), ...rollNames.map(n => rbase + n + '.webp')]).then(tex => {
-    for (const n of names){
-      const seg = n==='body' ? [12,18] : n==='head' ? [12,9] : n==='tail' ? [5,10] : [6,6];
-      makePlane(n, RIG.parts[n], tex[base + n + '.webp'], seg, standC);
-    }
-    for (const n of rollNames){
-      const seg = n==='body' ? [12,10] : n==='head' ? [10,10] : n==='tail' ? [8,8] : [6,6];
-      makePlane('r_'+n, ROLL.parts[n], tex[rbase + n + '.webp'], seg, rollC);
-    }
-    app.ticker.add(tick);
-  });
-
-  // ---- 状态（用"弹簧"让动作有惯性、会晃一下才停） ----
-  const S = {t:0, mode:'idle', modeT:0,
-    lean:0, leanV:0, tilt:0, tiltV:0, arm:0, armV:0, earF:0, earFV:0, happy:0,
-    lookX:0, lookY:0, lookTX:0, lookTY:0, nextLook:1, nextFlick:3, rollP:0, rollT:0};
-  stage._setMode = m => { S.mode = m; S.modeT = 0; svgWrap.dataset.a = m==='purr' ? 'purr' : 'idle'; };
-  function spring(val, vel, target, stiff, damp, dt){
-    const a = (target - val)*stiff - vel*damp; vel += a*dt; val += vel*dt; return [val, vel];
+  function step(){
+    const [n, ms] = SEQ_ROLL[i]; show(n);
+    i = (i+1) % SEQ_ROLL.length;
+    timer = setTimeout(step, ms);
   }
-
-  // 身体变形：呼吸（肚子鼓）、左右倾（越高倾越多，像真的弯腰）、压扁
-  function bodyAt(x, y){
-    const G = RIG.ground, hb = Math.max(0, (G - y)/2000);
-    const belly = Math.exp(-(((y-1350)/520)**2));
-    const br = S.breath;
-    const cx = 640;
-    let nx = cx + (x-cx)*(1 + .018*br*belly + .03*S.squash*(1-hb));
-    let ny = G - (G - y)*(1 + .012*br - .035*S.squash);
-    nx += S.lean * 70 * Math.pow(hb, 1.7);
-    ny += Math.abs(S.lean) * 18 * Math.pow(hb, 2);
-    return [nx, ny];
-  }
-  function rot(x, y, px, py, a){ const c=Math.cos(a), s=Math.sin(a); const dx=x-px, dy=y-py; return [px+dx*c-dy*s, py+dx*s+dy*c]; }
-
-  function apply(n, fn){
-    const m = M[n]; if (!m) return; const d = m.buf.data, p = m.p;
-    for (let i=0;i<m.ox.length;i++){
-      const [x, y] = fn(m.ox[i], m.oy[i]);
-      d[i*2] = (x - p.x)*RIG.S; d[i*2+1] = (y - p.y)*RIG.S;
-    }
-    m.buf.update();
-  }
-
-  let manualDt = null;
-  stage._step = dt => { if (app.ticker.started) app.ticker.stop(); manualDt = dt; tick(); app.renderer.render(app.stage); };
-  function tick(){
-    const dt = manualDt ?? Math.min(app.ticker.deltaMS/1000, .05); S.t += dt; S.modeT += dt;
-    const t = S.t, purr = S.mode==='purr';
-    S.breath = Math.sin(t*2*Math.PI/(purr?2.2:3.4));
-    // 撒娇：左右蹭（身体倾、头歪、手抬起来、眯眼）
-    const leanT = purr ? Math.sin(t*2*Math.PI/1.9)*1.0 : Math.sin(t*2*Math.PI/7)*.12;
-    [S.lean, S.leanV] = spring(S.lean, S.leanV, leanT, 40, 7, dt);
-    const tiltT = purr ? -S.lean*.17 + .04 : Math.sin(t*.9)*.05 + (S.lookTX*.02);
-    [S.tilt, S.tiltV] = spring(S.tilt, S.tiltV, tiltT, 55, 6, dt);
-    [S.arm, S.armV] = spring(S.arm, S.armV, purr ? (Math.sin(t*2*Math.PI/1.9) > .2 ? 1 : .25) : 0, 60, 9, dt);
-    S.squash = purr ? Math.max(0, Math.sin(t*2*Math.PI/.95))*.5 : 0;
-    // 耳朵偶尔抖一下（弹簧会自己晃回来）
-    S.nextFlick -= dt;
-    if (S.nextFlick < 0){ S.earFV += (Math.random()<.5?-1:1) * 7; S.nextFlick = 2.5 + Math.random()*5; }
-    [S.earF, S.earFV] = spring(S.earF, S.earFV, 0, 90, 6, dt);
-    // 眼珠看来看去
-    S.nextLook -= dt;
-    if (S.nextLook < 0){ S.lookTX = (Math.random()*2-1); S.lookTY = (Math.random()*2-1)*.6; S.nextLook = 1.2 + Math.random()*2.5; }
-    S.lookX += (S.lookTX - S.lookX)*Math.min(1, dt*10); S.lookY += (S.lookTY - S.lookY)*Math.min(1, dt*10);
-
-    // 身体
-    apply('body', bodyAt);
-    // 头：跟着脖子走，再绕脖子转，撒娇时左右被挤一点
-    const N = RIG.neck, [nx, ny] = bodyAt(N.x, N.y);
-    const sq = purr ? Math.abs(S.lean)*.05 : 0;
-    const headTf = (x, y) => {
-      let X = N.x + (x-N.x)*(1+sq), Y = N.y + (y-N.y)*(1-sq*.8);
-      [X, Y] = rot(X, Y, N.x, N.y, S.tilt);
-      return [X + (nx-N.x), Y + (ny-N.y)];
-    };
-    apply('head', headTf);
-    // 耳朵：跟着头，再自己转；越靠耳尖转越多（耳朵会"弯"）
-    for (const [n, P, s] of [['earL', RIG.earLPivot, -1], ['earR', RIG.earRPivot, 1]]){
-      const [px, py] = headTf(P.x, P.y);
-      const own = S.earF*s*.13 + (purr ? s*.05 : 0) + Math.sin(t*1.3+s)*.015;
-      apply(n, (x, y) => {
-        const [X, Y] = headTf(x, y);
-        const d = Math.min(1, Math.hypot(x-P.x, y-P.y)/260);
-        return rot(X, Y, px, py, own*(.5+d));
-      });
-    }
-    // 尾巴：从根部开始一节一节甩（波往尾尖传）
-    const B = RIG.tailBase, [bx, by] = bodyAt(B.x, B.y);
-    const amp = purr ? .55 : .22, spd = purr ? 2.6 : 1.1;
-    apply('tail', (x, y) => {
-      const d = Math.min(1, Math.hypot(x-B.x, y-B.y)/340);
-      const a = (Math.sin(t*spd*2*Math.PI/2 - d*2.2)*amp - (purr?.25:.08)) * d;
-      const [X, Y] = rot(x, y, B.x, B.y, a);
-      return [X + (bx-B.x), Y + (by-B.y)];
-    });
-    // 手：跟身体；撒娇时右手抬起来"要摸"
-    for (const [n, P, raise] of [['armL', RIG.armLPivot, 0], ['armR', RIG.armRPivot, 1]]){
-      const [px, py] = bodyAt(P.x, P.y);
-      const r = raise ? S.arm : 0;
-      apply(n, (x, y) => {
-        let [X, Y] = bodyAt(x, y);
-        [X, Y] = rot(X, Y, px, py, -.7*r);
-        return [X, Y - 120*r];
-      });
-    }
-    // 五官跟着头
-    const ang = S.tilt*180/Math.PI;
-    faceG.setAttribute('transform',
-      `translate(${nx} ${ny}) rotate(${ang}) scale(${1+sq} ${1-sq*.8}) translate(${-N.x} ${-N.y})`);
-    looks.forEach(g => g.setAttribute('transform', `translate(${S.lookX*9} ${S.lookY*7})`));
-    shadow.scale.set(1 + .02*S.breath + Math.abs(S.lean)*.04, 1);
-    shadow.x = 640 + S.lean*14;
-
-    // ---- 站 ⇄ 翻滚：先蹲低压扁，再换成躺着的那张，一边滚下去一边弹回原形 ----
-    const goal = S.mode==='roll' ? 1 : 0;
-    S.rollP += Math.sign(goal - S.rollP) * Math.min(Math.abs(goal - S.rollP), dt*2.2);
-    const rp = S.rollP;
-    if (rp < .5){
-      const a = rp*2;                                   // 0 → 1：越来越扁
-      standC.visible = true; rollC.visible = false;
-      standC.scale.set(1 + .2*a, 1 - .35*a);
-      // 脸跟身体一起压扁（不藏起来）
-      squashG.setAttribute('transform', `translate(640 ${RIG.ground}) scale(${1+.2*a} ${1-.35*a}) translate(-640 ${-RIG.ground})`);
-      svgWrap.style.opacity = 1;
-    } else {
-      const b = (rp - .5)*2;                            // 0 → 1：躺下、弹回
-      standC.visible = false; rollC.visible = true; svgWrap.style.opacity = 0;
-      S.rollT += dt;
-      rollAnim(S.rollT, b);
-    }
-    if (rp === 0){ standC.scale.set(1,1); squashG.removeAttribute('transform'); svgWrap.style.opacity = 1; S.rollT = 0; }
-  }
-
-  // 翻滚：整只躺着左右滚（像球一样边转边走）、四只脚在空中乱踩、头扭、尾巴甩、肚子起伏
-  function rollAnim(t, b){
-    const R = ROLL, ease = 1 - Math.pow(1-b, 3);
-    const th = .34*Math.sin(t*2*Math.PI/2.4);          // 左右滚的角度
-    const sqX = 1 + .15*(1-ease), sqY = .7 + .3*ease;  // 刚躺下时压扁，再弹回
-    rollC.rotation = th*ease - (1-ease)*.55;
-    rollC.scale.set(R.scale*sqX, R.scale*sqY);
-    rollC.position.set(640 + th*ease*210, RIG.ground - (R.bottom - R.center.y)*R.scale*sqY - Math.abs(Math.sin(t*2*Math.PI/2.4))*30*ease);
-    shadow.x = rollC.x; shadow.scale.set(1.15 + .05*Math.cos(t*2*Math.PI/1.2), 1);
-    const br = Math.sin(t*2*Math.PI/1.2);
-    apply('r_body', (x, y) => {
-      const d = Math.exp(-(((x-760)/450)**2 + ((y-1050)/380)**2));
-      return [800 + (x-800)*(1+.03*br*d), 1050 + (y-1050)*(1+.04*br*d)];
-    });
-    const bodyR = (x, y) => [800 + (x-800)*(1+.015*br), 1050 + (y-1050)*(1+.02*br)];
-    // 头：扭来扭去
-    const N = R.neck, ha = .14*Math.sin(t*2*Math.PI/1.3 + 1) - th*.25;
-    apply('r_head', (x, y) => { const [X, Y] = rot(x, y, N.x, N.y, ha); return bodyR(X, Y); });
-    // 翘起来的后脚：快速踢踢
-    const L = R.legLBase, la = .38*Math.sin(t*2*Math.PI/.75);
-    apply('r_legL', (x, y) => { const d = Math.min(1, Math.hypot(x-L.x, y-L.y)/280); const [X, Y] = rot(x, y, L.x, L.y, la*(.6+.6*d)); return bodyR(X, Y); });
-    // 肚子上的后脚：跟另一只反着踢
-    const LB = R.legBBase, lb = .3*Math.sin(t*2*Math.PI/.75 + Math.PI);
-    apply('r_legB', (x, y) => { const [X, Y] = rot(x, y, LB.x, LB.y, lb); return bodyR(X, Y - 20*Math.max(0, Math.sin(t*2*Math.PI/.75 + Math.PI))); });
-    // 前脚：在空中一下一下地"踩奶"
-    for (const [n, P, ph] of [['r_pawL', R.pawLBase, 0], ['r_pawR', R.pawRBase, Math.PI]]){
-      const kk = Math.sin(t*2*Math.PI/.6 + ph);
-      apply(n, (x, y) => { const [X, Y] = rot(x, y, P.x, P.y, .18*kk); return bodyR(X, Y - 22*Math.max(0, kk)); });
-    }
-    // 尾巴：大力甩，尾尖甩得最多
-    const T = R.tailBase;
-    apply('r_tail', (x, y) => {
-      const d = Math.min(1, Math.hypot(x-T.x, y-T.y)/420);
-      const a = (Math.sin(t*2*Math.PI/1.1 - d*2.4)*.45) * d;
-      const [X, Y] = rot(x, y, T.x, T.y, a); return bodyR(X, Y);
-    });
-  }
+  stage._show = show;
+  stage._play = () => { clearTimeout(timer); i = 0; step(); };
+  stage._stop = () => { clearTimeout(timer); show('k1_stand'); };
+  show('k1_stand');
 }
-
 (function(){
-  const c = genCat(new Set());
-  Object.assign(c, {coat:'cream', size:'normal', eye:'big', irisL:'琥珀', irisR:'琥珀', pupil:'round', blush:'lines', mouth:'w', whisker:2, gapK:1, eyeDy:0});
-  const stage = $('#rigStage');
-  if (window.PIXI) buildRig(stage, c); else stage.textContent = '（动画工具没载入）';
-  document.querySelector('.rigBtns').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || !stage._setMode) return;
-    document.querySelectorAll('.rigBtns .act').forEach(x => x.classList.toggle('on', x===b));
-    stage._setMode(b.dataset.m);
+  const stage = $('#flipStage');
+  buildFlip(stage);
+  document.querySelector('.flipBtns').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('.flipBtns .act').forEach(x => x.classList.toggle('on', x===b));
+    b.dataset.m==='roll' ? stage._play() : stage._stop();
   });
+  stage._play();
+  document.querySelector('.flipBtns [data-m=roll]').classList.add('on');
+  document.querySelector('.flipBtns [data-m=idle]').classList.remove('on');
 })();
 </script>
 </body>

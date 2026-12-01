@@ -46,3 +46,8 @@
 ## 撒娇姿势（方法 B 测试，奶白匀称，已备份 Drive）
 - 翻肚皮：MAHceJaelIM（Drive：cream_affection_belly.png）
 - 歪头蹭蹭：MAHceFuV96Y（Drive：cream_affection_rub.png）
+
+## 逐帧动画：连续帧表（奶白匀称，已备份 Drive）
+- 一排 6 帧肚皮朝天左右滚：MAHceT7nb_4（Drive：cream_sheet_roll_row…png）
+- 3×2 六个关键姿势（站→趴→侧躺→翻肚皮→另一边→开心侧躺）：MAHcedkW07k（Drive：cream_sheet_roll_grid…png）
+- 做法：generate-image 时用 LANDSCAPE 比例，提示"animation sprite sheet … N sequential frames …"，参考图给基准猫＋姿势图；导出用 "Presentation (16:9)" 设计、宽 3200。
