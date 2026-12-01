@@ -227,7 +227,7 @@ function traits(c){
 }
 
 /* ================== 画五官（原图像素单位，原点 = 两眼中间） ================== */
-const INK = '#2b1d18', LINE = '#c27637';
+const INK = '#3d2418', LINE = '#c27637';
 let RENDER = 0;
 function faceSVG(c){
   RENDER++;
@@ -250,29 +250,29 @@ function faceSVG(c){
     const y = dy, id = c.uid + '_' + (RENDER) + (side<0?'L':'R');
     const E = eyeShape(x, y, side);
     const irx = E.rx*.86, iry = E.ry*.9, iy = y + (E.low ? 10 : 4);
-    const col = IRIS[iris], dark = mix(col, '#3a2418', .45);
+    const col = mix(IRIS[iris], '#f3e2c8', .15), dark = mix(col, '#5a3220', .45);
     const gid = id + 'g';
     const pupil = c.pupil==='slit'
       ? `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.3}" ry="${iry*.62}" fill="${INK}"/>`
       : `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.5}" ry="${iry*.52}" fill="${INK}"/>`;
     const rot = E.rot ? ` transform="rotate(${E.rot} ${x} ${y})"` : '';
-    const ES = 1.35;   // 眼睛整体大小
+    const ES = 1.7;    // 眼睛整体大小
     return `<g transform="translate(${x} ${y}) scale(${ES}) translate(${-x} ${-y})">
       <defs><clipPath id="${id}">${E.sh}</clipPath>
         <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,'#ffffff',.25)}"/></linearGradient></defs>
-      <g fill="#fffdf8">${E.sh}</g>
+      <g fill="#fff8ec">${E.sh}</g>
       <g clip-path="url(#${id})">
         <ellipse cx="${x}" cy="${iy}" rx="${irx}" ry="${iry}" fill="url(#${gid})"/>
         ${pupil}
-        <ellipse cx="${x+irx*.35}" cy="${iy-iry*.42}" rx="${irx*.34}" ry="${iry*.3}" fill="#fff"/>
+        <ellipse cx="${x+irx*.35}" cy="${iy-iry*.42}" rx="${irx*.34}" ry="${iry*.3}" fill="#fffaf0"/>
         <circle cx="${x-irx*.38}" cy="${iy+iry*.42}" r="${irx*.14}" fill="#fff" opacity=".9"/>
       </g>
-      <g fill="none" stroke="#8a5a40" stroke-width="3" opacity=".7">${E.sh}</g>
-      <path d="${E.up}"${rot} fill="none" stroke="#4a2c1e" stroke-width="9" stroke-linecap="round"/>
+      <g fill="none" stroke="#c27637" stroke-width="3.5" opacity=".85">${E.sh}</g>
+      <path d="${E.up}"${rot} fill="none" stroke="#9a4f24" stroke-width="8" stroke-linecap="round"/>
     </g>`;
   }
   const eyes = `<g class="eyes">${eye(-g, c.irisL, -1)}${eye(g, c.irisR, 1)}</g>`;
-  const closed = `<g class="closed" fill="none" stroke="#5a3524" stroke-width="8" stroke-linecap="round">
+  const closed = `<g class="closed" fill="none" stroke="#9a4f24" stroke-width="9" stroke-linecap="round">
     <path d="M${-g-44} ${dy} Q${-g} ${dy+28} ${-g+44} ${dy}"/><path d="M${g-44} ${dy} Q${g} ${dy+28} ${g+44} ${dy}"/></g>`;
   const ny = 54 + dy*.5;
   const nose = {
@@ -300,7 +300,16 @@ function faceSVG(c){
     if (c.blush==='lines') blush += [-1,1].map(s=>{ const x=s*(g+50);
       return `<path d="M${x-24} ${dy+90} l12 -22 M${x-4} ${dy+90} l12 -22 M${x+16} ${dy+90} l12 -22" stroke="#e07f7b" stroke-width="6" stroke-linecap="round" opacity=".7"/>`; }).join('');
   }
-  return blush + wh + nose + mouth + yawn + eyes + closed;
+  const fid = c.uid + '_f' + RENDER;
+  const pencil = `<filter id="${fid}" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -5 3.9" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in" result="tex"/>
+      <feMerge><feMergeNode in="tex"/></feMerge>
+    </filter>`;
+  return `<defs>${pencil}</defs><g filter="url(#${fid})">` + blush + wh + nose + mouth + yawn + eyes + closed + `</g>`;
 }
 
 /* ================== 一只猫的 HTML ================== */
