@@ -1,5 +1,11 @@
 # 美术素材编号（Canva media id）
 
+> **2026-12-01 换了 Canva 账号**（旧的额度用完）。下面旧账号的编号，新账号都打不开了（permission_denied）。
+> 要当参考图，就从 Drive 备份重新上传到新账号（create-upload-url → POST 原始 bytes；需要环境允许 www.canva.com）。
+> 新账号已上传：
+> - 基准奶白站姿：**MAHcetZZQIc**（来自 cream_normal.png）
+> - 奶白翻肚皮：**MAHcegYFgmQ**（来自 cream_affection_belly.png）
+
 每次对话都从头开始，这份记录 AI 生成过的图，方便之后继续用（拿来当参考图、再导出高清）。
 高清母档在 Google Drive「KittyCatty 素材」：https://drive.google.com/drive/folders/1Yl-LQsqcqXap24vzO0TfLKrz5VXjR2LB
 
