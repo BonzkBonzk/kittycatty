@@ -162,6 +162,8 @@
 /* ================== 小工具 ================== */
 const R = a => a[Math.floor(Math.random()*a.length)];
 const RN = (a,b) => a + Math.random()*(b-a);
+function mix(a,b,t){ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const A=p(a),B=p(b);
+  return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
 function W(pairs){ let t=pairs.reduce((s,p)=>s+p[1],0), r=Math.random()*t;
   for (const p of pairs){ if((r-=p[1])<0) return p[0]; } return pairs[0][0]; }
 
@@ -187,10 +189,10 @@ const BOX_W = 2000;   // 猫的框（原图像素）宽
 const IRIS = {琥珀:'#e6b450', 绿:'#9cc47a', 蓝:'#8db7de', 铜:'#d48f55', 棕:'#b07a48', 灰绿:'#a9bba0'};
 const TXT = {
   size:{normal:'匀称', chubby:'圆滚滚'},
-  eye:{round:'圆眼', almond:'杏仁眼', big:'大眼睛', sleepy:'半眯眼', up:'上扬眼'},
+  eye:{round:'圆眼', almond:'杏仁眼', big:'大眼睛', sleepy:'眯眯眼', up:'上扬眼'},
   pupil:{slit:'竖瞳', round:'圆瞳'},
   nose:{oval:'圆鼻', tri:'三角鼻', heart:'爱心鼻'},
-  mouth:{v:'人字嘴', w:'ω嘴', o:'O嘴'},
+  mouth:{v:'微笑嘴', w:'ω嘴', o:'O嘴'},
   whisker:{2:'两根胡须', 3:'三根胡须', 0:'没胡须'},
   blush:{none:'没腮红', plain:'腮红', lines:'害羞腮红'},
 };
@@ -201,8 +203,8 @@ const NAMES = ['团子','麻薯','布丁','奶茶','豆花','年糕','汤圆','�
 function genCat(used){
   const c = {coat:'cream'};
   c.size  = W([['normal',3],['chubby',2]]);
-  c.eye   = W([['round',4],['almond',3],['big',2],['sleepy',1.5],['up',2]]);
-  c.pupil = W([['round',3],['slit',2]]);
+  c.eye   = W([['round',4],['almond',3],['big',3],['sleepy',.8],['up',2]]);
+  c.pupil = W([['round',4],['slit',1]]);
   c.irisL = c.irisR = W([['琥珀',3],['绿',2],['蓝',2],['铜',1.5],['棕',2],['灰绿',1]]);
   // 异瞳：稀有（约 5%）
   if (Math.random() < .05){ c.irisL='蓝'; c.irisR=R(['琥珀','绿','铜']); }
@@ -230,35 +232,44 @@ let RENDER = 0;
 function faceSVG(c){
   RENDER++;
   const g = 200*c.gapK, dy = c.eyeDy;
-  // 眼睛 = 眼白 + 眼珠（有颜色）+ 瞳孔 + 反光，外面一圈手绘线
+  // 可爱的眼睛：眼珠占满大半个眼（只在两边露一点眼白）、瞳孔大、反光大、
+  // 上眼线粗、下眼线细。眼珠上半部颜色深一点，像有阴影。
   function eyeShape(x, y, side){
     switch (c.eye){
-      case 'almond': return `<path d="M${x-42} ${y} Q${x} ${y-40} ${x+42} ${y} Q${x} ${y+34} ${x-42} ${y} Z"/>`;
-      case 'big':    return `<ellipse cx="${x}" cy="${y}" rx="40" ry="44"/>`;
-      case 'sleepy': return `<path d="M${x-38} ${y-8} Q${x} ${y-14} ${x+38} ${y-8} Q${x+38} ${y+32} ${x} ${y+32} Q${x-38} ${y+32} ${x-38} ${y-8} Z"/>`;
-      case 'up':     return `<path transform="rotate(${-side*14} ${x} ${y})" d="M${x-42} ${y+4} Q${x-6} ${y-40} ${x+42} ${y-6} Q${x+4} ${y+34} ${x-42} ${y+4} Z"/>`;
-      default:       return `<ellipse cx="${x}" cy="${y}" rx="35" ry="37"/>`;
+      case 'almond': return {sh:`<path d="M${x-36} ${y+2} Q${x-30} ${y-38} ${x} ${y-38} Q${x+30} ${y-38} ${x+36} ${y+2} Q${x+30} ${y+36} ${x} ${y+36} Q${x-30} ${y+36} ${x-36} ${y+2} Z"/>`,
+                             up:`M${x-36} ${y+2} Q${x-30} ${y-38} ${x} ${y-38} Q${x+30} ${y-38} ${x+36} ${y+2}`, rx:34, ry:37};
+      case 'big':    return {sh:`<ellipse cx="${x}" cy="${y}" rx="36" ry="44"/>`, up:`M${x-36} ${y} A36 44 0 0 1 ${x+36} ${y}`, rx:36, ry:44};
+      case 'sleepy': return {sh:`<path d="M${x-34} ${y} Q${x} ${y-30} ${x+34} ${y} Q${x+34} ${y+32} ${x} ${y+32} Q${x-34} ${y+32} ${x-34} ${y} Z"/>`,
+                             up:`M${x-36} ${y} Q${x} ${y-30} ${x+36} ${y}`, rx:34, ry:38, low:true};
+      case 'up':     return {sh:`<ellipse cx="${x}" cy="${y}" rx="34" ry="38" transform="rotate(${-side*8} ${x} ${y})"/>`,
+                             up:`M${x-34} ${y} A34 38 0 0 1 ${x+34} ${y}`, rot:-side*8, rx:34, ry:38};
+      default:       return {sh:`<ellipse cx="${x}" cy="${y}" rx="32" ry="38"/>`, up:`M${x-32} ${y} A32 38 0 0 1 ${x+32} ${y}`, rx:32, ry:38};
     }
   }
   function eye(x, iris, side){
     const y = dy, id = c.uid + '_' + (RENDER) + (side<0?'L':'R');
-    const sh = eyeShape(x, y, side);
-    const ir = c.eye==='big' ? 31 : c.eye==='sleepy' ? 25 : 27;
-    const iy = c.eye==='sleepy' ? y+8 : y+3;
+    const E = eyeShape(x, y, side);
+    const irx = E.rx*.86, iry = E.ry*.9, iy = y + (E.low ? 10 : 4);
+    const col = IRIS[iris], dark = mix(col, '#3a2418', .45);
+    const gid = id + 'g';
     const pupil = c.pupil==='slit'
-      ? `<ellipse cx="${x}" cy="${iy}" rx="7" ry="${ir*.8}" fill="${INK}"/>`
-      : `<circle cx="${x}" cy="${iy}" r="${ir*.48}" fill="${INK}"/>`;
-    const ES = 1.5;   // 眼睛整体大小
-    return `<g transform="translate(${x} ${y}) scale(${ES}) translate(${-x} ${-y})"><clipPath id="${id}">${sh}</clipPath>
-      <g fill="#fffdf8">${sh}</g>
+      ? `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.3}" ry="${iry*.62}" fill="${INK}"/>`
+      : `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.5}" ry="${iry*.52}" fill="${INK}"/>`;
+    const rot = E.rot ? ` transform="rotate(${E.rot} ${x} ${y})"` : '';
+    const ES = 1.35;   // 眼睛整体大小
+    return `<g transform="translate(${x} ${y}) scale(${ES}) translate(${-x} ${-y})">
+      <defs><clipPath id="${id}">${E.sh}</clipPath>
+        <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,'#ffffff',.25)}"/></linearGradient></defs>
+      <g fill="#fffdf8">${E.sh}</g>
       <g clip-path="url(#${id})">
-        <circle cx="${x}" cy="${iy}" r="${ir}" fill="${IRIS[iris]}"/>
-        <circle cx="${x}" cy="${iy}" r="${ir}" fill="none" stroke="#000" stroke-opacity=".15" stroke-width="5"/>
+        <ellipse cx="${x}" cy="${iy}" rx="${irx}" ry="${iry}" fill="url(#${gid})"/>
         ${pupil}
-        <circle cx="${x+ir*.4}" cy="${iy-ir*.45}" r="${ir*.28}" fill="#fff"/>
-        <circle cx="${x-ir*.4}" cy="${iy+ir*.4}" r="${ir*.12}" fill="#fff" opacity=".85"/>
+        <ellipse cx="${x+irx*.35}" cy="${iy-iry*.42}" rx="${irx*.34}" ry="${iry*.3}" fill="#fff"/>
+        <circle cx="${x-irx*.38}" cy="${iy+iry*.42}" r="${irx*.14}" fill="#fff" opacity=".9"/>
       </g>
-      <g fill="none" stroke="#6b3f2a" stroke-width="6" stroke-linejoin="round">${sh}</g></g>`;
+      <g fill="none" stroke="#8a5a40" stroke-width="3" opacity=".7">${E.sh}</g>
+      <path d="${E.up}"${rot} fill="none" stroke="#4a2c1e" stroke-width="9" stroke-linecap="round"/>
+    </g>`;
   }
   const eyes = `<g class="eyes">${eye(-g, c.irisL, -1)}${eye(g, c.irisR, 1)}</g>`;
   const closed = `<g class="closed" fill="none" stroke="#5a3524" stroke-width="8" stroke-linecap="round">
@@ -271,8 +282,8 @@ function faceSVG(c){
   }[c.nose];
   const my = ny + 18;
   const mouth = {
-    v: `<path class="mouth" d="M0 ${my} L0 ${my+20} M-38 ${my+44} Q-34 ${my+24} -14 ${my+26} Q-2 ${my+26} 0 ${my+20} Q2 ${my+26} 14 ${my+26} Q34 ${my+24} 38 ${my+44}" fill="none" stroke="${LINE}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`,
-    w: `<path class="mouth" d="M0 ${my} L0 ${my+18} M-36 ${my+22} Q-18 ${my+46} 0 ${my+18} Q18 ${my+46} 36 ${my+22}" fill="none" stroke="${LINE}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`,
+    v: `<path class="mouth" d="M0 ${my} L0 ${my+16} M-30 ${my+18} Q-14 ${my+40} 0 ${my+16} Q14 ${my+40} 30 ${my+18}" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    w: `<path class="mouth" d="M-40 ${my+8} Q-20 ${my+38} 0 ${my+12} Q20 ${my+38} 40 ${my+8}" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
     o: `<g class="mouth"><path d="M0 ${my} L0 ${my+12}" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><ellipse cx="0" cy="${my+30}" rx="13" ry="16" fill="#b55a54" stroke="${LINE}" stroke-width="7"/></g>`,
   }[c.mouth];
   const yawn = `<g class="yawn"><ellipse cx="0" cy="${my+30}" rx="24" ry="30" fill="#9a4a50" stroke="${LINE}" stroke-width="8"/><ellipse cx="0" cy="${my+44}" rx="14" ry="9" fill="#ec919a"/></g>`;
