@@ -59,3 +59,8 @@
 - 做法：generate-image 时用 LANDSCAPE 比例，提示"animation sprite sheet … N sequential frames …"，参考图给基准猫＋姿势图；导出用 "Presentation (16:9)" 设计、宽 3200。
 - 12 帧肚皮朝天左右滚（2×6）：MAHceTYapdk（Drive：cream_sheet_rock12…png）
 - 12 帧站到翻肚皮（2×6）：MAHceXoAzL8（Drive：cream_sheet_down12…png）
+
+## 新账号（2026-12-01 起）
+- 上传：12 帧左右滚 MAHcepQxCKQ、12 帧站到翻肚皮 MAHcevqXgzc
+- 中间帧：左右滚 MAHceuGGpUk（Drive：cream_sheet_rock_inbetween…）、趴下 MAHcegvuoXk（几乎照抄，未用；Drive：cream_sheet_down_inbetween…）
+- 坏帧：k02、k07、k08、k11 三只耳朵，不用。

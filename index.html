@@ -174,7 +174,7 @@
   /* 示范 E：逐帧 */
   #flipStage{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;
     background:linear-gradient(#fdf0e2 72%,#f1d4b6 72%)}
-  #flipStage .fr{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);height:auto;display:none}
+  #flipStage .fr{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);height:auto;opacity:0;transition-property:opacity;transition-timing-function:linear}
   #flipStage .frShadow{position:absolute;left:50%;bottom:10%;height:5%;transform:translateX(-50%);border-radius:50%;background:rgba(156,111,85,.16)}
   /* 示范 D */
   .rigBox{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:8px;margin:0 0 14px}
@@ -502,16 +502,18 @@ $('#reroll').addEventListener('click', newBatch);
 newBatch();
 
 /* ===== 示范 E：逐帧动画（每一帧都是 AI 画好的完整图，不做变形，线条不会跑掉） ===== */
-const FR = {"d01":{"w":282,"h":450},"d02":{"w":293,"h":379},"d03":{"w":330,"h":293},"d04":{"w":357,"h":253},"d05":{"w":390,"h":224},"d06":{"w":443,"h":276},"d07":{"w":453,"h":275},"d08":{"w":441,"h":247},"d09":{"w":406,"h":309},"d10":{"w":424,"h":366},"d11":{"w":430,"h":379},"d12":{"w":428,"h":294},"k01":{"w":340,"h":464},"k02":{"w":384,"h":461},"k03":{"w":402,"h":472},"k04":{"w":425,"h":466},"k05":{"w":375,"h":467},"k06":{"w":338,"h":464},"k07":{"w":436,"h":455},"k08":{"w":337,"h":455},"k09":{"w":339,"h":454},"k10":{"w":338,"h":453},"k11":{"w":342,"h":455},"k12":{"w":434,"h":452}};
-// 两张帧表画的猫大小不同：d（趴下那张）为准，k（左右滚那张）缩小对齐
+const FR = {"d01":{"w":282,"h":450},"d02":{"w":293,"h":379},"d03":{"w":330,"h":293},"d04":{"w":357,"h":253},"d05":{"w":390,"h":224},"d06":{"w":443,"h":276},"d07":{"w":453,"h":275},"d08":{"w":441,"h":247},"d09":{"w":406,"h":309},"d10":{"w":424,"h":366},"d11":{"w":430,"h":379},"d12":{"w":428,"h":294},"k01":{"w":340,"h":464},"k02":{"w":384,"h":461},"k03":{"w":402,"h":472},"k04":{"w":425,"h":466},"k05":{"w":375,"h":467},"k06":{"w":338,"h":464},"k07":{"w":436,"h":455},"k08":{"w":337,"h":455},"k09":{"w":339,"h":454},"k10":{"w":338,"h":453},"k11":{"w":342,"h":455},"k12":{"w":434,"h":452},"ki01":{"w":353,"h":458},"ki02":{"w":332,"h":460},"ki03":{"w":386,"h":468},"ki04":{"w":373,"h":445},"ki05":{"w":379,"h":434},"ki06":{"w":369,"h":458},"ki07":{"w":353,"h":446},"ki08":{"w":366,"h":439},"ki09":{"w":385,"h":442},"ki10":{"w":372,"h":445},"ki11":{"w":373,"h":451},"ki12":{"w":360,"h":444}};
+// 两张帧表画的猫大小不同：d（趴下那张）为准，k / ki（左右滚＋中间帧）缩小对齐
 const FR_K = n => n[0]==='k' ? .81 : 1;
-// 一秒约 10 帧：站 → 慢慢趴下 → 侧躺 → 翻肚皮 → 肚皮朝天左右滚两轮 → 倒着爬起来
 const F = (names, ms) => names.map(n => [n, ms]);
+// 趴下：AI 补的中间帧几乎是照抄，没用上；靠换帧时的淡入淡出变顺
+const DOWN = ['d01','d02','d03','d04','d05','d06','d07','d09','d10','d11','d12'];
+// 左右滚：原本的帧 + AI 补的中间帧交错；k02/k07/k08/k11 画成三只耳朵，拿掉
+const ROCK = ['k01','ki01','ki02','k03','ki03','k04','ki04','k05','ki05','k06','ki06','ki07','ki08','k09','ki09','k10','ki10','ki11','k12','ki12'];
 const SEQ_ROLL = [
-  ['d01', 700], ...F(['d02','d03','d04','d05','d06','d07','d09','d10','d11','d12'], 110),
-  ...F(['k01','k02','k03','k04','k05','k06','k07','k08','k09','k10','k11','k12'], 100),
-  ...F(['k01','k02','k03','k04','k05','k06','k07','k08','k09','k10','k11','k12'], 100),
-  ...F(['d11','d10','d09','d06','d05','d04','d03','d02'], 110), ['d01', 1000],
+  ['d01', 700], ...F(DOWN.slice(1), 95),
+  ...F(ROCK, 62), ...F(ROCK, 62),
+  ...F(DOWN.slice(1, -1).reverse(), 95), ['d01', 1000],
 ];
 function buildFlip(stage){
   const base = ART + 'cream/frames/';
@@ -519,16 +521,19 @@ function buildFlip(stage){
   const imgs = {};
   for (const n in FR){ const im = new Image(); im.src = base + n + '.webp'; im.alt = ''; im.className = 'fr'; imgs[n] = im; stage.appendChild(im); }
   const shadow = document.createElement('div'); shadow.className = 'frShadow'; stage.prepend(shadow);
-  let i = 0, timer = null;
-  function show(n){
+  let i = 0, timer = null, cur = null;
+  // 换帧时前后两帧短暂重叠（淡入淡出），像动作模糊，跳动感少很多
+  function show(n, ms = 0){
     const W = stage.clientWidth, u = W / 640, f = FR[n], k = FR_K(n);
-    for (const m in imgs) imgs[m].style.display = m===n ? 'block' : 'none';
-    const im = imgs[n];
+    const im = imgs[n], fade = Math.round(ms * .45);
     im.style.width = (f.w*k*u) + 'px';
+    if (cur && cur !== im){ cur.style.transitionDuration = fade + 'ms'; cur.style.opacity = 0; }
+    im.style.transitionDuration = fade + 'ms'; im.style.opacity = 1;
+    cur = im;
     shadow.style.width = (Math.min(f.w*k*u*.9, W*.8)) + 'px';
   }
   function step(){
-    const [n, ms] = SEQ_ROLL[i]; show(n);
+    const [n, ms] = SEQ_ROLL[i]; show(n, ms);
     i = (i+1) % SEQ_ROLL.length;
     timer = setTimeout(step, ms);
   }
