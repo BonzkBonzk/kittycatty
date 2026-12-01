@@ -124,18 +124,7 @@
   .cat[data-a=lick] .lick{animation:lickBob .7s ease-in-out infinite alternate}
   @keyframes lickBob{0%{transform:rotate(0)}100%{transform:rotate(2deg) translateY(1%)}}
 
-  /* ========== 逐帧动画（翻滚撒娇） ========== */
-  .secHead{margin:2px 2px 6px;font-size:15px;font-weight:700}
-  .secHead small{font-size:11px;color:var(--soft);font-weight:500}
   .cat .happy{opacity:0}
-  .flipBox{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:8px;margin:0 0 14px}
-  #flipStage{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;
-    background:linear-gradient(#fdf0e2 72%,#f1d4b6 72%)}
-  #flipStage .fr{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);height:auto;opacity:0;transition-property:opacity;transition-timing-function:linear}
-  #flipStage .frShadow{position:absolute;left:50%;bottom:10%;height:5%;transform:translateX(-50%);border-radius:50%;background:rgba(156,111,85,.16)}
-  .flipBtns{display:flex;gap:8px;justify-content:center;margin-top:8px}
-  .flipBtns .act{flex:1;max-width:150px}
-  .flipTip{font-size:11px;color:var(--soft);margin:6px 4px 0;line-height:1.4}
 </style>
 </head>
 <body>
@@ -163,13 +152,6 @@
     <button class="act" data-a="walk">🐾 走路</button>
   </div>
 
-  <div class="secHead">翻滚撒娇 <small>逐帧动画（暂定版，奶白）</small></div>
-  <div class="flipBox">
-    <div id="flipStage"></div>
-    <div class="flipBtns"><button class="act on" data-m="idle">😶 站着</button><button class="act" data-m="roll">🌀 翻滚撒娇</button></div>
-    <p class="flipTip">慢慢趴下 → 翻肚皮左右滚 → 慢慢起来。每一帧都是 AI 画好的图，暂时只有奶白一种。</p>
-  </div>
-
   <div class="batchHead">
     <h2>这一批 10 只（点一下放进小屋）</h2>
     <button class="reroll" id="reroll">🎲 再来10只</button>
@@ -192,6 +174,8 @@ function W(pairs){ let t=pairs.reduce((s,p)=>s+p[1],0), r=Math.random()*t;
    （两眼中间 cx、眼睛高度 ey、半眼距 gap），用原图像素算。
    所有图来自同样大小的画布，所以大小比例一致。 */
 const ART = 'assets/cats/';
+// 每套"形状"：一组图（3 身材 × 站/睡/舔）的大小、校正系数 k、脸的位置。
+// 纯色都用奶白那套换色（同形状）；花纹各有自己的一套。
 const SHAPE = {
     // k：AI 每张画的猫大小不太一样，用 k 校正，让同一种身材在不同姿势看起来一样大
     stand: {
@@ -210,7 +194,44 @@ const SHAPE = {
       chubby: {src:'lick_chubby.webp', w:1514, h:1903, k:1.12},
     },
 };
-/* 花色：每种都有自己一套图（assets/cats/花色/）。
+const SHAPES = {
+  cream: SHAPE,
+  tabby: {
+    stand: {
+      slim: {src:'stand_slim.webp', w:950, h:1721, k:1.214, face:{cx:426, ey:407, gap:145}},
+      normal: {src:'stand_normal.webp', w:1111, h:1780, k:1.192, face:{cx:512, ey:424, gap:161}},
+      chubby: {src:'stand_chubby.webp', w:1461, h:1975, k:1.082, face:{cx:669, ey:484, gap:189}},
+    },
+    sleep: {
+      slim: {src:'sleep_slim.webp', w:1561, h:1026, k:1.065},
+      normal: {src:'sleep_normal.webp', w:1782, h:1195, k:1.065},
+      chubby: {src:'sleep_chubby.webp', w:1816, h:1214, k:1.15},
+    },
+    lick: {
+      slim: {src:'lick_slim.webp', w:1043, h:2069, k:1.011},
+      normal: {src:'lick_normal.webp', w:1268, h:2023, k:1.052},
+      chubby: {src:'lick_chubby.webp', w:1590, h:1905, k:1.119},
+    },
+  },
+  calico: {
+    stand: {
+      slim: {src:'stand_slim.webp', w:1208, h:2041, k:1.024, face:{cx:546, ey:470, gap:177}},
+      normal: {src:'stand_normal.webp', w:1256, h:2006, k:1.058, face:{cx:575, ey:471, gap:184}},
+      chubby: {src:'stand_chubby.webp', w:1709, h:2243, k:0.952, face:{cx:792, ey:558, gap:221}},
+    },
+    sleep: {
+      slim: {src:'sleep_slim.webp', w:1186, h:782, k:1.401},
+      normal: {src:'sleep_normal.webp', w:1388, h:927, k:1.367},
+      chubby: {src:'sleep_chubby.webp', w:1748, h:1172, k:1.195},
+    },
+    lick: {
+      slim: {src:'lick_slim.webp', w:882, h:1746, k:1.198},
+      normal: {src:'lick_normal.webp', w:1371, h:2199, k:0.968},
+      chubby: {src:'lick_chubby.webp', w:1608, h:1903, k:1.12},
+    },
+  },
+};
+/* 花色：每种都有自己一套图（assets/cats/花色/）。shape 不写 = 用奶白的形状
    line = 脸上线条颜色（跟身体描边同色系）；wh = 胡须颜色；r = 稀有度 */
 const COATS = {
   cream:     {name:'奶白',   line:'#c27637', wh:'#c8793c', r:1},
@@ -225,6 +246,8 @@ const COATS = {
   chocolate: {name:'巧克力', line:'#5a3424', wh:'#e8d8c8', r:3},
   lilac:     {name:'丁香紫', line:'#7a6070', wh:'#7a6070', r:3},
   silver:    {name:'银色',   line:'#7c7280', wh:'#7c7280', r:3},
+  tabby:     {name:'橘虎斑', line:'#b8622c', wh:'#b8622c', r:1, shape:'tabby'},
+  calico:    {name:'三花',   line:'#c27637', wh:'#c8793c', r:3, shape:'calico', female:.95},   // 三花几乎都是母猫
 };
 const RARITY = {1:{name:'常见', w:10}, 2:{name:'少见', w:4}, 3:{name:'✨稀有', w:1.2}};
 const BOX_W = 2000;   // 猫的框（原图像素）宽
@@ -260,7 +283,8 @@ function genCat(used){
   c.mouth = W([['v',4],['w',3],['o',1]]);
   c.whisker = W([[2,5],[3,2],[0,1]]);
   c.blush = W([['none',3],['plain',2],['lines',1]]);
-  c.sex   = R(['m','f']);
+  const fem = COATS[c.coat].female;
+  c.sex   = fem ? (Math.random() < fem ? 'f' : 'm') : R(['m','f']);
   c.uid = 'k' + Math.random().toString(36).slice(2,8);
   let nm; do { nm = R(NAMES); } while (used.has(nm)); used.add(nm); c.name = nm;
   c.bd = -RN(0,4).toFixed(2);
@@ -367,7 +391,7 @@ function layer(file, w, h, inner='', k=1){   // k：这张图的猫画得比较�
   return `<div class="layer" style="width:${pct}%"><img src="${file}" alt="" draggable="false">${inner}</div>`;
 }
 function catHTML(c){
-  const A = SHAPE, base = ART + c.coat + '/';
+  const A = SHAPES[COATS[c.coat].shape || 'cream'], base = ART + c.coat + '/';
   const st = A.stand[c.size], sl = A.sleep[c.size], lk = A.lick[c.size], f = st.face, u = f.gap/200;
   const face = `<svg viewBox="0 0 ${st.w} ${st.h}" aria-hidden="true"><g transform="translate(${f.cx} ${f.ey}) scale(${u})">${faceSVG(c)}</g></svg>`;
   return `<div class="cat" data-a="idle" style="--bd:${c.bd}s">
@@ -451,70 +475,6 @@ $('#grid').addEventListener('click', e=>{
 $('#reroll').addEventListener('click', newBatch);
 newBatch();
 
-/* ===== 示范 E：逐帧动画（每一帧都是 AI 画好的完整图，不做变形，线条不会跑掉） ===== */
-const FR = {"d01":{"w":282,"h":450},"d02":{"w":293,"h":379},"d03":{"w":330,"h":293},"d04":{"w":357,"h":253},"d05":{"w":390,"h":224},"d06":{"w":443,"h":276},"d07":{"w":453,"h":275},"d09":{"w":406,"h":309},"d10":{"w":424,"h":366},"d11":{"w":430,"h":379},"d12":{"w":428,"h":294},"k01":{"w":340,"h":464},"k03":{"w":402,"h":472},"k04":{"w":425,"h":466},"k05":{"w":375,"h":467},"k06":{"w":338,"h":464},"k09":{"w":339,"h":454},"k10":{"w":338,"h":453},"k12":{"w":434,"h":452},"ki01":{"w":353,"h":458},"ki02":{"w":332,"h":460},"ki03":{"w":386,"h":468},"ki04":{"w":373,"h":445},"ki05":{"w":379,"h":434},"ki06":{"w":369,"h":458},"ki07":{"w":353,"h":446},"ki08":{"w":366,"h":439},"ki09":{"w":385,"h":442},"ki10":{"w":372,"h":445},"ki11":{"w":373,"h":451},"ki12":{"w":360,"h":444}};
-// 两张帧表画的猫大小不同：d（趴下那张）为准，k / ki（左右滚＋中间帧）缩小对齐
-const FR_K = n => n[0]==='k' ? .81 : 1;
-const F = (names, ms) => names.map(n => [n, ms]);
-// 趴下：AI 补的中间帧几乎是照抄，没用上；靠换帧时的淡入淡出变顺
-const DOWN = ['d01','d02','d03','d04','d05','d06','d07','d09','d10','d11','d12'];
-// 左右滚：原本的帧 + AI 补的中间帧交错；k02/k07/k08/k11 画成三只耳朵，拿掉
-const ROCK = ['k01','ki01','ki02','k03','ki03','k04','ki04','k05','ki05','k06','ki06','ki07','ki08','k09','ki09','k10','ki10','ki11','k12','ki12'];
-// 节奏照真猫：慢慢开始、慢慢停下（缓入缓出），不是每帧停一样久
-function ease(names, total, edge = 1.6){
-  const n = names.length;
-  const w = names.map((_, i) => 1 + edge * Math.pow(Math.cos(Math.PI * (i + .5) / n), 2));   // 头尾的帧停久一点
-  const sum = w.reduce((a, b) => a + b, 0);
-  return names.map((nm, i) => [nm, Math.round(total * w[i] / sum)]);
-}
-const SEQ_ROLL = [
-  ['d01', 900],
-  ...ease(DOWN.slice(1), 2600),                        // 站 → 躺：约 2.6 秒
-  ['d12', 350],                                        // 躺好，停一下
-  ...ease(ROCK, 2500, .8), ...ease(ROCK, 2700, .8),    // 左右滚两轮，每轮约 2.5 秒
-  ['ki12', 600],                                       // 享受一下
-  ...ease(DOWN.slice(1, -1).reverse(), 2400),          // 慢慢爬起来
-  ['d01', 1400],
-];
-function buildFlip(stage){
-  const base = ART + 'cream/frames/';
-  // 先把所有帧载入（换帧时才不会闪）
-  const imgs = {};
-  for (const n in FR){ const im = new Image(); im.src = base + n + '.webp'; im.alt = ''; im.className = 'fr'; imgs[n] = im; stage.appendChild(im); }
-  const shadow = document.createElement('div'); shadow.className = 'frShadow'; stage.prepend(shadow);
-  let i = 0, timer = null, cur = null;
-  // 换帧时前后两帧短暂重叠（淡入淡出），像动作模糊，跳动感少很多
-  function show(n, ms = 0){
-    const W = stage.clientWidth, u = W / 640, f = FR[n], k = FR_K(n);
-    const im = imgs[n], fade = Math.round(Math.min(ms * .45, 120));   // 淡入淡出最长 0.12 秒，太久会糊
-    im.style.width = (f.w*k*u) + 'px';
-    if (cur && cur !== im){ cur.style.transitionDuration = fade + 'ms'; cur.style.opacity = 0; }
-    im.style.transitionDuration = fade + 'ms'; im.style.opacity = 1;
-    cur = im;
-    shadow.style.width = (Math.min(f.w*k*u*.9, W*.8)) + 'px';
-  }
-  function step(){
-    const [n, ms] = SEQ_ROLL[i]; show(n, ms);
-    i = (i+1) % SEQ_ROLL.length;
-    timer = setTimeout(step, ms);
-  }
-  stage._show = show;
-  stage._play = () => { clearTimeout(timer); i = 0; step(); };
-  stage._stop = () => { clearTimeout(timer); show('d01'); };
-  show('d01');
-}
-(function(){
-  const stage = $('#flipStage');
-  buildFlip(stage);
-  document.querySelector('.flipBtns').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    document.querySelectorAll('.flipBtns .act').forEach(x => x.classList.toggle('on', x===b));
-    b.dataset.m==='roll' ? stage._play() : stage._stop();
-  });
-  stage._play();
-  document.querySelector('.flipBtns [data-m=roll]').classList.add('on');
-  document.querySelector('.flipBtns [data-m=idle]').classList.remove('on');
-})();
 </script>
 </body>
 </html>
