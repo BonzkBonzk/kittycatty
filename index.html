@@ -503,7 +503,7 @@ newBatch();
 const RIG = {
   w:1349, h:2122, S:.4,
   parts:{
-    tail:{x:1159,y:1457,w:180,h:360}, body:{x:10,y:533,w:1220,h:1579},
+    tail:{x:1159,y:1457,w:180,h:360}, body:{x:10,y:553,w:1220,h:1559},
     armL:{x:278,y:957,w:262,h:263},  armR:{x:712,y:957,w:264,h:265},
     earL:{x:82,y:10,w:426,h:469},    earR:{x:843,y:16,w:243,h:346},
     head:{x:67,y:73,w:1107,h:735},
@@ -601,7 +601,7 @@ function buildRig(stage, c){
     // 撒娇：左右蹭（身体倾、头歪、手抬起来、眯眼）
     const leanT = purr ? Math.sin(t*2*Math.PI/1.9)*1.0 : Math.sin(t*2*Math.PI/7)*.12;
     [S.lean, S.leanV] = spring(S.lean, S.leanV, leanT, 40, 7, dt);
-    const tiltT = purr ? -S.lean*.24 + .05 : Math.sin(t*.9)*.05 + (S.lookTX*.02);
+    const tiltT = purr ? -S.lean*.17 + .04 : Math.sin(t*.9)*.05 + (S.lookTX*.02);
     [S.tilt, S.tiltV] = spring(S.tilt, S.tiltV, tiltT, 55, 6, dt);
     [S.arm, S.armV] = spring(S.arm, S.armV, purr ? (Math.sin(t*2*Math.PI/1.9) > .2 ? 1 : .25) : 0, 60, 9, dt);
     S.squash = purr ? Math.max(0, Math.sin(t*2*Math.PI/.95))*.5 : 0;
