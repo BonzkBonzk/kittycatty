@@ -94,16 +94,29 @@ function legPose(key, root, paw, swingS){
     return {pts:[root, r.j, hock, paw]};
   }
 }
-function limb(pts, far){
+/* 腿分两部分画：
+   上半（大腿/上臂）画成圆圆的"腿肉"，贴在身体侧面，像真猫一样藏在身体里；
+   下半（小腿、脚跟）越往下越细。 */
+function lowerLimb(pts, far){
   g.lineCap = 'round'; g.lineJoin = 'round';
-  const path = () => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); };
-  g.strokeStyle = C.line; g.lineWidth = 26*S/2+5; path(); g.stroke();
-  g.strokeStyle = far ? C.far : C.fill; g.lineWidth = 26*S/2; path(); g.stroke();
+  const W = [0, 15, 11];      // 每一节的粗细（越下面越细）
+  for (const pass of [0,1]) for (let i = 1; i < pts.length-1; i++){
+    g.strokeStyle = pass ? (far ? C.far : C.fill) : C.line;
+    g.lineWidth = W[i] + (pass ? 0 : 5);
+    g.beginPath(); g.moveTo(...pts[i]); g.lineTo(...pts[i+1]); g.stroke();
+  }
   // 脚掌
   const p = pts[pts.length-1];
   g.fillStyle = far ? C.far : C.fill; g.strokeStyle = C.line; g.lineWidth = 2.5;
-  g.beginPath(); g.ellipse(p[0]+5, p[1]-3, 12, 7, 0, 0, Math.PI*2); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(p[0]+4, p[1]-3, 10, 6, 0, 0, Math.PI*2); g.fill(); g.stroke();
 }
+function haunch(pts, far, front){
+  const [a, j] = pts, ang = Math.atan2(j[1]-a[1], j[0]-a[0]), len = Math.hypot(j[0]-a[0], j[1]-a[1]);
+  const cx = a[0] + (j[0]-a[0])*.42, cy = a[1] + (j[1]-a[1])*.42;
+  g.fillStyle = far ? C.far : C.fill; g.strokeStyle = C.line; g.lineWidth = 2.5;
+  g.beginPath(); g.ellipse(cx, cy, len*.62 + 6, front ? 14 : 20, ang, 0, Math.PI*2); g.fill(); g.stroke();
+}
+function limb(pts, far, front){ lowerLimb(pts, far); haunch(pts, far, front); }
 function bones(pts){
   g.strokeStyle = C.bone; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...pts[0]);
   for (const p of pts.slice(1)) g.lineTo(...p); g.stroke();
@@ -130,7 +143,7 @@ function draw(){
     legs[key] = {...legPose(key, root, paw, sw), far: !L.near, paw};
   }
   // 远的脚先画（在身体后面）
-  limb(legs.Bf.pts, true); limb(legs.Ff.pts, true);
+  limb(legs.Bf.pts, true, false); limb(legs.Ff.pts, true, true);
   // 尾巴
   const w = mode==='walk' ? Math.sin(2*Math.PI*t/T_CYCLE) : Math.sin(t*1.5)*.5;
   g.lineCap='round'; g.strokeStyle = C.line; g.lineWidth = 22;
@@ -146,7 +159,7 @@ function draw(){
   g.bezierCurveTo(b.hip[0]-44, b.hip[1]+30, b.hip[0]-46, b.hip[1]+14, b.hip[0]-42, b.hip[1]);
   g.fill(); g.stroke();
   // 近的脚（在身体前面）
-  limb(legs.Bn.pts, false); limb(legs.Fn.pts, false);
+  limb(legs.Bn.pts, false, false); limb(legs.Fn.pts, false, true);
   // 头（保持平稳）
   const hx = b.sh[0]+44, hy = 92 + (b.sh[1]-122)*.3;
   g.fillStyle = C.fill; g.strokeStyle = C.line; g.lineWidth = 3;
