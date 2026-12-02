@@ -64,3 +64,9 @@
 - 上传：12 帧左右滚 MAHcepQxCKQ、12 帧站到翻肚皮 MAHcevqXgzc
 - 中间帧：左右滚 MAHceuGGpUk（Drive：cream_sheet_rock_inbetween…）、趴下 MAHcegvuoXk（几乎照抄，未用；Drive：cream_sheet_down_inbetween…）
 - 坏帧：k02、k07、k08、k11 三只耳朵，不用。
+
+## 骨骼动画部件表（2026-12-02，奶白，侧面向右）
+- 第一版 7 块（头、身体、尾巴、四只脚＋组装参考）：**MAHcikrjr6M**；导出设计 DAHcionRmfU（3200×1800，第 2 页是图）。切好的部件在 assets/cats/cream/rig2/。我觉得部件太少、"太可怕"→ 改画更细的部件表。
+- 第二版：头（无耳）、两只耳朵、颈毛、身体前/后半（画了脚，不用）、尾巴 4 节：**MAHcir5fABo**（导出设计 DAHcihba9RQ 第 2 页）。用了头和耳朵。
+- 腿 3 节（4 只 × 大腿/小腿/脚掌）：**MAHcis7KeLs**（导出设计 DAHcipT8Bbw 第 2 页）。画成管子，没用。
+- 还没备份到 Drive（下次补）。
