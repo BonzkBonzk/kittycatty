@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IK 示范</title>
+<style>
+  :root{--bg:#fff6ec;--ink:#4a3830;--soft:#8a7468;--card:#fffdf9;--accent:#f4a76f;--accent2:#f7cfa8;--line:#efdcc8}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,-apple-system,"PingFang SC",sans-serif}
+  body{padding:calc(env(safe-area-inset-top) + 10px) 16px 30px;-webkit-user-select:none;user-select:none}
+  .wrap{max-width:480px;margin:0 auto}
+  h1{font-size:19px;margin:4px 2px 4px}
+  p{font-size:13px;color:var(--soft);margin:4px 2px 10px;line-height:1.5}
+  canvas{display:block;width:100%;border-radius:20px;border:3px solid #d9c3a5;background:#eaf5ee;touch-action:none}
+  .btns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+  button{font:inherit;color:var(--ink);border:2px solid var(--line);background:var(--card);border-radius:16px;padding:12px 4px;font-size:15px;font-weight:700}
+  button.on{background:var(--accent2);border-color:var(--accent)}
+  label{font-size:14px;color:var(--soft);display:flex;gap:6px;align-items:center;margin:6px 2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>IK 示范（简单图形）</h1>
+  <p>只示范"关节怎么自动弯"，猫是用代码画的简单形状，不是最后的画风。<br>
+     <b>拖脚掌</b>：用手指拉任何一只脚掌，膝盖、手肘会自动弯。<b>走路</b>：只给脚掌"踩哪里、何时抬起"，关节全部自动算。</p>
+  <canvas id="cv" width="800" height="520"></canvas>
+  <div class="btns">
+    <button data-m="walk" class="on">🐾 走路</button>
+    <button data-m="drag">👆 拖脚掌</button>
+  </div>
+  <label><input type="checkbox" id="bones" checked> 显示骨头（看关节怎么弯）</label>
+  <label><input type="checkbox" id="slow"> 慢动作</label>
+</div>
+<script>
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const S = 2;                    // 画布是 400×260 的两倍
+const GROUND = 215;
+const C = {fill:'#fdeee0', far:'#ecd8c4', line:'#c27637', bone:'#3a7bd5', joint:'#e0574f'};
+let mode = 'walk', showBones = true, slow = 1, t = 0, last = performance.now();
+
+/* 两节 IK：已知根部 A、目标 T、两节长度，算出中间关节。
+   bend = 关节往哪边弯（+1 往前，-1 往后） */
+function ik2(A, T, l1, l2, bend){
+  let dx = T[0]-A[0], dy = T[1]-A[1], d = Math.hypot(dx,dy);
+  d = Math.max(Math.abs(l1-l2)+.01, Math.min(d, l1+l2-.01));
+  const a = Math.atan2(dy, dx);
+  const k = Math.acos((l1*l1 + d*d - l2*l2) / (2*l1*d));
+  const j = [A[0] + l1*Math.cos(a - bend*k), A[1] + l1*Math.sin(a - bend*k)];
+  const end = [A[0] + (l1+l2)*0 + Math.cos(a)*d, A[1] + Math.sin(a)*d];
+  return {j, end};
+}
+/* 腿的设定：根（肩/髋相对身体）、两节长度、关节方向。
+   前脚：手肘往后；后脚：膝盖往前，再接一段往后斜的"脚跟→脚掌"（猫的后脚是踮脚尖走的） */
+const LEGS = {
+  Bn:{front:false, near:true,  off:0},
+  Fn:{front:true,  near:true,  off:.25},
+  Bf:{front:false, near:false, off:.5},
+  Ff:{front:true,  near:false, off:.75},
+};
+const T_CYCLE = 1.0, DUTY = .62, STRIDE = 58, LIFT = 16;
+const SPEED = STRIDE / (DUTY*T_CYCLE);     // 地面往后走的速度 = 脚踩地时往后推的速度（脚才不会滑）
+let drag = null, held = {};
+
+function body(t){
+  const ph = t / T_CYCLE;
+  return {
+    hip:  [128, 128 + 2.2*Math.cos(2*Math.PI*(2*ph - .15))],   // 每一步屁股、肩膀轮流下沉
+    sh:   [262, 122 + 2.2*Math.cos(2*Math.PI*(2*ph - .4))],
+  };
+}
+function pawTarget(key, t, root){
+  const L = LEGS[key], u = (((t/T_CYCLE) - L.off) % 1 + 1) % 1;
+  const baseX = root[0] + (L.front ? 6 : -4) + (L.near ? 0 : 8);
+  let x, y = GROUND;
+  if (u < DUTY){ x = baseX + STRIDE/2 - STRIDE*(u/DUTY); }                 // 踩地：往后推
+  else { const s = (u-DUTY)/(1-DUTY), e = s<.5 ? 2*s*s : 1-2*(1-s)*(1-s);
+         x = baseX - STRIDE/2 + STRIDE*e; y = GROUND - LIFT*Math.sin(Math.PI*s); } // 抬脚：画弧线往前
+  return [x, y, u >= DUTY ? (u-DUTY)/(1-DUTY) : -1];
+}
+function legPose(key, root, paw, swingS){
+  const L = LEGS[key];
+  if (L.front){
+    // 前脚：上臂 + 前臂到手腕，手腕到脚掌短短一段；抬脚时手腕往后折
+    const flick = swingS >= 0 ? Math.sin(Math.PI*Math.min(1, swingS*1.3)) : 0;
+    const wrist = [paw[0] - 4 - 14*flick, paw[1] - 12 + 6*flick];
+    const r = ik2(root, wrist, 36, 33, -1);
+    return {pts:[root, r.j, wrist, paw]};
+  } else {
+    // 后脚：大腿 + 小腿到脚跟（膝盖往前），脚跟到脚掌往后斜
+    const flick = swingS >= 0 ? Math.sin(Math.PI*Math.min(1, swingS*1.3)) : 0;
+    const hock = [paw[0] - 14 - 10*flick, paw[1] - 34 + 8*flick];
+    const r = ik2(root, hock, 32, 30, 1);
+    return {pts:[root, r.j, hock, paw]};
+  }
+}
+function limb(pts, far){
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const path = () => { g.beginPath(); g.moveTo(...pts[0]); for (const p of pts.slice(1)) g.lineTo(...p); };
+  g.strokeStyle = C.line; g.lineWidth = 26*S/2+5; path(); g.stroke();
+  g.strokeStyle = far ? C.far : C.fill; g.lineWidth = 26*S/2; path(); g.stroke();
+  // 脚掌
+  const p = pts[pts.length-1];
+  g.fillStyle = far ? C.far : C.fill; g.strokeStyle = C.line; g.lineWidth = 2.5;
+  g.beginPath(); g.ellipse(p[0]+5, p[1]-3, 12, 7, 0, 0, Math.PI*2); g.fill(); g.stroke();
+}
+function bones(pts){
+  g.strokeStyle = C.bone; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...pts[0]);
+  for (const p of pts.slice(1)) g.lineTo(...p); g.stroke();
+  g.fillStyle = C.joint; for (const p of pts){ g.beginPath(); g.arc(p[0], p[1], 3.5, 0, Math.PI*2); g.fill(); }
+}
+function draw(){
+  g.setTransform(S,0,0,S,0,0);
+  g.clearRect(0,0,400,260);
+  // 地面（走路时往后移动）
+  g.fillStyle = '#cfe6c0'; g.fillRect(0, GROUND+2, 400, 60);
+  g.strokeStyle = '#b5d3a3'; g.lineWidth = 2;
+  const off = mode==='walk' ? (t*SPEED) % 40 : 0;
+  for (let x = -off; x < 420; x += 40){ g.beginPath(); g.moveTo(x, GROUND+14); g.lineTo(x+14, GROUND+14); g.stroke(); }
+  g.fillStyle = 'rgba(90,70,40,.14)'; g.beginPath(); g.ellipse(200, GROUND+4, 120, 7, 0, 0, Math.PI*2); g.fill();
+
+  const b = mode==='walk' ? body(t) : {hip:[128,128], sh:[262,122]};
+  const legs = {};
+  for (const key in LEGS){
+    const L = LEGS[key], root = L.front ? [b.sh[0] + (L.near?0:10), b.sh[1]+18] : [b.hip[0] + (L.near?0:10), b.hip[1]+10];
+    let paw, sw = -1;
+    if (held[key]) paw = held[key];
+    else if (mode==='walk'){ const p = pawTarget(key, t, root); paw = [p[0], p[1]]; sw = p[2]; }
+    else paw = [root[0] + (L.front?6:-4) + (L.near?0:8), GROUND];
+    legs[key] = {...legPose(key, root, paw, sw), far: !L.near, paw};
+  }
+  // 远的脚先画（在身体后面）
+  limb(legs.Bf.pts, true); limb(legs.Ff.pts, true);
+  // 尾巴
+  const w = mode==='walk' ? Math.sin(2*Math.PI*t/T_CYCLE) : Math.sin(t*1.5)*.5;
+  g.lineCap='round'; g.strokeStyle = C.line; g.lineWidth = 22;
+  const tail = () => { g.beginPath(); g.moveTo(b.hip[0]-30, b.hip[1]-8); g.bezierCurveTo(60, 120+6*w, 40, 70-4*w, 52+8*w, 50); };
+  tail(); g.stroke(); g.strokeStyle = C.fill; g.lineWidth = 17; tail(); g.stroke();
+  // 身体
+  g.fillStyle = C.fill; g.strokeStyle = C.line; g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(b.hip[0]-42, b.hip[1]);
+  g.bezierCurveTo(b.hip[0]-40, b.hip[1]-50, b.sh[0]-20, b.sh[1]-56, b.sh[0]+26, b.sh[1]-14);
+  g.bezierCurveTo(b.sh[0]+40, b.sh[1]+20, b.sh[0]+20, b.sh[1]+44, b.sh[0]-10, b.sh[1]+42);
+  g.bezierCurveTo(b.sh[0]-60, b.sh[1]+50, b.hip[0]+20, b.hip[1]+46, b.hip[0]-20, b.hip[1]+38);
+  g.bezierCurveTo(b.hip[0]-44, b.hip[1]+30, b.hip[0]-46, b.hip[1]+14, b.hip[0]-42, b.hip[1]);
+  g.fill(); g.stroke();
+  // 近的脚（在身体前面）
+  limb(legs.Bn.pts, false); limb(legs.Fn.pts, false);
+  // 头（保持平稳）
+  const hx = b.sh[0]+44, hy = 92 + (b.sh[1]-122)*.3;
+  g.fillStyle = C.fill; g.strokeStyle = C.line; g.lineWidth = 3;
+  for (const [ex,dir] of [[-18,-1],[10,1]]){ g.beginPath(); g.moveTo(hx+ex-10, hy-26); g.lineTo(hx+ex+dir*2, hy-54); g.lineTo(hx+ex+14, hy-30); g.closePath(); g.fill(); g.stroke(); }
+  g.beginPath(); g.ellipse(hx, hy, 40, 34, 0, 0, Math.PI*2); g.fill(); g.stroke();
+  g.fillStyle = '#3d2418'; g.beginPath(); g.ellipse(hx+18, hy-4, 5, 7, 0, 0, Math.PI*2); g.fill();
+  g.fillStyle = '#f2a08c'; g.beginPath(); g.ellipse(hx+38, hy+6, 4, 3, 0, 0, Math.PI*2); g.fill();
+  if (showBones){
+    for (const k in legs) bones(legs[k].pts);
+    g.strokeStyle = C.bone; g.lineWidth = 2.5; g.beginPath(); g.moveTo(...b.hip); g.lineTo(...b.sh); g.lineTo(hx, hy); g.stroke();
+  }
+  if (mode==='drag'){
+    g.fillStyle = 'rgba(244,167,111,.35)';
+    for (const k in legs){ const p = legs[k].paw; g.beginPath(); g.arc(p[0]+5, p[1]-3, 16, 0, Math.PI*2); g.fill(); }
+  }
+  lastLegs = legs;
+}
+let lastLegs = {};
+function frame(now){
+  const dt = Math.min(.05, (now-last)/1000); last = now;
+  if (mode==='walk') t += dt*slow; else t += dt;
+  // 放开后脚掌慢慢回到原位
+  for (const k in held) if (!drag || drag.key !== k){
+    const L = LEGS[k], root = L.front ? [262 + (L.near?0:10), 140] : [128 + (L.near?0:10), 138];
+    const home = [root[0] + (L.front?6:-4) + (L.near?0:8), GROUND];
+    held[k][0] += (home[0]-held[k][0])*.15; held[k][1] += (home[1]-held[k][1])*.15;
+    if (Math.hypot(home[0]-held[k][0], home[1]-held[k][1]) < .5) delete held[k];
+  }
+  draw(); requestAnimationFrame(frame);
+}
+function pos(e){ const r = cv.getBoundingClientRect(); return [(e.clientX-r.left)/r.width*400, (e.clientY-r.top)/r.height*260]; }
+cv.addEventListener('pointerdown', e=>{
+  if (mode!=='drag') return;
+  const p = pos(e); let best = null, bd = 30;
+  for (const k in lastLegs){ const q = lastLegs[k].paw, d = Math.hypot(q[0]+5-p[0], q[1]-3-p[1]); if (d < bd){ bd = d; best = k; } }
+  if (best){ drag = {key:best}; held[best] = [...lastLegs[best].paw]; cv.setPointerCapture(e.pointerId); }
+});
+cv.addEventListener('pointermove', e=>{ if (drag){ const p = pos(e); held[drag.key] = [p[0]-5, Math.min(GROUND, p[1]+3)]; } });
+cv.addEventListener('pointerup', ()=>{ drag = null; });
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click', ()=>{
+  mode = b.dataset.m; document.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on', x===b)); held = {};
+}));
+document.getElementById('bones').addEventListener('change', e=>{ showBones = e.target.checked; });
+document.getElementById('slow').addEventListener('change', e=>{ slow = e.target.checked ? .25 : 1; });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
