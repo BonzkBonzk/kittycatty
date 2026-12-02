@@ -11,7 +11,7 @@
 
 ## 技术和限制
 - 网页技术（HTML + CSS + JavaScript），先做单一 index.html，不用 Unity。
-- 我只用 iPhone，不开电脑。用 GitHub Pages（main 分支）发布：https://bonzkbonzk.github.io/kittycatty/ ，我在 Safari 打开玩、添加到主屏幕。
+- 平时用 iPhone 玩和看。我也有电脑（Windows、RTX 4050 6GB、32GB RAM），需要时可以用（例如跑 AI 模型）。用 GitHub Pages（main 分支）发布：https://bonzkbonzk.github.io/kittycatty/ ，我在 Safari 打开玩、添加到主屏幕。
 - 仓库现在是私人的；免费 GitHub 私人仓库开不了 Pages，第一版做好前提醒我改成公开（Settings → Danger Zone → Change visibility）并开 Pages。
 - 以后可能用 Capacitor 包成 iOS App：全部离线能玩、不依赖外部网址、直屏优先、手指点击友好。
 - 进度存 localStorage，读写要防错；会丢进度的情况先告诉我。
