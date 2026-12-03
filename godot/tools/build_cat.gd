@@ -1,10 +1,10 @@
 extends SceneTree
 ## Builds res://cat.tscn from res://art/cat.png (all coordinates = cat image pixels).
 ## Skeleton = real-cat layout (user's drawing, GAME_NOTES「猫动画：我的需求」), hip is the root:
-##   Hip ─ Spine ─ Chest ─ Neck ─ Head(+Face) ─ EarL / EarR
+##   Hip ─ Spine ─ Chest ─ Head (neck root → head centre, +Face) ─ EarL / EarR
 ##    │              └ LegFN/LegFF (upper arm, from the shoulder) ─ Shin (forearm) ─ Paw (from the wrist)
 ##    ├ LegHN/LegHF (thigh, from the hip) ─ Shin (knee→hock) ─ Paw (from the hock)
-##    └ Tail1 ─ Tail2 ─ Tail3
+##    └ Tail1 (base → middle of the curl) ─ Tail2 (→ top of the curl)
 ## Each leg has its own pivot right above it (near and far legs side by side, like a real cat's
 ## two shoulders / hips). Knees point forward, elbows back. Legs are solved with 2-bone IK so the
 ## paw stays planted; the paw bone does the heel lift at push-off and the wrist flick in the swing.
@@ -19,13 +19,13 @@ const CELL := 12
 ## curl = wrist flick in the swing (paw trails back), heel = heel lift at push-off (radians).
 const LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
-		"p": Vector2(165, 490), "j1": Vector2(215, 630), "j2": Vector2(110, 752), "jy": 755.0, "jyl": 680.0, "curl": 0.2, "heel": 0.08, "lift": 30.0},
+		"p": Vector2(165, 490), "j1": Vector2(190, 640), "j2": Vector2(118, 755), "jy": 755.0, "jyl": 680.0, "curl": 0.15, "heel": 0.03, "lift": 24.0},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
-		"p": Vector2(322, 485), "j1": Vector2(385, 625), "j2": Vector2(285, 748), "edge": [260, 708, 380, 720], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.2, "heel": 0.08, "lift": 30.0},
+		"p": Vector2(322, 485), "j1": Vector2(362, 632), "j2": Vector2(295, 750), "edge": [260, 708, 380, 720], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.15, "heel": 0.03, "lift": 24.0},
 	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true,
-		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "jy": 712.0, "jyl": 712.0, "curl": 0.35, "heel": 0.2, "lift": 32.0},
+		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "jy": 712.0, "jyl": 712.0, "curl": 0.5, "heel": 0.1, "lift": 12.0},
 	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true,
-		"p": Vector2(738, 555), "j1": Vector2(695, 668), "j2": Vector2(742, 785), "edge": [665, 715, 790, 650], "split": true, "zone": [640, 834], "leg_x0": 652, "curl": 0.35, "heel": 0.2, "lift": 32.0},
+		"p": Vector2(738, 555), "j1": Vector2(695, 668), "j2": Vector2(742, 785), "edge": [665, 715, 790, 650], "split": true, "zone": [640, 834], "leg_x0": 652, "curl": 0.5, "heel": 0.1, "lift": 12.0},
 ]
 const HIP_P := Vector2(233, 475)
 const SPINE_P := Vector2(400, 521)
@@ -38,7 +38,7 @@ const EARR_P := Vector2(854, 134)
 const EARR_TIP := Vector2(877, 23)
 const T1_P := Vector2(153, 345)
 const T2_P := Vector2(88, 269)
-const T3_P := Vector2(65, 180)
+const T3_P := Vector2(65, 180)   # tail tip (end of Tail2)
 const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
@@ -178,7 +178,7 @@ func junction(L: Dictionary) -> Vector2:
 ## visible leg (weight r) → shin + paw; skin around its top (weight up) → the sliding skin bone.
 ## The thigh / upper arm is hidden in the body and carries no skin.
 func leg_split(w: Dictionary, L: Dictionary, y: float, r: float, up: float = 0.0) -> void:
-	var wp := sstep(L.j2.y - 40.0, L.j2.y + 40.0, y)   # wide band: the wrist / hock bends as a soft curve, not a notch
+	var wp := sstep(L.j2.y - 25.0, L.j2.y + 25.0, y)
 	w[seg_path(L, 2)] = r * wp
 	w[seg_path(L, 1)] = r * (1.0 - wp)
 	w[seg_path(L, 0)] = 0.0
@@ -238,17 +238,16 @@ func weights(p: Vector2) -> Dictionary:
 	# tail joints: base (153,345) → middle of the curl (88,269) → top of the curl (65,180)
 	var t3 := sstep(215.0, 185.0, p.y)
 	var t2 := sstep(300.0, 265.0, p.y) - t3
-	w["Hip/Tail1/Tail2/Tail3"] = tail * t3
+	t2 += t3   # the tip curls with Tail2
 	w["Hip/Tail1/Tail2"] = tail * t2
-	w["Hip/Tail1"] = tail * (1.0 - t2 - t3)
+	w["Hip/Tail1"] = tail * (1.0 - t2)
 	var head := region_w(HEAD_POLY, p, 60.0) * (1.0 - tail) * (1.0 - used)
 	var el := region_w(EARL_POLY, p, 30.0)
 	var er := region_w(EARR_POLY, p, 30.0)
-	var hp := "Hip/Spine/Chest/Neck/Head"
+	var hp := "Hip/Spine/Chest/Head"
 	w[hp + "/EarL"] = head * el
 	w[hp + "/EarR"] = head * er * (1.0 - el)
 	w[hp] = head * (1.0 - el) * (1.0 - er)
-	w["Hip/Spine/Chest/Neck"] = 0.0
 	var rest: float = max(0.0, 1.0 - used - tail - head)
 	var cs := sstep(290.0, 380.0, p.x)
 	var cc := sstep(460.0, 560.0, p.x)
@@ -259,24 +258,20 @@ func weights(p: Vector2) -> Dictionary:
 	w["_group"] = group
 	return w
 
-## paw tip offset from rest (x forward, y up). Stance: planted, slides back with the ground.
-## Swing: lifts clearly first (peak a bit before mid-swing), travels forward, sets down softly.
-func foot(L: Dictionary, ph: float) -> Vector2:
+## foot offset from rest, plus swing amount (0 in stance) for the paw curl
+func foot(L: Dictionary, ph: float) -> Array:
 	if ph < DUTY:
-		return Vector2(STRIDE / 2.0 - STRIDE * (ph / DUTY), 0.0)
+		return [Vector2(STRIDE / 2.0 - STRIDE * (ph / DUTY), 0.0), 0.0]
 	var u := (ph - DUTY) / (1.0 - DUTY)
-	var e := sstep(0.08, 0.92, u)
-	var h := sin(PI * pow(u, 0.8))
-	return Vector2(-STRIDE / 2.0 + STRIDE * e, L.lift * h)
+	var e := 2.0 * u * u if u < 0.5 else 1.0 - 2.0 * (1.0 - u) * (1.0 - u)
+	return [Vector2(-STRIDE / 2.0 + STRIDE * e, L.lift * sin(PI * u)), sin(PI * u)]
 
-## paw bone turn (world, radians) over the step: + = toes hang back (swing), - = heel up (push-off).
-## Push-off: toes stay down, heel rises. Swing: toes hang back right after lift-off, flatten before landing.
+## paw bone turn (world, radians) over the step: + = toes trail back (swing), - = heel lifts (push-off)
 func paw_turn(L: Dictionary, ph: float) -> float:
 	if ph < DUTY:
-		return -L.heel * sstep(DUTY - 0.25, DUTY, ph)
+		return -L.heel * sstep(DUTY - 0.22, DUTY, ph)
 	var u := (ph - DUTY) / (1.0 - DUTY)
-	var a := sstep(0.0, 0.3, u)
-	return (-L.heel * (1.0 - a) + L.curl * a) * (1.0 - sstep(0.45, 0.9, u))
+	return L.curl * sin(PI * u) - L.heel * (1.0 - u) * (1.0 - u)
 
 ## rest-pose angles of a leg: [upper, shin, paw] (world)
 func leg_rest(L: Dictionary) -> Array:
@@ -297,17 +292,22 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 		"Hip/Spine:rotation": chest_rot * 0.5, "Hip/Spine/Chest:rotation": chest_rot * 0.5}
 	for L in LEGS:
 		var ph := fposmod(cyc + L.phase, 1.0)
-		var off: Vector2 = foot(L, ph) * walk
+		var f: Array = foot(L, ph)
+		var off: Vector2 = f[0] * walk
 		var par: Transform2D = chest if L.front else hip
 		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
 		var rest := leg_rest(L)
 		var l1: float = (L.j1 - L.p).length()
 		var l2: float = (L.j2 - L.j1).length()
 		var l3: float = (Vector2(L.cx, L.foot) - L.j2).length()
-		# paw tip follows the step path; paw bone turned (heel up / toes hanging) → hock / wrist position
+		# paw end planted on the ground; paw bone turned (heel lift / flick) → hock / wrist position
 		var end := Vector2(L.cx + off.x, L.foot - off.y)
 		var a3: float = rest[2] + paw_turn(L, ph) * walk
 		var j2 := end - Vector2(l3, 0).rotated(a3)
+		if ph >= DUTY:
+			# swing: the hock / wrist leads along the step path, the paw just hangs behind it
+			var u := (ph - DUTY) / (1.0 - DUTY)
+			j2 = j2.lerp(L.j2 + Vector2(off.x, -off.y), sstep(0.0, 0.35, u) * walk)
 		# 2-bone IK from the hip / shoulder to the hock / wrist, bending the same way as at rest
 		var pw: Vector2 = par * (L.p - parent_p)
 		var dv := j2 - pw
@@ -325,8 +325,8 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 			o[skin_path(L) + ":position"] = par.affine_inverse() * top
 		if OS.get_environment("CAT_DEBUG") == "path" and walk > 0.5:
 			var tip: Vector2 = j2 + Vector2(l3, 0).rotated(a3)
-			print("%s ph=%.2f hock=(%.0f,%.0f) tip=(%.0f,%.0f) knee=(%.0f,%.0f) shinW=%+.1f" % [L.id, ph, j2.x - L.j2.x, j2.y - L.j2.y,
-				tip.x - L.cx, tip.y - L.foot, j1.x - L.j1.x, j1.y - L.j1.y, rad_to_deg(a2 - rest[1])])
+			print("%s ph=%.2f hock=(%.0f,%.0f) tip=(%.0f,%.0f) knee=(%.0f,%.0f)" % [L.id, ph, j2.x - L.j2.x, j2.y - L.j2.y,
+				tip.x - L.cx, tip.y - L.foot, j1.x - L.j1.x, j1.y - L.j1.y])
 		if OS.get_environment("CAT_DEBUG") == "1" and walk > 0.5:
 			print("%s ph=%.2f up=%+.2f shin=%+.2f paw=%+.2f (deg, change from rest)" % [L.id, ph,
 				rad_to_deg(wrapf(a1 - pr - rest[0], -PI, PI)), rad_to_deg(wrapf(a2 - a1 - rest[1] + rest[0], -PI, PI)),
@@ -338,17 +338,16 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 	var tt := TAU * t / IDLE_LEN
 	o["Hip/Tail1:rotation"] = walk * 0.06 * sin(lag) + it * 0.04 * sin(tt)
 	o["Hip/Tail1/Tail2:rotation"] = walk * 0.08 * sin(lag - 0.9) + it * 0.05 * sin(tt - 0.7)
-	o["Hip/Tail1/Tail2/Tail3:rotation"] = walk * 0.11 * sin(lag - 1.8) + it * 0.07 * sin(tt - 1.4)
-	o["Hip/Spine/Chest/Neck:rotation"] = walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3
-	o["Hip/Spine/Chest/Neck/Head:rotation"] = walk * 0.006 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
-	o["Hip/Spine/Chest/Neck/Head:position"] = HEAD_P - NECK_P + Vector2(0, -bob * 0.2)
+	var neck_rot := walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3
+	o["Hip/Spine/Chest/Head:rotation"] = neck_rot + walk * 0.006 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
+	o["Hip/Spine/Chest/Head:position"] = NECK_P - CHEST_P + Vector2(0, -bob * 0.2)
 	# ears: lag a little behind the head bob; idle = a quick twitch now and then
 	var tw := 0.0
 	var ph := fmod(t, IDLE_LEN)
 	if ph > 3.4 and ph < 3.8:
 		tw = sin(PI * (ph - 3.4) / 0.4)
-	o["Hip/Spine/Chest/Neck/Head/EarL:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.35)) - it * 0.12 * tw
-	o["Hip/Spine/Chest/Neck/Head/EarR:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.45)) + it * 0.04 * tw
+	o["Hip/Spine/Chest/Head/EarL:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.35)) - it * 0.12 * tw
+	o["Hip/Spine/Chest/Head/EarR:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.45)) + it * 0.04 * tw
 	return o
 
 func bone(name: String, pos: Vector2, rot: float, length: float, angle: float) -> Bone2D:
@@ -424,17 +423,14 @@ func _init() -> void:
 	attach(hip, spine, root)
 	var chest := bone("Chest", CHEST_P - SPINE_P, 0.0, (NECK_P - CHEST_P).length(), (NECK_P - CHEST_P).angle())
 	attach(spine, chest, root)
-	var neck := bone("Neck", NECK_P - CHEST_P, 0.0, (HEAD_P - NECK_P).length(), (HEAD_P - NECK_P).angle())
-	attach(chest, neck, root)
-	var head := bone("Head", HEAD_P - NECK_P, 0.0, 120.0, -PI / 2.0)
-	attach(neck, head, root)
-	attach(head, bone("EarL", EARL_P - HEAD_P, 0.0, (EARL_TIP - EARL_P).length(), (EARL_TIP - EARL_P).angle()), root)
-	attach(head, bone("EarR", EARR_P - HEAD_P, 0.0, (EARR_TIP - EARR_P).length(), (EARR_TIP - EARR_P).angle()), root)
+	# one bone from the neck root to the head centre (as drawn); the head nods about the neck root
+	var head := bone("Head", NECK_P - CHEST_P, 0.0, (HEAD_P - NECK_P).length(), (HEAD_P - NECK_P).angle())
+	attach(chest, head, root)
+	attach(head, bone("EarL", EARL_P - NECK_P, 0.0, (EARL_TIP - EARL_P).length(), (EARL_TIP - EARL_P).angle()), root)
+	attach(head, bone("EarR", EARR_P - NECK_P, 0.0, (EARR_TIP - EARR_P).length(), (EARR_TIP - EARR_P).angle()), root)
 	var t1 := bone("Tail1", T1_P - HIP_P, 0.0, (T2_P - T1_P).length(), (T2_P - T1_P).angle())
 	attach(hip, t1, root)
-	var t2 := bone("Tail2", T2_P - T1_P, 0.0, (T3_P - T2_P).length(), (T3_P - T2_P).angle())
-	attach(t1, t2, root)
-	attach(t2, bone("Tail3", T3_P - T2_P, 0.0, 60.0, deg_to_rad(-30.0)), root)
+	attach(t1, bone("Tail2", T2_P - T1_P, 0.0, (T3_P - T2_P).length(), (T3_P - T2_P).angle()), root)
 	for L in LEGS:
 		var par: Bone2D = chest if L.front else hip
 		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
@@ -525,7 +521,7 @@ func _init() -> void:
 	var face := Node2D.new()
 	face.name = "Face"
 	face.set_script(load("res://face.gd"))
-	face.position = -HEAD_P
+	face.position = -NECK_P   # face.gd draws in image px; the Head bone sits at the neck root
 	face.z_index = 1
 	attach(head, face, root)
 	# ---- animations ----
