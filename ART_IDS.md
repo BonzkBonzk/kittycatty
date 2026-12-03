@@ -70,3 +70,8 @@
 - 第二版：头（无耳）、两只耳朵、颈毛、身体前/后半（画了脚，不用）、尾巴 4 节：**MAHcir5fABo**（导出设计 DAHcihba9RQ 第 2 页）。用了头和耳朵。
 - 腿 3 节（4 只 × 大腿/小腿/脚掌）：**MAHcis7KeLs**（导出设计 DAHcipT8Bbw 第 2 页）。画成管子，没用。
 - 还没备份到 Drive（下次补）。
+
+## 站着发呆部件表（2026-12-03，奶白正面，参考 MAHcetZZQIc）
+- 第 1 次：MAHcrax9IR4（设计 DAHcrQa-Qro）：线条变成虚线缝线、毛不蓬，没用。Drive：cream_idle_parts_v1_dashed.png
+- 第 2 次（用这张）：**MAHcrddmn8A**（设计 DAHcrbtbOAc，第 2 页是图，导出宽 3200）。Drive：cream_idle_parts_v2.png。切好的在 assets/cats/cream/idle/。
+- 电脑本机也留一份：D:\Kitty\art_masters\

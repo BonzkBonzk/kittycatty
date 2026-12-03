@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>站着发呆测试</title>
+<style>
+  html,body{margin:0;background:#f6efe4;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;color:#5a3a26}
+  .wrap{max-width:480px;margin:0 auto;padding:14px 12px 30px;text-align:center}
+  h1{font-size:17px;margin:4px 0 8px}
+  .stage{position:relative;width:100%;aspect-ratio:1500/2000;max-width:380px;margin:0 auto;overflow:visible}
+  #rig{position:absolute;left:0;top:0;width:1500px;height:2000px;transform-origin:0 0}
+  .part{position:absolute;transform-origin:50% 50%}
+  .part img,.part svg{display:block;width:100%;height:100%}
+  #shadow{position:absolute;left:280px;top:1745px;width:740px;height:90px;border-radius:50%;background:rgba(120,80,40,.13)}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+  button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:8px 13px;background:#fff;color:#5a3a26;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  button.on{background:#e9a86a;color:#fff}
+  .tip{font-size:12px;opacity:.7;margin-top:8px}
+  .dot{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#e0457b;display:none}
+  .showDots .dot{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>站着发呆测试</h1>
+  <div class="stage" id="stage">
+    <div id="rig">
+      <div id="shadow"></div>
+      <!-- 身体组：呼吸时一起缩放，耳朵/脸/手跟着动 -->
+      <div class="part" id="bodyG" style="left:130px;top:150px;width:1167px;height:1732px;transform-origin:583px 1732px">
+        <div class="part" id="tail"  style="left:1071px;top:1209px;width:292px;height:339px;transform-origin:3% 80%"><img src="assets/cats/cream/idle/tail.png" alt=""></div>
+        <div class="part" id="earL"  style="left:97px;top:-70px;width:277px;height:366px;transform-origin:50% 90%"><img src="assets/cats/cream/idle/earL.png" alt=""></div>
+        <div class="part" id="earR"  style="left:793px;top:-70px;width:277px;height:366px;transform-origin:50% 90%"><img src="assets/cats/cream/idle/earR.png" alt=""></div>
+        <div class="part" id="body"  style="left:0;top:0;width:1167px;height:1732px"><img src="assets/cats/cream/idle/body.png" alt=""></div>
+        <div class="part" id="face"  style="left:0;top:0;width:1167px;height:1732px"><svg viewBox="0 0 1167 1732" id="faceSvg"></svg></div>
+        <div class="part" id="armL"  style="left:236px;top:800px;width:218px;height:221px;transform-origin:50% 15%"><img src="assets/cats/cream/idle/armL.png" alt=""></div>
+        <div class="part" id="armR"  style="left:713px;top:800px;width:218px;height:221px;transform-origin:50% 15%"><img src="assets/cats/cream/idle/armR.png" alt=""></div>
+      </div>
+      <div class="part" id="footL" style="left:415px;top:1690px;width:211px;height:197px"><img src="assets/cats/cream/idle/footL.png" alt=""></div>
+      <div class="part" id="footR" style="left:802px;top:1690px;width:211px;height:197px"><img src="assets/cats/cream/idle/footR.png" alt=""></div>
+    </div>
+  </div>
+  <div class="btns">
+    <button data-sp="1" class="on">正常</button>
+    <button data-sp=".5">½ 慢</button>
+    <button data-sp=".25">¼ 慢</button>
+    <button id="newFace">换一张脸</button>
+    <button id="dots">显示关节</button>
+  </div>
+  <p class="tip">测试：呼吸、眨眼、看来看去、耳朵抖、尾巴甩。部件只转动和移动，不拉扯线条。</p>
+</div>
+
+<script>
+/* ========== 五官：照 index.html 的 faceSVG（随机五官） ========== */
+const R = a => a[Math.floor(Math.random()*a.length)];
+const RN = (a,b) => a + Math.random()*(b-a);
+function mix(a,b,t){ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const A=p(a),B=p(b);
+  return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function W(pairs){ let t=pairs.reduce((s,p)=>s+p[1],0), r=Math.random()*t;
+  for (const p of pairs){ if((r-=p[1])<0) return p[0]; } return pairs[0][0]; }
+const IRIS = {琥珀:'#e6b450', 绿:'#9cc47a', 蓝:'#8db7de', 铜:'#d48f55', 棕:'#b07a48', 灰绿:'#a9bba0'};
+const COAT = {line:'#c27637', wh:'#c8793c'};
+const INK = '#3d2418';
+function genFace(){
+  const c = {};
+  c.eye   = W([['round',4],['almond',3],['big',3],['up',2]]);
+  c.pupil = W([['round',4],['slit',1]]);
+  c.irisL = c.irisR = W([['琥珀',3],['绿',2],['蓝',2],['铜',1.5],['棕',2],['灰绿',1]]);
+  if (Math.random() < .05){ c.irisL='蓝'; c.irisR=R(['琥珀','绿','铜']); }
+  c.gapK = RN(.93,1.06); c.eyeDy = RN(-12,10);
+  c.nose = W([['oval',5],['tri',2],['heart',1]]);
+  c.noseC = W([['#f2a08c',4],['#ec8f97',2],['#d98272',1],['#f4b5ae',1]]);
+  c.mouth = W([['v',4],['w',3],['o',1]]);
+  c.whisker = W([[2,5],[3,2],[0,1]]);
+  c.blush = W([['none',3],['plain',2],['lines',1]]);
+  c.uid = 'f' + Math.random().toString(36).slice(2,7);
+  return c;
+}
+function faceSVG(c){
+  const LINE = COAT.line, LID = mix(LINE, '#1e120c', .35);
+  const g = 200*c.gapK, dy = c.eyeDy;
+  function eyeShape(x, y, side){
+    switch (c.eye){
+      case 'almond': return {sh:`<path d="M${x-36} ${y+2} Q${x-30} ${y-38} ${x} ${y-38} Q${x+30} ${y-38} ${x+36} ${y+2} Q${x+30} ${y+36} ${x} ${y+36} Q${x-30} ${y+36} ${x-36} ${y+2} Z"/>`,
+                             up:`M${x-36} ${y+2} Q${x-30} ${y-38} ${x} ${y-38} Q${x+30} ${y-38} ${x+36} ${y+2}`, rx:34, ry:37};
+      case 'big':    return {sh:`<ellipse cx="${x}" cy="${y}" rx="36" ry="44"/>`, up:`M${x-36} ${y} A36 44 0 0 1 ${x+36} ${y}`, rx:36, ry:44};
+      case 'up':     return {sh:`<ellipse cx="${x}" cy="${y}" rx="34" ry="38" transform="rotate(${-side*8} ${x} ${y})"/>`,
+                             up:`M${x-34} ${y} A34 38 0 0 1 ${x+34} ${y}`, rot:-side*8, rx:34, ry:38};
+      default:       return {sh:`<ellipse cx="${x}" cy="${y}" rx="32" ry="38"/>`, up:`M${x-32} ${y} A32 38 0 0 1 ${x+32} ${y}`, rx:32, ry:38};
+    }
+  }
+  function eye(x, iris, side){
+    const y = dy, id = c.uid + (side<0?'L':'R');
+    const E = eyeShape(x, y, side);
+    const irx = E.rx*.86, iry = E.ry*.9, iy = y + 4;
+    const col = mix(IRIS[iris], '#f3e2c8', .15), dark = mix(col, '#5a3220', .45);
+    const gid = id + 'g';
+    const pupil = c.pupil==='slit'
+      ? `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.3}" ry="${iry*.62}" fill="${INK}"/>`
+      : `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.5}" ry="${iry*.52}" fill="${INK}"/>`;
+    const rot = E.rot ? ` transform="rotate(${E.rot} ${x} ${y})"` : '';
+    return `<g class="eye" data-x="${x}" data-y="${y}"><g transform="translate(${x} ${y}) scale(1.7) translate(${-x} ${-y})">
+      <defs><clipPath id="${id}">${E.sh}</clipPath>
+        <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,'#ffffff',.25)}"/></linearGradient></defs>
+      <g fill="#fff8ec">${E.sh}</g>
+      <g clip-path="url(#${id})"><g class="look">
+        <ellipse cx="${x}" cy="${iy}" rx="${irx}" ry="${iry}" fill="url(#${gid})"/>
+        ${pupil}
+        <ellipse cx="${x+irx*.35}" cy="${iy-iry*.42}" rx="${irx*.34}" ry="${iry*.3}" fill="#fffaf0"/>
+        <circle cx="${x-irx*.38}" cy="${iy+iry*.42}" r="${irx*.14}" fill="#fff" opacity=".9"/>
+      </g></g>
+      <g fill="none" stroke="${LINE}" stroke-width="3.5" opacity=".85">${E.sh}</g>
+      <path d="${E.up}"${rot} fill="none" stroke="${LID}" stroke-width="8" stroke-linecap="round"/>
+    </g></g>`;
+  }
+  const eyes = `<g id="eyesOpen">${eye(-g, c.irisL, -1)}${eye(g, c.irisR, 1)}</g>`;
+  // 闭眼：弯弯的眼皮线（眨眼最闭的那一下用）
+  const closed = `<g id="eyesClosed" fill="none" stroke="${LID}" stroke-width="12" stroke-linecap="round" opacity="0">
+    <path d="M${-g-56} ${dy+4} Q${-g} ${dy+40} ${-g+56} ${dy+4}"/><path d="M${g-56} ${dy+4} Q${g} ${dy+40} ${g+56} ${dy+4}"/></g>`;
+  const ny = 54 + dy*.5;
+  const nose = {
+    oval: `<ellipse cx="0" cy="${ny}" rx="33" ry="20" fill="${c.noseC}"/>`,
+    tri:  `<path d="M-30 ${ny-14} Q0 ${ny-22} 30 ${ny-14} Q12 ${ny+16} 0 ${ny+18} Q-12 ${ny+16} -30 ${ny-14} Z" fill="${c.noseC}"/>`,
+    heart:`<path d="M0 ${ny+18} Q-34 ${ny} -26 ${ny-14} Q-14 ${ny-26} 0 ${ny-8} Q14 ${ny-26} 26 ${ny-14} Q34 ${ny} 0 ${ny+18} Z" fill="${c.noseC}"/>`,
+  }[c.nose];
+  const my = ny + 18;
+  const mouth = {
+    v: `<path d="M0 ${my} L0 ${my+16} M-30 ${my+18} Q-14 ${my+40} 0 ${my+16} Q14 ${my+40} 30 ${my+18}" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    w: `<path d="M-40 ${my+8} Q-20 ${my+38} 0 ${my+12} Q20 ${my+38} 40 ${my+8}" fill="none" stroke="${LINE}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`,
+    o: `<g><path d="M0 ${my} L0 ${my+12}" stroke="${LINE}" stroke-width="10" stroke-linecap="round"/><ellipse cx="0" cy="${my+30}" rx="13" ry="16" fill="#b55a54" stroke="${LINE}" stroke-width="7"/></g>`,
+  }[c.mouth];
+  let wh = '';
+  if (c.whisker){
+    const sets = [[-392,ny+2,-312,ny+14],[-386,ny+74,-306,ny+52]];
+    if (c.whisker===3) sets.splice(1,0,[-398,ny+40,-310,ny+34]);
+    wh = `<g stroke="${COAT.wh}" stroke-width="12" stroke-linecap="round">` +
+      sets.map(([x1,y1,x2,y2])=>`<path d="M${x1} ${y1} L${x2} ${y2}"/><path d="M${-x1} ${y1} L${-x2} ${y2}"/>`).join('') + `</g>`;
+  }
+  let blush = '';
+  if (c.blush!=='none'){
+    blush = [-1,1].map(s=>`<ellipse cx="${s*(g+50)}" cy="${dy+78}" rx="48" ry="24" fill="#f29a94" opacity=".35"/>`).join('');
+    if (c.blush==='lines') blush += [-1,1].map(s=>{ const x=s*(g+50);
+      return `<path d="M${x-24} ${dy+90} l12 -22 M${x-4} ${dy+90} l12 -22 M${x+16} ${dy+90} l12 -22" stroke="#e07f7b" stroke-width="6" stroke-linecap="round" opacity=".7"/>`; }).join('');
+  }
+  const fid = c.uid + '_p';
+  const pencil = `<filter id="${fid}" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -5 3.9" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in" result="tex"/>
+      <feMerge><feMergeNode in="tex"/></feMerge>
+    </filter>`;
+  return `<defs>${pencil}</defs><g filter="url(#${fid})">` + blush + wh + nose + mouth + eyes + closed + `</g>`;
+}
+
+/* ========== 脸放在身体上 ========== */
+const FACE = {cx:583, cy:440, u:.95};   // 两眼中间的位置（身体图像素）、大小
+let faceEls = {};
+function putFace(){
+  const c = genFace();
+  document.getElementById('faceSvg').innerHTML =
+    `<g id="faceG" transform="translate(${FACE.cx} ${FACE.cy}) scale(${FACE.u})">${faceSVG(c)}</g>`;
+  faceEls = {
+    g: document.getElementById('faceG'),
+    open: document.getElementById('eyesOpen'),
+    closed: document.getElementById('eyesClosed'),
+    eyes: [...document.querySelectorAll('#eyesOpen .eye')],
+    looks: [...document.querySelectorAll('#eyesOpen .look')],
+  };
+}
+
+/* ========== 动作（全部由时间 t 算出来，所以可以慢放、逐格检查） ========== */
+// 固定种子的随机数：每次打开动作一样，方便检查
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rand = rng(20261203);
+const rr = (a,b) => a + rand()*(b-a);
+
+// 事件表（先排好 1 小时）
+const blinks = [], twitches = [], glances = [], tailKeys = [], tilts = [];
+for (let t = 1.2; t < 3600; ){ blinks.push(t); if (rand() < .22) blinks.push(t + .32); t += rr(2.4, 6.0); }
+for (let t = 2.5; t < 3600; t += rr(3.5, 9)){ twitches.push({t, side: rand() < .5 ? -1 : 1, a: rr(9, 16), both: rand() < .2}); }
+for (let t = 3;   t < 3600; t += rr(2.5, 6)){ glances.push({t, x: rr(-1,1), y: rr(-.5,.6)}); }
+for (let t = 0;   t < 3600; t += rr(1.6, 4.2)){ tailKeys.push({t, a: rr(-14, 12)}); }
+for (let t = 6;   t < 3600; t += rr(8, 16)){ tilts.push({t, a: rr(-2.2, 2.2), d: rr(1.6, 3)}); }
+
+const ease = x => x<0?0:x>1?1:x*x*(3-2*x);                       // 平滑起停
+const easeIO = x => x<0?0:x>1?1:(x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2);
+function lastBefore(arr, t){ let lo=0, hi=arr.length-1, k=-1; while(lo<=hi){ const m=(lo+hi)>>1; if((arr[m].t??arr[m])<=t){k=m;lo=m+1;}else hi=m-1; } return k; }
+
+// 眨眼：0=张开 1=闭上。合 70ms、停 40ms、开 120ms（真猫闭得快、张得慢）
+function blinkAt(t){
+  const k = lastBefore(blinks, t); if (k < 0) return 0;
+  const d = t - blinks[k];
+  if (d < .07) return easeIO(d/.07);
+  if (d < .11) return 1;
+  if (d < .23) return 1 - easeIO((d-.11)/.12);
+  return 0;
+}
+// 耳朵抖：快速往外甩，再像弹簧晃回来（阻尼振动）
+function earAt(t, side){
+  let a = 0;
+  for (let k = Math.max(0, lastBefore(twitches, t) - 1); k <= lastBefore(twitches, t); k++){
+    if (k < 0) continue;
+    const e = twitches[k]; if (!(e.both || e.side === side)) continue;
+    const d = t - e.t; if (d < 0 || d > 1.2) continue;
+    // 先 60ms 甩出去，再阻尼振动回来
+    a += (d < .06 ? easeIO(d/.06) : Math.exp(-(d-.06)*7) * Math.cos((d-.06)*2*Math.PI*3.2)) * e.a;
+  }
+  return side * a;   // 往外
+}
+// 眼珠看来看去：慢慢移过去，停一下
+function lookAt(t){
+  const k = lastBefore(glances, t); if (k < 0) return {x:0,y:0};
+  const cur = glances[k], prev = k > 0 ? glances[k-1] : {x:0,y:0};
+  const p = easeIO((t - cur.t) / .25);
+  return {x: prev.x + (cur.x-prev.x)*p, y: prev.y + (cur.y-prev.y)*p};
+}
+// 头歪一下（整个豆子身体微微倾斜），再回正
+function tiltAt(t){
+  const k = lastBefore(tilts, t); if (k < 0) return 0;
+  const e = tilts[k], d = t - e.t;
+  if (d < .5) return e.a * easeIO(d/.5);
+  if (d < .5 + e.d) return e.a;
+  if (d < 1.2 + e.d) return e.a * (1 - easeIO((d-.5-e.d)/.7));
+  return 0;
+}
+// 尾巴：目标角度隔几秒换一次，用弹簧跟过去（有一点超过再回来）
+const tailSim = {t:0, a:0, v:0};
+function tailAt(t){
+  if (t < tailSim.t){ tailSim.t = 0; tailSim.a = 0; tailSim.v = 0; }
+  const dt = 1/240, K = 22, C = 2*.42*Math.sqrt(K);
+  while (tailSim.t < t){
+    const k = lastBefore(tailKeys, tailSim.t), target = k < 0 ? 0 : tailKeys[k].a;
+    tailSim.v += (K*(target - tailSim.a) - C*tailSim.v) * dt;
+    tailSim.a += tailSim.v * dt; tailSim.t += dt;
+  }
+  return tailSim.a;
+}
+
+const $ = id => document.getElementById(id);
+const P = {bodyG:$('bodyG'), earL:$('earL'), earR:$('earR'), tail:$('tail'), armL:$('armL'), armR:$('armR')};
+
+function render(t){
+  // 呼吸：吸气慢、呼气快一点；身体从脚底往上一点点鼓起来
+  const ph = (t % 3.6) / 3.6;
+  const br = ph < .55 ? easeIO(ph/.55) : 1 - easeIO((ph-.55)/.45);
+  const sway = Math.sin(t * 2*Math.PI / 9.5) * .35;   // 很慢的左右轻晃
+  const tilt = tiltAt(t);
+  P.bodyG.style.transform = `rotate(${(sway + tilt).toFixed(3)}deg) scale(${(1 + br*.006).toFixed(4)}, ${(1 + br*.014).toFixed(4)})`;
+
+  P.earL.style.transform = `rotate(${(earAt(t,-1) - tilt*.6 - br*1.2).toFixed(2)}deg)`;
+  P.earR.style.transform = `rotate(${(earAt(t, 1) - tilt*.6 + br*1.2).toFixed(2)}deg)`;
+  P.tail.style.transform = `rotate(${tailAt(t).toFixed(2)}deg)`;
+  P.armL.style.transform = `translateY(${(br*4).toFixed(1)}px) rotate(${(br*1.5).toFixed(2)}deg)`;
+  P.armR.style.transform = `translateY(${(br*4).toFixed(1)}px) rotate(${(-br*1.5).toFixed(2)}deg)`;
+
+  if (faceEls.g){
+    const b = blinkAt(t), L = lookAt(t);
+    // 眼睛：越闭越扁；最闭的时候换成弯弯的眼皮线
+    faceEls.eyes.forEach(e => {
+      const x = +e.dataset.x, y = +e.dataset.y, sy = Math.max(.08, 1 - b);
+      e.setAttribute('transform', `translate(${x} ${y + b*14}) scale(1 ${sy.toFixed(3)}) translate(${-x} ${-y})`);
+    });
+    faceEls.open.setAttribute('opacity', b > .85 ? 0 : 1);
+    faceEls.closed.setAttribute('opacity', b > .85 ? 1 : 0);
+    faceEls.looks.forEach(l => l.setAttribute('transform', `translate(${(L.x*7).toFixed(2)} ${(L.y*5).toFixed(2)})`));
+    // 看的方向：脸也跟着偏一点点
+    faceEls.g.setAttribute('transform', `translate(${(FACE.cx + L.x*6).toFixed(1)} ${(FACE.cy + L.y*3).toFixed(1)}) scale(${FACE.u})`);
+  }
+}
+
+/* ========== 播放、慢放、缩放到屏幕 ========== */
+let speed = 1, simT = 0, last = performance.now(), paused = false;
+function fit(){ const s = $('stage').clientWidth / 1500; $('rig').style.transform = `scale(${s})`; }
+addEventListener('resize', fit); fit();
+function loop(now){
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!paused){ simT += dt * speed; render(simT); }
+  requestAnimationFrame(loop);
+}
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
+  speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); });
+$('newFace').onclick = putFace;
+$('dots').onclick = () => $('rig').classList.toggle('showDots');
+
+// 关节位置（检查用）
+[['bodyG',583,1732],['earL',138,329],['earR',138,329],['tail',9,271],['armL',109,33],['armR',109,33]].forEach(([id,x,y]) => {
+  const d = document.createElement('div'); d.className = 'dot'; d.style.left = x+'px'; d.style.top = y+'px'; $(id).appendChild(d); });
+
+// 检查用：在网址加 ?t=秒 会停在那个时间
+window.renderAt = t => { paused = true; simT = t; render(t); };
+putFace();
+const qt = new URLSearchParams(location.search).get('t');
+if (qt !== null) renderAt(+qt); else requestAnimationFrame(loop);
+</script>
+</body>
+</html>
