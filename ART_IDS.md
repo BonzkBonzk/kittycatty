@@ -76,6 +76,9 @@
 - 第 2 次（用这张）：**MAHcrddmn8A**（设计 DAHcrbtbOAc，第 2 页是图，导出宽 3200）。Drive：cream_idle_parts_v2.png。切好的在 assets/cats/cream/idle/。
 - 电脑本机也留一份：D:\Kitty\art_masters\
 
+## 小短腿可爱版部件表 第 3 张（2026-12-03，参考我用 ChatGPT 画的 4 格走路图，Canva 上传 MAHcriYOMa4；本机 art_masters\chatgpt_chibi_walk_ref.webp）
+- **MAHcrg0NTng**（设计 DAHcrlces6Q，第 2 页，导出宽 3200）。Drive：cream_chibi_parts_v3.png。四块：头身一整块（大头、短胖、脸留白）、卷尾巴、前腿、后腿（两只腿几乎一样，上端切平）。拼好的静态图：art_masters\cream_chibi_assembled_v3.png。
+
 ## 小短腿可爱版部件表 第 2 张（2026-12-03，参考 idle 部件表 MAHcrddmn8A）
 - **MAHcrl3Prw0**（设计 DAHcruB6rig，第 2 页，导出宽 3200）。Drive：cream_chibi_parts_v2.png；本机 art_masters\。四块：头身一整块（脸留白）、尾巴、前腿、后腿。外框有虚线感。拼好的静态图：art_masters\cream_chibi_assembled_v2.png。
 
