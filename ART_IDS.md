@@ -76,7 +76,7 @@
 - 第 2 次（用这张）：**MAHcrddmn8A**（设计 DAHcrbtbOAc，第 2 页是图，导出宽 3200）。Drive：cream_idle_parts_v2.png。切好的在 assets/cats/cream/idle/。
 - 电脑本机也留一份：D:\Kitty\art_masters\
 
-## 小短腿分层部件（现在用这张，2026-12-03，参考 MAHcrvLolyU + MAHcriYOMa4）
+## 小短腿分层部件（没用，我不满意，2026-12-03，参考 MAHcrvLolyU + MAHcriYOMa4）
 - **MAHcrx0EcD4**（设计 DAHcr4tVGYw，第 2 页，导出宽 3200）。Drive：cream_chibi_layers_v1.png；本机 art_masters\。五块：头（含耳、毛领，脸留白）、身体、卷尾巴、前腿、后腿。修过：右耳尖补圆、额头那条线去掉。缩 0.5 → assets/cats/cream/chibi/{head,body,tail,front,hind}.png。
 
 ## 小短腿整只猫（网格变形用，已不用，2026-12-03，参考 ChatGPT 图 MAHcriYOMa4）
