@@ -24,7 +24,7 @@ var TAIL_POLY := PackedVector2Array([Vector2(430, 585), Vector2(560, 600), Vecto
 const BREATH := 2.6      # s per breath (sleeping cat ~23/min)
 const LOOP := BREATH * 6.0
 const FPS := 20
-const RISE := 9.0        # px the top of the back rises on an in-breath (~3 px on a phone)
+const RISE := 18.0       # px the top of the back rises on an in-breath (~6 px on a phone, clearly visible)
 
 func sstep(a: float, b: float, v: float) -> float:
 	var t: float = clamp((v - a) / (b - a), 0.0, 1.0)
@@ -96,9 +96,9 @@ func pose(t: float) -> Dictionary:
 	# the head rests on the paws: it rides only a little on the breath and nods a hair
 	o["Base/Head:position"] = NECK_P + Vector2(0, -RISE * 0.3 * b)
 	o["Base/Head:rotation"] = -0.006 * b
-	# right ear flicks twice quickly ~5 s in, left ear once later
-	o["Base/Head/EarR:rotation"] = 0.16 * (twitch(t, 4.8, 0.32) + 0.7 * twitch(t, 5.15, 0.3))
-	o["Base/Head/EarL:rotation"] = -0.12 * twitch(t, 12.4, 0.36)
+	# ear flicks every few seconds, not on a beat: right double, left, right, left double
+	o["Base/Head/EarR:rotation"] = 0.2 * (twitch(t, 1.6, 0.32) + 0.7 * twitch(t, 1.95, 0.3) + twitch(t, 7.3, 0.34))
+	o["Base/Head/EarL:rotation"] = -0.17 * (twitch(t, 4.5, 0.34) + twitch(t, 12.2, 0.32) + 0.7 * twitch(t, 12.55, 0.3))
 	# tail tip: curls back a little along the floor and slides out again, twice (a sleepy twitch)
 	o["Base/Tail:position"] = TAIL_P + Vector2(-10.0 * twitch(t, 9.0, 0.8) - 6.0 * twitch(t, 9.9, 0.7), 0)
 	return o
