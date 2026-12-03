@@ -2,7 +2,7 @@ extends SceneTree
 ## Builds res://cat.tscn from res://art/cat.png (all coordinates = cat image pixels).
 ## Skeleton (hip is the root, as in Godot's cutout-animation guide):
 ##   Hip ─ Chest ─ Neck ─ Head(+Face) ─ EarL / EarR
-##    │      └ LegFN/LegFF (thigh, hidden in belly) ─ PawFN/PawFF (knee at the belly edge)
+##    │      └ LegFN/LegFF (thigh) ─ PawFN/PawFF (lower leg)
 ##    ├ LegHN/LegHF ─ PawHN/PawHF
 ##    └ Tail1 ─ Tail2 ─ Tail3
 ## Skinned Polygon2D layers: FarLegs, Body, NearLegs. AnimationPlayer: walk, idle (baked; feet stay planted).
@@ -10,18 +10,18 @@ extends SceneTree
 ## NOTE: re-running overwrites cat.tscn — hand edits made in the editor would be lost.
 
 const CELL := 12
+## hj = thigh joint, knee = knee point (both image px). Near legs bend only below jy (their junction
+## with the belly / thigh outline); far legs only below the belly line (edge), behind the body.
 const LEGS := [
-	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false},
-	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false, "edge": [260, 708, 380, 720]},
-	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true},
-	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true, "edge": [665, 715, 790, 650]},
+	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
+		"hj": Vector2(128, 755), "knee": Vector2(128, 800), "jy": 755.0},
+	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
+		"hj": Vector2(322, 650), "knee": Vector2(322, 722), "edge": [260, 708, 380, 720]},
+	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true,
+		"hj": Vector2(553, 712), "knee": Vector2(553, 765), "jy": 712.0},
+	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true,
+		"hj": Vector2(740, 650), "knee": Vector2(740, 722), "edge": [665, 715, 790, 650]},
 ]
-const HIP_Y := 650.0     # thigh joint, hidden in the belly (keeps belly fur from being dragged)
-const KNEE_Y := 722.0    # knee = where the leg comes out of the belly
-const UP_A := 650.0      # thigh weight ramps in over UP_A..UP_B
-const UP_B := 700.0
-const LO_A := 702.0      # lower-leg weight ramps in over LO_A..LO_B
-const LO_B := 745.0
 const HIP_P := Vector2(260, 560)
 const CHEST_P := Vector2(560, 560)
 const NECK_P := Vector2(600, 540)
@@ -31,7 +31,7 @@ const EARR_P := Vector2(858, 128)
 const T1_P := Vector2(165, 325)
 const T2_P := Vector2(150, 262)
 const T3_P := Vector2(112, 200)
-const STRIDE := 84.0
+const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
 const LIFT := 16.0
@@ -62,41 +62,57 @@ func leg_parent(L: Dictionary) -> String:
 ## weights per bone path (relative to the Skeleton2D)
 func weights(p: Vector2) -> Dictionary:
 	var w := {}
+	var used := 0.0
+	var group := "body"
+	# near legs: whole leg + thigh, cut along their own outline
+	var near := 0.0
+	for L in LEGS:
+		if L.far:
+			continue
+		# bends only below the junction line jy (where the leg's outline meets the belly / thigh line),
+		# so those junctions stay put; the leg flexes softly instead of the junction sliding
+		var dx: float = abs(p.x - L.cx) - L.hw
+		var col: float = 1.0 if dx <= 0.0 else clamp(1.0 - dx / 28.0, 0.0, 1.0)
+		var r: float = col * sstep(L.jy, L.jy + 45.0, p.y)
+		var lo: float = col * sstep(L.knee.y - 10.0, L.knee.y + 30.0, p.y)
+		w["%s/Leg%s/Paw%s" % [leg_parent(L), L.id, L.id]] = lo
+		w["%s/Leg%s" % [leg_parent(L), L.id]] = r - lo
+		near += r
+		if r > 0.5:
+			group = "near"
+	near = min(near, 1.0)
+	used = near
+	# far legs: only what is below the belly line, behind the body
 	var col := [0.0, 0.0, 0.0, 0.0]
 	var sum := 0.0
 	for i in 4:
-		var d: float = abs(p.x - LEGS[i].cx) - LEGS[i].hw
-		col[i] = 1.0 if d <= 0.0 else clamp(1.0 - d / 28.0, 0.0, 1.0)
-		sum += col[i]
-	var used := 0.0
-	var best := -1
-	var bv := 0.5
+		if LEGS[i].far:
+			var d: float = abs(p.x - LEGS[i].cx) - LEGS[i].hw
+			col[i] = 1.0 if d <= 0.0 else clamp(1.0 - d / 28.0, 0.0, 1.0)
+			sum += col[i]
+	var farw := 0.0
 	for i in 4:
 		var L: Dictionary = LEGS[i]
+		if not L.far:
+			continue
 		var c: float = col[i] / sum if sum > 1.0 else col[i]
-		var lo := c * sstep(LO_A, LO_B, p.y)
-		var up: float = c * sstep(UP_A, UP_B, p.y) - lo
-		if L.far:
-			# far legs are behind the body: the belly (and its outline) stays with the body;
-			# only what is below the belly line follows the leg
-			var e: Array = L.edge
-			var ye: float = lerp(float(e[1]), float(e[3]), clamp((p.x - e[0]) / (e[2] - e[0]), 0.0, 1.0))
-			var vis: float = c * sstep(ye + 8.0, ye + 34.0, p.y)
-			lo = vis * sstep(LO_A, LO_B, p.y)
-			up = vis - lo
+		var e: Array = L.edge
+		var ye: float = lerp(float(e[1]), float(e[3]), clamp((p.x - e[0]) / (e[2] - e[0]), 0.0, 1.0))
+		var vis: float = c * sstep(ye + 8.0, ye + 34.0, p.y) * (1.0 - near)
+		var lo := vis * sstep(L.knee.y - 20.0, L.knee.y + 22.0, p.y)
 		w["%s/Leg%s/Paw%s" % [leg_parent(L), L.id, L.id]] = lo
-		w["%s/Leg%s" % [leg_parent(L), L.id]] = up
-		used += lo + up
-		if lo > bv:
-			bv = lo
-			best = i
+		w["%s/Leg%s" % [leg_parent(L), L.id]] = vis - lo
+		used += vis
+		farw += vis
+		if vis > 0.5 and group == "body":
+			group = "far"
 	var tail := region_w(TAIL_POLY, p, 30.0) * (1.0 - used)
 	var t3 := sstep(240.0, 205.0, p.y)
 	var t2 := sstep(305.0, 270.0, p.y) - t3
 	w["Hip/Tail1/Tail2/Tail3"] = tail * t3
 	w["Hip/Tail1/Tail2"] = tail * t2
 	w["Hip/Tail1"] = tail * (1.0 - t2 - t3)
-	var head := region_w(HEAD_POLY, p, 40.0) * (1.0 - tail) * (1.0 - used)
+	var head := region_w(HEAD_POLY, p, 60.0) * (1.0 - tail) * (1.0 - used)
 	var el := region_w(EARL_POLY, p, 30.0)
 	var er := region_w(EARR_POLY, p, 30.0)
 	w["Hip/Chest/Neck/Head/EarL"] = head * el
@@ -107,8 +123,8 @@ func weights(p: Vector2) -> Dictionary:
 	var cf := sstep(330.0, 480.0, p.x)
 	w["Hip/Chest"] = rest * cf
 	w["Hip"] = rest * (1.0 - cf)
-	w["_far"] = w["Hip/LegHF/PawHF"] + w["Hip/Chest/LegFF/PawFF"]
-	w["_group"] = "body" if best < 0 else ("far" if LEGS[best].far else "near")
+	w["_far"] = farw
+	w["_group"] = group
 	return w
 
 ## foot offset from rest, plus swing amount (0 in stance) for the paw curl
@@ -135,22 +151,29 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 		var par: Transform2D = chest if L.front else hip
 		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
 		var target := Vector2(L.cx + off.x, L.foot - off.y)
-		var v: Vector2 = par.affine_inverse() * target - (Vector2(L.cx, HIP_Y) - parent_p)
-		var d := v.length()
-		var l1 := KNEE_Y - HIP_Y
-		var l2: float = L.foot - KNEE_Y
+		# exact: thigh rotates about hj, lower leg curls by c and stretches by s, paw lands on target
+		var U: Vector2 = L.knee - L.hj
+		var Lv: Vector2 = Vector2(L.cx, L.foot) - L.knee
+		var Lc := Lv.rotated(c)
+		var vt: Vector2 = par.affine_inverse() * target - (L.hj - parent_p)
+		var d := vt.length()
+		var qa := Lv.length_squared()
+		var qb := 2.0 * U.dot(Lc)
+		var qc := U.length_squared() - d * d
+		var s := (-qb + sqrt(max(0.0, qb * qb - 4.0 * qa * qc))) / (2.0 * qa)
+		var th := vt.angle() - (U + Lc * s).angle()
 		var base := "%s/Leg%s" % [leg_parent(L), L.id]
-		o[base + ":rotation"] = PI / 2.0 + (atan2(v.y, v.x) - PI / 2.0) - c * l2 / d
-		o[base + "/Paw%s:rotation" % L.id] = c
-		o[base + "/Paw%s:scale" % L.id] = Vector2((d - l1) / l2, 1.0)
+		o[base + ":rotation"] = U.angle() + th
+		o[base + "/Paw%s:rotation" % L.id] = Lv.angle() - U.angle() + c
+		o[base + "/Paw%s:scale" % L.id] = Vector2(s, 1.0)
 	var lag := TAU * cyc * 2.0
 	var tt := TAU * t / IDLE_LEN
 	o["Hip/Tail1:rotation"] = walk * 0.06 * sin(lag) + it * 0.04 * sin(tt)
 	o["Hip/Tail1/Tail2:rotation"] = walk * 0.08 * sin(lag - 0.9) + it * 0.05 * sin(tt - 0.7)
 	o["Hip/Tail1/Tail2/Tail3:rotation"] = walk * 0.11 * sin(lag - 1.8) + it * 0.07 * sin(tt - 1.4)
-	o["Hip/Chest/Neck:rotation"] = walk * 0.010 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.6
-	o["Hip/Chest/Neck/Head:rotation"] = walk * 0.012 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
-	o["Hip/Chest/Neck/Head:position"] = HEAD_P - NECK_P + Vector2(0, -bob * 0.45)
+	o["Hip/Chest/Neck:rotation"] = walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3
+	o["Hip/Chest/Neck/Head:rotation"] = walk * 0.006 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
+	o["Hip/Chest/Neck/Head:position"] = HEAD_P - NECK_P + Vector2(0, -bob * 0.2)
 	# ears: lag a little behind the head bob; idle = a quick twitch now and then
 	var tw := 0.0
 	var ph := fmod(t, IDLE_LEN)
@@ -245,9 +268,11 @@ func _init() -> void:
 	for L in LEGS:
 		var par: Bone2D = chest if L.front else hip
 		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
-		var up := bone("Leg" + L.id, Vector2(L.cx, HIP_Y) - parent_p, PI / 2.0, KNEE_Y - HIP_Y, 0.0)
+		var U: Vector2 = L.knee - L.hj
+		var Lv: Vector2 = Vector2(L.cx, L.foot) - L.knee
+		var up := bone("Leg" + L.id, L.hj - parent_p, U.angle(), U.length(), 0.0)
 		attach(par, up, root)
-		attach(up, bone("Paw" + L.id, Vector2(KNEE_Y - HIP_Y, 0), 0.0, L.foot - KNEE_Y, 0.0), root)
+		attach(up, bone("Paw" + L.id, Vector2(U.length(), 0), Lv.angle() - U.angle(), Lv.length(), 0.0), root)
 	var tex: Texture2D = load("res://art/cat.png")
 	for g in ["far", "body", "near"]:
 		var poly := Polygon2D.new()

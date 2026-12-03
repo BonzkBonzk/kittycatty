@@ -1,7 +1,7 @@
 extends Node2D
 ## Test stage: cat walks in place, ground marks scroll. Tap anywhere = walk / stop.
 
-const STRIDE := 84.0
+const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
 const GROUND_Y := 885.0
