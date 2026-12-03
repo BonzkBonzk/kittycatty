@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>走路测试</title>
+<style>
+  html,body{margin:0;background:#f6efe4;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;color:#5a3a26}
+  .wrap{max-width:560px;margin:0 auto;padding:14px 10px 30px;text-align:center}
+  h1{font-size:17px;margin:4px 0 8px}
+  .stage{position:relative;width:100%;aspect-ratio:3000/2000;margin:0 auto;overflow:hidden;border-radius:14px;background:#f9f3ea}
+  #rig{position:absolute;left:0;top:0;width:3000px;height:2000px;transform-origin:0 0}
+  .p{position:absolute;left:0;top:0;transform-origin:0 0}
+  .p img,.p svg{display:block;width:100%;height:100%}
+  .far{filter:brightness(.9) sepia(.18)}
+  #ground{position:absolute;left:0;top:1830px;width:3000px;height:170px;background:#efe3cf}
+  #marks{position:absolute;left:0;top:1830px;width:3000px;height:170px;overflow:hidden}
+  .mk{position:absolute;top:40px;width:60px;height:14px;border-radius:7px;background:#e2d2b8}
+  #shadow{position:absolute;top:1800px;width:1300px;height:70px;border-radius:50%;background:rgba(120,80,40,.13)}
+  .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+  button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:8px 13px;background:#fff;color:#5a3a26;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  button.on{background:#e9a86a;color:#fff}
+  .tip{font-size:12px;opacity:.7;margin-top:8px}
+  #bones{position:absolute;left:0;top:0;width:3000px;height:2000px;pointer-events:none;display:none}
+  .showBones #bones{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>走路测试（侧面四只脚）</h1>
+  <div class="stage" id="stage">
+    <div id="rig">
+      <div id="ground"></div>
+      <div id="marks"></div>
+      <div id="shadow"></div>
+      <!-- 后面（远的那边）：耳朵、尾巴、两只远脚（调暗） -->
+      <div class="p far" id="earF"><img src="assets/cats/cream/walk/ear.png" alt=""></div>
+      <div class="p" id="tail"><img src="assets/cats/cream/walk/tail.png" alt=""></div>
+      <div class="p far" id="hLowerF"><img src="assets/cats/cream/walk/hLower.png" alt=""></div>
+      <div class="p far" id="hThighF"><img src="assets/cats/cream/walk/hThigh.png" alt=""></div>
+      <div class="p far" id="fLowerF"><img src="assets/cats/cream/walk/fLower.png" alt=""></div>
+      <div class="p far" id="fUpperF"><img src="assets/cats/cream/walk/fUpper.png" alt=""></div>
+      <!-- 身体 -->
+      <div class="p" id="body"><img src="assets/cats/cream/walk/body.png" alt=""></div>
+      <div class="p" id="earN"><img src="assets/cats/cream/walk/ear.png" alt=""></div>
+      <div class="p" id="head"><img src="assets/cats/cream/walk/head.png" alt=""><svg viewBox="0 0 778 778" id="faceSvg" style="position:absolute;left:0;top:0"></svg></div>
+      <!-- 前面（近的那边）两只脚 -->
+      <div class="p" id="hLowerN"><img src="assets/cats/cream/walk/hLower.png" alt=""></div>
+      <div class="p" id="hThighN"><img src="assets/cats/cream/walk/hThigh.png" alt=""></div>
+      <div class="p" id="fLowerN"><img src="assets/cats/cream/walk/fLower.png" alt=""></div>
+      <div class="p" id="fUpperN"><img src="assets/cats/cream/walk/fUpper.png" alt=""></div>
+      <svg id="bones" viewBox="0 0 3000 2000"></svg>
+    </div>
+  </div>
+  <div class="btns">
+    <button id="go" class="on">🐾 走</button>
+    <button id="stop">停</button>
+  </div>
+  <div class="btns">
+    <button data-sp="1" class="on">正常</button>
+    <button data-sp=".5">½ 慢</button>
+    <button data-sp=".25">¼ 慢</button>
+    <button id="newFace">换一张脸</button>
+    <button id="bonesBtn">显示骨头</button>
+  </div>
+  <p class="tip">四拍步：左后 → 左前 → 右后 → 右前。踩在地上的脚不会滑（地面上的点跟脚一起往后）。远边的脚用同一块部件调暗。</p>
+</div>
+
+<script>
+/* ========== 小工具 ========== */
+const R = a => a[Math.floor(Math.random()*a.length)];
+const RN = (a,b) => a + Math.random()*(b-a);
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const easeIO = x => x<0?0:x>1?1:(x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2);
+const ease = x => x<0?0:x>1?1:x*x*(3-2*x);
+function mix(a,b,t){ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)); const A=p(a),B=p(b);
+  return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); }
+function W(pairs){ let t=pairs.reduce((s,p)=>s+p[1],0), r=Math.random()*t;
+  for (const p of pairs){ if((r-=p[1])<0) return p[0]; } return pairs[0][0]; }
+
+/* ========== 侧脸（照 index.html 的五官种类：眼形、眼色、瞳孔、鼻子颜色、嘴、胡须、腮红） ========== */
+const IRIS = {琥珀:'#e6b450', 绿:'#9cc47a', 蓝:'#8db7de', 铜:'#d48f55', 棕:'#b07a48', 灰绿:'#a9bba0'};
+const LINE = '#c27637', WH = '#c8793c', INK = '#3d2418', LID = mix(LINE, '#1e120c', .35);
+function genFace(){
+  return {
+    eye: W([['round',4],['almond',3],['big',3],['up',2]]),
+    pupil: W([['round',4],['slit',1]]),
+    iris: W([['琥珀',3],['绿',2],['蓝',2],['铜',1.5],['棕',2],['灰绿',1]]),
+    noseC: W([['#f2a08c',4],['#ec8f97',2],['#d98272',1],['#f4b5ae',1]]),
+    mouth: W([['v',4],['w',3],['o',1]]),
+    whisker: W([[2,5],[3,2],[0,1]]),
+    blush: W([['none',3],['plain',2],['lines',1]]),
+    uid: 's' + Math.random().toString(36).slice(2,7),
+  };
+}
+// 头部图片坐标（778×778，脸朝右）：眼睛、鼻子的位置
+const HF = {ex: 575, ey: 395, nx: 748, ny: 455};
+function sideFaceSVG(c){
+  const rx = {round:32, almond:34, big:36, up:34}[c.eye], ry = {round:38, almond:37, big:44, up:38}[c.eye];
+  const x = HF.ex, y = HF.ey;
+  const col = mix(IRIS[c.iris], '#f3e2c8', .15), dark = mix(col, '#5a3220', .45);
+  const irx = rx*.86, iry = ry*.9, iy = y + 4;
+  const pupil = c.pupil === 'slit'
+    ? `<ellipse cx="${x+6}" cy="${iy+2}" rx="${irx*.28}" ry="${iry*.62}" fill="${INK}"/>`
+    : `<ellipse cx="${x+6}" cy="${iy+2}" rx="${irx*.46}" ry="${iry*.52}" fill="${INK}"/>`;
+  const rot = c.eye === 'up' ? -8 : 0;
+  const shape = `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})"/>`;
+  // 侧面看眼睛：横向压扁一点（透视）
+  const eye = `<g id="eyeG"><g transform="translate(${x} ${y}) scale(${1.25*.82} 1.25) translate(${-x} ${-y})">
+    <defs><clipPath id="${c.uid}c">${shape}</clipPath>
+      <linearGradient id="${c.uid}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dark}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${mix(col,'#ffffff',.25)}"/></linearGradient></defs>
+    <g fill="#fff8ec">${shape}</g>
+    <g clip-path="url(#${c.uid}c)">
+      <ellipse cx="${x+5}" cy="${iy}" rx="${irx}" ry="${iry}" fill="url(#${c.uid}g)"/>${pupil}
+      <ellipse cx="${x+5+irx*.35}" cy="${iy-iry*.42}" rx="${irx*.34}" ry="${iry*.3}" fill="#fffaf0"/>
+      <circle cx="${x+5-irx*.38}" cy="${iy+iry*.42}" r="${irx*.14}" fill="#fff" opacity=".9"/></g>
+    <g fill="none" stroke="${LINE}" stroke-width="3.5" opacity=".85">${shape}</g>
+    <path d="M${x-rx} ${y} A${rx} ${ry} 0 0 1 ${x+rx} ${y}" transform="rotate(${rot} ${x} ${y})" fill="none" stroke="${LID}" stroke-width="8" stroke-linecap="round"/>
+  </g></g>
+  <path id="eyeClosed" opacity="0" d="M${x-46} ${y+4} Q${x} ${y+36} ${x+42} ${y+4}" fill="none" stroke="${LID}" stroke-width="11" stroke-linecap="round"/>`;
+  const nx = HF.nx, ny = HF.ny;
+  const nose = `<ellipse cx="${nx}" cy="${ny}" rx="17" ry="13" fill="${c.noseC}"/>`;
+  const my = ny + 28;
+  const mouth = {
+    v: `<path d="M${nx-6} ${ny+12} Q${nx-8} ${my+6} ${nx-30} ${my+4}" fill="none" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/>`,
+    w: `<path d="M${nx-4} ${ny+12} Q${nx-14} ${my+12} ${nx-30} ${my}" fill="none" stroke="${LINE}" stroke-width="8" stroke-linecap="round"/>`,
+    o: `<ellipse cx="${nx-18}" cy="${my+6}" rx="9" ry="11" fill="#b55a54" stroke="${LINE}" stroke-width="6"/>`,
+  }[c.mouth];
+  let wh = '';
+  if (c.whisker){
+    const sets = [[nx-40, ny+20, nx+70, ny+6], [nx-36, ny+38, nx+66, ny+46]];
+    if (c.whisker === 3) sets.push([nx-42, ny+29, nx+76, ny+26]);
+    wh = `<g stroke="${WH}" stroke-width="9" stroke-linecap="round">` + sets.map(([a,b,c2,d]) => `<path d="M${a} ${b} L${c2} ${d}"/>`).join('') + `</g>`;
+  }
+  let blush = c.blush !== 'none' ? `<ellipse cx="${x+20}" cy="${y+82}" rx="40" ry="20" fill="#f29a94" opacity=".35"/>` : '';
+  if (c.blush === 'lines') blush += `<path d="M${x} ${y+92} l10 -18 M${x+16} ${y+92} l10 -18 M${x+32} ${y+92} l10 -18" stroke="#e07f7b" stroke-width="5" stroke-linecap="round" opacity=".7"/>`;
+  const fid = c.uid + 'p';
+  const pencil = `<filter id="${fid}" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="w"/>
+      <feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -5 3.9" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/></filter>`;
+  return `<defs>${pencil}</defs><g filter="url(#${fid})">${blush}${wh}${nose}${mouth}${eye}</g>`;
+}
+let faceEls = {};
+function putFace(){
+  document.getElementById('faceSvg').innerHTML = sideFaceSVG(genFace());
+  faceEls = {eye: document.getElementById('eyeG'), closed: document.getElementById('eyeClosed')};
+}
+
+/* ========== 骨架（单位：Canva 原图像素；部件图是一半大小，显示时放大回来） ==========
+   每块部件：w,h = 原图大小；关节 = 部件上的点（用程序从图算出来：上端/下端的中心） */
+const PART = {
+  head:  {w:778, h:778}, ear:{w:314, h:427}, body:{w:1195, h:788}, tail:{w:493, h:821},
+  fUpper:{w:397, h:704, top:[220,150], bot:[270,565]},   // 关节点往里收一点，让下一节的接口藏在上一节底下
+  fLower:{w:344, h:591, top:[151,125], bot:[242,585]},
+  hThigh:{w:463, h:681, top:[227,150], bot:[240,565]},
+  hLower:{w:327, h:606, top:[149,120], bot:[135,600]},
+};
+for (const k of ['fUpper','fLower','hThigh','hLower']){
+  const p = PART[k]; p.len = Math.hypot(p.bot[0]-p.top[0], p.bot[1]-p.top[1]);
+  p.rest = Math.atan2(p.bot[1]-p.top[1], p.bot[0]-p.top[0]);   // 这块图本来的方向
+}
+const LEGK = .78;              // 脚的部件缩小（原图的脚太长，像鹿）
+// 身体空间（原点 = 身体图左上角；身体 = 前后半身用程序接成一块）
+const BODY = {
+  hip: [230, 560], shoulder: [985, 540],
+  head: [830, -300],
+  earN: [430, 120], earF: [300, 130],   // 耳朵根部（头部图坐标里；根部藏在头后面）
+  tailBase: [80, 230],
+};
+// 站的高度由脚的长度算：关节到地面 = 脚长 × 0.95（脚差不多伸直，还够往前往后踩）
+const HIND_L = (PART.hThigh.len + PART.hLower.len) * LEGK, FRONT_L = (PART.fUpper.len + PART.fLower.len) * LEGK;
+const LEG_H = HIND_L * .95;
+BODY.shoulder[1] = BODY.hip[1] + LEG_H - FRONT_L * .95;   // 肩膀高度配合前脚长度
+const GROUND = 1830;           // 地面（rig 像素）
+const ORIGIN = [880, GROUND - (BODY.hip[1] + LEG_H)];   // 身体原点放在画面哪里
+
+/* ========== 步态：四拍步 ========== */
+const GAIT = {T: 1.1, stride: 570, duty: .62, liftF: 80, liftH: 70};
+const PHASE = {hN: 0, fN: .25, hF: .5, fF: .75};      // N=近边（猫的左边），F=远边（右边）
+const speedPx = () => GAIT.stride / GAIT.T;
+// 脚掌相对关节"正下方"往前/往后多少，和抬多高（p = 0..1 一个周期）
+function footOffset(p, lift){
+  const st = GAIT.duty, half = GAIT.stride * st / 2;   // 踩地时，脚往后移的距离 = 身体走的距离（不滑）
+  if (p < st) return {x: half - (p / st) * 2 * half, y: 0, plant: true};
+  const q = (p - st) / (1 - st);
+  return {x: -half + easeIO(q) * 2 * half, y: -lift * Math.sin(Math.PI * Math.pow(q, .85)), plant: false};
+}
+
+/* ========== 两节 IK：给关节、脚掌目标，算出两块骨头的角度 ========== */
+function ik2(ax, ay, tx, ty, L1, L2, bendSign){
+  let dx = tx - ax, dy = ty - ay, d = Math.hypot(dx, dy);
+  const maxD = (L1 + L2) * .995; let clipped = false;
+  if (d > maxD){ const k = maxD / d; dx *= k; dy *= k; d = maxD; clipped = true; }
+  const base = Math.atan2(dy, dx);
+  const a = Math.acos(clamp((L1*L1 + d*d - L2*L2) / (2*L1*d), -1, 1));
+  const a1 = base + bendSign * a;                         // 上面那节
+  const jx = ax + Math.cos(a1)*L1, jy = ay + Math.sin(a1)*L1;  // 中间关节（手肘/膝盖）
+  const a2 = Math.atan2(ay + dy - jy, ax + dx - jx);
+  return {a1, a2, jx, jy, clipped};
+}
+
+/* ========== 画一块部件：把部件上的点 (px,py) 放到 (X,Y)，转 ang 弧度，放大 s ========== */
+function place(el, X, Y, ang, px, py, s=1, flip=false){
+  el.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) rotate(${(ang*180/Math.PI).toFixed(2)}deg) scale(${flip?-s:s}, ${s}) translate(${-px}px, ${-py}px)`;
+}
+const $ = id => document.getElementById(id);
+for (const id of ['earF','tail','hLowerF','hThighF','fLowerF','fUpperF','body','earN','head','hLowerN','hThighN','fLowerN','fUpperN']){
+  const k = id.replace(/[NF]$/, ''), p = PART[k === 'earN' || k === 'earF' ? 'ear' : k] || PART.ear;
+  $(id).style.width = p.w + 'px'; $(id).style.height = p.h + 'px';
+}
+$('earN').style.width = $('earF').style.width = PART.ear.w + 'px'; $('earN').style.height = $('earF').style.height = PART.ear.h + 'px';
+
+/* ========== 模拟 ========== */
+let S;
+function reset(){ S = {t: 0, dist: 0, walk: 1, w: 1, tail: {a: 0, v: 0}, stats: {clip: 0}}; }
+reset();
+const DT = 1/120;
+function step(dt){
+  S.t += dt;
+  S.w += (S.walk - S.w) * Math.min(1, dt * 4);           // 走↔停 慢慢过渡
+  S.dist += speedPx() * dt * S.w;
+  // 尾巴：跟着走路节奏轻轻摆（弹簧，会稍微落后）
+  const p = (S.dist / GAIT.stride) % 1;
+  const target = -12 + 7 * Math.sin(2 * Math.PI * p) * S.w;
+  const K = 30, C = 2 * .45 * Math.sqrt(K);
+  S.tail.v += (K * (target - S.tail.a) - C * S.tail.v) * dt; S.tail.a += S.tail.v * dt;
+}
+
+function draw(){
+  const w = S.w;
+  const cyc = S.dist / GAIT.stride;                       // 用"走了多远"当节奏 → 停下来时脚也停
+  const pAt = ph => ((cyc - ph) % 1 + 1) % 1;
+  // 身体起伏：后脚、前脚各自踩下去时那一边低一点
+  const hipDY = 7 * Math.cos(4 * Math.PI * (cyc - .1)) * w;
+  const shDY  = 7 * Math.cos(4 * Math.PI * (cyc - .35)) * w;
+  const O = ORIGIN;
+  const B = (pt, dy=0) => [O[0] + pt[0], O[1] + pt[1] + dy];
+
+  // 身体：前后高低差 → 微微前后倾（绕中间转）
+  const pitch = Math.atan2(shDY - hipDY, BODY.shoulder[0] - BODY.hip[0]);
+  const mid = B([PART.body.w/2, PART.body.h/2], (hipDY + shDY) / 2);
+  place($('body'), mid[0], mid[1], pitch, PART.body.w/2, PART.body.h/2);
+
+  // 头：比肩膀稳（只跟 30%），轻轻点头
+  const headDY = shDY * .3 + 3 * Math.sin(4 * Math.PI * cyc) * w;
+  const H = B(BODY.head, headDY);
+  place($('head'), H[0], H[1], 0, 0, 0);
+  place($('earN'), H[0] + BODY.earN[0], H[1] + BODY.earN[1], 0, 157, 400);
+  place($('earF'), H[0] + BODY.earF[0], H[1] + BODY.earF[1], -.12, 157, 400);
+
+  // 尾巴：图翻过来（尾巴尖朝后上方），根部接在屁股后上方
+  const tb = B(BODY.tailBase, hipDY);
+  place($('tail'), tb[0], tb[1], S.tail.a * Math.PI / 180, 90, 760, 1, true);
+
+  // 四只脚：关节在身体上，脚掌目标在地上；IK 算出两节的角度
+  const bones = [];
+  const legs = [
+    {id:'hN', up:'hThighN', lo:'hLowerN', A:B(BODY.hip, hipDY),      bend: -1, U:PART.hThigh, L:PART.hLower, lift:GAIT.liftH, back: -10},
+    {id:'hF', up:'hThighF', lo:'hLowerF', A:B([BODY.hip[0]+45, BODY.hip[1]-25], hipDY), bend: -1, U:PART.hThigh, L:PART.hLower, lift:GAIT.liftH, back: -10},
+    {id:'fN', up:'fUpperN', lo:'fLowerN', A:B(BODY.shoulder, shDY),  bend: 1, U:PART.fUpper, L:PART.fLower, lift:GAIT.liftF, back: 20},
+    {id:'fF', up:'fUpperF', lo:'fLowerF', A:B([BODY.shoulder[0]+45, BODY.shoulder[1]-25], shDY), bend: 1, U:PART.fUpper, L:PART.fLower, lift:GAIT.liftF, back: 20},
+  ];
+  for (const g of legs){
+    const f = footOffset(pAt(PHASE[g.id]), g.lift);
+    const fx = g.A[0] + g.back + f.x * w, fy = GROUND - (g.id.endsWith('F') ? 25 : 0) + f.y * w;
+    const s = ik2(g.A[0], g.A[1], fx, fy, g.U.len*LEGK, g.L.len*LEGK, g.bend);
+    if (s.clipped) S.stats.clip++;
+    place($(g.up), g.A[0], g.A[1], s.a1 - g.U.rest, g.U.top[0], g.U.top[1], LEGK);
+    place($(g.lo), s.jx, s.jy, s.a2 - g.L.rest, g.L.top[0], g.L.top[1], LEGK);
+    bones.push([g.A[0], g.A[1], s.jx, s.jy, fx, fy]);
+  }
+  // 影子、地面的点（地面往后走，看出猫在往前走）
+  $('shadow').style.left = (O[0] - 40) + 'px';
+  const off = -(S.dist % 300);
+  $('marks').style.transform = `translateX(${off.toFixed(1)}px)`;
+
+  // 眨眼
+  const bt = S.t % 4.3, b = bt < .07 ? easeIO(bt/.07) : bt < .11 ? 1 : bt < .23 ? 1 - easeIO((bt-.11)/.12) : 0;
+  if (faceEls.eye){
+    faceEls.eye.setAttribute('transform', `translate(0 ${HF.ey*(1-Math.max(.08,1-b)) + b*10}) scale(1 ${Math.max(.08, 1-b).toFixed(3)})`);
+    faceEls.eye.setAttribute('opacity', b > .85 ? 0 : 1);
+    faceEls.closed.setAttribute('opacity', b > .85 ? 1 : 0);
+  }
+  if ($('rig').classList.contains('showBones'))
+    $('bones').innerHTML = bones.map(([a,b2,c,d,e,f]) => `<polyline points="${a},${b2} ${c},${d} ${e},${f}" fill="none" stroke="#e0457b" stroke-width="10"/><circle cx="${c}" cy="${d}" r="16" fill="#e0457b"/>`).join('');
+}
+
+// 地面上的小点
+$('marks').innerHTML = Array.from({length: 13}, (_, i) => `<div class="mk" style="left:${i*300}px"></div>`).join('');
+$('marks').style.width = '3600px';
+
+/* ========== 播放 ========== */
+let speed = 1, last = performance.now(), paused = false, acc = 0;
+function fit(){ $('rig').style.transform = `scale(${$('stage').clientWidth / 3000})`; }
+addEventListener('resize', fit); fit();
+function loop(now){
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!paused){ acc += dt * speed; while (acc >= DT){ step(DT); acc -= DT; } draw(); }
+  requestAnimationFrame(loop);
+}
+$('go').onclick = () => { S.walk = 1; $('go').classList.add('on'); $('stop').classList.remove('on'); };
+$('stop').onclick = () => { S.walk = 0; $('stop').classList.add('on'); $('go').classList.remove('on'); };
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
+  speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); });
+$('newFace').onclick = putFace;
+$('bonesBtn').onclick = () => { $('rig').classList.toggle('showBones'); };
+// 检查用：renderAt(秒) 从头模拟到那个时间并停住
+window.renderAt = t => { paused = true; reset(); while (S.t < t) step(DT); draw(); return S.stats; };
+putFace();
+const qs = new URLSearchParams(location.search);
+if (qs.get('t') !== null) renderAt(+qs.get('t')); else requestAnimationFrame(loop);
+</script>
+</body>
+</html>

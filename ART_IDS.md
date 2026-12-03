@@ -75,3 +75,6 @@
 - 第 1 次：MAHcrax9IR4（设计 DAHcrQa-Qro）：线条变成虚线缝线、毛不蓬，没用。Drive：cream_idle_parts_v1_dashed.png
 - 第 2 次（用这张）：**MAHcrddmn8A**（设计 DAHcrbtbOAc，第 2 页是图，导出宽 3200）。Drive：cream_idle_parts_v2.png。切好的在 assets/cats/cream/idle/。
 - 电脑本机也留一份：D:\Kitty\art_masters\
+
+## 侧面走路部件表（2026-12-03，奶白侧面）
+- **MAHcrdH0QBo**（设计 DAHcrexnGgU，第 2 页是图，导出宽 3200）。Drive：cream_walk_parts_v1.png；本机 D:\Kitty\art_masters\cream_walk_parts_v1.png。切好的在 assets/cats/cream/walk/（身体前后两半已合成一张 body.png）。
