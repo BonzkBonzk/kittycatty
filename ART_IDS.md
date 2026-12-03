@@ -102,3 +102,9 @@
 
 ## 信任睡（肚子朝天）第 2 次（用这张，2026-12-04）
 - **MAHcs6MDavc**（设计 DAHcswN97cA，第 2 页，导出宽 3200）。只用蜷睡 MAHcs-hlyf4 + 走路猫 MAHcrvLolyU 当画风参考，姿势用文字描述（不给姿势图，避免被它的平涂画风带走）。Drive：cream_bellyup_v2.png；本机 art_masters\cream_bellyup_v2.png。脸留白（头朝左、耳朵在左边，脸要转 90 度用代码画）。线比蜷睡细，但按头一样大缩放后线粗也一样（缩放约 0.72）。
+
+## 更多睡姿（2026-12-04，只用蜷睡 MAHcs-hlyf4 + 走路猫 MAHcrvLolyU 当画风参考，姿势用文字写）
+- 趴平伸直：**MAHcs2eGS9w**（设计 DAHcs6HiphQ，第 2 页，宽 3200）。Drive：cream_flat_v1.png。要的是侧躺，画出来是肚子贴地、腿往后伸（不算真正侧躺）。
+- 头搁爪上：**MAHcs0EPJtg**（设计 DAHcsw08S0s，第 2 页，宽 3200）。Drive：cream_headpaws_v1.png。
+- 甜甜圈（不用，我说尾巴每只猫可能不一样）：MAHcszAH2fY（设计 DAHcs7GyI9c）。Drive：cream_donut_v1.png。
+- 本机都在 D:\Kitty\art_masters\。
