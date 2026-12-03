@@ -493,7 +493,13 @@ func _init() -> void:
 						var w := {}
 						for path in bw.keys():
 							w[path] = 0.0
-						leg_split(w, L, p.y, 1.0)
+						# the top of the far leg (hidden under the belly, and for the front leg also its right
+						# outline = the chest outline) stays pinned to the body, so it never slides out from
+						# under the belly line; the leg swings fully from ~70px below the belly line down
+						var by: float = sbs[L.id][clampi(int(p.x), int(z[0]), int(z[1]))]
+						var pin := 1.0 - sstep(by - 10.0, by + 70.0, p.y)
+						leg_split(w, L, p.y, 1.0 - pin)
+						w[leg_parent(L)] = pin
 						fw.append(w)
 					ids.append(fvid[key])
 				ftris.append(PackedInt32Array([ids[0], ids[1], ids[2]]))
