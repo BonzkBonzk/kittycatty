@@ -19,13 +19,13 @@ const CELL := 12
 ## curl = wrist flick in the swing (paw trails back), heel = heel lift at push-off (radians).
 const LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
-		"p": Vector2(165, 490), "j1": Vector2(215, 630), "j2": Vector2(110, 752), "jy": 755.0, "jyl": 680.0, "curl": 0.3, "heel": 0.12},
+		"p": Vector2(165, 490), "j1": Vector2(215, 630), "j2": Vector2(110, 752), "jy": 755.0, "jyl": 680.0, "curl": 0.2, "heel": 0.08, "lift": 30.0},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
-		"p": Vector2(322, 485), "j1": Vector2(385, 625), "j2": Vector2(285, 748), "edge": [260, 708, 380, 720], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.3, "heel": 0.12},
+		"p": Vector2(322, 485), "j1": Vector2(385, 625), "j2": Vector2(285, 748), "edge": [260, 708, 380, 720], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.2, "heel": 0.08, "lift": 30.0},
 	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true,
-		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "jy": 712.0, "jyl": 712.0, "curl": 0.5, "heel": 0.1},
+		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "jy": 712.0, "jyl": 712.0, "curl": 0.35, "heel": 0.2, "lift": 32.0},
 	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true,
-		"p": Vector2(738, 555), "j1": Vector2(695, 668), "j2": Vector2(742, 785), "edge": [665, 715, 790, 650], "split": true, "zone": [640, 834], "leg_x0": 652, "curl": 0.5, "heel": 0.1},
+		"p": Vector2(738, 555), "j1": Vector2(695, 668), "j2": Vector2(742, 785), "edge": [665, 715, 790, 650], "split": true, "zone": [640, 834], "leg_x0": 652, "curl": 0.35, "heel": 0.2, "lift": 32.0},
 ]
 const HIP_P := Vector2(233, 475)
 const SPINE_P := Vector2(400, 521)
@@ -42,8 +42,6 @@ const T3_P := Vector2(65, 180)
 const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
-const LIFT := 12.0
-const CURL := 0.26       # paw tucks back during swing (radians, lower leg)
 const KEYS := 36
 const IDLE_LEN := 5.2
 
@@ -180,7 +178,7 @@ func junction(L: Dictionary) -> Vector2:
 ## visible leg (weight r) → shin + paw; skin around its top (weight up) → the sliding skin bone.
 ## The thigh / upper arm is hidden in the body and carries no skin.
 func leg_split(w: Dictionary, L: Dictionary, y: float, r: float, up: float = 0.0) -> void:
-	var wp := sstep(L.j2.y - 25.0, L.j2.y + 25.0, y)
+	var wp := sstep(L.j2.y - 40.0, L.j2.y + 40.0, y)   # wide band: the wrist / hock bends as a soft curve, not a notch
 	w[seg_path(L, 2)] = r * wp
 	w[seg_path(L, 1)] = r * (1.0 - wp)
 	w[seg_path(L, 0)] = 0.0
@@ -261,20 +259,24 @@ func weights(p: Vector2) -> Dictionary:
 	w["_group"] = group
 	return w
 
-## foot offset from rest, plus swing amount (0 in stance) for the paw curl
-func foot(ph: float) -> Array:
+## paw tip offset from rest (x forward, y up). Stance: planted, slides back with the ground.
+## Swing: lifts clearly first (peak a bit before mid-swing), travels forward, sets down softly.
+func foot(L: Dictionary, ph: float) -> Vector2:
 	if ph < DUTY:
-		return [Vector2(STRIDE / 2.0 - STRIDE * (ph / DUTY), 0.0), 0.0]
+		return Vector2(STRIDE / 2.0 - STRIDE * (ph / DUTY), 0.0)
 	var u := (ph - DUTY) / (1.0 - DUTY)
-	var e := 2.0 * u * u if u < 0.5 else 1.0 - 2.0 * (1.0 - u) * (1.0 - u)
-	return [Vector2(-STRIDE / 2.0 + STRIDE * e, LIFT * sin(PI * u)), sin(PI * u)]
+	var e := sstep(0.08, 0.92, u)
+	var h := sin(PI * pow(u, 0.8))
+	return Vector2(-STRIDE / 2.0 + STRIDE * e, L.lift * h)
 
-## paw bone turn (world, radians) over the step: + = toes trail back (swing), - = heel lifts (push-off)
+## paw bone turn (world, radians) over the step: + = toes hang back (swing), - = heel up (push-off).
+## Push-off: toes stay down, heel rises. Swing: toes hang back right after lift-off, flatten before landing.
 func paw_turn(L: Dictionary, ph: float) -> float:
 	if ph < DUTY:
-		return -L.heel * sstep(DUTY - 0.22, DUTY, ph)
+		return -L.heel * sstep(DUTY - 0.25, DUTY, ph)
 	var u := (ph - DUTY) / (1.0 - DUTY)
-	return L.curl * sin(PI * u) - L.heel * (1.0 - u) * (1.0 - u)
+	var a := sstep(0.0, 0.3, u)
+	return (-L.heel * (1.0 - a) + L.curl * a) * (1.0 - sstep(0.45, 0.9, u))
 
 ## rest-pose angles of a leg: [upper, shin, paw] (world)
 func leg_rest(L: Dictionary) -> Array:
@@ -295,22 +297,17 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 		"Hip/Spine:rotation": chest_rot * 0.5, "Hip/Spine/Chest:rotation": chest_rot * 0.5}
 	for L in LEGS:
 		var ph := fposmod(cyc + L.phase, 1.0)
-		var f: Array = foot(ph)
-		var off: Vector2 = f[0] * walk
+		var off: Vector2 = foot(L, ph) * walk
 		var par: Transform2D = chest if L.front else hip
 		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
 		var rest := leg_rest(L)
 		var l1: float = (L.j1 - L.p).length()
 		var l2: float = (L.j2 - L.j1).length()
 		var l3: float = (Vector2(L.cx, L.foot) - L.j2).length()
-		# paw end planted on the ground; paw bone turned (heel lift / flick) → hock / wrist position
+		# paw tip follows the step path; paw bone turned (heel up / toes hanging) → hock / wrist position
 		var end := Vector2(L.cx + off.x, L.foot - off.y)
 		var a3: float = rest[2] + paw_turn(L, ph) * walk
 		var j2 := end - Vector2(l3, 0).rotated(a3)
-		if ph >= DUTY:
-			# swing: the hock / wrist leads along the step path, the paw just hangs behind it
-			var u := (ph - DUTY) / (1.0 - DUTY)
-			j2 = j2.lerp(L.j2 + Vector2(off.x, -off.y), sstep(0.0, 0.35, u) * walk)
 		# 2-bone IK from the hip / shoulder to the hock / wrist, bending the same way as at rest
 		var pw: Vector2 = par * (L.p - parent_p)
 		var dv := j2 - pw
@@ -326,7 +323,11 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 			var jp := junction(L)
 			var top: Vector2 = j1 + (jp - L.j1).rotated(a2 - rest[1])
 			o[skin_path(L) + ":position"] = par.affine_inverse() * top
-		if OS.get_environment("CAT_DEBUG") != "" and walk > 0.5:
+		if OS.get_environment("CAT_DEBUG") == "path" and walk > 0.5:
+			var tip: Vector2 = j2 + Vector2(l3, 0).rotated(a3)
+			print("%s ph=%.2f hock=(%.0f,%.0f) tip=(%.0f,%.0f) knee=(%.0f,%.0f) shinW=%+.1f" % [L.id, ph, j2.x - L.j2.x, j2.y - L.j2.y,
+				tip.x - L.cx, tip.y - L.foot, j1.x - L.j1.x, j1.y - L.j1.y, rad_to_deg(a2 - rest[1])])
+		if OS.get_environment("CAT_DEBUG") == "1" and walk > 0.5:
 			print("%s ph=%.2f up=%+.2f shin=%+.2f paw=%+.2f (deg, change from rest)" % [L.id, ph,
 				rad_to_deg(wrapf(a1 - pr - rest[0], -PI, PI)), rad_to_deg(wrapf(a2 - a1 - rest[1] + rest[0], -PI, PI)),
 				rad_to_deg(wrapf(a3 - a2 - rest[2] + rest[1], -PI, PI))])
