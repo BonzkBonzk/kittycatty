@@ -99,3 +99,6 @@
 
 ## 信任睡（肚子朝天）第 1 次（没用，2026-12-04）
 - **MAHcsxFXziU**（设计 DAHcs9bnBGI，第 2 页，导出宽 3200）。参考：走路猫 MAHcrvLolyU、蜷睡 MAHcs-hlyf4、我给的姿势图 MAHcs8jbbgc（本机 art_masters\ref_bellyup_pose.png）。本机 art_masters\cream_bellyup_v1_unused.png。问题：线条细、像虚线缝线，毛不蓬；头太小、身体太长（不是我们的大头短身）；背景是米色不是白（难去背）。
+
+## 信任睡（肚子朝天）第 2 次（用这张，2026-12-04）
+- **MAHcs6MDavc**（设计 DAHcswN97cA，第 2 页，导出宽 3200）。只用蜷睡 MAHcs-hlyf4 + 走路猫 MAHcrvLolyU 当画风参考，姿势用文字描述（不给姿势图，避免被它的平涂画风带走）。Drive：cream_bellyup_v2.png；本机 art_masters\cream_bellyup_v2.png。脸留白（头朝左、耳朵在左边，脸要转 90 度用代码画）。线比蜷睡细，但按头一样大缩放后线粗也一样（缩放约 0.72）。
