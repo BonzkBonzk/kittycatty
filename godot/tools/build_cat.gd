@@ -96,6 +96,25 @@ func belly_bottom(img: Image, L: Dictionary) -> Dictionary:
 				win.append(raw[k])
 		win.sort()
 		sb[x] = win[win.size() / 2]
+	# the belly line is nearly straight here: fit a line and never cut lower than it,
+	# so bumps where a leg outline merges into the belly line are removed too
+	var n := 0.0
+	var sx := 0.0
+	var sy := 0.0
+	var sxx := 0.0
+	var sxy := 0.0
+	for x in sb.keys():
+		if x < L.leg_x0 + 20:
+			continue   # left end is where other lines (thigh) join: don't let it bend the fit
+		n += 1.0
+		sx += x
+		sy += sb[x]
+		sxx += x * x
+		sxy += x * sb[x]
+	var k := (n * sxy - sx * sy) / (n * sxx - sx * sx)
+	var b0 := (sy - k * sx) / n
+	for x in sb.keys():
+		sb[x] = min(sb[x], int(round(k * x + b0)))
 	return sb
 
 ## body texture: far-leg pixels below the belly line removed.
