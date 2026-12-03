@@ -17,14 +17,16 @@ const CELL := 12
 ## Near legs: visible part starts below jy (their junction with the belly / thigh outline);
 ## far legs only below the belly line (edge), behind the body.
 ## curl = wrist flick in the swing (paw trails back), heel = heel lift at push-off (radians).
+## phase: leg's step position = cycle + phase, so a paw touches down at cycle = 1 - phase.
+## Cat walk = lateral sequence: near hind (0) → near fore (0.25) → far hind (0.5) → far fore (0.75).
 const LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
 		"p": Vector2(165, 490), "j1": Vector2(190, 640), "j2": Vector2(118, 755), "jy": 755.0, "jyl": 680.0, "curl": 0.15, "heel": 0.03, "lift": 24.0},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
 		"p": Vector2(322, 485), "j1": Vector2(362, 632), "j2": Vector2(295, 750), "edge": [260, 708, 380, 720], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.15, "heel": 0.03, "lift": 24.0},
-	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true,
+	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.75, "front": true,
 		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "jy": 712.0, "jyl": 712.0, "curl": 0.5, "heel": 0.1, "lift": 12.0},
-	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true,
+	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.25, "front": true,
 		"p": Vector2(738, 555), "j1": Vector2(695, 668), "j2": Vector2(742, 785), "edge": [665, 715, 790, 650], "split": true, "zone": [640, 834], "leg_x0": 652, "curl": 0.5, "heel": 0.1, "lift": 12.0},
 ]
 const HIP_P := Vector2(233, 475)
