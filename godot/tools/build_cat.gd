@@ -14,13 +14,13 @@ const CELL := 12
 ## with the belly / thigh outline); far legs only below the belly line (edge), behind the body.
 const LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
-		"hj": Vector2(128, 700), "knee": Vector2(128, 768), "jy": 755.0, "jyl": 680.0},
+		"hj": Vector2(128, 700), "knee": Vector2(128, 768), "jy": 755.0, "jyl": 680.0, "curl": 0.26},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
-		"hj": Vector2(322, 650), "knee": Vector2(322, 722), "edge": [260, 708, 380, 720], "split": true},
+		"hj": Vector2(322, 650), "knee": Vector2(322, 722), "edge": [260, 708, 380, 720], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.26},
 	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true,
-		"hj": Vector2(553, 712), "knee": Vector2(553, 765), "jy": 712.0, "jyl": 712.0},
+		"hj": Vector2(553, 712), "knee": Vector2(553, 805), "jy": 712.0, "jyl": 712.0, "curl": 0.5},
 	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true,
-		"hj": Vector2(740, 650), "knee": Vector2(740, 722), "edge": [665, 715, 790, 650], "split": false},
+		"hj": Vector2(740, 650), "knee": Vector2(740, 795), "edge": [665, 715, 790, 650], "split": true, "zone": [640, 834], "leg_x0": 652, "curl": 0.5},
 ]
 const HIP_P := Vector2(260, 560)
 const CHEST_P := Vector2(560, 560)
@@ -61,7 +61,7 @@ func is_stroke(c: Color) -> bool:
 
 ## far leg zone: columns x0..x1, belly line guess from L.edge (extended linearly)
 func far_zone(L: Dictionary) -> Array:
-	return [234, 398]
+	return L.zone
 
 ## per column: y of the bottom of the belly outline over a far leg
 func belly_bottom(img: Image, L: Dictionary) -> Dictionary:
@@ -113,16 +113,18 @@ func make_textures(img: Image) -> Dictionary:
 			var b: int = sb[x]
 			for y in range(b + 1, img.get_height()):
 				var c := img.get_pixel(x, y)
-				if x >= 256:   # left of this is the near thigh line, not part of the far leg
+				if x >= L.leg_x0:   # left of this is not part of the far leg (near leg / thigh line)
 					far.set_pixel(x, y, c)
 				var keep := 0.5 if y == b + 1 else 0.0
-				keep = max(keep, sstep(258.0, 234.0, float(x)))   # fade the cut out at its left end (only gap / soft glow there)
+				keep = max(keep, sstep(float(L.leg_x0), float(L.zone[0]), float(x)))   # fade the cut out at its left end (only gap / soft glow there)
 				body.set_pixel(x, y, Color(c.r, c.g, c.b, c.a * keep))
-			if x < 256:
+			if x < L.leg_x0:
 				continue
 			var src := img.get_pixel(x, min(b + 6, img.get_height() - 1))
 			for y in range(b - 46, b + 6):
-				far.set_pixel(x, y, src)
+				# extend the leg upward only where the body covers it (never sticks out past the chest outline)
+				if y > b or body.get_pixel(x, y).a > 0.95:
+					far.set_pixel(x, y, src)
 	body.save_png("res://art/cat_body.png")
 	far.save_png("res://art/cat_far.png")
 	return sbs
@@ -147,7 +149,7 @@ func weights(p: Vector2) -> Dictionary:
 		# junction line: jyl at the leg's left edge -> jy at its right edge (hind: the rear outline has no junction, so it can bend higher up)
 		var jx: float = lerp(float(L.jyl), float(L.jy), clamp((p.x - (L.cx - L.hw)) / (2.0 * L.hw), 0.0, 1.0))
 		var r: float = col * sstep(jx, jx + 45.0, p.y)
-		var lo: float = col * sstep(L.knee.y - 10.0, L.knee.y + 30.0, p.y)
+		var lo: float = col * sstep(L.knee.y - 30.0, L.knee.y + 35.0, p.y)
 		w["%s/Leg%s/Paw%s" % [leg_parent(L), L.id, L.id]] = lo
 		w["%s/Leg%s" % [leg_parent(L), L.id]] = r - lo
 		near += r
@@ -221,7 +223,7 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 	for L in LEGS:
 		var f: Array = foot(fposmod(cyc + L.phase, 1.0))
 		var off: Vector2 = f[0] * walk
-		var c: float = CURL * f[1] * walk
+		var c: float = L.curl * f[1] * walk
 		var par: Transform2D = chest if L.front else hip
 		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
 		var target := Vector2(L.cx + off.x, L.foot - off.y)
