@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小短腿走路测试</title>
+<style>
+  html,body{margin:0;background:#f6eee2;font-family:-apple-system,system-ui,sans-serif;color:#7a4a2a;overflow-x:hidden}
+  h1{font-size:17px;text-align:center;margin:14px 0 4px}
+  .hint{font-size:12px;text-align:center;opacity:.7;margin:0 12px}
+  #wrap{position:relative;width:100%;overflow:hidden}
+  #stage{position:absolute;left:0;top:0;transform-origin:0 0}
+  #gl{position:absolute;left:0;top:0}
+  #face{position:absolute;left:0;top:0;transform-origin:0 0;overflow:visible}
+  #ground{position:absolute;left:0;right:0;height:4px}
+  .mark{position:absolute;width:60px;height:6px;border-radius:3px;background:#e6d5bf}
+  #shadow{position:absolute;border-radius:50%;background:rgba(120,80,40,.16)}
+  .bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px}
+  button{font-size:15px;padding:8px 14px;border-radius:18px;border:0;background:#fff;color:#7a4a2a;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  button.on{background:#e9a86b;color:#fff}
+</style>
+</head>
+<body>
+<h1>小短腿走路测试（整张图＋网格变形）</h1>
+<p class="hint">身体和腿是同一张图，只有关节附近会弯</p>
+<div id="wrap"><div id="stage">
+  <div id="marks"></div>
+  <div id="shadow"></div>
+  <canvas id="gl"></canvas>
+  <svg id="face" width="1" height="1"></svg>
+</div></div>
+<div class="bar">
+  <button id="bWalk" class="on">走</button><button id="bStop">停</button>
+  <button id="bSlow">慢</button><button id="bNorm" class="on">正常</button>
+  <button id="bMesh">显示网格</button>
+</div>
+<script>
+"use strict";
+// ---------- stage (image pixel units) ----------
+const IMG = {w:987, h:898, src:"assets/cats/cream/chibi/cat.png"};
+const OX = 120, OY = 40;              // image origin inside stage
+const SW = 1230, SH = 1000;           // stage size
+const FEET = 885;                     // lowest paw (image y)
+// legs: x centre / half width of the visible leg; foot = bottom y in the art
+const LEGS = [
+  {name:"hN", cx:128, hw:66, foot:861, far:false, phase:0.00},
+  {name:"hF", cx:322, hw:67, foot:855, far:true,  phase:0.50},
+  {name:"fN", cx:553, hw:79, foot:885, far:false, phase:0.25},
+  {name:"fF", cx:740, hw:81, foot:873, far:true,  phase:0.75}];
+const PIVOT_Y = 650, BLEND_A = 690, BLEND_B = 742;
+const TAIL = {px:175, py:330};
+const HEAD = {cx:720, cy:280, rx:285, ry:255, px:640, py:520};
+const GAIT = {T:0.9, stride:84, duty:0.6, lift:22};
+
+// ---------- helpers ----------
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
+const easeIO=t=>t<.5?2*t*t:1-2*(1-t)*(1-t);
+// 2D affine [a,b,c,d,e,f]: x' = a x + c y + e, y' = b x + d y + f
+const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]];
+const inv=m=>{const det=m[0]*m[3]-m[1]*m[2];return [m[3]/det,-m[1]/det,-m[2]/det,m[0]/det,(m[2]*m[5]-m[3]*m[4])/det,(m[1]*m[4]-m[0]*m[5])/det]};
+const T=(x,y)=>[1,0,0,1,x,y], R=a=>{const c=Math.cos(a),s=Math.sin(a);return [c,s,-s,c,0,0]};
+const about=(m,px,py)=>mul(T(px,py),mul(m,T(-px,-py)));
+const ap=(m,x,y)=>[m[0]*x+m[2]*y+m[4], m[1]*x+m[3]*y+m[5]];
+
+// ---------- weights ----------
+function weights(x,y){
+  const w = {legs:[0,0,0,0], tail:0, head:0};
+  const wy = sstep(BLEND_A, BLEND_B, y);
+  if (wy>0){
+    let sum=0;
+    LEGS.forEach((L,i)=>{const d=Math.abs(x-L.cx)-L.hw; const wc=d<=0?1:clamp(1-d/28,0,1); w.legs[i]=wc; sum+=wc;});
+    if (sum>1) w.legs=w.legs.map(v=>v/sum);
+    w.legs=w.legs.map(v=>v*wy);
+  }
+  w.tail = sstep(TAIL.px+45, TAIL.px-10, x) * sstep(TAIL.py+20, TAIL.py-45, y);
+  const q = Math.hypot((x-HEAD.cx)/HEAD.rx, (y-HEAD.cy)/HEAD.ry);
+  w.head = (1-sstep(.85,1.12,q)) * (1-w.tail);
+  return w;
+}
+
+// ---------- gait ----------
+function footOffset(p){ // returns [dx, lift]; dx>0 = in front of the hip
+  const {stride:S, duty:D, lift} = GAIT;
+  if (p < D) return [S/2 - S*(p/D), 0];
+  const u=(p-D)/(1-D);
+  return [-S/2 + S*easeIO(u), lift*Math.sin(Math.PI*u)];
+}
+
+// ---------- state ----------
+const S = {t:0, dist:0, w:1, walking:true, speed:1, showMesh:false};
+let mesh=null, gl=null, prog=null, buf={}, tex=null;
+
+function pose(t){
+  const cyc = (S.dist / (GAIT.stride/(GAIT.duty*GAIT.T))) / GAIT.T; // cycles travelled
+  const w = S.w;
+  // body bob (twice per cycle) and tiny pitch
+  const bob = -5*w*Math.cos(4*Math.PI*(cyc-.1)) - 3*Math.sin(t*1.7)*(1-w)*0;
+  const breathe = (1-w)*2.5*Math.sin(t*2.4);
+  const pitch = w*0.012*Math.sin(2*Math.PI*(cyc-.3));
+  const root = mul(T(0, bob - breathe), about(R(pitch), 450, 600));
+  const rootInv = inv(root);
+  // legs: keep the paw on its own ground line; one-bone IK with stretch
+  const legM = LEGS.map(L=>{
+    const [dx, lift] = footOffset(((cyc+L.phase)%1+1)%1);
+    const fx = L.cx + dx*w, fy = L.foot - lift*w;           // world (image) target
+    const [lx, ly] = ap(rootInv, fx, fy);                     // in root frame
+    const vx = lx - L.cx, vy = ly - PIVOT_Y, len = Math.hypot(vx,vy), rest = L.foot-PIVOT_Y;
+    const c = vy/len, s = vx/len;
+    const rot = [c,-s,s,c,0,0];                               // maps (0,1) -> (s,c)
+    const sc = [1,0,0,len/rest,0,0];
+    return mul(root, about(mul(rot,sc), L.cx, PIVOT_Y));
+  });
+  // tail wag, head bob (head lags a little and stays steadier than the body)
+  const tailA = (w*0.10*Math.sin(2*Math.PI*cyc*2) + (1-w)*0.06*Math.sin(t*1.3)) ;
+  const tailM = mul(root, about(R(tailA), TAIL.px, TAIL.py));
+  const headA = w*0.018*Math.sin(2*Math.PI*(cyc*2-.2)) + (1-w)*0.02*Math.sin(t*.7);
+  const headM = mul(root, mul(T(0, -bob*0.45), about(R(headA), HEAD.px, HEAD.py)));
+  return {root, legM, tailM, headM, cyc};
+}
+
+// ---------- mesh ----------
+function buildMesh(img){
+  const cv=document.createElement("canvas"); cv.width=IMG.w; cv.height=IMG.h;
+  const cx=cv.getContext("2d"); cx.drawImage(img,0,0,IMG.w,IMG.h);
+  const A=cx.getImageData(0,0,IMG.w,IMG.h).data;
+  const C=9, nx=Math.ceil(IMG.w/C), ny=Math.ceil(IMG.h/C);
+  const opaque=(x0,y0,x1,y1)=>{for(let y=Math.max(0,y0);y<Math.min(IMG.h,y1);y++)for(let x=Math.max(0,x0);x<Math.min(IMG.w,x1);x++)if(A[(y*IMG.w+x)*4+3]>6)return true;return false;};
+  const vid=new Map(), pos=[], W=[];
+  const V=(i,j)=>{const k=j*(nx+1)+i; if(vid.has(k))return vid.get(k); const x=Math.min(i*C,IMG.w), y=Math.min(j*C,IMG.h); vid.set(k,pos.length/2); pos.push(x,y); W.push(weights(x,y)); return vid.get(k);};
+  const groups={far:[],body:[],near:[]};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    if(!opaque(i*C-2,j*C-2,i*C+C+2,j*C+C+2))continue;
+    const a=V(i,j),b=V(i+1,j),c=V(i,j+1),d=V(i+1,j+1);
+    const wc=weights(i*C+C/2,j*C+C/2); let best=-1,bv=.5;
+    wc.legs.forEach((v,k)=>{if(v>bv){bv=v;best=k;}});
+    const g = best<0?"body":(LEGS[best].far?"far":"near");
+    groups[g].push(a,b,c,b,d,c);
+  }
+  const n=pos.length/2, uv=new Float32Array(n*2), tint=new Float32Array(n);
+  for(let k=0;k<n;k++){uv[2*k]=pos[2*k]/IMG.w; uv[2*k+1]=pos[2*k+1]/IMG.h;
+    tint[k]=1-0.09*(W[k].legs[1]+W[k].legs[3]);}
+  return {pos:new Float32Array(pos), uv, tint, W, groups, n, out:new Float32Array(n*2)};
+}
+
+function skin(P){
+  const {pos,W,out,n}=mesh;
+  for(let k=0;k<n;k++){
+    const x=pos[2*k], y=pos[2*k+1], w=W[k];
+    let wr=1, X=0, Y=0;
+    const add=(m,a)=>{if(a<=0)return; X+=a*(m[0]*x+m[2]*y+m[4]); Y+=a*(m[1]*x+m[3]*y+m[5]); wr-=a;};
+    for(let i=0;i<4;i++) add(P.legM[i], w.legs[i]);
+    add(P.tailM, w.tail); add(P.headM, w.head*(1-w.legs[0]-w.legs[1]-w.legs[2]-w.legs[3]));
+    const m=P.root; X+=wr*(m[0]*x+m[2]*y+m[4]); Y+=wr*(m[1]*x+m[3]*y+m[5]);
+    out[2*k]=X; out[2*k+1]=Y;
+  }
+}
+
+// ---------- WebGL ----------
+function initGL(img){
+  const cv=document.getElementById("gl");
+  gl=cv.getContext("webgl",{premultipliedAlpha:true,alpha:true,antialias:true});
+  const vs=`attribute vec2 p;attribute vec2 uv;attribute float tn;uniform vec2 sz;uniform vec2 org;varying vec2 v;varying float t;
+    void main(){vec2 q=(p+org)/sz;gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0,1);v=uv;t=tn;}`;
+  const fs=`precision mediump float;uniform sampler2D tx;uniform float line;varying vec2 v;varying float t;
+    void main(){vec4 c=texture2D(tx,v);c.rgb*=vec3(1.-.6*(1.-t),t,1.-1.4*(1.-t));gl_FragColor=line>.5?vec4(.2,.5,.9,1.)*.6:c;}`;
+  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;};
+  prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);gl.useProgram(prog);
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const mk=(data,attr,size)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const l=gl.getAttribLocation(prog,attr);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,0,0);return b;};
+  buf.p=mk(mesh.out,"p",2); buf.uv=mk(mesh.uv,"uv",2); buf.t=mk(mesh.tint,"tn",1);
+  buf.idx={};
+  const ext=gl.getExtension("OES_element_index_uint");
+  for(const g of ["far","body","near"]){const b=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);
+    const arr=mesh.n>65535?new Uint32Array(mesh.groups[g]):new Uint16Array(mesh.groups[g]);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,arr,gl.STATIC_DRAW);buf.idx[g]={b,n:arr.length,type:arr instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};}
+  // wireframe index (for review)
+  const lines=[];for(const g of ["far","body","near"]){const a=mesh.groups[g];for(let i=0;i<a.length;i+=3)lines.push(a[i],a[i+1],a[i+1],a[i+2],a[i+2],a[i]);}
+  const lb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,lb);const la=mesh.n>65535?new Uint32Array(lines):new Uint16Array(lines);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,la,gl.STATIC_DRAW);buf.lines={b:lb,n:la.length,type:la instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+}
+
+function drawGL(){
+  gl.viewport(0,0,gl.canvas.width,gl.canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf.p);gl.bufferData(gl.ARRAY_BUFFER,mesh.out,gl.DYNAMIC_DRAW);
+  gl.uniform2f(gl.getUniformLocation(prog,"sz"),SW,SH);gl.uniform2f(gl.getUniformLocation(prog,"org"),OX,OY);
+  const uL=gl.getUniformLocation(prog,"line");gl.uniform1f(uL,0);
+  for(const g of ["far","body","near"]){const I=buf.idx[g];gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,I.b);gl.drawElements(gl.TRIANGLES,I.n,I.type,0);}
+  if(S.showMesh){gl.uniform1f(uL,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buf.lines.b);gl.drawElements(gl.LINES,buf.lines.n,buf.lines.type,0);}
+}
+
+// ---------- face (SVG, follows the head) ----------
+const faceSvg=document.getElementById("face");
+function buildFace(){
+  const eye=(x,y,rx,ry)=>`<g class="eye" data-x="${x}" data-y="${y}">
+    <ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#4a2c1a"/>
+    <ellipse cx="${x}" cy="${y+ry*.18}" rx="${rx*.72}" ry="${ry*.62}" fill="#9a6030"/>
+    <ellipse cx="${x}" cy="${y+ry*.25}" rx="${rx*.42}" ry="${ry*.42}" fill="#2e1a10"/>
+    <circle cx="${x-rx*.3}" cy="${y-ry*.38}" r="${rx*.36}" fill="#fff"/>
+    <circle cx="${x+rx*.32}" cy="${y+ry*.38}" r="${rx*.15}" fill="#fff"/></g>`;
+  faceSvg.innerHTML = `
+    <ellipse cx="600" cy="352" rx="34" ry="17" fill="#f4a7a4" opacity=".55"/>
+    <ellipse cx="905" cy="340" rx="30" ry="16" fill="#f4a7a4" opacity=".55"/>
+    ${eye(665,300,33,40)}${eye(842,292,31,39)}
+    <path d="M748 338 q10 -7 20 0 q-10 12 -20 0z" fill="#e88e92"/>
+    <path d="M758 344 v8 m0 0 q-9 10 -18 2 m18 -2 q9 10 18 2" fill="none" stroke="#8a4a2a" stroke-width="4" stroke-linecap="round"/>
+    <g stroke="#9a5a32" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M612 332 l-60 -8 M612 344 l-58 6"/><path d="M890 326 l52 -10 M890 338 l54 2"/></g>`;
+  faceSvg.querySelectorAll(".eye").forEach(e=>e.style.transformOrigin=`${e.dataset.x}px ${e.dataset.y}px`);
+}
+
+// ---------- layout ----------
+const wrap=document.getElementById("wrap"), stage=document.getElementById("stage");
+function layout(){
+  const k=Math.min(wrap.clientWidth/SW, 1.0);
+  stage.style.width=SW+"px";stage.style.height=SH+"px";stage.style.transform=`scale(${k})`;
+  wrap.style.height=(SH*k)+"px";
+  const dpr=Math.min(2,window.devicePixelRatio||1), cv=document.getElementById("gl");
+  cv.style.width=SW+"px";cv.style.height=SH+"px";cv.width=Math.round(SW*k*dpr);cv.height=Math.round(SH*k*dpr);
+  faceSvg.setAttribute("width",IMG.w);faceSvg.setAttribute("height",IMG.h);
+}
+const marks=document.getElementById("marks");
+for(let i=0;i<6;i++){const m=document.createElement("div");m.className="mark";marks.appendChild(m);}
+const shadow=document.getElementById("shadow");
+
+// ---------- frame ----------
+function render(t){
+  const P=pose(t);
+  skin(P); drawGL();
+  const h=P.headM;
+  faceSvg.style.transform=`matrix(${h[0]},${h[1]},${h[2]},${h[3]},${h[4]+OX},${h[5]+OY})`;
+  // blink every ~4 s
+  const bt=t%4.2, bl=bt<.09?1-bt/.09*0: bt<.21? (bt-.09)/.12 : 1;
+  const sy = bt<.09 ? Math.max(.08,1-bt/.09) : bt<.21 ? .08+.92*(bt-.09)/.12 : 1;
+  faceSvg.querySelectorAll(".eye").forEach(e=>e.style.transform=`scaleY(${sy})`);
+  // ground marks scroll, shadow follows body
+  const off=S.dist%300;
+  [...marks.children].forEach((m,i)=>{m.style.left=(i*300-off+40)+"px";m.style.top=(OY+FEET+30)+"px";});
+  shadow.style.left=(OX+40)+"px";shadow.style.width=(860)+"px";shadow.style.top=(OY+FEET-22)+"px";shadow.style.height="46px";
+  return P;
+}
+
+// deterministic simulation for review: renderAt(t)
+const DT=1/120;
+function simulateTo(t){
+  S.t=0;S.dist=0;S.w=S.walking?1:0;
+  while(S.t<t-1e-9){step(DT);}
+}
+function step(dt){
+  S.t+=dt;
+  const target=S.walking?1:0; S.w+= (target-S.w)*Math.min(1,dt*3);
+  const v=GAIT.stride/(GAIT.duty*GAIT.T)*S.speed;
+  S.dist+=v*S.w*dt;
+}
+window.renderAt=t=>{simulateTo(t);return render(S.t);};
+
+// ---------- start ----------
+const img=new Image();
+img.onload=()=>{
+  mesh=buildMesh(img); layout(); initGL(img); buildFace();
+  const q=new URLSearchParams(location.search);
+  if(q.has("t")){window.renderAt(parseFloat(q.get("t")));return;}
+  let last=performance.now();
+  const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
+    let n=Math.ceil(dt/DT);for(let i=0;i<n;i++)step(dt/n);render(S.t);requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+};
+img.src=IMG.src;
+window.addEventListener("resize",()=>{if(mesh)layout();});
+const btn=(id,f)=>document.getElementById(id).onclick=f;
+const sel=(ids,on)=>ids.forEach(i=>document.getElementById(i).classList.toggle("on",i===on));
+btn("bWalk",()=>{S.walking=true;sel(["bWalk","bStop"],"bWalk");});
+btn("bStop",()=>{S.walking=false;sel(["bWalk","bStop"],"bStop");});
+btn("bSlow",()=>{S.speed=.4;sel(["bSlow","bNorm"],"bSlow");});
+btn("bNorm",()=>{S.speed=1;sel(["bSlow","bNorm"],"bNorm");});
+btn("bMesh",()=>{S.showMesh=!S.showMesh;document.getElementById("bMesh").classList.toggle("on",S.showMesh);});
+</script>
+</body>
+</html>
