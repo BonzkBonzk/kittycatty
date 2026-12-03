@@ -12,9 +12,9 @@ extends SceneTree
 const CELL := 12
 const LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false},
-	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false},
+	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false, "edge": [260, 708, 380, 720]},
 	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true},
-	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true},
+	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true, "edge": [665, 715, 790, 650]},
 ]
 const HIP_Y := 650.0     # thigh joint, hidden in the belly (keeps belly fur from being dragged)
 const KNEE_Y := 722.0    # knee = where the leg comes out of the belly
@@ -76,6 +76,14 @@ func weights(p: Vector2) -> Dictionary:
 		var c: float = col[i] / sum if sum > 1.0 else col[i]
 		var lo := c * sstep(LO_A, LO_B, p.y)
 		var up: float = c * sstep(UP_A, UP_B, p.y) - lo
+		if L.far:
+			# far legs are behind the body: the belly (and its outline) stays with the body;
+			# only what is below the belly line follows the leg
+			var e: Array = L.edge
+			var ye: float = lerp(float(e[1]), float(e[3]), clamp((p.x - e[0]) / (e[2] - e[0]), 0.0, 1.0))
+			var vis: float = c * sstep(ye + 8.0, ye + 34.0, p.y)
+			lo = vis * sstep(LO_A, LO_B, p.y)
+			up = vis - lo
 		w["%s/Leg%s/Paw%s" % [leg_parent(L), L.id, L.id]] = lo
 		w["%s/Leg%s" % [leg_parent(L), L.id]] = up
 		used += lo + up
@@ -99,7 +107,7 @@ func weights(p: Vector2) -> Dictionary:
 	var cf := sstep(330.0, 480.0, p.x)
 	w["Hip/Chest"] = rest * cf
 	w["Hip"] = rest * (1.0 - cf)
-	w["_far"] = (col[1] + col[3]) * sstep(LO_A, LO_B, p.y)
+	w["_far"] = w["Hip/LegHF/PawHF"] + w["Hip/Chest/LegFF/PawFF"]
 	w["_group"] = "body" if best < 0 else ("far" if LEGS[best].far else "near")
 	return w
 
