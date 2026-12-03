@@ -1,11 +1,11 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bhsr0g214bvdc"]
 
-[ext_resource type="Script" path="res://main.gd" id="1"]
+[ext_resource type="Script" uid="uid://1my6sv5j4re8" path="res://main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://cat.tscn" id="2"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=171992421]
 script = ExtResource("1")
 
-[node name="Cat" parent="." instance=ExtResource("2")]
+[node name="Cat" parent="." unique_id=374258288 instance=ExtResource("2")]
 
-[node name="Camera" type="Camera2D" parent="."]
+[node name="Camera" type="Camera2D" parent="." unique_id=1966516297]
