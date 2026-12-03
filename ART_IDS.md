@@ -96,3 +96,6 @@
 
 ## 睡觉（2026-12-04，奶白侧面趴着蜷起来，参考 Godot 走路猫 MAHcrvLolyU）
 - **MAHcs-hlyf4**（设计 DAHcs3K2wdk，第 2 页，导出宽 3200）。Drive：cream_sleep_v1.png；本机 D:\Kitty\art_masters\cream_sleep_v1.png。脸留白（闭眼用代码画）。
+
+## 信任睡（肚子朝天）第 1 次（没用，2026-12-04）
+- **MAHcsxFXziU**（设计 DAHcs9bnBGI，第 2 页，导出宽 3200）。参考：走路猫 MAHcrvLolyU、蜷睡 MAHcs-hlyf4、我给的姿势图 MAHcs8jbbgc（本机 art_masters\ref_bellyup_pose.png）。本机 art_masters\cream_bellyup_v1_unused.png。问题：线条细、像虚线缝线，毛不蓬；头太小、身体太长（不是我们的大头短身）；背景是米色不是白（难去背）。
