@@ -48,8 +48,15 @@ const LEGS = [
   {name:"fN", cx:553, hw:79, foot:885, far:false, phase:0.25},
   {name:"fF", cx:740, hw:81, foot:873, far:true,  phase:0.75}];
 const PIVOT_Y = 650, BLEND_A = 690, BLEND_B = 742;
-const TAIL = {px:175, py:330};
-const HEAD = {cx:720, cy:280, rx:285, ry:255, px:640, py:520};
+const TAIL = {px:150, py:320,
+  poly:[[-20,130],[195,130],[195,285],[160,318],[60,318],[-20,300]]};
+const HEAD = {px:640, py:520,   // outline of the head incl. ears, top tuft, cheek fur and the neck ruff
+  poly:[[410,-20],[1010,-20],[1010,545],[860,548],[700,535],[560,522],[468,455],[410,335],[405,215]]};
+function inPoly(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
+function polyDist(P,x,y){let d=1e9;for(let i=0,j=P.length-1;i<P.length;j=i++){const [ax,ay]=P[j],[bx,by]=P[i];
+  const vx=bx-ax,vy=by-ay,t=clamp(((x-ax)*vx+(y-ay)*vy)/(vx*vx+vy*vy),0,1);d=Math.min(d,Math.hypot(x-ax-t*vx,y-ay-t*vy));}return d;}
+function regionW(P,x,y,band){return inPoly(P,x,y)?1:1-sstep(0,band,polyDist(P,x,y));}
 const GAIT = {T:0.9, stride:84, duty:0.6, lift:22};
 
 // ---------- helpers ----------
@@ -73,9 +80,10 @@ function weights(x,y){
     if (sum>1) w.legs=w.legs.map(v=>v/sum);
     w.legs=w.legs.map(v=>v*wy);
   }
-  w.tail = sstep(TAIL.px+45, TAIL.px-10, x) * sstep(TAIL.py+20, TAIL.py-45, y);
-  const q = Math.hypot((x-HEAD.cx)/HEAD.rx, (y-HEAD.cy)/HEAD.ry);
-  w.head = (1-sstep(.85,1.12,q)) * (1-w.tail);
+  // whole tail / whole head (ears, top tuft, cheek and neck ruff fur) move as one;
+  // only a band just outside the outline, on the body side, stretches
+  w.tail = regionW(TAIL.poly, x, y, 30);
+  w.head = regionW(HEAD.poly, x, y, 40) * (1-w.tail);
   return w;
 }
 
