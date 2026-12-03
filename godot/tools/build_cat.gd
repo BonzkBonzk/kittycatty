@@ -168,14 +168,24 @@ func seg_path(L: Dictionary, s: int) -> String:
 		b += "/Paw" + L.id
 	return b
 
-## visible leg (weight r, below the knee / elbow) → shin + paw; skin above it (weight up) → thigh / upper arm.
-## The thigh is hidden in the body, so it only carries the body skin over it, fading in from the hip
-## down to the leg's junction: when the whole leg swings from the hip, that skin swings along softly.
+## near legs: a helper bone at the leg's junction with the body. It only slides (never turns) to
+## where the leg's top really is, and the body skin around it follows less and less, so the belly
+## line next to the leg stretches gently instead of being tilted by the hidden upper leg.
+func skin_path(L: Dictionary) -> String:
+	return "%s/Skin%s" % [leg_parent(L), L.id]
+
+func junction(L: Dictionary) -> Vector2:
+	return Vector2(L.cx, (L.jy + L.jyl) / 2.0 + 22.0)
+
+## visible leg (weight r) → shin + paw; skin around its top (weight up) → the sliding skin bone.
+## The thigh / upper arm is hidden in the body and carries no skin.
 func leg_split(w: Dictionary, L: Dictionary, y: float, r: float, up: float = 0.0) -> void:
 	var wp := sstep(L.j2.y - 25.0, L.j2.y + 25.0, y)
 	w[seg_path(L, 2)] = r * wp
 	w[seg_path(L, 1)] = r * (1.0 - wp)
-	w[seg_path(L, 0)] = max(0.0, up - r)
+	w[seg_path(L, 0)] = 0.0
+	if not L.far:
+		w[skin_path(L)] = max(0.0, up - r)
 
 ## weights per bone path (relative to the Skeleton2D)
 func weights(p: Vector2) -> Dictionary:
@@ -194,9 +204,9 @@ func weights(p: Vector2) -> Dictionary:
 		# junction line: jyl at the leg's left edge -> jy at its right edge (hind: the rear outline has no junction, so it can bend higher up)
 		var jx: float = lerp(float(L.jyl), float(L.jy), clamp((p.x - (L.cx - L.hw)) / (2.0 * L.hw), 0.0, 1.0))
 		var r: float = col * sstep(jx, jx + 45.0, p.y)
-		# thigh skin: wider column fade, ramps up from the hip to the junction
-		var colw: float = 1.0 if dx <= 0.0 else clamp(1.0 - dx / 70.0, 0.0, 1.0)
-		var up: float = max(r, colw * sstep(L.p.y + 20.0, jx + 10.0, p.y))
+		# skin around the leg top: full over the leg, fading out over 110px sideways and up to the hip / shoulder
+		var colw: float = 1.0 - sstep(0.0, 110.0, dx)
+		var up: float = max(r, colw * sstep(L.p.y, jx + 10.0, p.y))
 		leg_split(w, L, p.y, r, up)
 		near += up
 		if r > 0.5:
@@ -312,6 +322,10 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 		var j1 := pw + Vector2(l1, 0).rotated(a1)
 		var a2: float = (j2 - j1).angle()
 		var pr: float = par.get_rotation()
+		if not L.far:
+			var jp := junction(L)
+			var top: Vector2 = j1 + (jp - L.j1).rotated(a2 - rest[1])
+			o[skin_path(L) + ":position"] = par.affine_inverse() * top
 		if OS.get_environment("CAT_DEBUG") != "" and walk > 0.5:
 			print("%s ph=%.2f up=%+.2f shin=%+.2f paw=%+.2f (deg, change from rest)" % [L.id, ph,
 				rad_to_deg(wrapf(a1 - pr - rest[0], -PI, PI)), rad_to_deg(wrapf(a2 - a1 - rest[1] + rest[0], -PI, PI)),
@@ -432,6 +446,8 @@ func _init() -> void:
 		var shin := bone("Shin" + L.id, Vector2(l1, 0), r[1] - r[0], l2, 0.0)
 		attach(up, shin, root)
 		attach(shin, bone("Paw" + L.id, Vector2(l2, 0), r[2] - r[1], l3, 0.0), root)
+		if not L.far:
+			attach(par, bone("Skin" + L.id, junction(L) - parent_p, 0.0, 30.0, -PI / 2.0), root)
 	var sbs := make_textures(img)
 	if not ResourceLoader.exists("res://art/cat_body.png") or not ResourceLoader.exists("res://art/cat_far.png"):
 		print("textures written; run --import, then this script again")
