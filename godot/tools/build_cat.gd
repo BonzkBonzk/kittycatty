@@ -14,11 +14,11 @@ const CELL := 12
 ## with the belly / thigh outline); far legs only below the belly line (edge), behind the body.
 const LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
-		"hj": Vector2(128, 755), "knee": Vector2(128, 800), "jy": 755.0},
+		"hj": Vector2(128, 700), "knee": Vector2(128, 768), "jy": 755.0, "jyl": 680.0},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
 		"hj": Vector2(322, 650), "knee": Vector2(322, 722), "edge": [260, 708, 380, 720]},
 	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true,
-		"hj": Vector2(553, 712), "knee": Vector2(553, 765), "jy": 712.0},
+		"hj": Vector2(553, 712), "knee": Vector2(553, 765), "jy": 712.0, "jyl": 712.0},
 	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true,
 		"hj": Vector2(740, 650), "knee": Vector2(740, 722), "edge": [665, 715, 790, 650]},
 ]
@@ -34,8 +34,8 @@ const T3_P := Vector2(112, 200)
 const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
-const LIFT := 16.0
-const CURL := 0.42       # paw tucks back during swing (radians, lower leg)
+const LIFT := 12.0
+const CURL := 0.26       # paw tucks back during swing (radians, lower leg)
 const KEYS := 36
 const IDLE_LEN := 5.2
 
@@ -73,7 +73,9 @@ func weights(p: Vector2) -> Dictionary:
 		# so those junctions stay put; the leg flexes softly instead of the junction sliding
 		var dx: float = abs(p.x - L.cx) - L.hw
 		var col: float = 1.0 if dx <= 0.0 else clamp(1.0 - dx / 28.0, 0.0, 1.0)
-		var r: float = col * sstep(L.jy, L.jy + 45.0, p.y)
+		# junction line: jyl at the leg's left edge -> jy at its right edge (hind: the rear outline has no junction, so it can bend higher up)
+		var jx: float = lerp(float(L.jyl), float(L.jy), clamp((p.x - (L.cx - L.hw)) / (2.0 * L.hw), 0.0, 1.0))
+		var r: float = col * sstep(jx, jx + 45.0, p.y)
 		var lo: float = col * sstep(L.knee.y - 10.0, L.knee.y + 30.0, p.y)
 		w["%s/Leg%s/Paw%s" % [leg_parent(L), L.id, L.id]] = lo
 		w["%s/Leg%s" % [leg_parent(L), L.id]] = r - lo
@@ -154,9 +156,9 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 		# exact: thigh rotates about hj, lower leg curls by c and stretches by s, paw lands on target
 		var U: Vector2 = L.knee - L.hj
 		var Lv: Vector2 = Vector2(L.cx, L.foot) - L.knee
-		var Lc := Lv.rotated(c)
 		var vt: Vector2 = par.affine_inverse() * target - (L.hj - parent_p)
 		var d := vt.length()
+		var Lc := Lv.rotated(c)
 		var qa := Lv.length_squared()
 		var qb := 2.0 * U.dot(Lc)
 		var qc := U.length_squared() - d * d
