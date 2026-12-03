@@ -1,7 +1,7 @@
 extends SceneTree
 ## Builds res://cat.tscn from res://art/cat.png (all coordinates = cat image pixels).
 ## Skeleton = real-cat layout (user's drawing, GAME_NOTES「猫动画：我的需求」), hip is the root:
-##   Hip ─ Spine ─ Chest ─ Head (neck root → head centre, +Face) ─ EarL / EarR
+##   Hip ─ Spine ─ Chest ─ Neck (neck root → head centre) ─ Head (head centre, +Face) ─ EarL / EarR
 ##    │              └ LegFN/LegFF (upper arm, from the shoulder) ─ Shin (forearm) ─ Paw (from the wrist)
 ##    ├ LegHN/LegHF (thigh, from the hip) ─ Shin (knee→hock) ─ Paw (from the hock)
 ##    └ Tail1 (base → middle of the curl) ─ Tail2 (→ top of the curl)
@@ -170,7 +170,7 @@ func seg_path(L: Dictionary, s: int) -> String:
 ## where the leg's top really is, and the body skin around it follows less and less, so the belly
 ## line next to the leg stretches gently instead of being tilted by the hidden upper leg.
 func skin_path(L: Dictionary) -> String:
-	return "%s/Skin%s" % [leg_parent(L), L.id]
+	return "Skin" + L.id   # directly under the Skeleton, gizmo hidden: a helper, not part of the skeleton
 
 func junction(L: Dictionary) -> Vector2:
 	return Vector2(L.cx, (L.jy + L.jyl) / 2.0 + 22.0)
@@ -244,7 +244,7 @@ func weights(p: Vector2) -> Dictionary:
 	var head := region_w(HEAD_POLY, p, 60.0) * (1.0 - tail) * (1.0 - used)
 	var el := region_w(EARL_POLY, p, 30.0)
 	var er := region_w(EARR_POLY, p, 30.0)
-	var hp := "Hip/Spine/Chest/Head"
+	var hp := "Hip/Spine/Chest/Neck/Head"
 	w[hp + "/EarL"] = head * el
 	w[hp + "/EarR"] = head * er * (1.0 - el)
 	w[hp] = head * (1.0 - el) * (1.0 - er)
@@ -322,7 +322,7 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 		if not L.far:
 			var jp := junction(L)
 			var top: Vector2 = j1 + (jp - L.j1).rotated(a2 - rest[1])
-			o[skin_path(L) + ":position"] = par.affine_inverse() * top
+			o[skin_path(L) + ":position"] = top
 		if OS.get_environment("CAT_DEBUG") == "path" and walk > 0.5:
 			var tip: Vector2 = j2 + Vector2(l3, 0).rotated(a3)
 			print("%s ph=%.2f hock=(%.0f,%.0f) tip=(%.0f,%.0f) knee=(%.0f,%.0f)" % [L.id, ph, j2.x - L.j2.x, j2.y - L.j2.y,
@@ -338,16 +338,16 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 	var tt := TAU * t / IDLE_LEN
 	o["Hip/Tail1:rotation"] = walk * 0.06 * sin(lag) + it * 0.04 * sin(tt)
 	o["Hip/Tail1/Tail2:rotation"] = walk * 0.08 * sin(lag - 0.9) + it * 0.05 * sin(tt - 0.7)
-	var neck_rot := walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3
-	o["Hip/Spine/Chest/Head:rotation"] = neck_rot + walk * 0.006 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
-	o["Hip/Spine/Chest/Head:position"] = NECK_P - CHEST_P + Vector2(0, -bob * 0.2)
+	o["Hip/Spine/Chest/Neck:rotation"] = walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3
+	o["Hip/Spine/Chest/Neck/Head:rotation"] = walk * 0.006 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
+	o["Hip/Spine/Chest/Neck/Head:position"] = HEAD_P - NECK_P + Vector2(0, -bob * 0.2)
 	# ears: lag a little behind the head bob; idle = a quick twitch now and then
 	var tw := 0.0
 	var ph := fmod(t, IDLE_LEN)
 	if ph > 3.4 and ph < 3.8:
 		tw = sin(PI * (ph - 3.4) / 0.4)
-	o["Hip/Spine/Chest/Head/EarL:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.35)) - it * 0.12 * tw
-	o["Hip/Spine/Chest/Head/EarR:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.45)) + it * 0.04 * tw
+	o["Hip/Spine/Chest/Neck/Head/EarL:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.35)) - it * 0.12 * tw
+	o["Hip/Spine/Chest/Neck/Head/EarR:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.45)) + it * 0.04 * tw
 	return o
 
 func bone(name: String, pos: Vector2, rot: float, length: float, angle: float) -> Bone2D:
@@ -423,11 +423,13 @@ func _init() -> void:
 	attach(hip, spine, root)
 	var chest := bone("Chest", CHEST_P - SPINE_P, 0.0, (NECK_P - CHEST_P).length(), (NECK_P - CHEST_P).angle())
 	attach(spine, chest, root)
-	# one bone from the neck root to the head centre (as drawn); the head nods about the neck root
-	var head := bone("Head", NECK_P - CHEST_P, 0.0, (HEAD_P - NECK_P).length(), (HEAD_P - NECK_P).angle())
-	attach(chest, head, root)
-	attach(head, bone("EarL", EARL_P - NECK_P, 0.0, (EARL_TIP - EARL_P).length(), (EARL_TIP - EARL_P).angle()), root)
-	attach(head, bone("EarR", EARR_P - NECK_P, 0.0, (EARR_TIP - EARR_P).length(), (EARR_TIP - EARR_P).angle()), root)
+	# as drawn: shoulder → neck root → head centre, ears hang off the head centre
+	var neck := bone("Neck", NECK_P - CHEST_P, 0.0, (HEAD_P - NECK_P).length(), (HEAD_P - NECK_P).angle())
+	attach(chest, neck, root)
+	var head := bone("Head", HEAD_P - NECK_P, 0.0, 60.0, -PI / 2.0)
+	attach(neck, head, root)
+	attach(head, bone("EarL", EARL_P - HEAD_P, 0.0, (EARL_TIP - EARL_P).length(), (EARL_TIP - EARL_P).angle()), root)
+	attach(head, bone("EarR", EARR_P - HEAD_P, 0.0, (EARR_TIP - EARR_P).length(), (EARR_TIP - EARR_P).angle()), root)
 	var t1 := bone("Tail1", T1_P - HIP_P, 0.0, (T2_P - T1_P).length(), (T2_P - T1_P).angle())
 	attach(hip, t1, root)
 	attach(t1, bone("Tail2", T2_P - T1_P, 0.0, (T3_P - T2_P).length(), (T3_P - T2_P).angle()), root)
@@ -444,7 +446,9 @@ func _init() -> void:
 		attach(up, shin, root)
 		attach(shin, bone("Paw" + L.id, Vector2(l2, 0), r[2] - r[1], l3, 0.0), root)
 		if not L.far:
-			attach(par, bone("Skin" + L.id, junction(L) - parent_p, 0.0, 30.0, -PI / 2.0), root)
+			var sk := bone("Skin" + L.id, junction(L), 0.0, 30.0, -PI / 2.0)
+			sk.set("editor_settings/show_bone_gizmo", false)
+			attach(skel, sk, root)
 	var sbs := make_textures(img)
 	if not ResourceLoader.exists("res://art/cat_body.png") or not ResourceLoader.exists("res://art/cat_far.png"):
 		print("textures written; run --import, then this script again")
@@ -521,7 +525,7 @@ func _init() -> void:
 	var face := Node2D.new()
 	face.name = "Face"
 	face.set_script(load("res://face.gd"))
-	face.position = -NECK_P   # face.gd draws in image px; the Head bone sits at the neck root
+	face.position = -HEAD_P   # face.gd draws in image px; the Head bone sits at the head centre
 	face.z_index = 1
 	attach(head, face, root)
 	# ---- animations ----
