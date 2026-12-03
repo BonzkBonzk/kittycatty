@@ -3,16 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>站着发呆测试</title>
+<title>动作测试</title>
 <style>
   html,body{margin:0;background:#f6efe4;font-family:system-ui,-apple-system,"PingFang SC",sans-serif;color:#5a3a26}
   .wrap{max-width:480px;margin:0 auto;padding:14px 12px 30px;text-align:center}
   h1{font-size:17px;margin:4px 0 8px}
-  .stage{position:relative;width:100%;aspect-ratio:1500/2000;max-width:380px;margin:0 auto;overflow:visible}
-  #rig{position:absolute;left:0;top:0;width:1500px;height:2000px;transform-origin:0 0}
+  .stage{position:relative;width:100%;aspect-ratio:1500/2250;max-width:380px;margin:34px auto 0;overflow:visible;user-select:none;-webkit-user-select:none}
+  .stage.play{touch-action:none}
+  #rig{position:absolute;left:0;top:0;width:1500px;height:2250px;transform-origin:0 0}
   .part{position:absolute;transform-origin:50% 50%}
   .part img,.part svg{display:block;width:100%;height:100%}
-  #shadow{position:absolute;left:280px;top:1745px;width:740px;height:90px;border-radius:50%;background:rgba(120,80,40,.13)}
+  #shadow{position:absolute;left:343px;top:1995px;width:740px;height:90px;margin-left:0;border-radius:50%;background:rgba(120,80,40,.13);transform-origin:50% 50%}
+  #catG{position:absolute;left:0;top:250px;width:1500px;height:2000px;transform-origin:713px 1880px}
+  #toy{position:absolute;left:0;top:0;width:1500px;height:2250px;overflow:visible;pointer-events:none;display:none}
+  .play #toy{display:block}
+  .pupil{transform-box:fill-box;transform-origin:50% 50%}
   .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
   button{font:inherit;font-size:14px;border:0;border-radius:999px;padding:8px 13px;background:#fff;color:#5a3a26;box-shadow:0 1px 3px rgba(0,0,0,.12)}
   button.on{background:#e9a86a;color:#fff}
@@ -23,10 +28,11 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>站着发呆测试</h1>
+  <h1>动作测试</h1>
   <div class="stage" id="stage">
     <div id="rig">
       <div id="shadow"></div>
+      <div id="catG">
       <!-- 身体组：呼吸时一起缩放，耳朵/脸/手跟着动 -->
       <div class="part" id="bodyG" style="left:130px;top:150px;width:1167px;height:1732px;transform-origin:583px 1732px">
         <div class="part" id="tail"  style="left:1071px;top:1209px;width:292px;height:339px;transform-origin:3% 80%"><img src="assets/cats/cream/idle/tail.png" alt=""></div>
@@ -34,12 +40,37 @@
         <div class="part" id="earR"  style="left:793px;top:-70px;width:277px;height:366px;transform-origin:50% 90%"><img src="assets/cats/cream/idle/earR.png" alt=""></div>
         <div class="part" id="body"  style="left:0;top:0;width:1167px;height:1732px"><img src="assets/cats/cream/idle/body.png" alt=""></div>
         <div class="part" id="face"  style="left:0;top:0;width:1167px;height:1732px"><svg viewBox="0 0 1167 1732" id="faceSvg"></svg></div>
-        <div class="part" id="armL"  style="left:236px;top:800px;width:218px;height:221px;transform-origin:50% 15%"><img src="assets/cats/cream/idle/armL.png" alt=""></div>
-        <div class="part" id="armR"  style="left:713px;top:800px;width:218px;height:221px;transform-origin:50% 15%"><img src="assets/cats/cream/idle/armR.png" alt=""></div>
       </div>
       <div class="part" id="footL" style="left:415px;top:1690px;width:211px;height:197px"><img src="assets/cats/cream/idle/footL.png" alt=""></div>
       <div class="part" id="footR" style="left:802px;top:1690px;width:211px;height:197px"><img src="assets/cats/cream/idle/footR.png" alt=""></div>
+      </div>
+      <!-- 逗猫棒：棍子、线、羽毛（代码画，彩铅滤镜） -->
+      <svg id="toy" viewBox="0 0 1500 2250">
+        <defs><filter id="toyPencil" x="-20%" y="-20%" width="140%" height="140%">
+          <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="5" result="w"/>
+          <feDisplacementMap in="SourceGraphic" in2="w" scale="6" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+        <g filter="url(#toyPencil)">
+          <path id="stick" fill="none" stroke="#b07a48" stroke-width="22" stroke-linecap="round"/>
+          <path id="string" fill="none" stroke="#c27637" stroke-width="6" stroke-linecap="round"/>
+          <g id="feather">
+            <path d="M0 0 C-60 40 -70 150 -10 230 C10 160 30 90 0 0Z" fill="#f2a6b0" stroke="#c96a6e" stroke-width="7"/>
+            <path d="M0 0 C60 30 80 140 20 220 C10 150 -5 80 0 0Z" fill="#9fd0e6" stroke="#5a92ad" stroke-width="7"/>
+            <path d="M0 0 C-20 60 -10 140 0 190" fill="none" stroke="#c27637" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="0" cy="0" r="16" fill="#f1c45a" stroke="#c27637" stroke-width="6"/>
+          </g>
+        </g>
+      </svg>
+      <!-- 手放在羽毛前面（拍到时手在前），跟身体用一样的移动 -->
+      <div id="catG2" style="position:absolute;left:0;top:250px;width:1500px;height:2000px;transform-origin:713px 1880px;pointer-events:none">
+      <div class="part" id="bodyG2" style="left:130px;top:150px;width:1167px;height:1732px;transform-origin:583px 1732px">
+        <div class="part" id="armL"  style="left:236px;top:800px;width:218px;height:221px;transform-origin:50% 15%"><img src="assets/cats/cream/idle/armL.png" alt=""></div>
+        <div class="part" id="armR"  style="left:713px;top:800px;width:218px;height:221px;transform-origin:50% 15%"><img src="assets/cats/cream/idle/armR.png" alt=""></div>
+      </div></div>
     </div>
+  </div>
+  <div class="btns">
+    <button data-mode="idle" class="on">😶 发呆</button>
+    <button data-mode="play">🪶 玩逗猫棒</button>
   </div>
   <div class="btns">
     <button data-sp="1" class="on">正常</button>
@@ -48,7 +79,7 @@
     <button id="newFace">换一张脸</button>
     <button id="dots">显示关节</button>
   </div>
-  <p class="tip">测试：呼吸、眨眼、看来看去、耳朵抖、尾巴甩。部件只转动和移动，不拉扯线条。</p>
+  <p class="tip">玩逗猫棒：用手指在猫附近拖羽毛；不碰它会自己晃。靠近脸/胸口会被拍，停在头上方会扑。</p>
 </div>
 
 <script>
@@ -97,8 +128,8 @@ function faceSVG(c){
     const col = mix(IRIS[iris], '#f3e2c8', .15), dark = mix(col, '#5a3220', .45);
     const gid = id + 'g';
     const pupil = c.pupil==='slit'
-      ? `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.3}" ry="${iry*.62}" fill="${INK}"/>`
-      : `<ellipse cx="${x}" cy="${iy+2}" rx="${irx*.5}" ry="${iry*.52}" fill="${INK}"/>`;
+      ? `<ellipse class="pupil" cx="${x}" cy="${iy+2}" rx="${irx*.3}" ry="${iry*.62}" fill="${INK}"/>`
+      : `<ellipse class="pupil" cx="${x}" cy="${iy+2}" rx="${irx*.5}" ry="${iry*.52}" fill="${INK}"/>`;
     const rot = E.rot ? ` transform="rotate(${E.rot} ${x} ${y})"` : '';
     return `<g class="eye" data-x="${x}" data-y="${y}"><g transform="translate(${x} ${y}) scale(1.7) translate(${-x} ${-y})">
       <defs><clipPath id="${id}">${E.sh}</clipPath>
@@ -168,30 +199,40 @@ function putFace(){
     closed: document.getElementById('eyesClosed'),
     eyes: [...document.querySelectorAll('#eyesOpen .eye')],
     looks: [...document.querySelectorAll('#eyesOpen .look')],
+    pupils: [...document.querySelectorAll('#eyesOpen .pupil')],
   };
 }
 
-/* ========== 动作（全部由时间 t 算出来，所以可以慢放、逐格检查） ========== */
+/* ========== 动作：一个固定步长的模拟（1/120 秒一步），所以可以慢放、逐格检查 ========== */
 // 固定种子的随机数：每次打开动作一样，方便检查
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0;
   let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
   return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rand = rng(20261203);
 const rr = (a,b) => a + rand()*(b-a);
+const clamp = (v,a,b) => v<a?a:v>b?b:v;
+const ease = x => x<0?0:x>1?1:x*x*(3-2*x);
+const easeIO = x => x<0?0:x>1?1:(x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2);
+const easeOut = x => x<0?0:x>1?1:1-Math.pow(1-x,3);
 
-// 事件表（先排好 1 小时）
+// 发呆的事件表（先排好 1 小时）
 const blinks = [], twitches = [], glances = [], tailKeys = [], tilts = [];
 for (let t = 1.2; t < 3600; ){ blinks.push(t); if (rand() < .22) blinks.push(t + .32); t += rr(2.4, 6.0); }
 for (let t = 2.5; t < 3600; t += rr(3.5, 9)){ twitches.push({t, side: rand() < .5 ? -1 : 1, a: rr(9, 16), both: rand() < .2}); }
 for (let t = 3;   t < 3600; t += rr(2.5, 6)){ glances.push({t, x: rr(-1,1), y: rr(-.5,.6)}); }
 for (let t = 0;   t < 3600; t += rr(1.6, 4.2)){ tailKeys.push({t, a: rr(-14, 12)}); }
 for (let t = 6;   t < 3600; t += rr(8, 16)){ tilts.push({t, a: rr(-2.2, 2.2), d: rr(1.6, 3)}); }
-
-const ease = x => x<0?0:x>1?1:x*x*(3-2*x);                       // 平滑起停
-const easeIO = x => x<0?0:x>1?1:(x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2);
+// 逗猫棒自己晃的路线（没用手指时）：靠近脸/胸口、停在头上、晃到旁边
+const toyKeys = [];
+for (let t = 0; t < 3600; ){
+  const r = rand(); let k;
+  if (r < .45)      k = {x: rr(430, 1000), y: rr(1050, 1450), hold: rr(.9, 1.8)};     // 拍得到
+  else if (r < .7)  k = {x: rr(600, 830),  y: rr(380, 520),   hold: rr(2.2, 3)};      // 头上方 → 扑
+  else              k = {x: rand() < .5 ? rr(120, 260) : rr(1180, 1350), y: rr(700, 1300), hold: rr(.8, 1.5)};
+  k.t = t; toyKeys.push(k); t += k.hold;
+}
 function lastBefore(arr, t){ let lo=0, hi=arr.length-1, k=-1; while(lo<=hi){ const m=(lo+hi)>>1; if((arr[m].t??arr[m])<=t){k=m;lo=m+1;}else hi=m-1; } return k; }
 
-// 眨眼：0=张开 1=闭上。合 70ms、停 40ms、开 120ms（真猫闭得快、张得慢）
 function blinkAt(t){
   const k = lastBefore(blinks, t); if (k < 0) return 0;
   const d = t - blinks[k];
@@ -200,26 +241,21 @@ function blinkAt(t){
   if (d < .23) return 1 - easeIO((d-.11)/.12);
   return 0;
 }
-// 耳朵抖：快速往外甩，再像弹簧晃回来（阻尼振动）
-function earAt(t, side){
-  let a = 0;
-  for (let k = Math.max(0, lastBefore(twitches, t) - 1); k <= lastBefore(twitches, t); k++){
-    if (k < 0) continue;
+function earTwitchAt(t, side){
+  let a = 0; const k0 = lastBefore(twitches, t);
+  for (let k = Math.max(0, k0 - 1); k <= k0; k++){
     const e = twitches[k]; if (!(e.both || e.side === side)) continue;
     const d = t - e.t; if (d < 0 || d > 1.2) continue;
-    // 先 60ms 甩出去，再阻尼振动回来
     a += (d < .06 ? easeIO(d/.06) : Math.exp(-(d-.06)*7) * Math.cos((d-.06)*2*Math.PI*3.2)) * e.a;
   }
-  return side * a;   // 往外
+  return side * a;
 }
-// 眼珠看来看去：慢慢移过去，停一下
-function lookAt(t){
+function glanceAt(t){
   const k = lastBefore(glances, t); if (k < 0) return {x:0,y:0};
   const cur = glances[k], prev = k > 0 ? glances[k-1] : {x:0,y:0};
   const p = easeIO((t - cur.t) / .25);
   return {x: prev.x + (cur.x-prev.x)*p, y: prev.y + (cur.y-prev.y)*p};
 }
-// 头歪一下（整个豆子身体微微倾斜），再回正
 function tiltAt(t){
   const k = lastBefore(tilts, t); if (k < 0) return 0;
   const e = tilts[k], d = t - e.t;
@@ -228,74 +264,240 @@ function tiltAt(t){
   if (d < 1.2 + e.d) return e.a * (1 - easeIO((d-.5-e.d)/.7));
   return 0;
 }
-// 尾巴：目标角度隔几秒换一次，用弹簧跟过去（有一点超过再回来）
-const tailSim = {t:0, a:0, v:0};
-function tailAt(t){
-  if (t < tailSim.t){ tailSim.t = 0; tailSim.a = 0; tailSim.v = 0; }
-  const dt = 1/240, K = 22, C = 2*.42*Math.sqrt(K);
-  while (tailSim.t < t){
-    const k = lastBefore(tailKeys, tailSim.t), target = k < 0 ? 0 : tailKeys[k].a;
-    tailSim.v += (K*(target - tailSim.a) - C*tailSim.v) * dt;
-    tailSim.a += tailSim.v * dt; tailSim.t += dt;
+
+/* ---------- 位置（rig 像素） ---------- */
+const FACE_RIG = {x: 713, y: 840};                     // 两眼中间
+const SHOULDER = {L: {x: 475, y: 1233}, R: {x: 952, y: 1233}};   // 手的关节
+const HEAD_TOP = 420;
+
+/* ---------- 模拟状态 ---------- */
+let S;
+function reset(){
+  S = {
+    t: 0, mode: S ? S.mode : 'idle', w: 0,              // w：玩耍的程度 0→1（切换时慢慢变）
+    tail: {a: 0, v: 0},
+    look: {x: 0, y: 0},
+    toy: {x: 1250, y: 700, vx: 0, vy: 0}, anchor: {x: 1250, y: 700},
+    finger: null, fingerT: -99,
+    near: 0, above: 0, cool: 0,                         // 羽毛在拍得到/头上方停了多久；冷却
+    act: null,                                          // 正在做的动作 {type, t0, side, aim}
+    rnd: rng(777),                                      // 冷却时间用自己的随机数（每次模拟一样）
+  };
+}
+reset();
+
+function step(dt){
+  S.t += dt; const t = S.t;
+  S.w += ((S.mode === 'play' ? 1 : 0) - S.w) * Math.min(1, dt * 5);
+
+  // 逗猫棒：手指拖的地方，或自己的路线；羽毛像挂在线上，用弹簧跟着（会晃）
+  if (S.mode === 'play'){
+    let ax, ay;
+    if (S.finger && t - S.fingerT < 2.5){ ax = S.finger.x; ay = S.finger.y; }
+    else { const k = toyKeys[Math.max(0, lastBefore(toyKeys, t))]; ax = k.x; ay = k.y; }
+    S.anchor.x += (ax - S.anchor.x) * Math.min(1, dt * 7);
+    S.anchor.y += (ay - S.anchor.y) * Math.min(1, dt * 7);
+    const K = 70, C = 2 * .35 * Math.sqrt(K);
+    S.toy.vx += (K * (S.anchor.x - S.toy.x) - C * S.toy.vx) * dt;
+    S.toy.vy += (K * (S.anchor.y - S.toy.y) - C * S.toy.vy) * dt;
+    S.toy.x += S.toy.vx * dt; S.toy.y += S.toy.vy * dt;
   }
-  return tailSim.a;
+
+  // 眼睛看哪里：玩的时候盯着羽毛，发呆时自己看来看去
+  const g = glanceAt(t);
+  const tx = clamp((S.toy.x - FACE_RIG.x) / 380, -1, 1), ty = clamp((S.toy.y - FACE_RIG.y) / 380, -1, 1);
+  const lx = g.x + (tx - g.x) * S.w, ly = g.y + (ty - g.y) * S.w;
+  S.look.x += (lx - S.look.x) * Math.min(1, dt * 14);   // 眼睛追得很快，但不是瞬间
+  S.look.y += (ly - S.look.y) * Math.min(1, dt * 14);
+
+  // 什么时候拍、什么时候扑
+  if (S.mode === 'play' && !S.act){
+    S.cool -= dt;
+    const slow = Math.hypot(S.toy.vx, S.toy.vy) < 900;
+    const inReach = S.toy.y > 820 && S.toy.y < 1500 && S.toy.x > 330 && S.toy.x < 1100;
+    const isAbove = S.toy.y < 600 && S.toy.y > 200 && S.toy.x > 480 && S.toy.x < 950;
+    S.near = inReach && Math.hypot(S.toy.vx, S.toy.vy) < 650 ? S.near + dt : 0;
+    S.above = isAbove && slow ? S.above + dt : 0;
+    if (S.cool <= 0 && S.near > .55){
+      const side = S.toy.x < FACE_RIG.x ? 'L' : 'R';
+      S.act = {type: 'swipe', t0: t, side, hit: false};
+    } else if (S.cool <= 0 && S.above > .9){
+      S.act = {type: 'pounce', t0: t, hit: false};
+    }
+  }
+  if (S.act){
+    const d = t - S.act.t0;
+    // 拍到的瞬间：羽毛被打飞一下
+    const pose = actPose(S.act, d);
+    if (!S.act.hit && pose.strike){
+      for (const p of pose.paws){
+        if (Math.hypot(p.x - S.toy.x, p.y - S.toy.y) < 170){
+          S.act.hit = true;
+          const dx = S.toy.x - p.x, dy = S.toy.y - p.y, n = Math.hypot(dx, dy) || 1;
+          S.toy.vx += dx / n * 1400 + (S.act.side === 'L' ? -500 : 500); S.toy.vy += dy / n * 900 - 900;
+        }
+      }
+    }
+    if (d > pose.dur){ S.act = null; S.cool = .8 + S.rnd() * 1.2; S.near = 0; S.above = 0; }
+  }
+
+  // 尾巴：发呆慢慢甩；玩的时候甩得快（兴奋）
+  const k = lastBefore(tailKeys, t), idleTarget = k < 0 ? 0 : tailKeys[k].a;
+  const playTarget = 13 * Math.sin(t * 2 * Math.PI / 1.15) + 5 * Math.sin(t * 2 * Math.PI / .43);
+  const target = idleTarget + (playTarget - idleTarget) * S.w;
+  const K = 22 + 30 * S.w, C = 2 * .42 * Math.sqrt(K);
+  S.tail.v += (K * (target - S.tail.a) - C * S.tail.v) * dt;
+  S.tail.a += S.tail.v * dt;
+}
+
+// 动作的姿势：手往哪里伸、身体怎么动（d = 动作开始后几秒）
+function actPose(act, d){
+  const out = {dur: 0, strike: false, paws: [], arm: {L: null, R: null}, body: {x: 0, y: 0, r: 0}, crouch: 0};
+  if (act.type === 'swipe'){
+    // 预备（手往后缩）0.12s → 出手 0.09s → 停 0.08s → 收回 0.25s
+    out.dur = .54;
+    const s = act.side, sh = SHOULDER[s];
+    if (!act.aim || d < .12){   // 预备时一直瞄准，出手那一刻才定
+      const dx = S.toy.x - sh.x, dy = S.toy.y - sh.y, n = Math.hypot(dx, dy) || 1, L = Math.min(n, 300);
+      act.aim = {x: dx / n * L, y: dy / n * L - 40};
+    }
+    let p;
+    if (d < .12) p = -.15 * easeIO(d / .12);
+    else if (d < .21) p = -.15 + 1.15 * easeOut((d - .12) / .09);
+    else if (d < .29) p = 1;
+    else p = 1 - easeIO((d - .29) / .25);
+    out.strike = d >= .17 && d < .29;
+    const sign = s === 'L' ? -1 : 1;
+    out.arm[s] = {x: act.aim.x * p, y: act.aim.y * p, r: sign * 38 * Math.max(0, p)};
+    out.body = {x: 0, y: 0, r: sign * 3 * Math.max(0, p)};   // 身体往出手那边靠
+    out.paws.push({x: sh.x + act.aim.x * p, y: sh.y + 110 + act.aim.y * p});
+  } else if (act.type === 'pounce'){
+    // 屁股扭（准备）0.8s → 跳 0.42s → 落地 0.22s
+    out.dur = 1.44;
+    if (d < .8){
+      const ramp = ease(d / .2);
+      out.crouch = 30 * ramp;
+      out.body = {x: 0, y: 30 * ramp, r: 1.8 * Math.sin(d * 2 * Math.PI * 6.5) * ramp};
+      out.arm.L = {x: 0, y: 12 * ramp, r: 0}; out.arm.R = {x: 0, y: 12 * ramp, r: 0};
+    } else if (d < 1.22){
+      const u = (d - .8) / .42;
+      const h = 430 * Math.sin(Math.PI * u);
+      const up = easeOut(Math.min(1, u * 2.2)) * (1 - ease((u - .65) / .35));
+      out.body = {x: 0, y: -h, r: 0};
+      out.arm.L = {x: 170 * up, y: -300 * up, r: 20 * up};   // 两手往中间合起来拍
+      out.arm.R = {x: -170 * up, y: -300 * up, r: -20 * up};
+      out.strike = u > .3 && u < .7;
+      out.paws.push({x: SHOULDER.L.x + 170 * up, y: SHOULDER.L.y + 110 - 300 * up - h});
+      out.paws.push({x: SHOULDER.R.x - 170 * up, y: SHOULDER.R.y + 110 - 300 * up - h});
+    } else {
+      const u = (d - 1.22) / .22;
+      const dip = 26 * Math.sin(Math.PI * u);
+      out.body = {x: 0, y: dip, r: 0};
+      out.arm.L = {x: 0, y: dip * .6, r: 0}; out.arm.R = {x: 0, y: dip * .6, r: 0};
+    }
+  }
+  return out;
 }
 
 const $ = id => document.getElementById(id);
-const P = {bodyG:$('bodyG'), earL:$('earL'), earR:$('earR'), tail:$('tail'), armL:$('armL'), armR:$('armR')};
+const P = {catG:$('catG'), bodyG:$('bodyG'), catG2:$('catG2'), bodyG2:$('bodyG2'), earL:$('earL'), earR:$('earR'), tail:$('tail'), armL:$('armL'), armR:$('armR'),
+           footL:$('footL'), footR:$('footR'), shadow:$('shadow'), stick:$('stick'), string:$('string'), feather:$('feather')};
 
-function render(t){
+function draw(){
+  const t = S.t, w = S.w;
   // 呼吸：吸气慢、呼气快一点；身体从脚底往上一点点鼓起来
   const ph = (t % 3.6) / 3.6;
   const br = ph < .55 ? easeIO(ph/.55) : 1 - easeIO((ph-.55)/.45);
-  const sway = Math.sin(t * 2*Math.PI / 9.5) * .35;   // 很慢的左右轻晃
-  const tilt = tiltAt(t);
-  P.bodyG.style.transform = `rotate(${(sway + tilt).toFixed(3)}deg) scale(${(1 + br*.006).toFixed(4)}, ${(1 + br*.014).toFixed(4)})`;
+  const sway = Math.sin(t * 2*Math.PI / 9.5) * .35 * (1 - w);
+  const tilt = tiltAt(t) * (1 - w) + clamp((S.toy.x - FACE_RIG.x) / 700, -1, 1) * 3.5 * w;   // 玩：头歪向羽毛
+  const pose = S.act ? actPose(S.act, t - S.act.t0) : null;
+  const B = pose ? pose.body : {x:0, y:0, r:0};
 
-  P.earL.style.transform = `rotate(${(earAt(t,-1) - tilt*.6 - br*1.2).toFixed(2)}deg)`;
-  P.earR.style.transform = `rotate(${(earAt(t, 1) - tilt*.6 + br*1.2).toFixed(2)}deg)`;
-  P.tail.style.transform = `rotate(${tailAt(t).toFixed(2)}deg)`;
-  P.armL.style.transform = `translateY(${(br*4).toFixed(1)}px) rotate(${(br*1.5).toFixed(2)}deg)`;
-  P.armR.style.transform = `translateY(${(br*4).toFixed(1)}px) rotate(${(-br*1.5).toFixed(2)}deg)`;
+  // 跳起来时整只猫（含脚）一起动；扭屁股、靠过去只动身体
+  const jumpY = pose && pose.body.y < 0 ? pose.body.y : 0;
+  P.catG.style.transform = P.catG2.style.transform = `translate(0px, ${jumpY.toFixed(1)}px)`;
+  const bodyY = jumpY < 0 ? 0 : B.y;
+  P.bodyG.style.transform = P.bodyG2.style.transform = `translate(${B.x.toFixed(1)}px, ${bodyY.toFixed(1)}px) rotate(${(sway + tilt + B.r).toFixed(3)}deg) scale(${(1 + br*.006).toFixed(4)}, ${(1 + br*.014).toFixed(4)})`;
+  P.shadow.style.transform = `scale(${(1 + jumpY / 900).toFixed(3)})`;
+  P.shadow.style.opacity = (1 + jumpY / 500).toFixed(3);
+
+  // 耳朵：玩的时候竖起来朝前（往内一点）
+  const earFocus = 7 * w;
+  P.earL.style.transform = `rotate(${(earTwitchAt(t,-1) * (1 - w*.6) - tilt*.6 - br*1.2 + earFocus).toFixed(2)}deg)`;
+  P.earR.style.transform = `rotate(${(earTwitchAt(t, 1) * (1 - w*.6) - tilt*.6 + br*1.2 - earFocus).toFixed(2)}deg)`;
+  P.tail.style.transform = `rotate(${S.tail.a.toFixed(2)}deg)`;
+
+  for (const s of ['L','R']){
+    const a = pose && pose.arm[s], sign = s === 'L' ? 1 : -1;
+    const x = a ? a.x : 0, y = (a ? a.y : 0) + br*4, r = (a ? a.r : 0) + sign*br*1.5;
+    P['arm'+s].style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg)`;
+  }
 
   if (faceEls.g){
-    const b = blinkAt(t), L = lookAt(t);
-    // 眼睛：越闭越扁；最闭的时候换成弯弯的眼皮线
+    const b = blinkAt(t) * (1 - w * .7);   // 玩的时候很少眨眼
     faceEls.eyes.forEach(e => {
       const x = +e.dataset.x, y = +e.dataset.y, sy = Math.max(.08, 1 - b);
       e.setAttribute('transform', `translate(${x} ${y + b*14}) scale(1 ${sy.toFixed(3)}) translate(${-x} ${-y})`);
     });
     faceEls.open.setAttribute('opacity', b > .85 ? 0 : 1);
     faceEls.closed.setAttribute('opacity', b > .85 ? 1 : 0);
-    faceEls.looks.forEach(l => l.setAttribute('transform', `translate(${(L.x*7).toFixed(2)} ${(L.y*5).toFixed(2)})`));
-    // 看的方向：脸也跟着偏一点点
-    faceEls.g.setAttribute('transform', `translate(${(FACE.cx + L.x*6).toFixed(1)} ${(FACE.cy + L.y*3).toFixed(1)}) scale(${FACE.u})`);
+    faceEls.looks.forEach(l => l.setAttribute('transform', `translate(${(S.look.x*8).toFixed(2)} ${(S.look.y*6).toFixed(2)})`));
+    // 兴奋：瞳孔放大
+    const pu = 1 + .45 * w;
+    faceEls.pupils.forEach(p => p.style.transform = `scale(${pu.toFixed(3)})`);
+    faceEls.g.setAttribute('transform', `translate(${(FACE.cx + S.look.x*7).toFixed(1)} ${(FACE.cy + S.look.y*4).toFixed(1)}) scale(${FACE.u})`);
+  }
+
+  // 逗猫棒：棍子从右上角伸进来，线垂下来接羽毛
+  if (S.mode === 'play' || w > .02){
+    const tip = {x: S.anchor.x + 140, y: S.anchor.y - 520};
+    P.stick.setAttribute('d', `M1650 ${(tip.y - 380).toFixed(0)} L${tip.x.toFixed(0)} ${tip.y.toFixed(0)}`);
+    const mx = (tip.x + S.toy.x) / 2 + S.toy.vx * .03, my = (tip.y + S.toy.y) / 2 + 60;
+    P.string.setAttribute('d', `M${tip.x.toFixed(0)} ${tip.y.toFixed(0)} Q${mx.toFixed(0)} ${my.toFixed(0)} ${S.toy.x.toFixed(0)} ${S.toy.y.toFixed(0)}`);
+    const ang = clamp(-S.toy.vx * .03, -50, 50);
+    P.feather.setAttribute('transform', `translate(${S.toy.x.toFixed(1)} ${S.toy.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
   }
 }
 
-/* ========== 播放、慢放、缩放到屏幕 ========== */
-let speed = 1, simT = 0, last = performance.now(), paused = false;
-function fit(){ const s = $('stage').clientWidth / 1500; $('rig').style.transform = `scale(${s})`; }
+/* ========== 播放、慢放、手指、缩放到屏幕 ========== */
+let speed = 1, last = performance.now(), paused = false, acc = 0, scale = 1;
+const DT = 1/120;
+function fit(){ scale = $('stage').clientWidth / 1500; $('rig').style.transform = `scale(${scale})`; }
 addEventListener('resize', fit); fit();
 function loop(now){
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (!paused){ simT += dt * speed; render(simT); }
+  if (!paused){ acc += dt * speed; while (acc >= DT){ step(DT); acc -= DT; } draw(); }
   requestAnimationFrame(loop);
 }
+function setMode(m){
+  S.mode = m; $('stage').classList.toggle('play', m === 'play');
+  document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x.dataset.mode === m));
+  if (m === 'play'){ S.toy.x = S.anchor.x = 1250; S.toy.y = S.anchor.y = 700; S.toy.vx = S.toy.vy = 0; }
+  else S.act = null;
+}
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => {
   speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); });
 $('newFace').onclick = putFace;
 $('dots').onclick = () => $('rig').classList.toggle('showDots');
 
+function fingerAt(e){
+  const r = $('stage').getBoundingClientRect();
+  S.finger = {x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale}; S.fingerT = S.t;
+}
+$('stage').addEventListener('pointerdown', e => { if (S.mode === 'play'){ fingerAt(e); $('stage').setPointerCapture(e.pointerId); } });
+$('stage').addEventListener('pointermove', e => { if (S.mode === 'play' && (e.buttons || e.pointerType === 'touch')) fingerAt(e); });
+
 // 关节位置（检查用）
 [['bodyG',583,1732],['earL',138,329],['earR',138,329],['tail',9,271],['armL',109,33],['armR',109,33]].forEach(([id,x,y]) => {
   const d = document.createElement('div'); d.className = 'dot'; d.style.left = x+'px'; d.style.top = y+'px'; $(id).appendChild(d); });
 
-// 检查用：在网址加 ?t=秒 会停在那个时间
-window.renderAt = t => { paused = true; simT = t; render(t); };
+// 检查用：renderAt(秒, 'play') 从头模拟到那个时间并停住；网址 ?t=秒&m=play 也可以
+window.renderAt = (t, m = 'idle') => { paused = true; const keepMode = m; S = null; reset(); setMode(keepMode);
+  while (S.t < t) step(DT); draw(); return S.act ? S.act.type + ' ' + (S.t - S.act.t0).toFixed(2) : '-'; };
 putFace();
-const qt = new URLSearchParams(location.search).get('t');
-if (qt !== null) renderAt(+qt); else requestAnimationFrame(loop);
+const qs = new URLSearchParams(location.search);
+if (qs.get('t') !== null) renderAt(+qs.get('t'), qs.get('m') || 'idle'); else requestAnimationFrame(loop);
 </script>
 </body>
 </html>
