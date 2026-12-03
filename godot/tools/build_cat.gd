@@ -16,11 +16,11 @@ const LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
 		"hj": Vector2(128, 700), "knee": Vector2(128, 768), "jy": 755.0, "jyl": 680.0},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
-		"hj": Vector2(322, 650), "knee": Vector2(322, 722), "edge": [260, 708, 380, 720]},
+		"hj": Vector2(322, 650), "knee": Vector2(322, 722), "edge": [260, 708, 380, 720], "split": true},
 	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.25, "front": true,
 		"hj": Vector2(553, 712), "knee": Vector2(553, 765), "jy": 712.0, "jyl": 712.0},
 	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.75, "front": true,
-		"hj": Vector2(740, 650), "knee": Vector2(740, 722), "edge": [665, 715, 790, 650]},
+		"hj": Vector2(740, 650), "knee": Vector2(740, 722), "edge": [665, 715, 790, 650], "split": false},
 ]
 const HIP_P := Vector2(260, 560)
 const CHEST_P := Vector2(560, 560)
@@ -55,6 +55,77 @@ func region_w(poly: PackedVector2Array, p: Vector2, band: float) -> float:
 	for i in poly.size():
 		d = min(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])))
 	return 1.0 - sstep(0.0, band, d)
+
+func is_stroke(c: Color) -> bool:
+	return c.a > 0.5 and c.r - c.b > 0.38 and c.g < 0.75
+
+## far leg zone: columns x0..x1, belly line guess from L.edge (extended linearly)
+func far_zone(L: Dictionary) -> Array:
+	return [234, 398]
+
+## per column: y of the bottom of the belly outline over a far leg
+func belly_bottom(img: Image, L: Dictionary) -> Dictionary:
+	var z := far_zone(L)
+	var e: Array = L.edge
+	var raw := {}
+	for x in range(z[0], z[1] + 1):
+		var ye := int(e[1] + (e[3] - e[1]) * float(x - e[0]) / float(e[2] - e[0]))
+		var y0 := -1
+		for y in range(ye - 12, ye + 28):
+			if is_stroke(img.get_pixel(x, y)):
+				y0 = y
+				break
+		var y1 := ye + 8
+		if y0 >= 0:
+			y1 = y0
+			var gap := 0
+			for y in range(y0, y0 + 15):
+				if is_stroke(img.get_pixel(x, y)):
+					y1 = y
+					gap = 0
+				else:
+					gap += 1
+					if gap > 3:
+						break
+		raw[x] = y1
+	var sb := {}
+	for x in raw.keys():
+		var win := []
+		for k in range(x - 3, x + 4):
+			if raw.has(k):
+				win.append(raw[k])
+		win.sort()
+		sb[x] = win[win.size() / 2]
+	return sb
+
+## body texture: far-leg pixels below the belly line removed.
+## far texture: each far leg extended upward (copied rows) so its top hides behind the belly whatever it does.
+func make_textures(img: Image) -> Dictionary:
+	var body := img.duplicate() as Image
+	var far := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	var sbs := {}
+	for L in LEGS:
+		if not L.far or not L.split:
+			continue
+		var sb := belly_bottom(img, L)
+		sbs[L.id] = sb
+		for x in sb.keys():
+			var b: int = sb[x]
+			for y in range(b + 1, img.get_height()):
+				var c := img.get_pixel(x, y)
+				if x >= 256:   # left of this is the near thigh line, not part of the far leg
+					far.set_pixel(x, y, c)
+				var keep := 0.5 if y == b + 1 else 0.0
+				keep = max(keep, sstep(258.0, 234.0, float(x)))   # fade the cut out at its left end (only gap / soft glow there)
+				body.set_pixel(x, y, Color(c.r, c.g, c.b, c.a * keep))
+			if x < 256:
+				continue
+			var src := img.get_pixel(x, min(b + 6, img.get_height() - 1))
+			for y in range(b - 46, b + 6):
+				far.set_pixel(x, y, src)
+	body.save_png("res://art/cat_body.png")
+	far.save_png("res://art/cat_far.png")
+	return sbs
 
 func leg_parent(L: Dictionary) -> String:
 	return "Hip/Chest" if L.front else "Hip"
@@ -100,7 +171,8 @@ func weights(p: Vector2) -> Dictionary:
 		var c: float = col[i] / sum if sum > 1.0 else col[i]
 		var e: Array = L.edge
 		var ye: float = lerp(float(e[1]), float(e[3]), clamp((p.x - e[0]) / (e[2] - e[0]), 0.0, 1.0))
-		var vis: float = c * sstep(ye + 8.0, ye + 34.0, p.y) * (1.0 - near)
+		# far hind leg has its own mesh + texture (split); far front stays here: its right edge is the chest outline
+		var vis: float = 0.0 if L.split else c * sstep(ye + 8.0, ye + 34.0, p.y) * (1.0 - near)
 		var lo := vis * sstep(L.knee.y - 20.0, L.knee.y + 22.0, p.y)
 		w["%s/Leg%s/Paw%s" % [leg_parent(L), L.id, L.id]] = lo
 		w["%s/Leg%s" % [leg_parent(L), L.id]] = vis - lo
@@ -275,11 +347,73 @@ func _init() -> void:
 		var up := bone("Leg" + L.id, L.hj - parent_p, U.angle(), U.length(), 0.0)
 		attach(par, up, root)
 		attach(up, bone("Paw" + L.id, Vector2(U.length(), 0), Lv.angle() - U.angle(), Lv.length(), 0.0), root)
-	var tex: Texture2D = load("res://art/cat.png")
+	var sbs := make_textures(img)
+	if not ResourceLoader.exists("res://art/cat_body.png") or not ResourceLoader.exists("res://art/cat_far.png"):
+		print("textures written; run --import, then this script again")
+		quit()
+		return
+	var tex_body: Texture2D = load("res://art/cat_body.png")
+	var tex_far: Texture2D = load("res://art/cat_far.png")
+	var far_img := Image.load_from_file("res://art/cat_far.png")
+	# far legs: own vertices (not stitched to the body), rigid thigh + lower leg
+	var fv := PackedVector2Array()
+	var fw := []
+	var ftris := []
+	var fvid := {}
+	for L in LEGS:
+		if not L.far or not L.split:
+			continue
+		var z := far_zone(L)
+		var top := 9999
+		for x in sbs[L.id].keys():
+			top = min(top, sbs[L.id][x] - 46)
+		for j in range(int(top / CELL), ny):
+			for i in range(int(z[0] / CELL), int(z[1] / CELL) + 1):
+				var found := false
+				for y in range(max(top, j * CELL - 2), min(H, j * CELL + CELL + 2), 2):
+					for x in range(max(z[0], i * CELL - 2), min(z[1] + 1, i * CELL + CELL + 2), 2):
+						if far_img.get_pixel(x, y).a > 0.03:
+							found = true
+							break
+					if found:
+						break
+				if not found:
+					continue
+				var ids := []
+				for cc in [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]:
+					var key: String = "%s:%d:%d" % [L.id, cc[0], cc[1]]
+					if not fvid.has(key):
+						fvid[key] = fv.size()
+						var p := Vector2(cc[0] * CELL, min(cc[1] * CELL, H))
+						fv.append(p)
+						var lo := sstep(L.knee.y - 20.0, L.knee.y + 22.0, p.y)
+						var w := {}
+						for path in bw.keys():
+							w[path] = 0.0
+						w["%s/Leg%s/Paw%s" % [leg_parent(L), L.id, L.id]] = lo
+						w["%s/Leg%s" % [leg_parent(L), L.id]] = 1.0 - lo
+						fw.append(w)
+					ids.append(fvid[key])
+				ftris.append(PackedInt32Array([ids[0], ids[1], ids[2]]))
+				ftris.append(PackedInt32Array([ids[1], ids[3], ids[2]]))
+	var far_poly := Polygon2D.new()
+	far_poly.name = "FarHind"
+	far_poly.texture = tex_far
+	far_poly.polygon = fv
+	far_poly.uv = fv
+	far_poly.color = Color(0.946, 0.91, 0.874)
+	far_poly.polygons = ftris
+	attach(root, far_poly, root)
+	far_poly.skeleton = far_poly.get_path_to(skel)
+	for path in bw.keys():
+		var arr := PackedFloat32Array()
+		for w in fw:
+			arr.append(w[path])
+		far_poly.add_bone(NodePath(path), arr)
 	for g in ["far", "body", "near"]:
 		var poly := Polygon2D.new()
-		poly.name = {"far": "FarLegs", "body": "Body", "near": "NearLegs"}[g]
-		poly.texture = tex
+		poly.name = {"far": "FarFront", "body": "Body", "near": "NearLegs"}[g]
+		poly.texture = tex_body
 		poly.polygon = verts
 		poly.uv = verts
 		poly.vertex_colors = colors
