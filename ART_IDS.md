@@ -76,5 +76,8 @@
 - 第 2 次（用这张）：**MAHcrddmn8A**（设计 DAHcrbtbOAc，第 2 页是图，导出宽 3200）。Drive：cream_idle_parts_v2.png。切好的在 assets/cats/cream/idle/。
 - 电脑本机也留一份：D:\Kitty\art_masters\
 
+## 小短腿可爱版部件表（2026-12-03，奶白，参考 MAHcetZZQIc）
+- **MAHcrpXVGGI**（设计 DAHcrg35Tus，第 2 页是图，导出宽 3200）。Drive：cream_chibi_parts_v1.png；本机 D:\Kitty\art_masters\。五块：头（含耳、无五官）、豆子身体（下缘有毛）、尾巴、前腿、后腿。外框线中间有很淡的白虚线（缩小看不出，可用代码填）。拼好的静态图：art_masters\cream_chibi_assembled_v1.png。
+
 ## 侧面走路部件表（2026-12-03，奶白侧面）
 - **MAHcrdH0QBo**（设计 DAHcrexnGgU，第 2 页是图，导出宽 3200）。Drive：cream_walk_parts_v1.png；本机 D:\Kitty\art_masters\cream_walk_parts_v1.png。切好的在 assets/cats/cream/walk/（身体前后两半已合成一张 body.png）。
