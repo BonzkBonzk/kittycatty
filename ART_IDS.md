@@ -93,3 +93,6 @@
 
 ## 侧面走路部件表（2026-12-03，奶白侧面）
 - **MAHcrdH0QBo**（设计 DAHcrexnGgU，第 2 页是图，导出宽 3200）。Drive：cream_walk_parts_v1.png；本机 D:\Kitty\art_masters\cream_walk_parts_v1.png。切好的在 assets/cats/cream/walk/（身体前后两半已合成一张 body.png）。
+
+## 睡觉（2026-12-04，奶白侧面趴着蜷起来，参考 Godot 走路猫 MAHcrvLolyU）
+- **MAHcs-hlyf4**（设计 DAHcs3K2wdk，第 2 页，导出宽 3200）。Drive：cream_sleep_v1.png；本机 D:\Kitty\art_masters\cream_sleep_v1.png。脸留白（闭眼用代码画）。
