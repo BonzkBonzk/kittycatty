@@ -39,9 +39,16 @@ func region_w(poly: PackedVector2Array, p: Vector2, band: float) -> float:
 		d = min(d, p.distance_to(q))
 	return 1.0 - sstep(0.0, band, d)
 
+# 0 at/below the ear base, rising to 1 two-thirds of the way up to the tip
+func along(p: Vector2, base: Vector2, tip: Vector2) -> float:
+	var d := tip - base
+	return sstep(0.12, 0.7, (p - base).dot(d) / d.length_squared())
+
 func weights(p: Vector2) -> Dictionary:
-	var ear_l := region_w(EARL_POLY, p, 20.0)
-	var ear_r := region_w(EARR_POLY, p, 20.0)
+	# ears bend from the base: the base (where the ear line meets the head line) never moves,
+	# the tip moves most, so a flick bends the ear softly instead of twisting the head outline
+	var ear_l := region_w(EARL_POLY, p, 20.0) * along(p, EARL_P, EARL_TIP)
+	var ear_r := region_w(EARR_POLY, p, 20.0) * along(p, EARR_P, EARR_TIP)
 	var head: float = 1.0 - sstep(HEAD_R - 40.0, HEAD_R + 10.0, p.distance_to(HEAD_C))
 	head = max(head, max(ear_l, ear_r))
 	# tail end slides along the floor (tip moves most): lines stay straight, nothing lifts off the ground
@@ -97,8 +104,8 @@ func pose(t: float) -> Dictionary:
 	o["Base/Head:position"] = NECK_P + Vector2(0, -RISE * 0.3 * b)
 	o["Base/Head:rotation"] = -0.006 * b
 	# ear flicks every few seconds, not on a beat: right double, left, right, left double
-	o["Base/Head/EarR:rotation"] = 0.2 * (twitch(t, 1.6, 0.32) + 0.7 * twitch(t, 1.95, 0.3) + twitch(t, 7.3, 0.34))
-	o["Base/Head/EarL:rotation"] = -0.17 * (twitch(t, 4.5, 0.34) + twitch(t, 12.2, 0.32) + 0.7 * twitch(t, 12.55, 0.3))
+	o["Base/Head/EarR:rotation"] = 0.17 * (twitch(t, 1.6, 0.32) + 0.7 * twitch(t, 1.95, 0.3) + twitch(t, 7.3, 0.34))
+	o["Base/Head/EarL:rotation"] = -0.15 * (twitch(t, 4.5, 0.34) + twitch(t, 12.2, 0.32) + 0.7 * twitch(t, 12.55, 0.3))
 	# tail tip: curls back a little along the floor and slides out again, twice (a sleepy twitch)
 	o["Base/Tail:position"] = TAIL_P + Vector2(-10.0 * twitch(t, 9.0, 0.8) - 6.0 * twitch(t, 9.9, 0.7), 0)
 	return o
