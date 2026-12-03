@@ -108,3 +108,4 @@
 - 头搁爪上：**MAHcs0EPJtg**（设计 DAHcsw08S0s，第 2 页，宽 3200）。Drive：cream_headpaws_v1.png。
 - 甜甜圈（不用，我说尾巴每只猫可能不一样）：MAHcszAH2fY（设计 DAHcs7GyI9c）。Drive：cream_donut_v1.png。
 - 本机都在 D:\Kitty\art_masters\。
+- 侧躺（重画，用这张）：**MAHcsw5VxIc**（设计 DAHcs1nxr04，第 2 页，宽 3200）。Drive：cream_side_v2.png；本机 art_masters\cream_side_v2.png。头侧着贴地、前后脚放松伸着、尾巴独立在后面。
