@@ -29,15 +29,16 @@ const WHISKER := Color("9a5a32")
 const MOUTH := Color("b04a52")
 const TONGUE := Color("f29ca2")
 
-# ellipse; points above `top` are pushed down onto it (that flat edge is the eyelid)
-func _ell(c: Vector2, rx: float, ry: float, col: Color, top := -INF) -> void:
-	if c.y + ry <= top + 1.0:
+# ellipse; points above the lid line are pushed down onto it (that edge is the eyelid).
+# The lid line is `top` at x = ox and slopes by `tilt` px per px (droops toward the outer corner)
+func _ell(c: Vector2, rx: float, ry: float, col: Color, top := -INF, tilt := 0.0, ox := 0.0) -> void:
+	if c.y + ry <= top - abs(tilt) * rx + 1.0:
 		return
 	var pts := PackedVector2Array()
 	for i in 40:
 		var a := TAU * i / 40.0
 		var p := c + Vector2(cos(a) * rx, sin(a) * ry)
-		p.y = max(p.y, top)
+		p.y = max(p.y, top + tilt * (p.x - ox))
 		pts.append(p)
 	draw_colored_polygon(pts, col)
 
@@ -59,27 +60,41 @@ func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
 		for q in [a, tip, b]:
 			draw_circle(q, 3.5, EYE_DARK)
 		return
-	if lid > 0.88:
+	if lid > 0.8:
 		var l := c + Vector2(-rx, ry * 0.35)
 		var r := c + Vector2(rx, ry * 0.35)
 		draw_polyline(_quad(l, c + Vector2(0, ry * 0.35 + 18), r), EYE_DARK, 7.0, true)
 		draw_circle(l, 3.5, EYE_DARK)
 		draw_circle(r, 3.5, EYE_DARK)
 		return
-	var top := c.y - ry + 2.0 * ry * lid
-	_ell(c, rx, ry, EYE_DARK, top)
-	_ell(c + Vector2(0, ry * 0.18), rx * 0.72, ry * 0.62, IRIS, top + 5.0)
-	_ell(c + Vector2(0, ry * 0.25), rx * 0.42, ry * 0.42, PUPIL, top + 5.0)
-	var h1 := c + Vector2(-rx * 0.3, -ry * 0.38)
-	if h1.y - rx * 0.36 > top:
-		_ell(h1, rx * 0.36, rx * 0.36, Color.WHITE)
+	# tired: the two eyes don't close evenly, and the lids droop toward the outer corners
+	var sleepy := smoothstep(0.3, 0.6, lid)
+	var l: float = clamp(lid + (0.06 if side < 0.0 else -0.06) * sleepy, 0.0, 0.72)
+	var tilt := -0.32 * side * sleepy
+	var top := c.y - ry + 2.0 * ry * l
+	_ell(c, rx, ry, EYE_DARK, top, tilt, c.x)
+	_ell(c + Vector2(0, ry * 0.18), rx * 0.72, ry * 0.62, IRIS, top + 5.0, tilt, c.x)
+	_ell(c + Vector2(0, ry * 0.25), rx * 0.42, ry * 0.42, PUPIL, top + 5.0, tilt, c.x)
+	# sparkle dims as the eyes get heavy (bright big highlights read as wide awake)
+	var dim := 1.0 - 0.55 * sleepy
+	var h1 := c + Vector2(-rx * 0.3, -ry * 0.38 + ry * 0.5 * sleepy)
+	if h1.y - rx * 0.36 * dim > top + tilt * (h1.x - c.x) + 4.0:
+		_ell(h1, rx * 0.36 * dim, rx * 0.36 * dim, Color.WHITE)
 	var h2 := c + Vector2(rx * 0.32, ry * 0.38)
-	if h2.y - rx * 0.15 > top:
-		_ell(h2, rx * 0.15, rx * 0.15, Color.WHITE)
-	if lid > 0.05:
-		# heavy upper lid: a dark line across the eye, slightly wider than it
-		var half: float = rx * sqrt(max(0.0, 1.0 - pow((top - c.y) / ry, 2.0))) + 3.0
-		draw_polyline(_quad(Vector2(c.x - half, top + 2), Vector2(c.x, top - 3), Vector2(c.x + half, top + 2)), EYE_DARK, 7.0, true)
+	if h2.y - rx * 0.15 > top + tilt * (h2.x - c.x):
+		_ell(h2, rx * 0.15 * dim, rx * 0.15 * dim, Color.WHITE)
+	if l > 0.05:
+		# heavy upper lid: a dark line along the drooping lid, a little past the eye at both ends
+		var half: float = rx * sqrt(max(0.0, 1.0 - pow((top - c.y) / ry, 2.0))) + 4.0
+		var a := Vector2(c.x - half, top + 2.0 + tilt * -half)
+		var b := Vector2(c.x + half, top + 2.0 + tilt * half)
+		draw_polyline(_quad(a, Vector2(c.x, top - 3.0), b), EYE_DARK, 7.0, true)
+	# tired brows: inner end raised, outer end low (cartoon worry lines above the eyes)
+	if sleepy > 0.02:
+		var col := Color(LINE, sleepy)
+		var o := c + Vector2(-side * rx * 0.95, -ry - 14.0)
+		var i := c + Vector2(side * rx * 0.55, -ry - 32.0)
+		draw_polyline(_quad(o, (o + i) / 2.0 + Vector2(0, -3), i), col, 5.0, true)
 
 # cat yawn: the ω upper lip stays on top (two little sags under the nose), the jaw drops below it
 # as a rounded bowl; rosy inside, domed tongue at the bottom, two tiny fangs at the lip dips
@@ -181,6 +196,13 @@ func _draw() -> void:
 	if yawn > 0.04:
 		_yawn_mouth()
 	else:
+		# slack jaw while drowsy: a small open mouth under the ω, and a bit of drool when asleep
+		var slack := smoothstep(0.5, 0.8, lid)
+		if slack > 0.02:
+			_ell(Vector2(0, 24), 8.0 * slack, 7.0 * slack, MOUTH)
+		var drool := smoothstep(0.9, 1.0, lid)
+		if drool > 0.02:
+			_tear(Vector2(12, 30 + 6.0 * drool), 5.0 * drool)
 		draw_line(Vector2(0, 6), Vector2(0, 14), LINE, 4.0, true)
 		draw_polyline(_quad(Vector2(0, 14), Vector2(-9, 24), Vector2(-18, 16)), LINE, 4.0, true)
 		draw_polyline(_quad(Vector2(0, 14), Vector2(9, 24), Vector2(18, 16)), LINE, 4.0, true)
