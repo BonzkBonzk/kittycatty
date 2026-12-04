@@ -21,8 +21,8 @@ const PUPIL := Color("2e1a10")
 const BLUSH := Color(0.957, 0.655, 0.643, 0.55)
 const LINE := Color("8a4a2a")
 const WHISKER := Color("9a5a32")
-const MOUTH := Color("6e2a22")
-const TONGUE := Color("e8868a")
+const MOUTH := Color("b04a52")
+const TONGUE := Color("f29ca2")
 
 # ellipse; points above `top` are pushed down onto it (that flat edge is the eyelid)
 func _ell(c: Vector2, rx: float, ry: float, col: Color, top := -INF) -> void:
@@ -76,6 +76,48 @@ func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
 		var half: float = rx * sqrt(max(0.0, 1.0 - pow((top - c.y) / ry, 2.0))) + 3.0
 		draw_polyline(_quad(Vector2(c.x - half, top + 2), Vector2(c.x, top - 3), Vector2(c.x + half, top + 2)), EYE_DARK, 7.0, true)
 
+# cat yawn: the ω upper lip stays on top (two little sags under the nose), the jaw drops below it
+# as a rounded bowl; rosy inside, domed tongue at the bottom, two tiny fangs at the lip dips
+func _yawn_mouth() -> void:
+	var w := 16.0 + 20.0 * yawn          # half width
+	var h := 10.0 + 56.0 * yawn          # how far the jaw drops
+	var top := 16.0
+	var C := Vector2(0, 13)
+	var R := Vector2(w, top)
+	var L := Vector2(-w, top)
+	var cr := Vector2(w * 0.45, top + 12.0)
+	var cl := Vector2(-w * 0.45, top + 12.0)
+	var shape := _quad(C, cr, R)
+	for i in range(1, 24):
+		var a := PI * i / 24.0
+		shape.append(Vector2(w * cos(a), top + h * sin(a)))
+	shape.append_array(_quad(L, cl, C))
+	draw_colored_polygon(shape, MOUTH)
+	# tongue: the part of the bowl below a domed line
+	var tongue := PackedVector2Array()
+	for i in range(0, 25):
+		var a := PI * i / 24.0
+		var p := Vector2(w * 0.92 * cos(a), top + h * 0.95 * sin(a))
+		var dome: float = top + h * (0.62 - 0.12 * (1.0 - pow(p.x / w, 2.0)))
+		if p.y < dome:
+			continue   # above the tongue's top: skip (clamping would stack points and break the fill)
+		tongue.append(p)
+	# close it with the domed top, right to left
+	if tongue.size() > 2:
+		var a0 := tongue[tongue.size() - 1]
+		var b0 := tongue[0]
+		for i in range(1, 12):
+			var x: float = lerp(a0.x, b0.x, i / 12.0)
+			tongue.append(Vector2(x, top + h * (0.62 - 0.12 * (1.0 - pow(x / w, 2.0)))))
+		draw_colored_polygon(tongue, TONGUE)
+	# fangs hang from the middle of each lip sag
+	var s := 3.0 + 5.0 * yawn
+	for x in [w * 0.47, -w * 0.47]:
+		draw_colored_polygon(PackedVector2Array([Vector2(x - s * 0.8, top + 3.0), Vector2(x + s * 0.8, top + 3.0), Vector2(x, top + 6.0 + 2.0 * s)]), Color.WHITE)
+	shape.append(shape[0])
+	draw_polyline(shape, LINE, 4.0, true)
+	draw_line(Vector2(0, 6), C, LINE, 4.0, true)
+
 func _draw() -> void:
 	_ell(Vector2(-158, 14), 34, 17, BLUSH)
 	_ell(Vector2(147, 2), 30, 16, BLUSH)
@@ -85,17 +127,7 @@ func _draw() -> void:
 	nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
 	draw_colored_polygon(nose, Color("e88e92"))
 	if yawn > 0.04:
-		# open mouth hangs from under the nose: dark oval, tongue at the bottom
-		var h := 6.0 + 62.0 * yawn
-		var w := 20.0 + 16.0 * yawn
-		var c := Vector2(0, 12 + h)
-		_ell(c, w, h, MOUTH)
-		_ell(c + Vector2(0, h * 0.55), w * 0.7, h * 0.38, TONGUE, c.y + h * 0.3)
-		var rim := PackedVector2Array()
-		for i in 41:
-			var a := TAU * i / 40.0
-			rim.append(c + Vector2(cos(a) * w, sin(a) * h))
-		draw_polyline(rim, LINE, 4.0, true)
+		_yawn_mouth()
 	else:
 		draw_line(Vector2(0, 6), Vector2(0, 14), LINE, 4.0, true)
 		draw_polyline(_quad(Vector2(0, 14), Vector2(-9, 24), Vector2(-18, 16)), LINE, 4.0, true)
