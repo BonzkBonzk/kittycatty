@@ -271,6 +271,8 @@ func pose(P: Dictionary, t: float) -> Dictionary:
 		d = doze(t)
 		o["Base/Head/Face:lid"] = d[2]
 		o["Base/Head/Face:yawn"] = d[3]
+		# yawning tears: well up during the yawn, stay a moment, then dry
+		o["Base/Head/Face:tear"] = sstep(7.2, 7.8, t) * (1.0 - sstep(9.2, 9.9, t))
 	o["Base/Breath:position"] = Vector2(0, -rise * b)
 	# a nod is mostly the head sinking and sliding forward, only a little tilt (tilt shears the fur)
 	o["Base/Head:position"] = P.neck + Vector2(d[0] * 60.0, -rise * 0.3 * b + d[1])

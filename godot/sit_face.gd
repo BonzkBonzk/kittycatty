@@ -4,11 +4,16 @@ extends Node2D
 ## Two values are keyed by the animation:
 ##   lid  0 = eyes open, 1 = closed (the upper lid comes down as a flat line; past 0.88 the eye
 ##        becomes the sleeping ‿ curve)
+##   tear 0..1 = a little yawning tear at the outer corner of each eye (grows in, then fades)
 ##   yawn 0..1 = mouth opening; when yawning the eyes squeeze shut (> <) and the whiskers lift
 
 @export var lid := 0.35:
 	set(v):
 		lid = v
+		queue_redraw()
+@export var tear := 0.0:
+	set(v):
+		tear = v
 		queue_redraw()
 @export var yawn := 0.0:
 	set(v):
@@ -118,11 +123,58 @@ func _yawn_mouth() -> void:
 	draw_polyline(shape, LINE, 4.0, true)
 	draw_line(Vector2(0, 6), C, LINE, 4.0, true)
 
+func _process(_d: float) -> void:
+	if daze() > 0.0:
+		queue_redraw()
+
+func _t() -> float:
+	var ap: AnimationPlayer = owner.get_node_or_null("Anim") if owner else null
+	return ap.current_animation_position if ap and ap.is_playing() else Time.get_ticks_msec() / 1000.0
+
+# drowsy marks (blue little bursts beside the head, like a sleepy-baby picture): show while the
+# lids are heavy, not while yawning or wide awake
+func daze() -> float:
+	return smoothstep(0.55, 0.85, lid) * (1.0 - smoothstep(0.05, 0.3, yawn))
+
+func _burst(c: Vector2, k: float, t: float) -> void:
+	if k <= 0.01:
+		return
+	var col := Color(0.42, 0.68, 0.9, k)
+	var s := 1.0 + 0.12 * sin(t * 5.0)
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.2
+		var d := Vector2(cos(a), sin(a))
+		draw_line(c + d * 12.0 * s, c + d * (12.0 + 13.0 * k) * s, col, 5.0, true)
+		draw_circle(c + d * 12.0 * s, 2.5, col)
+		draw_circle(c + d * (12.0 + 13.0 * k) * s, 2.5, col)
+
+# teardrop: round bottom, pointed top, light blue with a white glint
+func _tear(c: Vector2, r: float) -> void:
+	if r < 1.0:
+		return
+	var pts := PackedVector2Array()
+	for i in 21:
+		var a := PI * i / 20.0 - PI   # top half: narrows to a point
+		pts.append(c + Vector2(cos(a) * r * (1.0 + sin(a) * 0.55), sin(a) * r * 1.7))
+	for i in range(1, 20):
+		var a := PI * i / 20.0        # bottom half: round
+		pts.append(c + Vector2(cos(a) * r, sin(a) * r))
+	draw_colored_polygon(pts, Color(0.72, 0.88, 1.0, 0.9))
+	pts.append(pts[0])
+	draw_polyline(pts, Color(0.45, 0.65, 0.9), 2.5, true)
+	draw_circle(c + Vector2(-r * 0.35, -r * 0.2), r * 0.28, Color(1, 1, 1, 0.95))
+
 func _draw() -> void:
 	_ell(Vector2(-158, 14), 34, 17, BLUSH)
 	_ell(Vector2(147, 2), 30, 16, BLUSH)
 	_eye(Vector2(-93, -38), 33, 40, 1.0)
 	_eye(Vector2(84, -46), 31, 39, -1.0)
+	# tears sit at the outer-lower corner of each eye
+	_tear(Vector2(-93 - 36, -38 + 24), 11.0 * tear)
+	_tear(Vector2(84 + 34, -46 + 26), 12.0 * tear)
+	var tt := _t()
+	_burst(Vector2(-300, -150), daze(), tt)
+	_burst(Vector2(285, -170), daze(), tt + 1.3)
 	var nose := _quad(Vector2(-10, 0), Vector2(0, -7), Vector2(10, 0))
 	nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
 	draw_colored_polygon(nose, Color("e88e92"))
