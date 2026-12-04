@@ -109,3 +109,4 @@
 - 甜甜圈（不用，我说尾巴每只猫可能不一样）：MAHcszAH2fY（设计 DAHcs7GyI9c）。Drive：cream_donut_v1.png。
 - 本机都在 D:\Kitty\art_masters\。
 - 侧躺（重画，用这张）：**MAHcsw5VxIc**（设计 DAHcs1nxr04，第 2 页，宽 3200）。Drive：cream_side_v2.png；本机 art_masters\cream_side_v2.png。头侧着贴地、前后脚放松伸着、尾巴独立在后面。
+- 坐着（打瞌睡用）：**MAHcwLWx478**（设计 DAHcwDudwR0，第 2 页，宽 3200）。Drive：cream_sit_v1.png；本机 art_masters\cream_sit_v1.png。侧面坐、头空白（脸用代码画）、尾巴绕在前脚边。原图身体比走路猫大很多，用 prep 缩 0.73 + squash_body 横向（x<520 ×0.75）+ 纵向（下巴下面 ×0.72）。

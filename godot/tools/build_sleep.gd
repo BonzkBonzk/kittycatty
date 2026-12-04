@@ -112,8 +112,28 @@ const POSES := [
 			 "ev": [[9.0, 0.9, 0.08], [11.0, 0.8, 0.06]]},
 		],
 	},
+	# sitting, dozing off: not a sleep pose, but the same rig (breath, head, ears, tail) plus a
+	# head nod and an animated face (sit_face.gd: eyelids + yawn), see doze() below
+	{
+		"name": "sit_doze", "tex": "res://art/cat_sit.png", "mode": "doze", "anim": "doze",
+		"rise": 10.0, "back_y": 420.0, "body_x": [-INF, 860.0],
+		"head_c": Vector2(700, 315), "head_r": 300.0, "head_back_band": 170.0, "head_floor": 525.0, "neck": Vector2(700, 530),
+		"face": Vector2(712, 312), "face_rot": 0.0, "face_scale": 0.93, "face_script": "res://sit_face.gd",
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(545, 195), "tip": Vector2(505, 60),
+			 "poly": [Vector2(440, 240), Vector2(470, 30), Vector2(570, 30), Vector2(630, 150), Vector2(560, 240)],
+			 "ev": [[2.2, 0.34, -0.15], [11.0, 0.32, -0.15]]},
+			{"name": "EarR", "parent": "Head", "base": Vector2(805, 165), "tip": Vector2(830, 25),
+			 "poly": [Vector2(730, 150), Vector2(790, 0), Vector2(880, 0), Vector2(910, 200), Vector2(820, 210)],
+			 "ev": [[3.4, 0.32, 0.17], [3.75, 0.3, 0.12], [12.4, 0.34, 0.17]]},
+			# tail lies along the floor round the front paws: the tip slides back like the curled cat's
+			{"name": "Tail", "parent": "Base", "base": Vector2(300, 900), "tip": Vector2(500, 900),
+			 "poly": [Vector2(320, 845), Vector2(470, 840), Vector2(535, 880), Vector2(535, 960), Vector2(320, 960)],
+			 "band": 30.0, "along": [0.0, 1.0], "type": "slide", "dir": Vector2(-1, 0),
+			 "ev": [[2.6, 0.8, 16.0], [10.2, 0.7, 12.0]]},
+		],
+	},
 ]
-
 func sstep(a: float, b: float, v: float) -> float:
 	var t: float = clamp((v - a) / (b - a), 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
@@ -138,6 +158,14 @@ func part_path(P: Dictionary, part: Dictionary) -> String:
 func weights(P: Dictionary, p: Vector2, ground: float) -> Dictionary:
 	var w := {}
 	var head: float = 1.0 - sstep(P.head_r - 40.0, P.head_r + 10.0, p.distance_to(P.head_c))
+	if P.has("head_back_band"):
+		# back of the head (the side away from the face): hand over to the body slowly, so the fur
+		# strokes there bend a little over a wide area instead of being sheared in a thin band
+		var soft: float = 1.0 - sstep(P.head_r - P.head_back_band, P.head_r + 20.0, p.distance_to(P.head_c))
+		head = lerp(soft, head, sstep(P.head_c.x - 140.0, P.head_c.x + 20.0, p.x))
+	if P.has("head_floor"):
+		# upright head: nothing under the chin line follows it (the chest stays with the body)
+		head *= 1.0 - sstep(P.head_floor - 30.0, P.head_floor + 30.0, p.y)
 	var on_head := 0.0
 	var on_body := 0.0
 	for part in P.parts:
@@ -145,7 +173,10 @@ func weights(P: Dictionary, p: Vector2, ground: float) -> Dictionary:
 		w[part_path(P, part)] = pw
 		if part.parent == "Head":
 			on_head += pw
-			head = max(head, pw)
+			# the whole ear region belongs to the head (near its base the Head bone carries it);
+			# needed when the head turns a lot (dozing nod), the sleep poses keep the old weights
+			var ear: float = region_w(PackedVector2Array(part.poly), p, 90.0) if P.has("head_floor") else pw
+			head = max(head, ear)
 	for part in P.parts:
 		if part.parent != "Head":
 			w[part_path(P, part)] *= (1.0 - head)
@@ -194,12 +225,56 @@ func twitch(t: float, t0: float, dur: float) -> float:
 		return sin(PI * 0.5 * u / 0.2)
 	return 0.5 + 0.5 * cos(PI * (u - 0.2) / 0.8)
 
+# dozing off while sitting, one loop: [time s, head rot, head drop px, lid, yawn, ears back]
+# sleepy eyes -> lids sink and the head nods down -> jerks awake (eyes wide, ears up) ->
+# big yawn (head tips back, ears back, eyes squeezed) -> nods off again, softer -> lifts back
+const DOZE := [
+	[0.0, 0, 0.0, 0.35, 0.0, 0.0],
+	[1.6, 0, 0.0, 0.42, 0.0, 0.0],
+	[4.6, 0.094, 14.0, 1.0, 0.0, 0.05],
+	[5.4, 0.105, 16.0, 1.0, 0.0, 0.05],
+	[5.62, -0.022, -4.0, 0.0, 0.0, -0.1],
+	[6.0, 0, 0.0, 0.08, 0.0, 0.0],
+	[6.7, 0, 0.0, 0.25, 0.0, 0.0],
+	[7.4, -0.072, -6.0, 0.6, 0.95, 0.14],
+	[8.3, -0.082, -7.0, 0.6, 1.0, 0.16],
+	[8.9, 0, 0.0, 0.45, 0.0, 0.0],
+	[9.3, 0, 0.0, 0.45, 0.0, 0.0],
+	[13.6, 0.066, 9.0, 0.92, 0.0, 0.03],
+	[14.6, 0.066, 9.0, 0.92, 0.0, 0.03],
+	[15.6, 0, 0.0, 0.35, 0.0, 0.0],
+]
+const BLINKS := [0.9, 6.35, 9.6]
+
+func doze(t: float) -> Array:
+	for i in DOZE.size() - 1:
+		var a: Array = DOZE[i]
+		var b: Array = DOZE[i + 1]
+		if t >= a[0] and t <= b[0]:
+			var u := sstep(a[0], b[0], t)
+			var o := []
+			for k in range(1, 6):
+				o.append(lerp(float(a[k]), float(b[k]), u))
+			for bt in BLINKS:
+				var v: float = (t - float(bt)) / 0.22
+				if v > 0.0 and v < 1.0:
+					o[2] = max(o[2], 1.0 - abs(v * 2.0 - 1.0))
+			return o
+	return [0.0, 0.0, 0.35, 0.0, 0.0]
+
 func pose(P: Dictionary, t: float) -> Dictionary:
 	var b := breath(t)
 	var o := {}
-	o["Base/Breath:position"] = Vector2(0, -RISE * b)
-	o["Base/Head:position"] = P.neck + Vector2(0, -RISE * 0.3 * b)
-	o["Base/Head:rotation"] = -0.006 * b
+	var rise: float = P.get("rise", RISE)
+	var d := [0.0, 0.0, 0.0, 0.0, 0.0]
+	if P.get("mode", "") == "doze":
+		d = doze(t)
+		o["Base/Head/Face:lid"] = d[2]
+		o["Base/Head/Face:yawn"] = d[3]
+	o["Base/Breath:position"] = Vector2(0, -rise * b)
+	# a nod is mostly the head sinking and sliding forward, only a little tilt (tilt shears the fur)
+	o["Base/Head:position"] = P.neck + Vector2(d[0] * 60.0, -rise * 0.3 * b + d[1])
+	o["Base/Head:rotation"] = -0.006 * b + d[0]
 	for part in P.parts:
 		var s := 0.0
 		for e in part.ev:
@@ -208,7 +283,9 @@ func pose(P: Dictionary, t: float) -> Dictionary:
 		if part.get("type", "rot") == "slide":
 			o[part_path(P, part) + ":position"] = rel + part.dir * s
 		else:
-			o[part_path(P, part) + ":rotation"] = s
+			# ears fold back (tips toward the tail) when yawning, perk up when startled
+			var back: float = -d[4] if part.parent == "Head" else 0.0
+			o[part_path(P, part) + ":rotation"] = s + back
 	return o
 
 func build(P: Dictionary) -> void:
@@ -286,17 +363,19 @@ func build(P: Dictionary) -> void:
 		poly.add_bone(NodePath(path), arr)
 	var face := Node2D.new()
 	face.name = "Face"
-	face.set_script(load("res://sleep_face.gd"))
+	face.set_script(load(P.get("face_script", "res://sleep_face.gd")))
 	face.position = P.face - P.neck
 	face.rotation = P.face_rot
+	face.scale = Vector2.ONE * P.get("face_scale", 1.0)
 	face.z_index = 1
 	attach(head, face, root)
-	var zzz := Node2D.new()
-	zzz.name = "Zzz"
-	zzz.set_script(load("res://sleep_zzz.gd"))
-	zzz.position = P.zzz
-	zzz.z_index = 1
-	attach(root, zzz, root)
+	if P.has("zzz"):
+		var zzz := Node2D.new()
+		zzz.name = "Zzz"
+		zzz.set_script(load("res://sleep_zzz.gd"))
+		zzz.position = P.zzz
+		zzz.z_index = 1
+		attach(root, zzz, root)
 	# ---- animation ----
 	var a := Animation.new()
 	a.length = LOOP
@@ -315,12 +394,14 @@ func build(P: Dictionary) -> void:
 				tr[prop] = i
 			a.track_insert_key(tr[prop], time, Q[prop])
 	var lib := AnimationLibrary.new()
-	lib.add_animation("sleep", a)
+	var an: String = P.get("anim", "sleep")
+	root.set_meta("anim", an)
+	lib.add_animation(an, a)
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	attach(root, ap, root)
 	ap.add_animation_library("", lib)
-	ap.autoplay = "sleep"
+	ap.autoplay = an
 	var ps := PackedScene.new()
 	ps.pack(root)
 	var err := ResourceSaver.save(ps, "res://%s.tscn" % P.name)
