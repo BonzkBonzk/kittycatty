@@ -1,0 +1,65 @@
+---
+name: cat-anim-check
+description: Check a KittyCatty cat animation (Godot, godot/main.tscn) before showing it to the user - record the real game frame by frame at phone size, look at contact sheets, zoom on joints, check picture swaps (cuts) and engine errors, against the user's self-check list. Use after any change to a cat pose, animation, face or the pose chain, and before reporting it done.
+---
+
+# Cat animation check
+
+The user's rule (GAME_NOTES.md, 「猫动画：我的需求」): **never show an animation with a flaw you could have seen yourself.**
+They should never have to point out the same kind of problem twice. Run this whole check, fix what it finds, run it again,
+and only then report. Read that section of GAME_NOTES.md first: it is the source of the list below.
+
+Scripts are in `scripts/` next to this file (PowerShell; call them by full path). Renders go to `%TEMP%\kitty_renders\`,
+not the repo.
+
+## 1. Record the real game
+
+```powershell
+& "<skill>\scripts\render.ps1" -Start stretch -Frames 170 -Size phone
+& "<skill>\scripts\render.ps1" -Start stretch -Frames 170 -Size big
+```
+
+- `-Start` is a state in main.gd's ORDER (walk, idle, sleep..., sit_doze, stretch, stretch2). Taps are locked while recording.
+- `phone` (390x844) is what the user sees. `big` (1100x1300) is for detail; the script puts project.godot back afterwards.
+- A chain plays on its own (doze -> stretch -> stretch2 -> walk). Record from the first state through the end of the
+  chain plus about 1 s, so every swap is in the recording.
+- The script lists engine errors and warns about a frozen recording (many identical frames). **Errors must be 0.**
+  If frozen, re-run before judging anything.
+- A new PNG must be imported (`--headless --path godot --import`) before `tools/build_sleep.gd` can use it.
+
+## 2. Look at it
+
+1. **Overview:** `sheet.ps1 -Dir <render> -Frames <every 5-10 frames> -Scale 0.25 -Cols 8`. Read it as one movement:
+   does it read as a real cat (anticipation, the action, follow-through, settling)? Does anything snap, crop or hold dead?
+2. **Every picture swap:** `handoff.ps1 -Dir <render> -Cut <first frame of the new picture>`. In the overlay the heads should
+   nearly coincide. Also run a sheet of cut-2 .. cut+3. Check the camera too: the cat must never be cropped at the frame edge.
+3. **Joints, zoomed:** a sheet with a small crop and `-Scale 1.5`-2 at the rest frame and at the peak of each move:
+   neck and chin, ear roots, where a leg or tail meets the body, the face. Look for folded, thinned, broken or doubled
+   outlines and fur that shears.
+4. **What moves:** `diff.ps1 -Dir <render> -A <n> -B <m>` (red = changed). Still parts must stay grey; breathing moves the
+   body, not the floor or the head outline.
+
+## 3. The self-check list (all must pass)
+
+1. Phone size 390x844: is the action readable?
+2. Every joint line zoomed: no fold, break or thin stretch.
+3. Overlays (Zzz, bubbles, tears, drowsy marks) never cover ears or outlines, and only show when they mean something.
+4. Same head size and body length as the walking cat (compare the head width at each swap to the walk).
+5. Test the real way it is played: main.tscn, taps, the automatic chain, the web build after export.
+6. Real cat anatomy and behaviour: no 违和感. Compare with real cat reference when unsure.
+
+## 4. Before reporting
+
+- Fix everything found, then re-run steps 1-2 on what changed.
+- Export: `godot.exe --headless --path godot --export-release "Web" D:/Kitty/kittycatty/play/index.html`.
+- Update GAME_NOTES.md (CRLF file: use the Edit tool, then grep that the new lines are there), commit, push to main.
+- Send the user one phone-size sheet of the whole action. Say honestly what is a known limit (for example a swap with
+  no in-between drawing), not as a hidden flaw.
+
+## Known traps
+
+- Big poses are separate drawings swapped at the fastest moment; a mesh warp only does small moves (about 20-30 degrees).
+  Pushing a warp further (head drop over ~50 px, big rotations) crushes outlines: check zoomed.
+- A face shape drawn with `draw_colored_polygon` must not fold over itself (clip with `Geometry2D.intersect_polygons`),
+  or the engine prints "triangulation failed" and the shape vanishes.
+- PowerShell: backticks in double-quoted strings are escapes; write .gd/.tscn without BOM, project.godot with BOM.

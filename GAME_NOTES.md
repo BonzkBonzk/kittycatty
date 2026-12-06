@@ -23,7 +23,7 @@
 - 做法备忘：
   - 生成：`godot/tools/build_cat.gd`（跑两次，中间 `--import`），再 `--export-release "Web" D:/Kitty/kittycatty/play/index.html`。Godot 在 `E:\SteamLibrary\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe`。
   - 远侧两条腿各自一层（cat_far.png），身体图 cat_body.png 已擦掉远侧腿。
-  - 逐帧检查：暂时把 project.godot 视窗改 1100x1300，`--write-movie dir/f.png --fixed-fps 20 --quit-after 40 res://main.tscn`，看完改回来；拼成一张总览看。
+  - 逐帧检查：用 skill **cat-anim-check**（`.claude/skills/cat-anim-check/`，2026-12-07 起）：录真游戏（手机/大尺寸，自动改回 project.godot、列出引擎错误、发现卡住的录影）、拼总览、换图前后叠图、关节放大、差异图。
   - 参考影片拆帧用 `C:\Program Files\SteelSeries\GG\apps\moments\ffmpeg.exe`。
 
 ## 动作清单（2026-12-04 我列的，一个一个做，做完打勾）
@@ -63,6 +63,7 @@
   - 第①阶段的 6 个动作按钮和"再来10只"只在领养画面；领养后猫自己动。底下"换一只猫"会清掉存档。
 
 ## 版本记录
+- 2026-12-07：我拿 ChatGPT 建议的 GitHub skill 清单来问。AI 真的去读了每个仓库的 SKILL.md：都不装。以后做玩法/界面时可考虑 Xyloforge `game-detail-bar`（任何引擎都适用的完成度清单）和 Valgard `game-ui-design`（游戏界面画风）。Donchitos 是整套项目模板（自己的 CLAUDE.md、hooks），会跟我们的规则冲突；taste-skill、frontend-design、canvas-design、ui-ux-pro-max 是网页/海报用；game-asset-pipeline 跟 Canva 流程冲突。我同意改成做一个自己的 skill：**cat-anim-check**，把 AI 检查动画的脚本从临时文件夹搬进仓库（以前重开机就会没）。也讨论了"每个阶段各开 session 同时做"：AI 建议最多同时 2 个、改的文件要不同，因为大部分动作改同一批文件，而且我对一个动作的意见会用到所有动作。
 - 2026-12-07：伸懒腰做好，接在打瞌睡后面。我问"动画能做到从打瞌睡到伸懒腰吗"：可以，做法是每个大姿势一张图，在动作最快的那一下换图。顺序：打瞌睡一轮（15.6 秒）→ 伸懒腰①（4.4 秒）→ 伸懒腰②（2.6 秒）→ 自动走路。点画面顺序改成：走 → 停 → 5 种睡姿 → 打瞌睡（之后自动接）。细节：②开头猫从后面往前冲一下，盖住两张图的位置差；镜头换宽的姿势时立刻拉远（不会切到猫），回走路时慢慢拉近；修了脸的眼皮画法（有时三角化失败报错）和刚开口的哈欠嘴形状。
 - 2026-12-04：我说以后 AI 自动 push 和写 GAME_NOTES（不用再叫我跑 git push）。
 - 2026-12-04：我列了接下来要的动作（伸懒腰、跑、几个休息状态、逗猫棒、摸头反应、摸肚子翻肚、生气表情、抓老鼠），问 Godot 做不做得到大动作。记在「动作清单」，一个一个做。AI 发现之前几次版本记录没写进来（文件是 Windows 换行，替换没对上），这次一起补上。
