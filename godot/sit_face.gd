@@ -29,19 +29,28 @@ const WHISKER := Color("9a5a32")
 const MOUTH := Color("b04a52")
 const TONGUE := Color("f29ca2")
 
-# ellipse; points above the lid line are pushed down onto it (that edge is the eyelid).
+# ellipse, cut off above the lid line (that edge is the eyelid).
 # The lid line is `top` at x = ox and slopes by `tilt` px per px (droops toward the outer corner)
 func _ell(c: Vector2, rx: float, ry: float, col: Color, top := -INF, tilt := 0.0, ox := 0.0) -> void:
-	if c.y + ry <= top - abs(tilt) * rx + 1.0:
+	if rx < 1.0 or ry < 1.0:
 		return
 	var pts := PackedVector2Array()
 	for i in 40:
 		var a := TAU * i / 40.0
-		var p := c + Vector2(cos(a) * rx, sin(a) * ry)
-		p.y = max(p.y, top + tilt * (p.x - ox))
-		pts.append(p)
-	draw_colored_polygon(pts, col)
-
+		pts.append(c + Vector2(cos(a) * rx, sin(a) * ry))
+	if top == -INF:
+		draw_colored_polygon(pts, col)
+		return
+	# real clip against the half-plane under the lid line (pushing points down onto a sloped line
+	# folds the outline over itself when the line crosses the lower half, and the fill fails)
+	var x0 := c.x - rx - 10.0
+	var x1 := c.x + rx + 10.0
+	var below := PackedVector2Array([
+		Vector2(x0, top + tilt * (x0 - ox)), Vector2(x1, top + tilt * (x1 - ox)),
+		Vector2(x1, c.y + ry + 10.0), Vector2(x0, c.y + ry + 10.0)])
+	for poly in Geometry2D.intersect_polygons(pts, below):
+		if poly.size() >= 3:
+			draw_colored_polygon(poly, col)
 func _quad(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in 13:
@@ -105,8 +114,10 @@ func _yawn_mouth() -> void:
 	var C := Vector2(0, 13)
 	var R := Vector2(w, top)
 	var L := Vector2(-w, top)
-	var cr := Vector2(w * 0.45, top + 12.0)
-	var cl := Vector2(-w * 0.45, top + 12.0)
+	# lip sags never hang below the opening jaw (the outline would cross itself while it starts to open)
+	var sag: float = min(12.0, h * 0.5)
+	var cr := Vector2(w * 0.45, top + sag)
+	var cl := Vector2(-w * 0.45, top + sag)
 	var shape := _quad(C, cr, R)
 	for i in range(1, 24):
 		var a := PI * i / 24.0

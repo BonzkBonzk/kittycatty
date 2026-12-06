@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://sleep_flat.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://sleep_paws.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://sit_doze.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://stretch.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://stretch2.tscn" id="10"]
 
 [node name="Main" type="Node2D" unique_id=171992421]
 script = ExtResource("1")
@@ -15,6 +17,12 @@ script = ExtResource("1")
 [node name="Cat" parent="." unique_id=374258288 instance=ExtResource("2")]
 
 [node name="sit_doze" parent="." unique_id=500111227 instance=ExtResource("8")]
+visible = false
+
+[node name="stretch" parent="." unique_id=500111228 instance=ExtResource("9")]
+visible = false
+
+[node name="stretch2" parent="." unique_id=500111229 instance=ExtResource("10")]
 visible = false
 
 [node name="sleep" parent="." unique_id=500111222 instance=ExtResource("3")]

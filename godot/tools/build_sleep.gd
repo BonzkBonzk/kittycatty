@@ -133,6 +133,56 @@ const POSES := [
 			 "ev": [[2.6, 0.8, 16.0], [10.2, 0.7, 12.0]]},
 		],
 	},
+	# stretch, part 1 (front legs forward, rear up): plays once after dozing, then part 2
+	{
+		"name": "stretch", "tex": "res://art/cat_stretch.png", "mode": "stretch", "anim": "stretch",
+		"length": 4.4, "loop": false,
+		"rise": 6.0, "back_y": 300.0, "body_x": [-INF, 560.0],
+		"head_c": Vector2(900, 610), "head_r": 260.0, "head_back_band": 170.0, "head_floor": 795.0,
+		"neck": Vector2(700, 720),
+		"face": Vector2(915, 625), "face_rot": 0.0, "face_scale": 0.95, "face_script": "res://sit_face.gd",
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(745, 480), "tip": Vector2(700, 385),
+			 "poly": [Vector2(650, 560), Vector2(655, 365), Vector2(760, 365), Vector2(825, 460), Vector2(720, 560)],
+			 "ev": [[0.3, 0.32, -0.12]]},
+			{"name": "EarR", "parent": "Head", "base": Vector2(1060, 470), "tip": Vector2(1110, 395),
+			 "poly": [Vector2(990, 470), Vector2(1090, 375), Vector2(1155, 385), Vector2(1155, 560), Vector2(1050, 505)],
+			 "ev": [[3.2, 0.32, 0.14]]},
+			{"name": "Tail", "parent": "Breath", "base": Vector2(190, 330), "tip": Vector2(100, 40),
+			 "poly": [Vector2(0, 0), Vector2(230, 0), Vector2(250, 300), Vector2(170, 380), Vector2(20, 330)],
+			 "ev": [[0.6, 1.2, 0.08], [2.4, 1.2, -0.06]]},
+			# both front paws: slide along the floor (pulled back at the start, reach out, come back)
+			{"name": "Paws", "parent": "Base", "base": Vector2(850, 880), "tip": Vector2(1250, 880),
+			 "poly": [Vector2(985, 805), Vector2(1306, 805), Vector2(1306, 962), Vector2(985, 962)],
+			 "band": 40.0, "along": [0.0, 1.0], "type": "slide", "dir": Vector2(1, 0), "ev": []},
+		],
+	},
+	# stretch, part 2 (weight forward, one hind leg pushed back): plays once, then the cat walks
+	{
+		"name": "stretch2", "tex": "res://art/cat_stretch2.png", "mode": "stretch", "anim": "stretch2",
+		"table": "STRETCH2", "lunge": Vector2(-100, 0), "lunge_t": 0.35, "shake": [0.7, 1.0, 1.8, 2.1], "leg_shake": 0.012, "tears": false,
+		"length": 2.6, "loop": false,
+		"rise": 6.0, "back_y": 414.0, "body_x": [-INF, 700.0],
+		"head_c": Vector2(930, 375), "head_r": 265.0, "head_back_band": 170.0, "head_floor": 610.0,
+		"neck": Vector2(820, 580),
+		"face": Vector2(942, 385), "face_rot": 0.0, "face_scale": 0.97, "face_script": "res://sit_face.gd",
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(790, 160), "tip": Vector2(765, 25),
+			 "poly": [Vector2(690, 230), Vector2(730, 10), Vector2(820, 10), Vector2(880, 140), Vector2(790, 230)],
+			 "ev": [[0.4, 0.32, -0.1]]},
+			{"name": "EarR", "parent": "Head", "base": Vector2(1075, 150), "tip": Vector2(1115, 25),
+			 "poly": [Vector2(1000, 140), Vector2(1090, 5), Vector2(1160, 15), Vector2(1170, 230), Vector2(1080, 190)],
+			 "ev": [[1.6, 0.32, 0.12]]},
+			{"name": "Tail", "parent": "Breath", "base": Vector2(285, 615), "tip": Vector2(30, 640),
+			 "poly": [Vector2(0, 560), Vector2(285, 575), Vector2(270, 625), Vector2(200, 675), Vector2(0, 725)],
+			 "ev": [[0.4, 1.6, 0.06]]},
+			# stretched hind leg: turns at the hip (lifts a little and holds, trembling, then sets down)
+			{"name": "Leg", "parent": "Base", "base": Vector2(330, 650), "tip": Vector2(120, 910),
+			 "poly": [Vector2(290, 600), Vector2(340, 640), Vector2(440, 705), Vector2(300, 830), Vector2(170, 945),
+					  Vector2(90, 935), Vector2(100, 870), Vector2(215, 705)],
+			 "band": 35.0, "along": [0.1, 0.55], "ev": []},
+		],
+	},
 ]
 func sstep(a: float, b: float, v: float) -> float:
 	var t: float = clamp((v - a) / (b - a), 0.0, 1.0)
@@ -262,6 +312,45 @@ func doze(t: float) -> Array:
 			return o
 	return [0.0, 0.0, 0.35, 0.0, 0.0]
 
+# stretch part 1, once: [time s, head rot, head dy, lid, yawn, ears back, rear dy, paws dx]
+# starts gathered (rear low, paws pulled in, head high) -> reaches out -> squints, big yawn while
+# trembling at full stretch -> relaxes -> weight shifts forward (paws in, head up) for part 2
+const STRETCH := [
+	[0.0, -0.05, -40.0, 0.3, 0.0, 0.0, 70.0, -110.0],
+	[0.7, 0.0, 0.0, 0.45, 0.0, 0.08, 0.0, 0.0],
+	[1.1, 0.0, 0.0, 0.7, 0.4, 0.12, -6.0, 6.0],
+	[1.5, -0.06, -6.0, 0.7, 1.0, 0.18, -8.0, 8.0],
+	[2.6, -0.06, -6.0, 0.7, 1.0, 0.18, -8.0, 8.0],
+	[3.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.0],
+	[3.5, 0.0, 0.0, 0.35, 0.0, 0.0, 0.0, 0.0],
+	[4.4, -0.05, -55.0, 0.3, 0.0, 0.0, 12.0, -45.0],
+]
+
+# stretch part 2, once: [time s, head rot, head dy, lid, yawn, ears back, rear dy, leg rot]
+# head comes up from low (matches the end of part 1) -> hind leg pushes back and up, content
+# squint, trembles -> leg sets down, eyes open: ready to walk
+const STRETCH2 := [
+	[0.0, 0.03, 45.0, 0.35, 0.0, 0.0, 0.0, 0.0],
+	[0.35, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.05],
+	[0.8, 0.0, 0.0, 0.52, 0.0, 0.05, 0.0, 0.1],
+	[1.9, 0.0, 0.0, 0.52, 0.0, 0.05, 0.0, 0.1],
+	[2.3, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0, 0.0],
+	[2.6, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0, 0.0],
+]
+
+func keyed(table: Array, t: float, n: int) -> Array:
+	for i in table.size() - 1:
+		var a: Array = table[i]
+		var b: Array = table[i + 1]
+		if t >= a[0] and t <= b[0]:
+			var u := sstep(a[0], b[0], t)
+			var o := []
+			for k in range(1, n + 1):
+				o.append(lerp(float(a[k]), float(b[k]), u))
+			return o
+	var last: Array = table[table.size() - 1]
+	return last.slice(1, n + 1)
+
 func pose(P: Dictionary, t: float) -> Dictionary:
 	var b := breath(t)
 	var o := {}
@@ -273,7 +362,24 @@ func pose(P: Dictionary, t: float) -> Dictionary:
 		o["Base/Head/Face:yawn"] = d[3]
 		# yawning tears: well up during the yawn, stay a moment, then dry
 		o["Base/Head/Face:tear"] = sstep(7.2, 7.8, t) * (1.0 - sstep(9.2, 9.9, t))
-	o["Base/Breath:position"] = Vector2(0, -rise * b)
+	var hip := 0.0
+	var paw := 0.0
+	if P.get("mode", "") == "stretch":
+		var s: Array = keyed(STRETCH2 if P.get("table", "") == "STRETCH2" else STRETCH, t, 7)
+		d = [s[0], s[1], s[2], s[3], s[4]]
+		# trembling at full stretch
+		var w: Array = P.get("shake", [0.8, 1.2, 2.5, 2.9])
+		var shake := sstep(w[0], w[1], t) * (1.0 - sstep(w[2], w[3], t)) * sin(TAU * 9.0 * t)
+		hip = s[5] + 3.0 * shake
+		paw = s[6] + P.get("leg_shake", 2.0) * shake
+		o["Base/Head/Face:lid"] = d[2]
+		o["Base/Head/Face:yawn"] = d[3]
+		if P.get("tears", true):
+			o["Base/Head/Face:tear"] = sstep(1.4, 1.9, t) * (1.0 - sstep(3.2, 3.8, t))
+	if P.has("lunge"):
+		# starts back where the previous picture left the cat, lunges forward into this pose
+		o["Base:position"] = P.lunge * (1.0 - sstep(0.0, P.lunge_t, t))
+	o["Base/Breath:position"] = Vector2(0, -rise * b + hip)
 	# a nod is mostly the head sinking and sliding forward, only a little tilt (tilt shears the fur)
 	o["Base/Head:position"] = P.neck + Vector2(d[0] * 60.0, -rise * 0.3 * b + d[1])
 	o["Base/Head:rotation"] = -0.006 * b + d[0]
@@ -283,10 +389,14 @@ func pose(P: Dictionary, t: float) -> Dictionary:
 			s += e[2] * twitch(t, e[0], e[1])
 		var rel: Vector2 = part.base - (P.neck if part.parent == "Head" else Vector2.ZERO)
 		if part.get("type", "rot") == "slide":
+			if part.name == "Paws":
+				s += paw
 			o[part_path(P, part) + ":position"] = rel + part.dir * s
 		else:
 			# ears fold back (tips toward the tail) when yawning, perk up when startled
 			var back: float = -d[4] if part.parent == "Head" else 0.0
+			if part.name == "Leg":
+				back = paw
 			o[part_path(P, part) + ":rotation"] = s + back
 	return o
 
@@ -338,6 +448,8 @@ func build(P: Dictionary) -> void:
 	root.name = "SleepCat"
 	root.set_meta("ground", ground)
 	root.set_meta("width", W)
+	# room the camera must leave beside the picture (the lunge moves the cat sideways)
+	root.set_meta("pad", 2.0 * abs(P.get("lunge", Vector2.ZERO).x))
 	var skel := Skeleton2D.new()
 	skel.name = "Skeleton"
 	attach(root, skel, root)
@@ -380,12 +492,13 @@ func build(P: Dictionary) -> void:
 		attach(root, zzz, root)
 	# ---- animation ----
 	var a := Animation.new()
-	a.length = LOOP
-	a.loop_mode = Animation.LOOP_LINEAR
+	var length: float = P.get("length", LOOP)
+	a.length = length
+	a.loop_mode = Animation.LOOP_LINEAR if P.get("loop", true) else Animation.LOOP_NONE
 	var tr := {}
-	var keys := int(LOOP * FPS)
+	var keys := int(length * FPS)
 	for k in keys:
-		var time := LOOP * k / keys
+		var time := length * k / keys
 		var Q := pose(P, time)
 		for prop in Q.keys():
 			if not tr.has(prop):

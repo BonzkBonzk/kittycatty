@@ -110,3 +110,5 @@
 - 本机都在 D:\Kitty\art_masters\。
 - 侧躺（重画，用这张）：**MAHcsw5VxIc**（设计 DAHcs1nxr04，第 2 页，宽 3200）。Drive：cream_side_v2.png；本机 art_masters\cream_side_v2.png。头侧着贴地、前后脚放松伸着、尾巴独立在后面。
 - 坐着（打瞌睡用）：**MAHcwLWx478**（设计 DAHcwDudwR0，第 2 页，宽 3200）。Drive：cream_sit_v1.png；本机 art_masters\cream_sit_v1.png。侧面坐、头空白（脸用代码画）、尾巴绕在前脚边。原图身体比走路猫大很多，用 prep 缩 0.73 + squash_body 横向（x<520 ×0.75）+ 纵向（下巴下面 ×0.72）。
+- 伸懒腰 1（前脚伸、屁股翘）：**MAHcxCINvoo**（设计 DAHcxHELtW8，第 2 页，宽 3200）。Drive：cream_stretch_v1.png；本机 art_masters\cream_stretch_v1.png。prep 缩 0.62。
+- 伸懒腰 2（站着、后脚往后伸）：**MAHcxN0FV9k**（设计 DAHcxOSmQS0，第 2 页，宽 3200）。Drive：cream_stretch2_v1.png；本机 art_masters\cream_stretch2_v1.png。prep 缩 0.67 + squash_body 横向（x<990 ×0.62，身体变短跟走路猫一样）。
