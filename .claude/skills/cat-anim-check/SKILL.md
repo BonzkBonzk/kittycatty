@@ -47,6 +47,20 @@ not the repo.
 4. Same head size and body length as the walking cat (compare the head width at each swap to the walk).
 5. Test the real way it is played: main.tscn, taps, the automatic chain, the web build after export.
 6. Real cat anatomy and behaviour: no 违和感. Compare with real cat reference when unsure.
+7. **On model (do this FIRST, before rigging or animating any new art):** put the new art next to the approved walk cat
+   (`art/cat.png`) at the same scale. Same round chubby body, SHORT thick legs, head size, thick rope stroke? If not, stop:
+   don't build on it. Prefer cutting new parts / poses out of the approved art (as `tools/build_cat2.gd` does).
+8. Feet: a planted paw never slides (it only moves in a step: lift - swing - set down), never sinks under the floor
+   line, never floats (the build prints `ik_miss`: anything over ~10 px is a floating paw - fix the pose).
+9. Complete action: every stage a real cat goes through is there (no stage skipped by a cut), and the end pose meets the
+   next one exactly (check the hand-over frames side by side).
+
+## Mistakes made before (don't repeat)
+
+- 2026-12-07: built a rig on a Canva parts sheet without comparing it to the approved cat - long thin legs, slim body,
+  thin lines; the user said it looked like an alien. 2 credits and a day wasted. -> check 7.
+- 2026-12-07: shipped a stretch where the whole cat glided forward (lunge by moving the body, feet sliding). -> check 8, 9.
+- Earlier: showed animations with flaws I had already seen ("I'll fix later"). Never show a known flaw.
 
 ## 4. Before reporting
 

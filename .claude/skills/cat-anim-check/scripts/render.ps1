@@ -5,7 +5,9 @@ param(
   [ValidateSet("phone", "big")][string]$Size = "phone",   # phone = 390x844 (what the player sees); big = 1100x1300 (detail)
   [string]$Godot = "E:\SteamLibrary\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe",
   [string]$Project = (Join-Path $PSScriptRoot "..\..\..\..\godot"),
-  [string]$OutRoot = (Join-Path $env:TEMP "kitty_renders")
+  [string]$OutRoot = (Join-Path $env:TEMP "kitty_renders"),
+  [string]$Scene = "main",          # main = the real game; rig_view = the cut-out cat test stage (cat2)
+  [string]$Anim = ""                # CAT_ANIM: animation to play (rig_view, or the walk cat in main)
 )
 # Records the real game (main.tscn) frame by frame, taps locked, then checks the recording:
 #  - engine errors (SCRIPT ERROR, failed triangulation) are listed
@@ -27,12 +29,12 @@ try {
     $t = $t -replace 'window/size/viewport_width=\d+', 'window/size/viewport_width=1100' -replace 'window/size/viewport_height=\d+', 'window/size/viewport_height=1300'
     [IO.File]::WriteAllText($pg, $t.TrimStart([char]0xFEFF), (New-Object Text.UTF8Encoding $false))
   }
-  $env:CAT_START = $Start; $env:CAT_LOCK = "1"
+  $env:CAT_START = $Start; $env:CAT_LOCK = "1"; if ($Anim) { $env:CAT_ANIM = $Anim }
   $ErrorActionPreference = "Continue"   # Godot prints warnings on stderr; they are read below, not fatal
-  $log = & $Godot --path $Project --write-movie (Join-Path $out "f.png") --fixed-fps 20 --quit-after $Frames res://main.tscn 2>&1 | % { "$_" }
+  $log = & $Godot --path $Project --write-movie (Join-Path $out "f.png") --fixed-fps 20 --quit-after $Frames "res://$Scene.tscn" 2>&1 | % { "$_" }
 } finally {
   [IO.File]::WriteAllBytes($pg, $orig)
-  Remove-Item Env:CAT_START, Env:CAT_LOCK -ErrorAction SilentlyContinue
+  Remove-Item Env:CAT_START, Env:CAT_LOCK, Env:CAT_ANIM -ErrorAction SilentlyContinue
 }
 
 $errs = $log | Select-String 'SCRIPT ERROR|Parse Error|triangulation failed|Invalid' | % { $_.Line }
