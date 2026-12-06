@@ -60,6 +60,12 @@ not the repo.
 - 2026-12-07: built a rig on a Canva parts sheet without comparing it to the approved cat - long thin legs, slim body,
   thin lines; the user said it looked like an alien. 2 credits and a day wasted. -> check 7.
 - 2026-12-07: shipped a stretch where the whole cat glided forward (lunge by moving the body, feet sliding). -> check 8, 9.
+- 2026-12-07 (later the same day): cut the walk cat into parts, then bent that one standing drawing into a sit, a bow and
+  a hind-leg stretch. Body turned ~26 degrees, legs pulled far: the sit looked like falling backwards with a far leg
+  sticking out behind the chest, the bow buried the face in the paws, the stretched thigh looked like rubber, the back
+  outline got a notch at the tail. I broke my own "Known traps" rule (warp only ~20-30 degrees of SMALL moves) and judged
+  "readable" instead of "does this look like a real cat". User: "你自己看你做了什么鬼". -> a big pose needs its own drawing;
+  the rig only does the small moves between drawings. Judge every key frame full-size as a real cat, not as "readable".
 - Earlier: showed animations with flaws I had already seen ("I'll fix later"). Never show a known flaw.
 
 ## 4. Before reporting
