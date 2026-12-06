@@ -48,7 +48,8 @@ not the repo.
 5. Test the real way it is played: main.tscn, taps, the automatic chain, the web build after export.
 6. Real cat anatomy and behaviour: no 违和感. Compare with real cat reference when unsure.
 7. **On model (do this FIRST, before rigging or animating any new art):** put the new art next to the approved walk cat
-   (`art/cat.png`) at the same scale. Same round chubby body, SHORT thick legs, head size, thick rope stroke? If not, stop:
+   (`art/cat.png`) at the same scale. Same round chubby body, SHORT thick legs, head size, thick rope stroke? Fur in the right places (chest ruff in front, cheek fluff at the face sides, flow away from the
+   face) and does the blank-faced head clearly face the right way? If not, stop:
    don't build on it. Prefer cutting new parts / poses out of the approved art (as `tools/build_cat2.gd` does).
 8. Feet: a planted paw never slides (it only moves in a step: lift - swing - set down), never sinks under the floor
    line, never floats (the build prints `ik_miss`: anything over ~10 px is a floating paw - fix the pose).
@@ -66,6 +67,11 @@ not the repo.
   outline got a notch at the tail. I broke my own "Known traps" rule (warp only ~20-30 degrees of SMALL moves) and judged
   "readable" instead of "does this look like a real cat". User: "你自己看你做了什么鬼". -> a big pose needs its own drawing;
   the rig only does the small moves between drawings. Judge every key frame full-size as a real cat, not as "readable".
+- 2026-12-07 (night): checked a new sit drawing only for proportions (head size, leg length) and missed that the fur was
+  in the wrong places: the big ruff grew on the back of the neck and the back, the chest was smooth, and with the blank
+  face the cheek fluff made the head read as turned away. User: "它的毛发位置都不对啊 你看不到？" -> check 7 also covers
+  fur: ruff on the chest/under the chin, cheek fluff at the face sides, fur flowing back from the face, tufts where the
+  walk cat has them; and with the face blank, the head must still clearly face forward.
 - Earlier: showed animations with flaws I had already seen ("I'll fix later"). Never show a known flaw.
 
 ## 4. Before reporting
