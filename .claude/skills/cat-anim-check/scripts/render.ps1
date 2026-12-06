@@ -21,10 +21,11 @@ $pg = Join-Path $Project "project.godot"
 $orig = [IO.File]::ReadAllBytes($pg)
 try {
   if ($Size -eq "big") {
-    # temporary bigger window for detail; the original file (with its BOM) is put back in finally
+    # temporary bigger window for detail; the original file is put back in finally.
+    # No BOM: with one, the project manager cannot read the version line and asks to convert the project
     $t = [Text.Encoding]::UTF8.GetString($orig)
     $t = $t -replace 'window/size/viewport_width=\d+', 'window/size/viewport_width=1100' -replace 'window/size/viewport_height=\d+', 'window/size/viewport_height=1300'
-    [IO.File]::WriteAllText($pg, $t.TrimStart([char]0xFEFF), (New-Object Text.UTF8Encoding $true))
+    [IO.File]::WriteAllText($pg, $t.TrimStart([char]0xFEFF), (New-Object Text.UTF8Encoding $false))
   }
   $env:CAT_START = $Start; $env:CAT_LOCK = "1"
   $ErrorActionPreference = "Continue"   # Godot prints warnings on stderr; they are read below, not fatal

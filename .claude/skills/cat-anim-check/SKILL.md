@@ -62,4 +62,4 @@ not the repo.
   Pushing a warp further (head drop over ~50 px, big rotations) crushes outlines: check zoomed.
 - A face shape drawn with `draw_colored_polygon` must not fold over itself (clip with `Geometry2D.intersect_polygons`),
   or the engine prints "triangulation failed" and the shape vanishes.
-- PowerShell: backticks in double-quoted strings are escapes; write .gd/.tscn without BOM, project.godot with BOM.
+- PowerShell: backticks in double-quoted strings are escapes; write .gd/.tscn/project.godot without BOM (a BOM in project.godot makes the Godot project manager say the version is missing and ask to convert).
