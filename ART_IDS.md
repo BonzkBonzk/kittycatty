@@ -1,114 +1,128 @@
-# 美术素材编号（Canva media id）
+﻿# ç¾Žæœ¯ç´ æç¼–å·ï¼ˆCanva media idï¼‰
 
-> **2026-12-01 换了 Canva 账号**（旧的额度用完）。下面旧账号的编号，新账号都打不开了（permission_denied）。
-> 要当参考图，就从 Drive 备份重新上传到新账号（create-upload-url → POST 原始 bytes；需要环境允许 www.canva.com）。
-> 新账号已上传：
-> - 基准奶白站姿：**MAHcetZZQIc**（来自 cream_normal.png）
-> - 奶白翻肚皮：**MAHcegYFgmQ**（来自 cream_affection_belly.png）
+> **2026-12-01 æ¢äº† Canva è´¦å·**ï¼ˆæ—§çš„é¢åº¦ç”¨å®Œï¼‰ã€‚ä¸‹é¢æ—§è´¦å·çš„ç¼–å·ï¼Œæ–°è´¦å·éƒ½æ‰“ä¸å¼€äº†ï¼ˆpermission_deniedï¼‰ã€‚
+> è¦å½“å‚è€ƒå›¾ï¼Œå°±ä»Ž Drive å¤‡ä»½é‡æ–°ä¸Šä¼ åˆ°æ–°è´¦å·ï¼ˆcreate-upload-url â†’ POST åŽŸå§‹ bytesï¼›éœ€è¦çŽ¯å¢ƒå…è®¸ www.canva.comï¼‰ã€‚
+> æ–°è´¦å·å·²ä¸Šä¼ ï¼š
+> - åŸºå‡†å¥¶ç™½ç«™å§¿ï¼š**MAHcetZZQIc**ï¼ˆæ¥è‡ª cream_normal.pngï¼‰
+> - å¥¶ç™½ç¿»è‚šçš®ï¼š**MAHcegYFgmQ**ï¼ˆæ¥è‡ª cream_affection_belly.pngï¼‰
 
-每次对话都从头开始，这份记录 AI 生成过的图，方便之后继续用（拿来当参考图、再导出高清）。
-高清母档在 Google Drive「KittyCatty 素材」：https://drive.google.com/drive/folders/1Yl-LQsqcqXap24vzO0TfLKrz5VXjR2LB
+æ¯æ¬¡å¯¹è¯éƒ½ä»Žå¤´å¼€å§‹ï¼Œè¿™ä»½è®°å½• AI ç”Ÿæˆè¿‡çš„å›¾ï¼Œæ–¹ä¾¿ä¹‹åŽç»§ç»­ç”¨ï¼ˆæ‹¿æ¥å½“å‚è€ƒå›¾ã€å†å¯¼å‡ºé«˜æ¸…ï¼‰ã€‚
+é«˜æ¸…æ¯æ¡£åœ¨ Google Driveã€ŒKittyCatty ç´ æã€ï¼šhttps://drive.google.com/drive/folders/1Yl-LQsqcqXap24vzO0TfLKrz5VXjR2LB
 
-## 备份状态（2026-12-01）
-- **全部 AI 原图都已备份到 Drive**「KittyCatty 素材 / Canva 原图（AI 生成，2048px）」：https://drive.google.com/drive/folders/126x4bmmOuFuv5-ao09dWfVNfKmWuk2SH
-  - 奶白 5 张（瘦站、瘦睡、瘦舔、胖睡、胖舔）＋ 上层文件夹已有奶白匀称站/睡/舔、胖站（cream_normal/sleep/lick/chubby.png）
-  - 橘虎斑 9 张、三花 9 张、黑白 1 张、暹罗 1 张、早期测试 3 张
-- 去背景、擦五官后的母档在上层文件夹（*_noface.png、*_cutout.png）。
-- Canva 是教育版，随时可能不见：以后每生成一张新图，都要马上导出 2048px 存 Drive。
+## å¤‡ä»½çŠ¶æ€ï¼ˆ2026-12-01ï¼‰
+- **å…¨éƒ¨ AI åŽŸå›¾éƒ½å·²å¤‡ä»½åˆ° Drive**ã€ŒKittyCatty ç´ æ / Canva åŽŸå›¾ï¼ˆAI ç”Ÿæˆï¼Œ2048pxï¼‰ã€ï¼šhttps://drive.google.com/drive/folders/126x4bmmOuFuv5-ao09dWfVNfKmWuk2SH
+  - å¥¶ç™½ 5 å¼ ï¼ˆç˜¦ç«™ã€ç˜¦ç¡ã€ç˜¦èˆ”ã€èƒ–ç¡ã€èƒ–èˆ”ï¼‰ï¼‹ ä¸Šå±‚æ–‡ä»¶å¤¹å·²æœ‰å¥¶ç™½åŒ€ç§°ç«™/ç¡/èˆ”ã€èƒ–ç«™ï¼ˆcream_normal/sleep/lick/chubby.pngï¼‰
+  - æ©˜è™Žæ–‘ 9 å¼ ã€ä¸‰èŠ± 9 å¼ ã€é»‘ç™½ 1 å¼ ã€æš¹ç½— 1 å¼ ã€æ—©æœŸæµ‹è¯• 3 å¼ 
+- åŽ»èƒŒæ™¯ã€æ“¦äº”å®˜åŽçš„æ¯æ¡£åœ¨ä¸Šå±‚æ–‡ä»¶å¤¹ï¼ˆ*_noface.pngã€*_cutout.pngï¼‰ã€‚
+- Canva æ˜¯æ•™è‚²ç‰ˆï¼Œéšæ—¶å¯èƒ½ä¸è§ï¼šä»¥åŽæ¯ç”Ÿæˆä¸€å¼ æ–°å›¾ï¼Œéƒ½è¦é©¬ä¸Šå¯¼å‡º 2048px å­˜ Driveã€‚
 
-## 导出高清的方法（2026-12-01 试出来的）
-- 一个 Canva 设计只放一张图最稳（create-design，references 只给 1 个 id，format "Poster (18 × 24 in)"），再 export PNG 宽 2048。
-- 一个设计放很多张会漏页（试过 5 张、9 张都只出 1–2 页）。
-- 下载导出网址需要云端环境 "kittycatty"（允许 export-download.canva.com）。
+## å¯¼å‡ºé«˜æ¸…çš„æ–¹æ³•ï¼ˆ2026-12-01 è¯•å‡ºæ¥çš„ï¼‰
+- ä¸€ä¸ª Canva è®¾è®¡åªæ”¾ä¸€å¼ å›¾æœ€ç¨³ï¼ˆcreate-designï¼Œreferences åªç»™ 1 ä¸ª idï¼Œformat "Poster (18 Ã— 24 in)"ï¼‰ï¼Œå† export PNG å®½ 2048ã€‚
+- ä¸€ä¸ªè®¾è®¡æ”¾å¾ˆå¤šå¼ ä¼šæ¼é¡µï¼ˆè¯•è¿‡ 5 å¼ ã€9 å¼ éƒ½åªå‡º 1â€“2 é¡µï¼‰ã€‚
+- ä¸‹è½½å¯¼å‡ºç½‘å€éœ€è¦äº‘ç«¯çŽ¯å¢ƒ "kittycatty"ï¼ˆå…è®¸ export-download.canva.comï¼‰ã€‚
 
-## 奶白（基准猫，所有其他花色都照它画）
-| 姿势 | 苗条 | 匀称 | 圆滚滚 |
+## å¥¶ç™½ï¼ˆåŸºå‡†çŒ«ï¼Œæ‰€æœ‰å…¶ä»–èŠ±è‰²éƒ½ç…§å®ƒç”»ï¼‰
+| å§¿åŠ¿ | è‹—æ¡ | åŒ€ç§° | åœ†æ»šæ»š |
 |---|---|---|---|
-| 站 | MAHcdu9kEbU | MAHccrfxkjc（基准） | MAHccnNiHFY |
-| 睡觉 | MAHcdkn7CFQ | MAHccsci1nc | MAHcdktgbzg |
-| 舔毛 | MAHcdosvg9Y | MAHccmEQ9sQ | MAHcdocITvY |
+| ç«™ | MAHcdu9kEbU | MAHccrfxkjcï¼ˆåŸºå‡†ï¼‰ | MAHccnNiHFY |
+| ç¡è§‰ | MAHcdkn7CFQ | MAHccsci1nc | MAHcdktgbzg |
+| èˆ”æ¯› | MAHcdosvg9Y | MAHccmEQ9sQ | MAHcdocITvY |
 
-## 橘虎斑（已备份 Drive，还没进游戏）
-| 姿势 | 苗条 | 匀称 | 圆滚滚 |
+## æ©˜è™Žæ–‘ï¼ˆå·²å¤‡ä»½ Driveï¼Œè¿˜æ²¡è¿›æ¸¸æˆï¼‰
+| å§¿åŠ¿ | è‹—æ¡ | åŒ€ç§° | åœ†æ»šæ»š |
 |---|---|---|---|
-| 站 | MAHcd-8BJks | MAHcdzntu4E | MAHcd8x4nng |
-| 睡觉 | MAHcd9ASims | MAHcd17FcUQ | MAHcd97CUNc |
-| 舔毛 | MAHcdw2-ZNA | MAHcd-PiRdI | MAHcd2w7CqM |
+| ç«™ | MAHcd-8BJks | MAHcdzntu4E | MAHcd8x4nng |
+| ç¡è§‰ | MAHcd9ASims | MAHcd17FcUQ | MAHcd97CUNc |
+| èˆ”æ¯› | MAHcdw2-ZNA | MAHcd-PiRdI | MAHcd2w7CqM |
 
-## 三花（已备份 Drive，还没进游戏）
-| 姿势 | 苗条 | 匀称 | 圆滚滚 |
+## ä¸‰èŠ±ï¼ˆå·²å¤‡ä»½ Driveï¼Œè¿˜æ²¡è¿›æ¸¸æˆï¼‰
+| å§¿åŠ¿ | è‹—æ¡ | åŒ€ç§° | åœ†æ»šæ»š |
 |---|---|---|---|
-| 站 | MAHcd72SxBo | MAHcd-8tP84 | MAHcdyAHt3s |
-| 睡觉 | MAHcd9VOsVg | MAHcd_gWmZg | MAHcd26cJ-I |
-| 舔毛 | MAHcd-bb0HA | MAHcd-Jh2_Y | MAHcdzlt47U |
+| ç«™ | MAHcd72SxBo | MAHcd-8tP84 | MAHcdyAHt3s |
+| ç¡è§‰ | MAHcd9VOsVg | MAHcd_gWmZg | MAHcd26cJ-I |
+| èˆ”æ¯› | MAHcd-bb0HA | MAHcd-Jh2_Y | MAHcdzlt47U |
 
-## 只画了匀称站姿（测试用，已备份 Drive）
-- 黑白（tuxedo）：MAHcdytEH0g
-- 暹罗：MAHcd8ZQ5Gk
+## åªç”»äº†åŒ€ç§°ç«™å§¿ï¼ˆæµ‹è¯•ç”¨ï¼Œå·²å¤‡ä»½ Driveï¼‰
+- é»‘ç™½ï¼ˆtuxedoï¼‰ï¼šMAHcdytEH0g
+- æš¹ç½—ï¼šMAHcd8ZQ5Gk
 
-## 早期测试图（已备份 Drive）
-- 第一张奶白：MAHccnt2QYg；第一张橘白：MAHccoIjd80；橘白加毛：MAHccsWN8iU
+## æ—©æœŸæµ‹è¯•å›¾ï¼ˆå·²å¤‡ä»½ Driveï¼‰
+- ç¬¬ä¸€å¼ å¥¶ç™½ï¼šMAHccnt2QYgï¼›ç¬¬ä¸€å¼ æ©˜ç™½ï¼šMAHccoIjd80ï¼›æ©˜ç™½åŠ æ¯›ï¼šMAHccsWN8iU
 
-## 撒娇姿势（方法 B 测试，奶白匀称，已备份 Drive）
-- 翻肚皮：MAHceJaelIM（Drive：cream_affection_belly.png）
-- 歪头蹭蹭：MAHceFuV96Y（Drive：cream_affection_rub.png）
+## æ’’å¨‡å§¿åŠ¿ï¼ˆæ–¹æ³• B æµ‹è¯•ï¼Œå¥¶ç™½åŒ€ç§°ï¼Œå·²å¤‡ä»½ Driveï¼‰
+- ç¿»è‚šçš®ï¼šMAHceJaelIMï¼ˆDriveï¼šcream_affection_belly.pngï¼‰
+- æ­ªå¤´è¹­è¹­ï¼šMAHceFuV96Yï¼ˆDriveï¼šcream_affection_rub.pngï¼‰
 
-## 逐帧动画：连续帧表（奶白匀称，已备份 Drive）
-- 一排 6 帧肚皮朝天左右滚：MAHceT7nb_4（Drive：cream_sheet_roll_row…png）
-- 3×2 六个关键姿势（站→趴→侧躺→翻肚皮→另一边→开心侧躺）：MAHcedkW07k（Drive：cream_sheet_roll_grid…png）
-- 做法：generate-image 时用 LANDSCAPE 比例，提示"animation sprite sheet … N sequential frames …"，参考图给基准猫＋姿势图；导出用 "Presentation (16:9)" 设计、宽 3200。
-- 12 帧肚皮朝天左右滚（2×6）：MAHceTYapdk（Drive：cream_sheet_rock12…png）
-- 12 帧站到翻肚皮（2×6）：MAHceXoAzL8（Drive：cream_sheet_down12…png）
+## é€å¸§åŠ¨ç”»ï¼šè¿žç»­å¸§è¡¨ï¼ˆå¥¶ç™½åŒ€ç§°ï¼Œå·²å¤‡ä»½ Driveï¼‰
+- ä¸€æŽ’ 6 å¸§è‚šçš®æœå¤©å·¦å³æ»šï¼šMAHceT7nb_4ï¼ˆDriveï¼šcream_sheet_roll_rowâ€¦pngï¼‰
+- 3Ã—2 å…­ä¸ªå…³é”®å§¿åŠ¿ï¼ˆç«™â†’è¶´â†’ä¾§èººâ†’ç¿»è‚šçš®â†’å¦ä¸€è¾¹â†’å¼€å¿ƒä¾§èººï¼‰ï¼šMAHcedkW07kï¼ˆDriveï¼šcream_sheet_roll_gridâ€¦pngï¼‰
+- åšæ³•ï¼šgenerate-image æ—¶ç”¨ LANDSCAPE æ¯”ä¾‹ï¼Œæç¤º"animation sprite sheet â€¦ N sequential frames â€¦"ï¼Œå‚è€ƒå›¾ç»™åŸºå‡†çŒ«ï¼‹å§¿åŠ¿å›¾ï¼›å¯¼å‡ºç”¨ "Presentation (16:9)" è®¾è®¡ã€å®½ 3200ã€‚
+- 12 å¸§è‚šçš®æœå¤©å·¦å³æ»šï¼ˆ2Ã—6ï¼‰ï¼šMAHceTYapdkï¼ˆDriveï¼šcream_sheet_rock12â€¦pngï¼‰
+- 12 å¸§ç«™åˆ°ç¿»è‚šçš®ï¼ˆ2Ã—6ï¼‰ï¼šMAHceXoAzL8ï¼ˆDriveï¼šcream_sheet_down12â€¦pngï¼‰
 
-## 新账号（2026-12-01 起）
-- 上传：12 帧左右滚 MAHcepQxCKQ、12 帧站到翻肚皮 MAHcevqXgzc
-- 中间帧：左右滚 MAHceuGGpUk（Drive：cream_sheet_rock_inbetween…）、趴下 MAHcegvuoXk（几乎照抄，未用；Drive：cream_sheet_down_inbetween…）
-- 坏帧：k02、k07、k08、k11 三只耳朵，不用。
+## æ–°è´¦å·ï¼ˆ2026-12-01 èµ·ï¼‰
+- ä¸Šä¼ ï¼š12 å¸§å·¦å³æ»š MAHcepQxCKQã€12 å¸§ç«™åˆ°ç¿»è‚šçš® MAHcevqXgzc
+- ä¸­é—´å¸§ï¼šå·¦å³æ»š MAHceuGGpUkï¼ˆDriveï¼šcream_sheet_rock_inbetweenâ€¦ï¼‰ã€è¶´ä¸‹ MAHcegvuoXkï¼ˆå‡ ä¹Žç…§æŠ„ï¼Œæœªç”¨ï¼›Driveï¼šcream_sheet_down_inbetweenâ€¦ï¼‰
+- åå¸§ï¼šk02ã€k07ã€k08ã€k11 ä¸‰åªè€³æœµï¼Œä¸ç”¨ã€‚
 
-## 骨骼动画部件表（2026-12-02，奶白，侧面向右）
-- 第一版 7 块（头、身体、尾巴、四只脚＋组装参考）：**MAHcikrjr6M**；导出设计 DAHcionRmfU（3200×1800，第 2 页是图）。切好的部件在 assets/cats/cream/rig2/。我觉得部件太少、"太可怕"→ 改画更细的部件表。
-- 第二版：头（无耳）、两只耳朵、颈毛、身体前/后半（画了脚，不用）、尾巴 4 节：**MAHcir5fABo**（导出设计 DAHcihba9RQ 第 2 页）。用了头和耳朵。
-- 腿 3 节（4 只 × 大腿/小腿/脚掌）：**MAHcis7KeLs**（导出设计 DAHcipT8Bbw 第 2 页）。画成管子，没用。
-- 还没备份到 Drive（下次补）。
+## éª¨éª¼åŠ¨ç”»éƒ¨ä»¶è¡¨ï¼ˆ2026-12-02ï¼Œå¥¶ç™½ï¼Œä¾§é¢å‘å³ï¼‰
+- ç¬¬ä¸€ç‰ˆ 7 å—ï¼ˆå¤´ã€èº«ä½“ã€å°¾å·´ã€å››åªè„šï¼‹ç»„è£…å‚è€ƒï¼‰ï¼š**MAHcikrjr6M**ï¼›å¯¼å‡ºè®¾è®¡ DAHcionRmfUï¼ˆ3200Ã—1800ï¼Œç¬¬ 2 é¡µæ˜¯å›¾ï¼‰ã€‚åˆ‡å¥½çš„éƒ¨ä»¶åœ¨ assets/cats/cream/rig2/ã€‚æˆ‘è§‰å¾—éƒ¨ä»¶å¤ªå°‘ã€"å¤ªå¯æ€•"â†’ æ”¹ç”»æ›´ç»†çš„éƒ¨ä»¶è¡¨ã€‚
+- ç¬¬äºŒç‰ˆï¼šå¤´ï¼ˆæ— è€³ï¼‰ã€ä¸¤åªè€³æœµã€é¢ˆæ¯›ã€èº«ä½“å‰/åŽåŠï¼ˆç”»äº†è„šï¼Œä¸ç”¨ï¼‰ã€å°¾å·´ 4 èŠ‚ï¼š**MAHcir5fABo**ï¼ˆå¯¼å‡ºè®¾è®¡ DAHcihba9RQ ç¬¬ 2 é¡µï¼‰ã€‚ç”¨äº†å¤´å’Œè€³æœµã€‚
+- è…¿ 3 èŠ‚ï¼ˆ4 åª Ã— å¤§è…¿/å°è…¿/è„šæŽŒï¼‰ï¼š**MAHcis7KeLs**ï¼ˆå¯¼å‡ºè®¾è®¡ DAHcipT8Bbw ç¬¬ 2 é¡µï¼‰ã€‚ç”»æˆç®¡å­ï¼Œæ²¡ç”¨ã€‚
+- è¿˜æ²¡å¤‡ä»½åˆ° Driveï¼ˆä¸‹æ¬¡è¡¥ï¼‰ã€‚
 
-## 站着发呆部件表（2026-12-03，奶白正面，参考 MAHcetZZQIc）
-- 第 1 次：MAHcrax9IR4（设计 DAHcrQa-Qro）：线条变成虚线缝线、毛不蓬，没用。Drive：cream_idle_parts_v1_dashed.png
-- 第 2 次（用这张）：**MAHcrddmn8A**（设计 DAHcrbtbOAc，第 2 页是图，导出宽 3200）。Drive：cream_idle_parts_v2.png。切好的在 assets/cats/cream/idle/。
-- 电脑本机也留一份：D:\Kitty\art_masters\
+## ç«™ç€å‘å‘†éƒ¨ä»¶è¡¨ï¼ˆ2026-12-03ï¼Œå¥¶ç™½æ­£é¢ï¼Œå‚è€ƒ MAHcetZZQIcï¼‰
+- ç¬¬ 1 æ¬¡ï¼šMAHcrax9IR4ï¼ˆè®¾è®¡ DAHcrQa-Qroï¼‰ï¼šçº¿æ¡å˜æˆè™šçº¿ç¼çº¿ã€æ¯›ä¸è“¬ï¼Œæ²¡ç”¨ã€‚Driveï¼šcream_idle_parts_v1_dashed.png
+- ç¬¬ 2 æ¬¡ï¼ˆç”¨è¿™å¼ ï¼‰ï¼š**MAHcrddmn8A**ï¼ˆè®¾è®¡ DAHcrbtbOAcï¼Œç¬¬ 2 é¡µæ˜¯å›¾ï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_idle_parts_v2.pngã€‚åˆ‡å¥½çš„åœ¨ assets/cats/cream/idle/ã€‚
+- ç”µè„‘æœ¬æœºä¹Ÿç•™ä¸€ä»½ï¼šD:\Kitty\art_masters\
 
-## 小短腿分层部件（没用，我不满意，2026-12-03，参考 MAHcrvLolyU + MAHcriYOMa4）
-- **MAHcrx0EcD4**（设计 DAHcr4tVGYw，第 2 页，导出宽 3200）。Drive：cream_chibi_layers_v1.png；本机 art_masters\。五块：头（含耳、毛领，脸留白）、身体、卷尾巴、前腿、后腿。修过：右耳尖补圆、额头那条线去掉。缩 0.5 → assets/cats/cream/chibi/{head,body,tail,front,hind}.png。
+## å°çŸ­è…¿åˆ†å±‚éƒ¨ä»¶ï¼ˆæ²¡ç”¨ï¼Œæˆ‘ä¸æ»¡æ„ï¼Œ2026-12-03ï¼Œå‚è€ƒ MAHcrvLolyU + MAHcriYOMa4ï¼‰
+- **MAHcrx0EcD4**ï¼ˆè®¾è®¡ DAHcr4tVGYwï¼Œç¬¬ 2 é¡µï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_chibi_layers_v1.pngï¼›æœ¬æœº art_masters\ã€‚äº”å—ï¼šå¤´ï¼ˆå«è€³ã€æ¯›é¢†ï¼Œè„¸ç•™ç™½ï¼‰ã€èº«ä½“ã€å·å°¾å·´ã€å‰è…¿ã€åŽè…¿ã€‚ä¿®è¿‡ï¼šå³è€³å°–è¡¥åœ†ã€é¢å¤´é‚£æ¡çº¿åŽ»æŽ‰ã€‚ç¼© 0.5 â†’ assets/cats/cream/chibi/{head,body,tail,front,hind}.pngã€‚
 
-## 小短腿整只猫（网格变形用，已不用，2026-12-03，参考 ChatGPT 图 MAHcriYOMa4）
-- **MAHcrvLolyU**（设计 DAHcrlSibBg，第 2 页，导出宽 3200）。Drive：cream_chibi_whole_v1.png；本机 art_masters\。去背景缩 0.6 → assets/cats/cream/chibi/cat.png（987×898）。chibi.html 用这张。
+## å°çŸ­è…¿æ•´åªçŒ«ï¼ˆç½‘æ ¼å˜å½¢ç”¨ï¼Œå·²ä¸ç”¨ï¼Œ2026-12-03ï¼Œå‚è€ƒ ChatGPT å›¾ MAHcriYOMa4ï¼‰
+- **MAHcrvLolyU**ï¼ˆè®¾è®¡ DAHcrlSibBgï¼Œç¬¬ 2 é¡µï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_chibi_whole_v1.pngï¼›æœ¬æœº art_masters\ã€‚åŽ»èƒŒæ™¯ç¼© 0.6 â†’ assets/cats/cream/chibi/cat.pngï¼ˆ987Ã—898ï¼‰ã€‚chibi.html ç”¨è¿™å¼ ã€‚
 
-## 小短腿可爱版部件表 第 3 张（2026-12-03，参考我用 ChatGPT 画的 4 格走路图，Canva 上传 MAHcriYOMa4；本机 art_masters\chatgpt_chibi_walk_ref.webp）
-- **MAHcrg0NTng**（设计 DAHcrlces6Q，第 2 页，导出宽 3200）。Drive：cream_chibi_parts_v3.png。四块：头身一整块（大头、短胖、脸留白）、卷尾巴、前腿、后腿（两只腿几乎一样，上端切平）。拼好的静态图：art_masters\cream_chibi_assembled_v3.png。
+## å°çŸ­è…¿å¯çˆ±ç‰ˆéƒ¨ä»¶è¡¨ ç¬¬ 3 å¼ ï¼ˆ2026-12-03ï¼Œå‚è€ƒæˆ‘ç”¨ ChatGPT ç”»çš„ 4 æ ¼èµ°è·¯å›¾ï¼ŒCanva ä¸Šä¼  MAHcriYOMa4ï¼›æœ¬æœº art_masters\chatgpt_chibi_walk_ref.webpï¼‰
+- **MAHcrg0NTng**ï¼ˆè®¾è®¡ DAHcrlces6Qï¼Œç¬¬ 2 é¡µï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_chibi_parts_v3.pngã€‚å››å—ï¼šå¤´èº«ä¸€æ•´å—ï¼ˆå¤§å¤´ã€çŸ­èƒ–ã€è„¸ç•™ç™½ï¼‰ã€å·å°¾å·´ã€å‰è…¿ã€åŽè…¿ï¼ˆä¸¤åªè…¿å‡ ä¹Žä¸€æ ·ï¼Œä¸Šç«¯åˆ‡å¹³ï¼‰ã€‚æ‹¼å¥½çš„é™æ€å›¾ï¼šart_masters\cream_chibi_assembled_v3.pngã€‚
 
-## 小短腿可爱版部件表 第 2 张（2026-12-03，参考 idle 部件表 MAHcrddmn8A）
-- **MAHcrl3Prw0**（设计 DAHcruB6rig，第 2 页，导出宽 3200）。Drive：cream_chibi_parts_v2.png；本机 art_masters\。四块：头身一整块（脸留白）、尾巴、前腿、后腿。外框有虚线感。拼好的静态图：art_masters\cream_chibi_assembled_v2.png。
+## å°çŸ­è…¿å¯çˆ±ç‰ˆéƒ¨ä»¶è¡¨ ç¬¬ 2 å¼ ï¼ˆ2026-12-03ï¼Œå‚è€ƒ idle éƒ¨ä»¶è¡¨ MAHcrddmn8Aï¼‰
+- **MAHcrl3Prw0**ï¼ˆè®¾è®¡ DAHcruB6rigï¼Œç¬¬ 2 é¡µï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_chibi_parts_v2.pngï¼›æœ¬æœº art_masters\ã€‚å››å—ï¼šå¤´èº«ä¸€æ•´å—ï¼ˆè„¸ç•™ç™½ï¼‰ã€å°¾å·´ã€å‰è…¿ã€åŽè…¿ã€‚å¤–æ¡†æœ‰è™šçº¿æ„Ÿã€‚æ‹¼å¥½çš„é™æ€å›¾ï¼šart_masters\cream_chibi_assembled_v2.pngã€‚
 
-## 小短腿可爱版部件表 第 1 张（没用，2026-12-03，奶白，参考 MAHcetZZQIc）
-- **MAHcrpXVGGI**（设计 DAHcrg35Tus，第 2 页是图，导出宽 3200）。Drive：cream_chibi_parts_v1.png；本机 D:\Kitty\art_masters\。五块：头（含耳、无五官）、豆子身体（下缘有毛）、尾巴、前腿、后腿。外框线中间有很淡的白虚线（缩小看不出，可用代码填）。拼好的静态图：art_masters\cream_chibi_assembled_v1.png。
+## å°çŸ­è…¿å¯çˆ±ç‰ˆéƒ¨ä»¶è¡¨ ç¬¬ 1 å¼ ï¼ˆæ²¡ç”¨ï¼Œ2026-12-03ï¼Œå¥¶ç™½ï¼Œå‚è€ƒ MAHcetZZQIcï¼‰
+- **MAHcrpXVGGI**ï¼ˆè®¾è®¡ DAHcrg35Tusï¼Œç¬¬ 2 é¡µæ˜¯å›¾ï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_chibi_parts_v1.pngï¼›æœ¬æœº D:\Kitty\art_masters\ã€‚äº”å—ï¼šå¤´ï¼ˆå«è€³ã€æ— äº”å®˜ï¼‰ã€è±†å­èº«ä½“ï¼ˆä¸‹ç¼˜æœ‰æ¯›ï¼‰ã€å°¾å·´ã€å‰è…¿ã€åŽè…¿ã€‚å¤–æ¡†çº¿ä¸­é—´æœ‰å¾ˆæ·¡çš„ç™½è™šçº¿ï¼ˆç¼©å°çœ‹ä¸å‡ºï¼Œå¯ç”¨ä»£ç å¡«ï¼‰ã€‚æ‹¼å¥½çš„é™æ€å›¾ï¼šart_masters\cream_chibi_assembled_v1.pngã€‚
 
-## 侧面走路部件表（2026-12-03，奶白侧面）
-- **MAHcrdH0QBo**（设计 DAHcrexnGgU，第 2 页是图，导出宽 3200）。Drive：cream_walk_parts_v1.png；本机 D:\Kitty\art_masters\cream_walk_parts_v1.png。切好的在 assets/cats/cream/walk/（身体前后两半已合成一张 body.png）。
+## ä¾§é¢èµ°è·¯éƒ¨ä»¶è¡¨ï¼ˆ2026-12-03ï¼Œå¥¶ç™½ä¾§é¢ï¼‰
+- **MAHcrdH0QBo**ï¼ˆè®¾è®¡ DAHcrexnGgUï¼Œç¬¬ 2 é¡µæ˜¯å›¾ï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_walk_parts_v1.pngï¼›æœ¬æœº D:\Kitty\art_masters\cream_walk_parts_v1.pngã€‚åˆ‡å¥½çš„åœ¨ assets/cats/cream/walk/ï¼ˆèº«ä½“å‰åŽä¸¤åŠå·²åˆæˆä¸€å¼  body.pngï¼‰ã€‚
 
-## 睡觉（2026-12-04，奶白侧面趴着蜷起来，参考 Godot 走路猫 MAHcrvLolyU）
-- **MAHcs-hlyf4**（设计 DAHcs3K2wdk，第 2 页，导出宽 3200）。Drive：cream_sleep_v1.png；本机 D:\Kitty\art_masters\cream_sleep_v1.png。脸留白（闭眼用代码画）。
+## ç¡è§‰ï¼ˆ2026-12-04ï¼Œå¥¶ç™½ä¾§é¢è¶´ç€èœ·èµ·æ¥ï¼Œå‚è€ƒ Godot èµ°è·¯çŒ« MAHcrvLolyUï¼‰
+- **MAHcs-hlyf4**ï¼ˆè®¾è®¡ DAHcs3K2wdkï¼Œç¬¬ 2 é¡µï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚Driveï¼šcream_sleep_v1.pngï¼›æœ¬æœº D:\Kitty\art_masters\cream_sleep_v1.pngã€‚è„¸ç•™ç™½ï¼ˆé—­çœ¼ç”¨ä»£ç ç”»ï¼‰ã€‚
 
-## 信任睡（肚子朝天）第 1 次（没用，2026-12-04）
-- **MAHcsxFXziU**（设计 DAHcs9bnBGI，第 2 页，导出宽 3200）。参考：走路猫 MAHcrvLolyU、蜷睡 MAHcs-hlyf4、我给的姿势图 MAHcs8jbbgc（本机 art_masters\ref_bellyup_pose.png）。本机 art_masters\cream_bellyup_v1_unused.png。问题：线条细、像虚线缝线，毛不蓬；头太小、身体太长（不是我们的大头短身）；背景是米色不是白（难去背）。
+## ä¿¡ä»»ç¡ï¼ˆè‚šå­æœå¤©ï¼‰ç¬¬ 1 æ¬¡ï¼ˆæ²¡ç”¨ï¼Œ2026-12-04ï¼‰
+- **MAHcsxFXziU**ï¼ˆè®¾è®¡ DAHcs9bnBGIï¼Œç¬¬ 2 é¡µï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚å‚è€ƒï¼šèµ°è·¯çŒ« MAHcrvLolyUã€èœ·ç¡ MAHcs-hlyf4ã€æˆ‘ç»™çš„å§¿åŠ¿å›¾ MAHcs8jbbgcï¼ˆæœ¬æœº art_masters\ref_bellyup_pose.pngï¼‰ã€‚æœ¬æœº art_masters\cream_bellyup_v1_unused.pngã€‚é—®é¢˜ï¼šçº¿æ¡ç»†ã€åƒè™šçº¿ç¼çº¿ï¼Œæ¯›ä¸è“¬ï¼›å¤´å¤ªå°ã€èº«ä½“å¤ªé•¿ï¼ˆä¸æ˜¯æˆ‘ä»¬çš„å¤§å¤´çŸ­èº«ï¼‰ï¼›èƒŒæ™¯æ˜¯ç±³è‰²ä¸æ˜¯ç™½ï¼ˆéš¾åŽ»èƒŒï¼‰ã€‚
 
-## 信任睡（肚子朝天）第 2 次（用这张，2026-12-04）
-- **MAHcs6MDavc**（设计 DAHcswN97cA，第 2 页，导出宽 3200）。只用蜷睡 MAHcs-hlyf4 + 走路猫 MAHcrvLolyU 当画风参考，姿势用文字描述（不给姿势图，避免被它的平涂画风带走）。Drive：cream_bellyup_v2.png；本机 art_masters\cream_bellyup_v2.png。脸留白（头朝左、耳朵在左边，脸要转 90 度用代码画）。线比蜷睡细，但按头一样大缩放后线粗也一样（缩放约 0.72）。
+## ä¿¡ä»»ç¡ï¼ˆè‚šå­æœå¤©ï¼‰ç¬¬ 2 æ¬¡ï¼ˆç”¨è¿™å¼ ï¼Œ2026-12-04ï¼‰
+- **MAHcs6MDavc**ï¼ˆè®¾è®¡ DAHcswN97cAï¼Œç¬¬ 2 é¡µï¼Œå¯¼å‡ºå®½ 3200ï¼‰ã€‚åªç”¨èœ·ç¡ MAHcs-hlyf4 + èµ°è·¯çŒ« MAHcrvLolyU å½“ç”»é£Žå‚è€ƒï¼Œå§¿åŠ¿ç”¨æ–‡å­—æè¿°ï¼ˆä¸ç»™å§¿åŠ¿å›¾ï¼Œé¿å…è¢«å®ƒçš„å¹³æ¶‚ç”»é£Žå¸¦èµ°ï¼‰ã€‚Driveï¼šcream_bellyup_v2.pngï¼›æœ¬æœº art_masters\cream_bellyup_v2.pngã€‚è„¸ç•™ç™½ï¼ˆå¤´æœå·¦ã€è€³æœµåœ¨å·¦è¾¹ï¼Œè„¸è¦è½¬ 90 åº¦ç”¨ä»£ç ç”»ï¼‰ã€‚çº¿æ¯”èœ·ç¡ç»†ï¼Œä½†æŒ‰å¤´ä¸€æ ·å¤§ç¼©æ”¾åŽçº¿ç²—ä¹Ÿä¸€æ ·ï¼ˆç¼©æ”¾çº¦ 0.72ï¼‰ã€‚
 
-## 更多睡姿（2026-12-04，只用蜷睡 MAHcs-hlyf4 + 走路猫 MAHcrvLolyU 当画风参考，姿势用文字写）
-- 趴平伸直：**MAHcs2eGS9w**（设计 DAHcs6HiphQ，第 2 页，宽 3200）。Drive：cream_flat_v1.png。要的是侧躺，画出来是肚子贴地、腿往后伸（不算真正侧躺）。
-- 头搁爪上：**MAHcs0EPJtg**（设计 DAHcsw08S0s，第 2 页，宽 3200）。Drive：cream_headpaws_v1.png。
-- 甜甜圈（不用，我说尾巴每只猫可能不一样）：MAHcszAH2fY（设计 DAHcs7GyI9c）。Drive：cream_donut_v1.png。
-- 本机都在 D:\Kitty\art_masters\。
-- 侧躺（重画，用这张）：**MAHcsw5VxIc**（设计 DAHcs1nxr04，第 2 页，宽 3200）。Drive：cream_side_v2.png；本机 art_masters\cream_side_v2.png。头侧着贴地、前后脚放松伸着、尾巴独立在后面。
-- 坐着（打瞌睡用）：**MAHcwLWx478**（设计 DAHcwDudwR0，第 2 页，宽 3200）。Drive：cream_sit_v1.png；本机 art_masters\cream_sit_v1.png。侧面坐、头空白（脸用代码画）、尾巴绕在前脚边。原图身体比走路猫大很多，用 prep 缩 0.73 + squash_body 横向（x<520 ×0.75）+ 纵向（下巴下面 ×0.72）。
-- 伸懒腰 1（前脚伸、屁股翘）：**MAHcxCINvoo**（设计 DAHcxHELtW8，第 2 页，宽 3200）。Drive：cream_stretch_v1.png；本机 art_masters\cream_stretch_v1.png。prep 缩 0.62。
-- 伸懒腰 2（站着、后脚往后伸）：**MAHcxN0FV9k**（设计 DAHcxOSmQS0，第 2 页，宽 3200）。Drive：cream_stretch2_v1.png；本机 art_masters\cream_stretch2_v1.png。prep 缩 0.67 + squash_body 横向（x<990 ×0.62，身体变短跟走路猫一样）。
+## æ›´å¤šç¡å§¿ï¼ˆ2026-12-04ï¼Œåªç”¨èœ·ç¡ MAHcs-hlyf4 + èµ°è·¯çŒ« MAHcrvLolyU å½“ç”»é£Žå‚è€ƒï¼Œå§¿åŠ¿ç”¨æ–‡å­—å†™ï¼‰
+- è¶´å¹³ä¼¸ç›´ï¼š**MAHcs2eGS9w**ï¼ˆè®¾è®¡ DAHcs6HiphQï¼Œç¬¬ 2 é¡µï¼Œå®½ 3200ï¼‰ã€‚Driveï¼šcream_flat_v1.pngã€‚è¦çš„æ˜¯ä¾§èººï¼Œç”»å‡ºæ¥æ˜¯è‚šå­è´´åœ°ã€è…¿å¾€åŽä¼¸ï¼ˆä¸ç®—çœŸæ­£ä¾§èººï¼‰ã€‚
+- å¤´æçˆªä¸Šï¼š**MAHcs0EPJtg**ï¼ˆè®¾è®¡ DAHcsw08S0sï¼Œç¬¬ 2 é¡µï¼Œå®½ 3200ï¼‰ã€‚Driveï¼šcream_headpaws_v1.pngã€‚
+- ç”œç”œåœˆï¼ˆä¸ç”¨ï¼Œæˆ‘è¯´å°¾å·´æ¯åªçŒ«å¯èƒ½ä¸ä¸€æ ·ï¼‰ï¼šMAHcszAH2fYï¼ˆè®¾è®¡ DAHcs7GyI9cï¼‰ã€‚Driveï¼šcream_donut_v1.pngã€‚
+- æœ¬æœºéƒ½åœ¨ D:\Kitty\art_masters\ã€‚
+- ä¾§èººï¼ˆé‡ç”»ï¼Œç”¨è¿™å¼ ï¼‰ï¼š**MAHcsw5VxIc**ï¼ˆè®¾è®¡ DAHcs1nxr04ï¼Œç¬¬ 2 é¡µï¼Œå®½ 3200ï¼‰ã€‚Driveï¼šcream_side_v2.pngï¼›æœ¬æœº art_masters\cream_side_v2.pngã€‚å¤´ä¾§ç€è´´åœ°ã€å‰åŽè„šæ”¾æ¾ä¼¸ç€ã€å°¾å·´ç‹¬ç«‹åœ¨åŽé¢ã€‚
+- åç€ï¼ˆæ‰“çžŒç¡ç”¨ï¼‰ï¼š**MAHcwLWx478**ï¼ˆè®¾è®¡ DAHcwDudwR0ï¼Œç¬¬ 2 é¡µï¼Œå®½ 3200ï¼‰ã€‚Driveï¼šcream_sit_v1.pngï¼›æœ¬æœº art_masters\cream_sit_v1.pngã€‚ä¾§é¢åã€å¤´ç©ºç™½ï¼ˆè„¸ç”¨ä»£ç ç”»ï¼‰ã€å°¾å·´ç»•åœ¨å‰è„šè¾¹ã€‚åŽŸå›¾èº«ä½“æ¯”èµ°è·¯çŒ«å¤§å¾ˆå¤šï¼Œç”¨ prep ç¼© 0.73 + squash_body æ¨ªå‘ï¼ˆx<520 Ã—0.75ï¼‰+ çºµå‘ï¼ˆä¸‹å·´ä¸‹é¢ Ã—0.72ï¼‰ã€‚
+- ä¼¸æ‡’è…° 1ï¼ˆå‰è„šä¼¸ã€å±è‚¡ç¿˜ï¼‰ï¼š**MAHcxCINvoo**ï¼ˆè®¾è®¡ DAHcxHELtW8ï¼Œç¬¬ 2 é¡µï¼Œå®½ 3200ï¼‰ã€‚Driveï¼šcream_stretch_v1.pngï¼›æœ¬æœº art_masters\cream_stretch_v1.pngã€‚prep ç¼© 0.62ã€‚
+- ä¼¸æ‡’è…° 2ï¼ˆç«™ç€ã€åŽè„šå¾€åŽä¼¸ï¼‰ï¼š**MAHcxN0FV9k**ï¼ˆè®¾è®¡ DAHcxOSmQS0ï¼Œç¬¬ 2 é¡µï¼Œå®½ 3200ï¼‰ã€‚Driveï¼šcream_stretch2_v1.pngï¼›æœ¬æœº art_masters\cream_stretch2_v1.pngã€‚prep ç¼© 0.67 + squash_body æ¨ªå‘ï¼ˆx<990 Ã—0.62ï¼Œèº«ä½“å˜çŸ­è·Ÿèµ°è·¯çŒ«ä¸€æ ·ï¼‰ã€‚
+
+## 2026-12-07 è¡¥å¤‡ä»½åˆ° Driveï¼ˆæˆ‘è¯´"å®šç‰ˆçš„ç´ æéƒ½è¦æ”¾ Drive"ï¼‰
+- èµ°è·¯çŒ«åŽŸå›¾ cream_chibi_whole_v1.pngï¼ˆä¹‹å‰å†™å·²å¤‡ä»½ï¼Œå…¶å®ž Drive é‡Œæ²¡æœ‰ï¼Œè¿™æ¬¡è¡¥ä¸Šï¼‰ï¼šDrive id 12Qo2LxWVZ-sCJCk0e84FEhXmNhjjB_sL
+- æ¸¸æˆé‡Œç”¨çš„å®šç‰ˆèµ°è·¯çŒ«ï¼ˆåŽ»èƒŒæ™¯ 987Ã—898ï¼Œ= godot/art/cat.pngï¼‰ï¼šcream_walk_cat_FINAL_cutout_987x898.pngï¼ŒDrive id 1fpX2-uo4bHrkbzTxMxyKgyqeTZkUE_Wx
+- è§„çŸ©ï¼šæ¯å¼ æˆ‘è®¤å¯çš„å›¾ï¼Œé©¬ä¸Šå­˜ Drive + è®°åœ¨è¿™é‡Œï¼›æ²¡è®¤å¯çš„åªç•™åœ¨æœ¬æœº art_masters\ã€‚
+
+## éƒ¨ä»¶çŒ«ï¼ˆæ²¡ç”¨ï¼Œ2026-12-07ï¼‰
+- Canva éƒ¨ä»¶è¡¨ èº«ä½“ MAHc-7zDRFMï¼ˆè®¾è®¡ DAHc-6ENtUUï¼‰ã€è…¿ MAHc-2GsBvIï¼ˆè®¾è®¡ DAHc-wUsJpQï¼‰ï¼šè…¿ç»†é•¿èº«ä½“ç˜¦ï¼Œæˆ‘è¯´åƒå¤–æ˜Ÿäººã€‚æœ¬æœº art_masters\cream_rig_body_v1.pngã€cream_rig_legs_v1.pngï¼Œä¸ä¼  Driveã€‚
+
+## ä¼¸æ‡’è…°å…³é”®å›¾ï¼ˆ2026-12-07ï¼Œè¶´ä½Žæ‰“å“ˆæ¬ ï¼‰
+- ç¬¬ 1 æ¬¡ MAHc-4J7Qd0ï¼šçŒ«å˜ç˜¦ã€å¤´å°è…¿é•¿ï¼Œä¸ç”¨ã€‚
+- ç¬¬ 2 æ¬¡ MAHc-3iOTrcï¼šæ¯”ä¾‹å¯¹ï¼Œä½†å§¿åŠ¿æ˜¯è¶´ç€ï¼ˆå±è‚¡æ²¡ç¿˜ï¼‰ï¼Œä¸ç”¨ã€‚
+- ç¬¬ 3 æ¬¡ MAHc-4FPdrIï¼ˆè®¾è®¡ DAHc-2_oYnEï¼‰ï¼šå§¿åŠ¿å¯¹ï¼Œä½†çº¿ç»†ã€æ¯›ä¸è“¬ã€å¤´å°ã€å°¾å·´ç›´ï¼Œä¸ç”¨ã€‚æœ¬æœº art_masters\cream_bow_v1.pngã€‚
+- ç¬¬ 4 æ¬¡ MAHc-_1jMkIï¼šç”¨ç¬¬ 3 æ¬¡çš„å§¿åŠ¿ + èµ°è·¯çŒ«ç”»æ³•é‡ç”»ï¼Œæ£€æŸ¥ä¸­ã€‚
