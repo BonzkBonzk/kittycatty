@@ -136,3 +136,8 @@
 - 后腿蹬 MAHc-x9hgKI：腿细长、身体长，不像走路猫。不用。
 - 新账号参考图：走路猫 MAHdD4YkmVE、趴低打哈欠 MAHdEFHNDSs。
 - 坐 第 2 次 MAHdEN5cSmQ（设计 DAHdEDPPh2w，第 2 页）：胸前毛领对了，但线细（走路猫是粗绳线）、头比走路猫小、身体瘦高、头往上抬不是打瞌睡低头；后脑还是一撮大毛。不用。本机 art_masters\cream_sit2_v1.png。
+- 坐 第 3 次 MAHdEDcMw0E（设计 DAHdEDQM31U）：只参考趴低图、要低头。结果只有一只耳朵、横在头前面像角；线细、腿细长。不用。本机 art_masters\cream_sit3_v1.png。
+- 结论：脸留空白时 AI 搞不清头朝哪，三次都乱。改成让它画闭眼的脸，我再把五官擦掉（游戏脸仍用代码画）。
+- 坐 第 4 次 MAHdEDvak8k（设计 DAHdEMu74RM）：画了闭眼脸，头大毛蓬，但是正面坐（走路猫是侧面）、线细。不用。本机 cream_sit4_v1.png。
+- 坐 第 5 次 MAHdEJt47ao（设计 DAHdEMmTK2A）：第 4 次改成侧面朝右。比例、毛、头都对，但尾巴是长毛尾拖地（走路猫是短卷尾）。不用。本机 cream_sit5_side.png。
+- 坐 第 6 次 MAHdELFVJT8（设计 DAHdEMHxobI）：第 5 次只换成短卷尾。**候选，等我看**。本机 cream_sit6_side.png；处理后 cream_sit6_side_fixed.png（去背景、擦五官、线加粗 4px、颜色往走路猫调）。处理程序：tools/art/SitFix4.cs（找出不碰边框的五官块→扩 12px→扩散填色；墨色灰度膨胀加粗）。
