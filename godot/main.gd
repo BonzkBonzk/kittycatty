@@ -41,10 +41,31 @@ func _ready() -> void:
 	_set_state(start if start in ORDER else "walk", 0.0)
 	view_w = view_target
 	_fit()
+	# coat test: CAT_COAT=grey / ginger / black recolours the walking cat with cat_coat.gdshader (no new art)
+	var coat := OS.get_environment("CAT_COAT")
+	if COATS.has(coat):
+		_apply_coat(cat, COATS[coat])
 	# test recordings: play any animation of the walking cat (e.g. CAT_ANIM=act_test with CAT_START=idle)
 	var test_anim := OS.get_environment("CAT_ANIM")
 	if test_anim != "" and anim.has_animation(test_anim):
 		anim.play(test_anim)
+
+## coat presets: [fur fill, outline, inner ear]
+const COATS := {
+	"grey": [Color(0.80, 0.80, 0.83), Color(0.33, 0.33, 0.39), Color(0.96, 0.70, 0.76)],
+	"ginger": [Color(0.99, 0.78, 0.50), Color(0.62, 0.27, 0.07), Color(0.96, 0.66, 0.66)],
+	"black": [Color(0.27, 0.26, 0.30), Color(0.09, 0.09, 0.11), Color(0.85, 0.55, 0.62)],
+}
+
+func _apply_coat(n: Node, c: Array) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://cat_coat.gdshader")
+	mat.set_shader_parameter("enabled", true)
+	mat.set_shader_parameter("fill_col", c[0])
+	mat.set_shader_parameter("line_col", c[1])
+	mat.set_shader_parameter("ear_col", c[2])
+	for p in n.find_children("*", "Polygon2D", true, false):
+		p.material = mat
 
 func _fit() -> void:
 	var vs := get_viewport_rect().size
