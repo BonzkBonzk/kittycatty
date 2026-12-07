@@ -141,3 +141,10 @@
 - 坐 第 4 次 MAHdEDvak8k（设计 DAHdEMu74RM）：画了闭眼脸，头大毛蓬，但是正面坐（走路猫是侧面）、线细。不用。本机 cream_sit4_v1.png。
 - 坐 第 5 次 MAHdEJt47ao（设计 DAHdEMmTK2A）：第 4 次改成侧面朝右。比例、毛、头都对，但尾巴是长毛尾拖地（走路猫是短卷尾）。不用。本机 cream_sit5_side.png。
 - 坐 第 6 次 MAHdELFVJT8（设计 DAHdEMHxobI）：第 5 次只换成短卷尾。**定版**（我说"图片是不错的"）。Drive：cream_sit6_side.png 1Ge8JM9Ur-K_H7QqRQClusNpBZDu9Ggvv、擦脸加粗版 cream_sit6_side_fixed_noface.png 1jJPZrjUD83X5ygFSasG83UKX-70wFdX6。本机 cream_sit6_side.png；处理后 cream_sit6_side_fixed.png（去背景、擦五官、线加粗 4px、颜色往走路猫调）。处理程序：tools/art/SitFix4.cs（找出不碰边框的五官块→扩 12px→扩散填色；墨色灰度膨胀加粗）。
+
+## 坐→站中间图、新画法走路猫（2026-12-08）
+- 站 MAHdEER_MYM（设计 DAHdEPg6bk0）：要"站到一半"画成全站，腿细长身体长。不用。本机 cream_stand7_v1.png。
+- 三格序列 坐/起身/站 MAHdEGpXnV4（设计 DAHdEDtEN9A）：中间格只是屁股略低，不算过渡。本机 cream_sit2stand_sheet_v1.png。
+- 我选"用新画法重做走路猫，但要保留原本的样子"。
+- 新走路猫 第 1 次 MAHdEPRhsSA（设计 DAHdEOKEa9w）：身体瘦、腿长、头小。不用。本机 cream_walk_new_v1.png。
+- 新走路猫 第 2 次 MAHdEHCYa_A（设计 DAHdEB2-4lc）：胖圆、短腿、大头、短卷尾，和坐姿同画法。**候选，等我看**。本机 cream_walk_new_v2.png。
