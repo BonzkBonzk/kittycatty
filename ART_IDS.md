@@ -140,4 +140,4 @@
 - 结论：脸留空白时 AI 搞不清头朝哪，三次都乱。改成让它画闭眼的脸，我再把五官擦掉（游戏脸仍用代码画）。
 - 坐 第 4 次 MAHdEDvak8k（设计 DAHdEMu74RM）：画了闭眼脸，头大毛蓬，但是正面坐（走路猫是侧面）、线细。不用。本机 cream_sit4_v1.png。
 - 坐 第 5 次 MAHdEJt47ao（设计 DAHdEMmTK2A）：第 4 次改成侧面朝右。比例、毛、头都对，但尾巴是长毛尾拖地（走路猫是短卷尾）。不用。本机 cream_sit5_side.png。
-- 坐 第 6 次 MAHdELFVJT8（设计 DAHdEMHxobI）：第 5 次只换成短卷尾。**候选，等我看**。本机 cream_sit6_side.png；处理后 cream_sit6_side_fixed.png（去背景、擦五官、线加粗 4px、颜色往走路猫调）。处理程序：tools/art/SitFix4.cs（找出不碰边框的五官块→扩 12px→扩散填色；墨色灰度膨胀加粗）。
+- 坐 第 6 次 MAHdELFVJT8（设计 DAHdEMHxobI）：第 5 次只换成短卷尾。**定版**（我说"图片是不错的"）。Drive：cream_sit6_side.png 1Ge8JM9Ur-K_H7QqRQClusNpBZDu9Ggvv、擦脸加粗版 cream_sit6_side_fixed_noface.png 1jJPZrjUD83X5ygFSasG83UKX-70wFdX6。本机 cream_sit6_side.png；处理后 cream_sit6_side_fixed.png（去背景、擦五官、线加粗 4px、颜色往走路猫调）。处理程序：tools/art/SitFix4.cs（找出不碰边框的五官块→扩 12px→扩散填色；墨色灰度膨胀加粗）。
