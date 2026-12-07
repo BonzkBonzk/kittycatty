@@ -143,6 +143,11 @@
 - 坐 第 6 次 MAHdELFVJT8（设计 DAHdEMHxobI）：第 5 次只换成短卷尾。**定版**（我说"图片是不错的"）。Drive：cream_sit6_side.png 1Ge8JM9Ur-K_H7QqRQClusNpBZDu9Ggvv、擦脸加粗版 cream_sit6_side_fixed_noface.png 1jJPZrjUD83X5ygFSasG83UKX-70wFdX6。本机 cream_sit6_side.png；处理后 cream_sit6_side_fixed.png（去背景、擦五官、线加粗 4px、颜色往走路猫调）。处理程序：tools/art/SitFix4.cs（找出不碰边框的五官块→扩 12px→扩散填色；墨色灰度膨胀加粗）。
   - 2026-12-08 重新处理成 cream_sit6_side_v2.png（本机）：加粗那版的线糊掉了纹理、比新走路猫粗、偏红棕，换图会看出来。改成**不加粗**（原图线宽缩到游戏大小 19.5px，走路猫 19.9px），擦脸框 1750,760,2212,950（再宽会碰到下巴轮廓、糊一块），线和耳朵粉色用直方图配色对到 cream_walk_mid_fixed.png（tools/art/HistMatch.cs）。放进游戏缩放 0.51（头宽和走路猫一样）。
 
+## 坐→伸懒腰的中间图（2026-12-08，我选"站起来顺便伸懒腰"）
+- 第 1 次 MAHdETILZp8（设计 DAHdESAGM2w）：要"刚开始伸、胸口只压一半"，画出来是完整的趴低伸懒腰（前脚贴地、胸贴地），填色偏白、线细。原因：给了伸懒腰图当参考，AI 照抄参考的姿势。不用。本机 cream_stretchstart_v1.png。下次：不给伸懒腰图当参考；改要一个完整、常见的姿势。
+- 第 2 次 MAHdEUgu1nc（设计 DAHdEaTf9MM）：要"刚站起来、四脚挤在身体下"（参考坐姿 + 走路猫），画出来是普通站姿（脚没挤在一起），尾巴往下弯。不用。本机 cream_standcompact_v1.png。结论：从头画时 AI 只画它熟的标准姿势。下次：只给 1 张定版图，用"在这张图上只改一处"的编辑方式。
+- 第 3 次 MAHdEQCjzdA：只给坐姿图，"只改屁股抬起一半"。缩图就看得出又画成完全站好、尾巴变长，没导出。不用。结论：三种问法 AI 都画不出"一半"的姿势，停下来换方法，不再盲目用额度。
+
 ## 坐→站中间图、新画法走路猫（2026-12-08）
 - 站 MAHdEER_MYM（设计 DAHdEPg6bk0）：要"站到一半"画成全站，腿细长身体长。不用。本机 cream_stand7_v1.png。
 - 三格序列 坐/起身/站 MAHdEGpXnV4（设计 DAHdEDtEN9A）：中间格只是屁股略低，不算过渡。本机 cream_sit2stand_sheet_v1.png。
