@@ -42,6 +42,7 @@ const T1_P := Vector2(165, 360)
 const T2_P := Vector2(108, 300)
 const T3_P := Vector2(88, 215)   # tail tip (end of Tail2)
 const FACE_OFF := Vector2(28, 36)   # code face moved to where the approved drawing has its face (new medium cat, 2026-12-08)
+const CROUCH_P := Vector2(700, 555)   # the body turns around the front shoulders when the rump goes down
 const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
@@ -311,15 +312,17 @@ func leg_rest(L: Dictionary) -> Array:
 var ik_miss := 0.0   # worst distance a paw could not reach (px), printed after baking
 
 ## Bone values for one moment. walk=1: cyc = 0..1 of the cycle. walk=0: idle, t = seconds.
-func pose(cyc: float, t: float, walk: float) -> Dictionary:
+## crouch (radians, < 0 = rump down): the whole body turns around the shoulder, legs stay planted (IK), head stays level
+func pose(cyc: float, t: float, walk: float, crouch: float = 0.0) -> Dictionary:
 	var it := 1.0 - walk
 	var bob := -5.0 * walk * cos(4.0 * PI * (cyc - 0.1)) - it * 2.5 * sin(TAU * t / 2.6)
 	var pitch := walk * 0.012 * sin(TAU * (cyc - 0.3))
 	var chest_rot := walk * -0.018 * sin(TAU * (cyc - 0.05)) + it * 0.006 * sin(TAU * t / 2.6)
-	var hip := Transform2D(pitch, HIP_P + Vector2(0, bob))
+	var hip_p := CROUCH_P + (HIP_P - CROUCH_P).rotated(crouch) + Vector2(0, bob)
+	var hip := Transform2D(pitch + crouch, hip_p)
 	var spine := hip * Transform2D(chest_rot * 0.5, SPINE_P - HIP_P)
 	var chest := spine * Transform2D(chest_rot * 0.5, CHEST_P - SPINE_P)
-	var o := {"Hip:position": HIP_P + Vector2(0, bob), "Hip:rotation": pitch,
+	var o := {"Hip:position": hip_p, "Hip:rotation": pitch + crouch,
 		"Hip/Spine:rotation": chest_rot * 0.5, "Hip/Spine/Chest:rotation": chest_rot * 0.5}
 	for L in LEGS:
 		var ph := fposmod(cyc + L.phase, 1.0)
@@ -369,7 +372,7 @@ func pose(cyc: float, t: float, walk: float) -> Dictionary:
 	var tt := TAU * t / IDLE_LEN
 	o["Hip/Tail1:rotation"] = walk * 0.06 * sin(lag) + it * 0.04 * sin(tt)
 	o["Hip/Tail1/Tail2:rotation"] = walk * 0.08 * sin(lag - 0.9) + it * 0.05 * sin(tt - 0.7)
-	o["Hip/Spine/Chest/Neck:rotation"] = walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3
+	o["Hip/Spine/Chest/Neck:rotation"] = walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3 - crouch
 	o["Hip/Spine/Chest/Neck/Head:rotation"] = walk * 0.006 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
 	o["Hip/Spine/Chest/Neck/Head:position"] = HEAD_P - NECK_P + Vector2(0, -bob * 0.2)
 	# ears: lag a little behind the head bob; idle = a quick twitch now and then
@@ -569,6 +572,7 @@ func _init() -> void:
 	var lib := AnimationLibrary.new()
 	lib.add_animation("walk", bake(true))
 	lib.add_animation("idle", bake(false))
+	lib.add_animation("crouch_test", bake_crouch(deg_to_rad(16.0)))
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	attach(root, ap, root)
@@ -596,6 +600,25 @@ func bake(walking: bool) -> Animation:
 				a.track_set_path(i, NodePath("Skeleton/" + prop))
 				a.track_set_interpolation_type(i, Animation.INTERPOLATION_LINEAR)
 				a.track_set_interpolation_loop_wrap(i, true)
+				tr[prop] = i
+			a.track_insert_key(tr[prop], time, P[prop])
+	return a
+
+## test: the standing cat lowers its rump (turns around the shoulder) to `amount`, holds, comes back
+func bake_crouch(amount: float) -> Animation:
+	var a := Animation.new()
+	a.length = 3.0
+	var keys := 60
+	var tr := {}
+	for k in keys + 1:
+		var time := a.length * k / keys
+		var c := -amount * (sstep(0.0, 1.0, time) - sstep(2.0, 3.0, time))
+		var P := pose(0.0, 0.0, 0.0, c)
+		for prop in P.keys():
+			if not tr.has(prop):
+				var i := a.add_track(Animation.TYPE_VALUE)
+				a.track_set_path(i, NodePath("Skeleton/" + prop))
+				a.track_set_interpolation_type(i, Animation.INTERPOLATION_LINEAR)
 				tr[prop] = i
 			a.track_insert_key(tr[prop], time, P[prop])
 	return a
