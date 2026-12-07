@@ -133,8 +133,73 @@ func belly_bottom(img: Image, L: Dictionary) -> Dictionary:
 
 ## body texture: far-leg pixels below the belly line removed.
 ## far texture: each far leg extended upward (copies of a row just below the belly line, past its outline) so its top hides behind the belly whatever it does.
+## tail: a guess of the back line's top edge under the tail root; the real edge is found per column
+## (top of the back stroke). Left of x 105 there is no body under the tail curl.
+const TAIL_X1 := 232
+const TAIL_GUESS := [Vector2(0, 430), Vector2(105, 430), Vector2(125, 410), Vector2(170, 368), Vector2(212, 335), Vector2(232, 328)]
+var tail_cut := {}
+
+func poly_y(pts: Array, x: float) -> float:
+	for i in pts.size() - 1:
+		if x <= pts[i + 1].x:
+			return lerp(pts[i].y, pts[i + 1].y, clamp((x - pts[i].x) / (pts[i + 1].x - pts[i].x), 0.0, 1.0))
+	return pts[pts.size() - 1].y
+
+func find_tail_cut(img: Image) -> void:
+	var raw := {}
+	for x in TAIL_X1:
+		var g := poly_y(TAIL_GUESS, x)
+		var top := -1
+		if x >= 105:
+			# up through the body's fur to the back stroke, then up through the stroke
+			var y := int(g) + 22
+			while y > g - 30 and not is_rope(img.get_pixel(x, y)):
+				y -= 1
+			while y > g - 40 and is_rope(img.get_pixel(x, y)):
+				top = y
+				y -= 1
+		raw[x] = top if top >= 0 else int(g)
+	for x in raw.keys():
+		var win := []
+		for k in range(x - 6, x + 7):
+			if raw.has(k):
+				win.append(raw[k])
+		win.sort()
+		tail_cut[x] = float(win[win.size() / 2])
+	# then a running mean, so the back line's top edge is a smooth curve (no steps)
+	var med := tail_cut.duplicate()
+	for x in med.keys():
+		var s := 0.0
+		var n := 0.0
+		for k in range(x - 6, x + 7):
+			if med.has(k):
+				s += med[k]
+				n += 1.0
+		tail_cut[x] = s / n
+
+## tail: its own picture and mesh, behind the body (swap the tail = swap this picture). Its root is
+## drawn 30 px longer, hidden behind the back line, so a turned tail never shows a gap.
+func tail_weights(p: Vector2) -> Dictionary:
+	var t2 := sstep(325.0, 290.0, p.y)
+	return {"Hip/Tail1/Tail2": t2, "Hip/Tail1": 1.0 - t2}
+
 func make_textures(img: Image) -> Dictionary:
 	var body := img.duplicate() as Image
+	find_tail_cut(img)
+	var tail := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	for x in TAIL_X1:
+		for y in int(tail_cut[x]):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				tail.set_pixel(x, y, c)
+				body.set_pixel(x, y, Color(c.r, c.g, c.b, 0.0))
+		var tc := int(tail_cut[x])
+		var src := img.get_pixel(x, tc - 2)
+		if src.a > 0.5:
+			for y in range(tc, tc + 30):
+				if body.get_pixel(x, y).a > 0.95:
+					tail.set_pixel(x, y, src)
+	tail.save_png("res://art/cat_tail.png")
 	var far := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
 	var sbs := {}
 	for L in LEGS:
@@ -266,13 +331,10 @@ func weights(p: Vector2) -> Dictionary:
 		farw += vis
 		if vis > 0.5 and group == "body":
 			group = "far"
-	var tail := region_w(TAIL_POLY, p, 30.0) * (1.0 - used)
-	# tail joints: base (153,345) → middle of the curl (88,269) → top of the curl (65,180)
-	var t3 := sstep(240.0, 210.0, p.y)
-	var t2 := sstep(325.0, 290.0, p.y) - t3
-	t2 += t3   # the tip curls with Tail2
-	w["Hip/Tail1/Tail2"] = tail * t2
-	w["Hip/Tail1"] = tail * (1.0 - t2)
+	# the tail is its own mesh (tail_weights): nothing of the body turns with it
+	var tail := 0.0
+	w["Hip/Tail1/Tail2"] = 0.0
+	w["Hip/Tail1"] = 0.0
 	var head := region_w(HEAD_POLY, p, 60.0) * (1.0 - tail) * (1.0 - used)
 	var el := region_w(EARL_POLY, p, 30.0)
 	var er := region_w(EARR_POLY, p, 30.0)
@@ -484,7 +546,7 @@ func _init() -> void:
 			sk.set("editor_settings/show_bone_gizmo", false)
 			attach(skel, sk, root)
 	var sbs := make_textures(img)
-	if not ResourceLoader.exists("res://art/cat_body.png") or not ResourceLoader.exists("res://art/cat_far.png"):
+	if not ResourceLoader.exists("res://art/cat_body.png") or not ResourceLoader.exists("res://art/cat_far.png") or not ResourceLoader.exists("res://art/cat_tail.png"):
 		print("textures written; run --import, then this script again")
 		quit()
 		return
@@ -536,6 +598,48 @@ func _init() -> void:
 					ids.append(fvid[key])
 				ftris.append(PackedInt32Array([ids[0], ids[1], ids[2]]))
 				ftris.append(PackedInt32Array([ids[1], ids[3], ids[2]]))
+	# tail mesh (attached first = drawn behind everything else)
+	var tail_img := Image.load_from_file("res://art/cat_tail.png")
+	var tv := PackedVector2Array()
+	var tw := []
+	var ttris := []
+	var tvid := {}
+	for j in ny:
+		for i in int(TAIL_X1 / CELL) + 1:
+			var found := false
+			for y in range(max(0, j * CELL - 2), min(H, j * CELL + CELL + 2), 2):
+				for x in range(max(0, i * CELL - 2), min(W, i * CELL + CELL + 2), 2):
+					if tail_img.get_pixel(x, y).a > 0.02:
+						found = true
+						break
+				if found:
+					break
+			if not found:
+				continue
+			var ids := []
+			for cc in [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]]:
+				var key: int = cc[1] * (nx + 1) + cc[0]
+				if not tvid.has(key):
+					tvid[key] = tv.size()
+					var p := Vector2(cc[0] * CELL, min(cc[1] * CELL, H))
+					tv.append(p)
+					tw.append(tail_weights(p))
+				ids.append(tvid[key])
+			ttris.append(PackedInt32Array([ids[0], ids[1], ids[2]]))
+			ttris.append(PackedInt32Array([ids[1], ids[3], ids[2]]))
+	var tail_poly := Polygon2D.new()
+	tail_poly.name = "Tail"
+	tail_poly.texture = load("res://art/cat_tail.png")
+	tail_poly.polygon = tv
+	tail_poly.uv = tv
+	tail_poly.polygons = ttris
+	attach(root, tail_poly, root)
+	tail_poly.skeleton = tail_poly.get_path_to(skel)
+	for path in bw.keys():
+		var arr := PackedFloat32Array()
+		for w in tw:
+			arr.append(w.get(path, 0.0))
+		tail_poly.add_bone(NodePath(path), arr)
 	var far_poly := Polygon2D.new()
 	far_poly.name = "FarHind"
 	far_poly.texture = tex_far
@@ -573,6 +677,7 @@ func _init() -> void:
 	lib.add_animation("walk", bake(true))
 	lib.add_animation("idle", bake(false))
 	lib.add_animation("crouch_test", bake_crouch(deg_to_rad(16.0)))
+	lib.add_animation("crouch_test4", bake_crouch(deg_to_rad(4.0)))
 	var ap := AnimationPlayer.new()
 	ap.name = "Anim"
 	attach(root, ap, root)

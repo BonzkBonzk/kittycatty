@@ -18,48 +18,49 @@ const OUT_DIR := "res://art/cat2/"
 ## same skeleton as the walk rig (build_cat.gd): p = hip / shoulder, j1 = knee / elbow, j2 = hock / wrist,
 ## paw end = (cx, foot). zone = columns of the picture that belong to this leg below the belly line.
 const LEGS := [
-	{"id": "HF", "far": true, "front": false, "cx": 322.0, "foot": 855.0,
-		"p": Vector2(322, 485), "j1": Vector2(362, 632), "j2": Vector2(295, 750), "zone": [255, 455]},
-	{"id": "FF", "far": true, "front": true, "cx": 740.0, "foot": 873.0,
-		"p": Vector2(738, 555), "j1": Vector2(695, 668), "j2": Vector2(742, 785), "zone": [649, 845]},
-	{"id": "HN", "far": false, "front": false, "cx": 128.0, "foot": 861.0,
-		"p": Vector2(165, 490), "j1": Vector2(190, 640), "j2": Vector2(118, 755), "zone": [30, 255],
-		"paint": [76.0, 250.0]},
-	{"id": "FN", "far": false, "front": true, "cx": 553.0, "foot": 885.0,
-		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "zone": [455, 649],
-		"paint": [468.0, 624.0]},
+	{"id": "HF", "far": true, "front": false, "cx": 322.0, "foot": 856.0,
+		"p": Vector2(322, 485), "j1": Vector2(362, 632), "j2": Vector2(295, 750), "zone": [258, 462]},
+	{"id": "FF", "far": true, "front": true, "cx": 754.0, "foot": 873.0,
+		"p": Vector2(752, 560), "j1": Vector2(709, 673), "j2": Vector2(756, 790), "zone": [658, 850]},
+	{"id": "HN", "far": false, "front": false, "cx": 128.0, "foot": 863.0,
+		"p": Vector2(165, 490), "j1": Vector2(190, 640), "j2": Vector2(118, 755), "zone": [30, 258],
+		"paint": [76.0, 262.0]},
+	{"id": "FN", "far": false, "front": true, "cx": 553.0, "foot": 883.0,
+		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "zone": [462, 658],
+		"paint": [470.0, 650.0]},
 ]
+## new medium cat (2026-12-08), same numbers as tools/build_cat.gd
 const HIP_P := Vector2(233, 475)
 const SPINE_P := Vector2(400, 521)
 const CHEST_P := Vector2(568, 540)
-const NECK_P := Vector2(718, 520)
-const HEAD_P := Vector2(746, 345)
-const NOSE_P := Vector2(758, 338)
-const EARL_P := Vector2(584, 148)
-const EARL_TIP := Vector2(540, 48)
-const EARR_P := Vector2(854, 134)
-const EARR_TIP := Vector2(877, 23)
-const T1_P := Vector2(153, 345)
-const T2_P := Vector2(88, 269)
-const T3_P := Vector2(65, 180)
+const NECK_P := Vector2(735, 525)
+const HEAD_P := Vector2(768, 365)
+const NOSE_P := Vector2(786, 374)
+const EARL_P := Vector2(615, 160)
+const EARL_TIP := Vector2(578, 40)
+const EARR_P := Vector2(870, 140)
+const EARR_TIP := Vector2(897, 22)
+const T1_P := Vector2(165, 360)
+const T2_P := Vector2(108, 300)
+const T3_P := Vector2(88, 215)
 const GROUND := 885.0
 ## the belly line (bottom of the body without legs), left to right. Over the far legs it is the
 ## cat's real belly line; under the near legs it is new (painted).
-const BELLY := [Vector2(20, 700), Vector2(76, 703), Vector2(150, 724), Vector2(240, 702), Vector2(255, 693),
-	Vector2(370, 716), Vector2(468, 705), Vector2(548, 718), Vector2(624, 724), Vector2(710, 680),
-	Vector2(800, 615), Vector2(860, 560)]
+const BELLY := [Vector2(20, 705), Vector2(76, 708), Vector2(150, 735), Vector2(240, 712), Vector2(262, 700),
+	Vector2(330, 719), Vector2(400, 726), Vector2(440, 725), Vector2(470, 718), Vector2(548, 728), Vector2(624, 730),
+	Vector2(680, 724), Vector2(710, 717), Vector2(740, 702), Vector2(770, 676), Vector2(800, 667), Vector2(860, 615)]
 ## near legs: the part above the belly line that goes with the leg (thigh / upper foreleg outlines),
 ## pinned to the body at the top
-const THIGH := [Vector2(40, 430), Vector2(270, 430), Vector2(360, 588), Vector2(360, 660), Vector2(255, 700), Vector2(172, 760), Vector2(40, 760)]
-const ARM := [Vector2(420, 610), Vector2(690, 610), Vector2(690, 760), Vector2(420, 760)]
+const THIGH := [Vector2(40, 430), Vector2(270, 430), Vector2(360, 588), Vector2(360, 660), Vector2(262, 705), Vector2(172, 765), Vector2(40, 765)]
+const ARM := [Vector2(440, 610), Vector2(655, 610), Vector2(655, 765), Vector2(440, 765)]
 const FEATHER_HN := [0, 1, 2]   # THIGH edges inside the body (top, front slope, front side)
 const FEATHER_FN := [0, 1, 3]   # ARM edges inside the body (top, right, left)
-const SAMPLE_X := [292, 440]   # stretch of the real belly line copied for the painted ones
+const SAMPLE_X := [300, 445]   # stretch of the real belly line copied for the painted ones
 
-var TAIL_POLY := PackedVector2Array([Vector2(-20, 130), Vector2(195, 130), Vector2(195, 285), Vector2(160, 318), Vector2(60, 318), Vector2(-20, 300)])
+var TAIL_POLY := PackedVector2Array([Vector2(-20, 170), Vector2(215, 170), Vector2(215, 310), Vector2(180, 345), Vector2(70, 345), Vector2(-20, 325)])
 var HEAD_POLY := PackedVector2Array([Vector2(410, -20), Vector2(1010, -20), Vector2(1010, 545), Vector2(860, 548), Vector2(700, 535), Vector2(560, 522), Vector2(468, 455), Vector2(410, 335), Vector2(405, 215)])
-var EARL_POLY := PackedVector2Array([Vector2(492, 172), Vector2(500, 15), Vector2(565, 5), Vector2(662, 100)])
-var EARR_POLY := PackedVector2Array([Vector2(782, 92), Vector2(862, -5), Vector2(915, -5), Vector2(935, 165)])
+var EARL_POLY := PackedVector2Array([Vector2(515, 175), Vector2(530, 15), Vector2(595, 5), Vector2(690, 110)])
+var EARR_POLY := PackedVector2Array([Vector2(800, 100), Vector2(880, -5), Vector2(935, -5), Vector2(950, 175)])
 
 func sstep(a: float, b: float, v: float) -> float:
 	var t: float = clamp((v - a) / (b - a), 0.0, 1.0)
@@ -370,7 +371,7 @@ const HEAD_PATH := "Hip/Spine/Chest/Neck/Head"
 func body_weights(p: Vector2) -> Dictionary:
 	var w := {}
 	var tail := region_w(TAIL_POLY, p, 30.0)
-	var t2 := sstep(300.0, 265.0, p.y)
+	var t2 := sstep(325.0, 290.0, p.y)
 	w["Hip/Tail1/Tail2"] = tail * t2
 	w["Hip/Tail1"] = tail * (1.0 - t2)
 	var head := region_w(HEAD_POLY, p, 60.0) * (1.0 - tail)
@@ -613,6 +614,9 @@ const BOW := {"rest": true, "fs": Vector2(-20, 150), "hr": 0.45, "nr": -0.35, "h
 	"legs": {"FN": [Vector2(170, 0), -1.5], "FF": [Vector2(170, 0), -1.5]}, "lid": 0.6}
 const REACH := {"rest": true, "fs": Vector2(110, -10), "hr": -0.08, "nr": -0.1, "hd": -0.15,
 	"legs": {"FN": [Vector2(100, 0), 0.0], "FF": [Vector2(100, 0), 0.0], "HN": [Vector2(-60, 50), 0.9]}, "lid": 0.55}
+## half-crouch test (2026-12-08): rump down 16 deg around the near front shoulder, head kept level, paws planted
+const CROUCH := {"rest": true, "fs": Vector2(0, 0), "hr": -0.28, "nr": 0.28}
+const CROUCH_SEQ := [[0.0, {"rest": true, "fs": Vector2(0, 0)}], [1.0, CROUCH], [2.0, CROUCH], [3.0, {"rest": true, "fs": Vector2(0, 0)}]]
 const TEST_SEQ := [
 	[0.0, SIT], [1.0, SIT], [1.01, BOW], [2.0, BOW], [2.01, REACH], [3.0, REACH],
 ]
@@ -728,6 +732,7 @@ func _init() -> void:
 	var lib := AnimationLibrary.new()
 	lib.add_animation("rest", bake(REST_SEQ, true))
 	lib.add_animation("test", bake(TEST_SEQ, false))
+	lib.add_animation("crouch_test", bake(CROUCH_SEQ, false))
 	ik_miss = {}
 	lib.add_animation("stretch", bake(STRETCH_SEQ, false))
 	var ap := AnimationPlayer.new()

@@ -4,7 +4,9 @@ extends Node2D
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color(0.96, 0.93, 0.89))
-	var cat: Node2D = load("res://cat2.tscn").instantiate()
+	# CAT_RIG=cat3 shows the parts rig (tools/build_cat3.gd) instead of cat2
+	var rig := OS.get_environment("CAT_RIG")
+	var cat: Node2D = load("res://%s.tscn" % (rig if rig != "" else "cat2")).instantiate()
 	add_child(cat)
 	var vs := get_viewport_rect().size
 	var cw: float = cat.get_meta("width", 1390.0)
