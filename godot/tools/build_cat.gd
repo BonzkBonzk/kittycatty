@@ -20,37 +20,38 @@ const CELL := 12
 ## phase: leg's step position = cycle + phase, so a paw touches down at cycle = 1 - phase.
 ## Cat walk = lateral sequence: near hind (0) → near fore (0.25) → far hind (0.5) → far fore (0.75).
 const LEGS := [
-	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 861.0, "far": false, "phase": 0.0, "front": false,
+	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 863.0, "far": false, "phase": 0.0, "front": false,
 		"p": Vector2(165, 490), "j1": Vector2(190, 640), "j2": Vector2(118, 755), "jy": 755.0, "jyl": 680.0, "curl": 0.15, "heel": 0.03, "lift": 24.0},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
-		"p": Vector2(322, 485), "j1": Vector2(362, 632), "j2": Vector2(295, 750), "edge": [260, 708, 380, 720], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.15, "heel": 0.03, "lift": 24.0},
-	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 885.0, "far": false, "phase": 0.75, "front": true,
-		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "jy": 712.0, "jyl": 712.0, "curl": 0.5, "heel": 0.1, "lift": 12.0},
-	{"id": "FF", "cx": 740.0, "hw": 81.0, "foot": 873.0, "far": true, "phase": 0.25, "front": true,
-		"p": Vector2(738, 555), "j1": Vector2(695, 668), "j2": Vector2(742, 785), "edge": [665, 715, 790, 650], "split": true, "zone": [640, 834], "leg_x0": 652, "curl": 0.5, "heel": 0.1, "lift": 12.0},
+		"p": Vector2(322, 485), "j1": Vector2(362, 632), "j2": Vector2(295, 750), "edge": [260, 716, 380, 726], "split": true, "zone": [234, 398], "leg_x0": 256, "curl": 0.15, "heel": 0.03, "lift": 24.0},
+	{"id": "FN", "cx": 553.0, "hw": 79.0, "foot": 883.0, "far": false, "phase": 0.75, "front": true,
+		"p": Vector2(555, 545), "j1": Vector2(510, 660), "j2": Vector2(556, 795), "jy": 712.0, "jyl": 712.0, "skin_x1": 686.0, "curl": 0.5, "heel": 0.1, "lift": 12.0},
+	{"id": "FF", "cx": 754.0, "hw": 84.0, "foot": 873.0, "far": true, "phase": 0.25, "front": true,
+		"p": Vector2(752, 560), "j1": Vector2(709, 673), "j2": Vector2(756, 790), "edge": [665, 718, 790, 668], "split": true, "zone": [672, 845], "leg_x0": 679, "curl": 0.5, "heel": 0.1, "lift": 12.0},
 ]
 const HIP_P := Vector2(233, 475)
 const SPINE_P := Vector2(400, 521)
 const CHEST_P := Vector2(568, 540)
-const NECK_P := Vector2(718, 520)
-const HEAD_P := Vector2(746, 345)
-const EARL_P := Vector2(584, 148)
-const EARL_TIP := Vector2(540, 48)
-const EARR_P := Vector2(854, 134)
-const EARR_TIP := Vector2(877, 23)
-const T1_P := Vector2(153, 345)
-const T2_P := Vector2(88, 269)
-const T3_P := Vector2(65, 180)   # tail tip (end of Tail2)
+const NECK_P := Vector2(735, 525)
+const HEAD_P := Vector2(768, 365)
+const EARL_P := Vector2(615, 160)
+const EARL_TIP := Vector2(578, 40)
+const EARR_P := Vector2(870, 140)
+const EARR_TIP := Vector2(897, 22)
+const T1_P := Vector2(165, 360)
+const T2_P := Vector2(108, 300)
+const T3_P := Vector2(88, 215)   # tail tip (end of Tail2)
+const FACE_OFF := Vector2(28, 36)   # code face moved to where the approved drawing has its face (new medium cat, 2026-12-08)
 const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
 const KEYS := 36
 const IDLE_LEN := 5.2
 
-var TAIL_POLY := PackedVector2Array([Vector2(-20, 130), Vector2(195, 130), Vector2(195, 285), Vector2(160, 318), Vector2(60, 318), Vector2(-20, 300)])
+var TAIL_POLY := PackedVector2Array([Vector2(-20, 170), Vector2(215, 170), Vector2(215, 310), Vector2(180, 345), Vector2(70, 345), Vector2(-20, 325)])
 var HEAD_POLY := PackedVector2Array([Vector2(410, -20), Vector2(1010, -20), Vector2(1010, 545), Vector2(860, 548), Vector2(700, 535), Vector2(560, 522), Vector2(468, 455), Vector2(410, 335), Vector2(405, 215)])
-var EARL_POLY := PackedVector2Array([Vector2(492, 172), Vector2(500, 15), Vector2(565, 5), Vector2(662, 100)])
-var EARR_POLY := PackedVector2Array([Vector2(782, 92), Vector2(862, -5), Vector2(915, -5), Vector2(935, 165)])
+var EARL_POLY := PackedVector2Array([Vector2(515, 175), Vector2(530, 15), Vector2(595, 5), Vector2(690, 110)])
+var EARR_POLY := PackedVector2Array([Vector2(800, 100), Vector2(880, -5), Vector2(935, -5), Vector2(950, 175)])
 
 func sstep(a: float, b: float, v: float) -> float:
 	var t: float = clamp((v - a) / (b - a), 0.0, 1.0)
@@ -66,6 +67,10 @@ func region_w(poly: PackedVector2Array, p: Vector2, band: float) -> float:
 
 func is_stroke(c: Color) -> bool:
 	return c.a > 0.5 and c.r - c.b > 0.38 and c.g < 0.75
+
+## any pixel of the rope outline, its light highlights included (is_stroke misses those)
+func is_rope(c: Color) -> bool:
+	return c.a > 0.5 and c.r - c.b > 0.3 and c.g < 0.86
 
 ## far leg zone: columns x0..x1, belly line guess from L.edge (extended linearly)
 func far_zone(L: Dictionary) -> Array:
@@ -138,17 +143,38 @@ func make_textures(img: Image) -> Dictionary:
 		sbs[L.id] = sb
 		for x in sb.keys():
 			var b: int = sb[x]
+			# the rest of the belly stroke below the cut (the line fit can cut through a thick stroke):
+			# it stays on the body, and the far leg gets plain fur there, so no piece of the belly
+			# line rides along on the moving leg. A long run is a leg outline, not belly: left alone.
+			var bot := b
+			var gap := 0
+			for y in range(b + 1, min(b + 40, img.get_height())):
+				if is_rope(img.get_pixel(x, y)):
+					bot = y
+					gap = 0
+				else:
+					gap += 1
+					if gap > 4:
+						break
+			if bot - b > 26:
+				# a leg outline runs into the belly line here: the corner (one belly-stroke width) stays on the body
+				bot = b + 14
+			var fill := img.get_pixel(x, min(bot + 8, img.get_height() - 1))
 			for y in range(b + 1, img.get_height()):
 				var c := img.get_pixel(x, y)
 				if x >= L.leg_x0:   # left of this is not part of the far leg (near leg / thigh line)
-					far.set_pixel(x, y, c)
+					far.set_pixel(x, y, fill if y <= bot else c)
 				var keep := 0.5 if y == b + 1 else 0.0
+				if y <= bot:
+					keep = 1.0
 				keep = max(keep, sstep(float(L.leg_x0), float(L.zone[0]), float(x)))   # fade the cut out at its left end (only gap / soft glow there)
 				body.set_pixel(x, y, Color(c.r, c.g, c.b, c.a * keep))
 			if x < L.leg_x0:
 				continue
-			var src := img.get_pixel(x, min(b + 16, img.get_height() - 1))
-			for y in range(b - 64, b + 12):
+			var src := img.get_pixel(x, min(max(b + 16, bot + 8), img.get_height() - 1))
+			if src.a < 0.9:
+				continue   # soft edge of the leg: repeating it upward makes thin streaks that show when the leg swings
+			for y in range(b - 64, max(b + 12, bot + 1)):
 				# extend the leg upward only where the body covers it (never sticks out past the chest outline)
 				if y > b or body.get_pixel(x, y).a > 0.95:
 					far.set_pixel(x, y, src)
@@ -206,6 +232,9 @@ func weights(p: Vector2) -> Dictionary:
 		var r: float = col * sstep(jx, jx + 45.0, p.y)
 		# skin around the leg top: full over the leg, fading out over 110px sideways and up to the hip / shoulder
 		var colw: float = 1.0 - sstep(0.0, 110.0, dx)
+		if L.has("skin_x1"):
+			# the skin slide stops before the far leg next to it: its corner with the belly line must move with the body, or the line breaks there
+			colw *= 1.0 - sstep(L.skin_x1 - 45.0, L.skin_x1, p.x)
 		var up: float = max(r, colw * sstep(L.p.y, jx + 10.0, p.y))
 		leg_split(w, L, p.y, r, up)
 		near += up
@@ -238,8 +267,8 @@ func weights(p: Vector2) -> Dictionary:
 			group = "far"
 	var tail := region_w(TAIL_POLY, p, 30.0) * (1.0 - used)
 	# tail joints: base (153,345) → middle of the curl (88,269) → top of the curl (65,180)
-	var t3 := sstep(215.0, 185.0, p.y)
-	var t2 := sstep(300.0, 265.0, p.y) - t3
+	var t3 := sstep(240.0, 210.0, p.y)
+	var t2 := sstep(325.0, 290.0, p.y) - t3
 	t2 += t3   # the tip curls with Tail2
 	w["Hip/Tail1/Tail2"] = tail * t2
 	w["Hip/Tail1"] = tail * (1.0 - t2)
@@ -533,7 +562,7 @@ func _init() -> void:
 	var face := Node2D.new()
 	face.name = "Face"
 	face.set_script(load("res://face.gd"))
-	face.position = -HEAD_P   # face.gd draws in image px; the Head bone sits at the head centre
+	face.position = -HEAD_P + FACE_OFF   # face.gd draws in image px; the Head bone sits at the head centre
 	face.z_index = 1
 	attach(head, face, root)
 	# ---- animations ----

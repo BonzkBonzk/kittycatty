@@ -47,7 +47,7 @@ func _draw() -> void:
 	elif bt < 0.21:
 		sy = 0.08 + 0.92 * (bt - 0.09) / 0.12
 	_ell(Vector2(600, 352), 34, 17, BLUSH)
-	_ell(Vector2(905, 340), 30, 16, BLUSH)
+	_ell(Vector2(896, 342), 28, 15, BLUSH)
 	_eye(665, 300, 33, 40, sy)
 	_eye(842, 292, 31, 39, sy)
 	# nose
@@ -61,5 +61,5 @@ func _draw() -> void:
 	# whiskers
 	draw_line(Vector2(612, 332), Vector2(552, 324), WHISKER, 3.0, true)
 	draw_line(Vector2(612, 344), Vector2(554, 350), WHISKER, 3.0, true)
-	draw_line(Vector2(890, 326), Vector2(942, 316), WHISKER, 3.0, true)
-	draw_line(Vector2(890, 338), Vector2(944, 340), WHISKER, 3.0, true)
+	draw_line(Vector2(874, 328), Vector2(918, 320), WHISKER, 3.0, true)
+	draw_line(Vector2(874, 340), Vector2(920, 342), WHISKER, 3.0, true)
