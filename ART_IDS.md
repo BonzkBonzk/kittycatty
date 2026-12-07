@@ -141,6 +141,7 @@
 - 坐 第 4 次 MAHdEDvak8k（设计 DAHdEMu74RM）：画了闭眼脸，头大毛蓬，但是正面坐（走路猫是侧面）、线细。不用。本机 cream_sit4_v1.png。
 - 坐 第 5 次 MAHdEJt47ao（设计 DAHdEMmTK2A）：第 4 次改成侧面朝右。比例、毛、头都对，但尾巴是长毛尾拖地（走路猫是短卷尾）。不用。本机 cream_sit5_side.png。
 - 坐 第 6 次 MAHdELFVJT8（设计 DAHdEMHxobI）：第 5 次只换成短卷尾。**定版**（我说"图片是不错的"）。Drive：cream_sit6_side.png 1Ge8JM9Ur-K_H7QqRQClusNpBZDu9Ggvv、擦脸加粗版 cream_sit6_side_fixed_noface.png 1jJPZrjUD83X5ygFSasG83UKX-70wFdX6。本机 cream_sit6_side.png；处理后 cream_sit6_side_fixed.png（去背景、擦五官、线加粗 4px、颜色往走路猫调）。处理程序：tools/art/SitFix4.cs（找出不碰边框的五官块→扩 12px→扩散填色；墨色灰度膨胀加粗）。
+  - 2026-12-08 重新处理成 cream_sit6_side_v2.png（本机）：加粗那版的线糊掉了纹理、比新走路猫粗、偏红棕，换图会看出来。改成**不加粗**（原图线宽缩到游戏大小 19.5px，走路猫 19.9px），擦脸框 1750,760,2212,950（再宽会碰到下巴轮廓、糊一块），线和耳朵粉色用直方图配色对到 cream_walk_mid_fixed.png（tools/art/HistMatch.cs）。放进游戏缩放 0.51（头宽和走路猫一样）。
 
 ## 坐→站中间图、新画法走路猫（2026-12-08）
 - 站 MAHdEER_MYM（设计 DAHdEPg6bk0）：要"站到一半"画成全站，腿细长身体长。不用。本机 cream_stand7_v1.png。
