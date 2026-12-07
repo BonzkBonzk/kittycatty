@@ -127,6 +127,10 @@
 - 第 3 次 MAHc-4FPdrI（设计 DAHc-2_oYnE）：姿势对，但线细、毛不蓬、头小、尾巴直，不用。本机 art_masters\cream_bow_v1.png。
 - 第 4 次 MAHc-_1jMkI：用第 3 次的姿势 + 走路猫画法重画。**定版**（我说"可以，可爱"）。本机 art_masters\cream_bow_v2.png，Drive id 1hB1D0Zcb41L6kO7NBCzqFpZjSRRxCDwv。
 
+## 2026-12-07 深夜：Canva 额度用完，我要换账号
+- 新账号打不开上面所有 MAH… 编号。要当参考图，就从 Drive / 本机 art_masters\ 重新上传：走路猫 cream_chibi_whole_v1.png、趴低打哈欠 cream_bow_v2.png（这两张是画新姿势的参考）。
+- 定版图都已在 Drive「KittyCatty 素材」；游戏里切好的图在仓库 godot/art/（GitHub 有备份）。
+
 ## 坐着打瞌睡 / 后腿往后蹬（2026-12-07，没过）
 - 坐 MAHc-2-mQaY：毛的位置全错：大毛领长在后颈和背上，胸前反而光滑；脸留白加上脸颊毛在后面，头看起来像背对着。我只查了比例，没查毛，被我指出。不用。
 - 后腿蹬 MAHc-x9hgKI：腿细长、身体长，不像走路猫。不用。
