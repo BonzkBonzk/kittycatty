@@ -72,6 +72,10 @@ not the repo.
   face the cheek fluff made the head read as turned away. User: "它的毛发位置都不对啊 你看不到？" -> check 7 also covers
   fur: ruff on the chest/under the chin, cheek fluff at the face sides, fur flowing back from the face, tufts where the
   walk cat has them; and with the face blank, the head must still clearly face forward.
+- 2026-12-08: planned new pose drawings (sit, bow) as whole baked pictures and called the variant rule "new" when the
+  user restated it. The rule was already there: every cat variant (fat/medium/thin, coat colour, eyes, tail) is made by
+  swapping features only, never by redrawing. -> every pose: tail cut out as its own swappable part, colours recoloured
+  by one shader (fill / line / inner ear separately), face and eyes drawn by code, body size by bone scaling.
 - Earlier: showed animations with flaws I had already seen ("I'll fix later"). Never show a known flaw.
 
 ## 4. Before reporting
