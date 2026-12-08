@@ -461,7 +461,7 @@ func build_rig(P: Dictionary, scene_root: Node) -> Node2D:
 ## A key (per drawing): x = world x of the anchor (near front paw), b = body turn, bx / by = body
 ## shift, r = rump turn, n = neck, h = head, el / er = ears, t1 / t2 = tail, lid / yawn / tear,
 ## shake 0..1, paws: {id: [Vector2 offset (y up = lift), turn]}. Keys carry on (see resolve).
-const NUM := ["x", "b", "bx", "by", "r", "rx", "ry", "n", "nx", "ny", "h", "el", "er", "t1", "t2", "lid", "yawn", "tear", "shake", "fx", "fy"]
+const NUM := ["x", "b", "bx", "by", "r", "rx", "ry", "n", "nx", "ny", "h", "el", "er", "t1", "t2", "lid", "yawn", "tear", "shake", "fx", "fy", "sq"]
 
 func resolve(seq: Array) -> Array:
 	var out := []
@@ -534,8 +534,11 @@ func pose_props(P: Dictionary, K: Dictionary, t: float) -> Dictionary:
 	o["Skeleton/Root/Body/Neck/Head/Face:yawn"] = K.yawn
 	o["Skeleton/Root/Body/Neck/Head/Face:tear"] = K.tear
 	o["Skeleton/Root/Body/Neck/Head/Face:position"] = G(P, P.nose) - G(P, P.head_c) + Vector2(K.fx, K.fy)
+	# squash (sq > 0) / stretch (sq < 0) around the anchor paw on the ground
 	var a := G(P, P.anchor)
-	o[":position"] = Vector2(K.x - a.x, GROUND - a.y)
+	var sc := Vector2(1.0 + K.sq * 0.6, 1.0 - K.sq)
+	o[":scale"] = sc
+	o[":position"] = Vector2(K.x, GROUND) - a * sc
 	return o
 
 ## TIMELINE: [start, end, pose name, keys (times inside [start, end], absolute)]
@@ -551,10 +554,12 @@ const TIMELINE := [
 		[2.45, {"lid": 0.4}],
 		[2.9, {"el": 0.0, "er": 0.0}],
 		[3.8, {"lid": 0.45}],
-		[4.3, {"ry": 60.0, "r": 0.0, "rx": -30.0, "nx": -10.0, "ny": -10.0, "fx": -18.0, "fy": 8.0, "t1": 0.1, "t2": 0.05}]]],
+		[4.3, {"ry": 60.0, "r": 0.0, "rx": -30.0, "nx": -10.0, "ny": -10.0, "fx": -18.0, "fy": 8.0, "t1": 0.1, "t2": 0.05, "sq": 0.1}]]],
 	# rump lifting: crouch drawing (hind legs bent), then half-up (hind legs straight); each swap at a matching moment
 	[4.3, 4.8, "crouch", [
-		[4.3, {"x": 850.0, "r": 0.05, "ry": 50.0, "rx": 15.0, "by": 0.0, "nx": 10.0, "ny": 10.0, "fx": 18.0, "fy": -8.0, "t1": -0.45, "t2": -0.1, "lid": 0.45}],
+		[4.3, {"x": 850.0, "r": 0.05, "ry": 50.0, "rx": 15.0, "by": 0.0, "nx": 10.0, "ny": 10.0, "fx": 18.0, "fy": -8.0, "t1": -0.45, "t2": -0.1, "lid": 0.45, "sq": 0.1}],
+		[4.4, {"sq": -0.04}],
+		[4.5, {"sq": 0.0}],
 		[4.55, {"r": 0.0, "rx": 0.0, "nx": 0.0, "ny": 0.0, "fx": 0.0, "fy": 0.0}],
 		[4.8, {"ry": 95.0, "t1": 0.5}]]],
 	[4.8, 8.0, "halfup", [
