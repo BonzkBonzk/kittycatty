@@ -58,6 +58,10 @@ not the repo.
 
 ## Mistakes made before (don't repeat)
 
+- 2026-12-09: only onion-checked the swap frames (85/86, 95/96), never looked at the frames in between. A big bone
+  lift (rump ry ~90) turned frame 94 into a non-cat and the user found it. -> look at EVERY frame at phone size
+  (contact sheet of the whole range), not just the cuts; keep bone lifts small (ry/rx under ~25) - big poses need drawings.
+
 - 2026-12-07: built a rig on a Canva parts sheet without comparing it to the approved cat - long thin legs, slim body,
   thin lines; the user said it looked like an alien. 2 credits and a day wasted. -> check 7.
 - 2026-12-07: shipped a stretch where the whole cat glided forward (lunge by moving the body, feet sliding). -> check 8, 9.
