@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "SendUserFile|mcp__d34741b3-4b12-4b79-a880-450e3d54480f__generate-image",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"$CLAUDE_PROJECT_DIR/.claude/hooks/art_checklist.json\"",
+            "statusMessage": "检查清单提醒"
+          }
+        ]
+      }
+    ]
+  }
+}
