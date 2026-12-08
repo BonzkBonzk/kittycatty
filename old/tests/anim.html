@@ -69,7 +69,7 @@
    比上一版多分了：身体前半/后半（脊椎会弯）、每只脚分大腿和小腿（膝盖会弯）、
    尾巴 4 节（会像波浪）、两只耳朵分开（会抖）、颈毛。
    piv = 这块的转轴；at = 接在父骨骼哪里；z = 在父骨骼里的前后；iz = 自己的图在哪层（比 iz 小的子骨骼在后面） */
-const P = 'assets/cats/cream/rig3/';
+const P = '../../assets/cats/cream/rig3/';
 const T = (n,w,h,base,tip)=>({img:n, w, h, piv:base, tipAt:tip});
 function inset(a,b,k){ return [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k]; }
 const TB = { // 尾巴每节：根、尖（往里缩一点，接缝才会被盖住）
