@@ -76,9 +76,11 @@ func _quad(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
 func _pic(tex: Texture2D, at: Vector2, r: Vector2) -> void:
 	draw_texture_rect(tex, Rect2(at - NOSE_AT - r, r * 2.0), false)
 
-## The eye cut out of the picture never gets squashed. A lid comes down over it (blink, sleepy) or the cheek
-## pushes up from below (happy); both edges run along the line between the two eyes, like the face itself.
-const EYE_SLOPE := -0.095
+## The user's pictures only know two eyes: the whole button eye and the closed line. An eye that is cut by a lid (half a pupil,
+## lash corners) looks scary, so it is never drawn: up to HALF the eye stays whole, then for one frame it is
+## a thin soft crescent without iris or sparkle, then the line. Sleepiness comes from timing (long blinks, head), not from a half eye.
+const HALF := 0.5
+const LINE_AT := 0.8
 func _button_eye(left: bool, ink: Color) -> void:
 	var shut_at: Vector2 = (CurveArt.SHUT_L_AT if left else CurveArt.SHUT_R_AT) - NOSE_AT
 	var shut_r: Vector2 = CurveArt.SHUT_L_R if left else CurveArt.SHUT_R_R
@@ -86,55 +88,43 @@ func _button_eye(left: bool, ink: Color) -> void:
 	if yawn > 0.35:
 		_pic(CurveArt.TIGHT_L if left else CurveArt.TIGHT_R, CurveArt.TIGHT_L_AT if left else CurveArt.TIGHT_R_AT, CurveArt.TIGHT_L_R if left else CurveArt.TIGHT_R_R)
 		return
-	if happy > 0.9:          # turned by half a turn, not mirrored: so it keeps the tilt of the face
-		draw_set_transform(shut_at + Vector2(0, -5), PI, Vector2(1, 1.25))
-		draw_texture_rect(shut_pic, Rect2(-shut_r, shut_r * 2.0), false)
-		draw_set_transform(Vector2.ZERO)
-		return
-	var up := maxf(lid, shut) * (1.0 - happy)
-	if up > 0.9:
-		draw_texture_rect(shut_pic, Rect2(shut_at - shut_r, shut_r * 2.0), false)
+	var smiling := happy >= maxf(lid, shut)
+	var k := happy if smiling else maxf(lid, shut)
+	if k > LINE_AT:
+		if smiling:          # turned by half a turn, not mirrored: so it keeps the tilt of the face
+			draw_set_transform(shut_at + Vector2(0, -5), PI, Vector2(1, 1.25))
+			draw_texture_rect(shut_pic, Rect2(-shut_r, shut_r * 2.0), false)
+			draw_set_transform(Vector2.ZERO)
+		else:
+			draw_texture_rect(shut_pic, Rect2(shut_at - shut_r, shut_r * 2.0), false)
 		return
 	var r: Vector2 = (CurveArt.EYE_L_R if left else CurveArt.EYE_R_R) * (1.0 + 0.13 * big)
 	var c: Vector2 = (CurveArt.EYE_L_AT if left else CurveArt.EYE_R_AT) - NOSE_AT + look
-	var tex: Texture2D = CurveArt.EYE_L if left else CurveArt.EYE_R
-	if up < 0.03 and happy < 0.03:
-		draw_texture_rect(tex, Rect2(c - r, r * 2.0), false)
+	if k < HALF:
+		draw_texture_rect(CurveArt.EYE_L if left else CurveArt.EYE_R, Rect2(c - r, r * 2.0), false)
 		return
-	var from_top := happy < 0.03
-	var k := up if from_top else happy
-	c.x = lerpf(c.x, shut_at.x, k)
-	# middle of the edge, and how much its ends hang (+) or rise (-)
-	var mid := lerpf(c.y - r.y, shut_at.y + 6.0, k) if from_top else lerpf(c.y + r.y, shut_at.y - 11.0, k)
-	# round like the eye until it is nearly shut: a flat lid looks annoyed, not sleepy
-	var hang := lerpf(26.0, -13.0, smoothstep(0.6, 0.9, k)) if from_top else lerpf(-22.0, 15.0, k)
-	var edge := PackedVector2Array()
-	const N := 18
+	_crescent(c, r, shut_at, shut_r, lerpf(0.9, 1.0, (k - HALF) / (LINE_AT - HALF)), -1.0 if smiling else 1.0, ink)
+
+## between the whole eye and the closed line: both edges of the eye run together into the line. sag 1 = ‿, -1 = ⌒
+const EYE_SLOPE := -0.095
+func _crescent(c: Vector2, r: Vector2, at: Vector2, shut_r: Vector2, k: float, sag: float, ink: Color) -> void:
+	var top := PackedVector2Array()
+	var low := PackedVector2Array()
+	const N := 20
+	var w := lerpf(r.x, shut_r.x * 0.72, k)
+	var x := lerpf(c.x, at.x, k)
 	for i in N + 1:
 		var u := -1.0 + 2.0 * i / N
-		edge.append(Vector2(c.x + u * r.x, mid + hang * u * u + EYE_SLOPE * u * r.x))
-	for i in N:
-		var a := edge[i]
-		var b := edge[i + 1]
-		a.y = clampf(a.y, c.y - r.y, c.y + r.y)
-		b.y = clampf(b.y, c.y - r.y, c.y + r.y)
-		var far := c.y + r.y if from_top else c.y - r.y
-		var q := PackedVector2Array([a, b, Vector2(b.x, far), Vector2(a.x, far)])
-		var uv := PackedVector2Array()
-		for p in q:
-			uv.append((p - c + r) / (r * 2.0))
-		draw_primitive(q, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), uv, tex)
-	# the lid itself: a soft dark line, as long as the eye is wide there
-	var lid_line := PackedVector2Array()
-	for p in edge:
-		var v := (p - c) / r
-		if v.length_squared() < lerpf(0.92, 1.15, smoothstep(0.6, 0.9, k)):      # never sticks out of the eye
-			lid_line.append(p)
-	if from_top and k > 0.15 and lid_line.size() > 2:
-		var w := lerpf(4.0, 9.0, k) * smoothstep(0.1, 0.35, k)
-		draw_polyline(lid_line, ink, w, true)
-		draw_circle(lid_line[0], w / 2.0, ink, true, -1.0, true)
-		draw_circle(lid_line[lid_line.size() - 1], w / 2.0, ink, true, -1.0, true)
+		var round_ := sqrt(maxf(0.0, 1.0 - u * u))
+		var line := at.y + sag * 8.0 * (1.0 - 2.0 * u * u) + EYE_SLOPE * u * w
+		var px := x + u * w
+		top.append(Vector2(px, lerpf(c.y - r.y * round_, line - 5.0 * round_, k)))
+		low.append(Vector2(px, lerpf(c.y + r.y * round_, line + 5.0 * round_, k)))
+	low.reverse()
+	var shape := top + low.slice(1, N)
+	draw_colored_polygon(shape, ink)
+	shape.append(shape[0])
+	draw_polyline(shape, ink, 2.5, true)          # soft edge
 
 func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
 	var d := Color("5a3f2d") if crayon else EYE_DARK

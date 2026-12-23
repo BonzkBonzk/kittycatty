@@ -21,7 +21,7 @@ func _init() -> void:
 		var b := {}
 		var run := 3.0 if act.loop else act.length
 		var stopped := false
-		while t < 12.0:
+		while t < 30.0:
 			t += 1.0 / 60.0
 			b = CatAction.rest(act.from)
 			act.apply(b, minf(t, act.length) if not act.loop else t, 1.0 / 60.0)

@@ -33,7 +33,7 @@ const LOOKS := [
 	[8.3, Vector2(8, 5), 0.06, Vector2(6, 5)],
 	[10.2, Vector2(-6, -4), 0.035, Vector2(-2, -3)],
 	[11.9, Vector2.ZERO, 0.0, Vector2.ZERO]]
-const BLINKS: Array[float] = [1.0, 2.8, 5.4, 5.72, 8.2, 11.8]          # with the looks, once twice in a row
+const BLINKS: Array[float] = [1.0, 2.8, 5.4, 5.85, 8.2, 11.8]          # with the looks, once twice in a row
 const EARS := [[2.0, -1], [4.75, 1], [4.98, 1], [7.4, -1], [7.62, -1], [9.6, 1]]      # -1 = left, 1 = right
 var clock := 0.0            # breathing, tail, blinking: run on through every action
 
@@ -98,13 +98,13 @@ func _show(o: Dictionary) -> void:
 	cat.breath = still * (0.5 - 0.5 * cos(TAU * clock / 2.8))
 	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15))
 	cat.blink = false
-	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn))
+	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn)) * (1.0 - o.sleepy)      # a sleepy cat does not look around
 	var calm: float = awake * (1.0 - o.bow) * lerpf(1.0, 0.5, o.amp)
 	var c := fmod(clock, LOOK_ROUND)
 	cat.look = _look(c, 1, 0.16) * lerpf(awake, calm, 0.5) + o.look
 	cat.shut = _blink(c) * awake * (1.0 - o.happy) * (1.0 - smoothstep(0.0, 0.2, o.bow))
-	cat.ear_l = _ear(c, -1)
-	cat.ear_r = _ear(c, 1)
+	cat.ear_l = _ear(c, -1) + o.ears / 0.17      # + = the ears go back
+	cat.ear_r = _ear(c, 1) - o.ears / 0.17
 	cat.happy = o.happy
 	cat.smile = o.smile
 	cat.big = o.big
