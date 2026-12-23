@@ -1,0 +1,50 @@
+extends CatAction
+## 伸懒腰：前脚一步步伸出去 → 胸口趴低、屁股和尾巴翘高 → 打哈欠、发抖 → 前脚不动，身体往前收、后脚跟上 → 站好。
+const REACH := 330.0        # how far the front paws walk out; later the body follows by exactly this much
+const OUT := {"FN": [[0.30, 0.62], [0.95, 1.27]], "FF": [[0.62, 0.95], [1.27, 1.60]]}
+const FOLLOW := {
+	"HN": [[3.70, 4.00], [4.20, 4.45], [4.70, 4.95]],
+	"HF": [[3.95, 4.20], [4.45, 4.70], [4.95, 5.20]],
+}
+var _root := 0.0
+
+func _init() -> void:
+	length = 5.6
+
+func start() -> void:
+	_root = 0.0
+
+## 0 -> 1 in equal steps; also gives how high the paw is right now
+func _steps(list: Array, t: float) -> Vector2:
+	var r := Vector2.ZERO
+	for s in list:
+		var v := clampf((t - s[0]) / (s[1] - s[0]), 0.0, 1.0)
+		r += Vector2(smoothstep(0.0, 1.0, v) / list.size(), sin(PI * v))
+	return r
+
+func apply(o: Dictionary, t: float, d: float) -> void:
+	var low := ss(0.25, 1.65, t) * (1.0 - ss(3.45, 4.90, t))
+	var full := ss(1.80, 2.15, t) * (1.0 - ss(3.05, 3.40, t))     # the long moment at the bottom
+	var shake := full * sin(TAU * 7.5 * t)
+	o.bow = low + 0.05 * full
+	o.tail_bow = ss(0.70, 2.10, t) * (1.0 - ss(3.70, 5.20, t)) + 0.012 * shake
+	# the body follows the front paws: the floor runs back under the cat
+	var root := REACH * ss(3.50, 5.15, t)
+	o.speed = (root - _root) / d if d > 0.0 else 0.0
+	_root = root
+	for id in OUT:
+		var s := _steps(OUT[id], t)
+		o.paws[id].off = Vector2(REACH * s.x - root, -26.0 * s.y)
+		o.paws[id].turn = 0.3 * s.y
+	for id in FOLLOW:
+		var s := _steps(FOLLOW[id], t)
+		o.paws[id].off = Vector2(REACH * s.x - root, -20.0 * s.y)
+		o.paws[id].turn = 0.12 * s.y
+	o.bob = 6.0 * hump(0.0, 0.5, t) + 1.6 * shake - 4.0 * hump(4.9, 5.5, t)
+	o.belly = 6.0 * hump(4.95, 5.55, t)
+	# the eyes close first, then the yawn squeezes them; afterwards they open slowly
+	o.lid = 0.95 * ss(1.35, 1.75, t) * (1.0 - ss(3.30, 3.80, t))
+	o.yawn = ss(1.75, 2.20, t) * (1.0 - ss(3.00, 3.35, t))
+	o.tear = ss(2.3, 2.9, t) * (1.0 - ss(3.5, 4.0, t))
+	o.head_rot = 0.05 * hump(0.4, 1.7, t) - 0.10 * full + 0.006 * shake
+	o.head_off = Vector2(0, -16.0 * full - 8.0 * hump(3.5, 4.9, t))

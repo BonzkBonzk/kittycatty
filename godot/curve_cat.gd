@@ -13,6 +13,9 @@ extends Node2D
 # ---- values set by the controller every frame ----
 var fwd := 0.0          # 0 = sitting .. 1 = standing: how far the body has moved forward
 var rise := 0.0         # 0 = sitting .. 1 = standing: how far the rump is up
+var bow := 0.0          # 0 = standing .. 1 = chest on the floor, rump up
+var tail_bow := 0.0     # the tail goes up on its own time
+var tear := 0.0
 var tail_p := 0.0       # same for the tail (runs a little late)
 var tail_wag := 0.0     # radians at the tip
 var bob := 0.0          # body up / down
@@ -61,7 +64,17 @@ const LEG_PAW: Array[float] = [0, 0.2, 0.6, 0.95, 1, 1, 1, 1, 0.95, 0.75, 0.35, 
 const TAIL_ST: Array[Vector2] = [Vector2(105, -55), Vector2(50, -82), Vector2(35, -110), Vector2(52, -150), Vector2(40, -195), Vector2(-15, -215), Vector2(-70, -195), Vector2(-100, -135), Vector2(-95, -75), Vector2(-60, -30), Vector2(10, 14)]
 const TAIL_SIT: Array[Vector2] = [Vector2(40, 0), Vector2(-15, 40), Vector2(-52, 52), Vector2(-78, 32), Vector2(-92, -8), Vector2(-132, -28), Vector2(-176, -8), Vector2(-194, 48), Vector2(-172, 106), Vector2(-95, 134), Vector2(45, 82)]
 
+# third pose: the play bow (stretching), traced from the approved drawing art/cat_stretch.png
+const BACK_BOW: Array[Vector2] = [Vector2(560, 505), Vector2(480, 405), Vector2(390, 310), Vector2(285, 258), Vector2(195, 268), Vector2(110, 335), Vector2(60, 425), Vector2(45, 520), Vector2(68, 610), Vector2(75, 710), Vector2(74, 795), Vector2(86, 848), Vector2(130, 866), Vector2(172, 858), Vector2(187, 825), Vector2(178, 785), Vector2(178, 752), Vector2(225, 705), Vector2(255, 655), Vector2(268, 612)]
+const BELLY_BOW: Array[Vector2] = [Vector2(240, 702), Vector2(290, 735), Vector2(345, 763), Vector2(395, 783), Vector2(445, 799), Vector2(490, 812), Vector2(530, 822), Vector2(570, 830), Vector2(610, 838)]
+const CHEST_BOW: Array[Vector2] = [Vector2(610, 838), Vector2(680, 820), Vector2(740, 800), Vector2(790, 780), Vector2(830, 760)]
+const FN_BOW: Array[Vector2] = [Vector2(582, 832), Vector2(648, 850), Vector2(710, 866), Vector2(770, 876), Vector2(830, 883), Vector2(890, 885), Vector2(945, 877), Vector2(970, 850), Vector2(952, 813), Vector2(900, 794), Vector2(830, 783), Vector2(745, 775)]
+const FF_BOW: Array[Vector2] = [Vector2(745, 770), Vector2(805, 830), Vector2(875, 852), Vector2(955, 862), Vector2(1035, 870), Vector2(1100, 872), Vector2(1155, 864), Vector2(1177, 838), Vector2(1155, 800), Vector2(1095, 780), Vector2(1010, 772), Vector2(925, 765)]
+const TAIL_BOW: Array[Vector2] = [Vector2(98, -42), Vector2(38, -150), Vector2(42, -230), Vector2(18, -310), Vector2(-30, -355), Vector2(-85, -355), Vector2(-130, -310), Vector2(-140, -240), Vector2(-115, -150), Vector2(-65, -75), Vector2(5, -5)]
+const HEAD_BOW := Vector2(30, 285)
+
 var _face: Node2D
+var _ff_up := 0.0
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -78,17 +91,19 @@ func refresh() -> void:
 	_face.lid = lid
 	_face.yawn = yawn
 	_face.blink = blink
+	_face.tear = tear
 	queue_redraw()
 
 func _head_xf() -> Transform2D:
-	var base := Vector2(lerpf(HEAD_SIT.x, 0, fwd), lerpf(HEAD_SIT.y, 0, rise)) + head_off
+	var base := Vector2(lerpf(HEAD_SIT.x, 0, fwd), lerpf(HEAD_SIT.y, 0, rise)) + HEAD_BOW * bow + head_off
 	return Transform2D(head_rot, NECK + base) * Transform2D(0.0, -NECK)
 
 # ---- shapes ----
-func _mix(sit: Array[Vector2], st: Array[Vector2]) -> PackedVector2Array:
+func _mix(sit: Array[Vector2], st: Array[Vector2], low: Array[Vector2]) -> PackedVector2Array:
 	var o := PackedVector2Array()
 	for i in sit.size():
-		o.append(Vector2(lerpf(sit[i].x, st[i].x, fwd), lerpf(sit[i].y, st[i].y, rise)))
+		var p := Vector2(lerpf(sit[i].x, st[i].x, fwd), lerpf(sit[i].y, st[i].y, rise))
+		o.append(p + (low[i] - st[i]) * bow)
 	return o
 
 ## moves the paw end of a leg line to where the paw is; turn = the paw tips around the ankle
@@ -184,14 +199,16 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	var c := _smooth(p)
 	_fill(c, fill * FAR if far else fill)
 	_rope(c, 0.0 if far else 40.0, 0.0 if far else 40.0, float(id.hash() % 180))
-	_toes(p[5], paws[id].turn)
+	_toes(p[5] + (Vector2(38, -6) * bow if id in ["FN", "FF"] else Vector2.ZERO), paws[id].turn)
 	report[id] = [p[0], p[11], p[5]]
+	if id == "FF":   # measured from the shoulder, not from the part hidden behind the head
+		report[id] = [p[0] + Vector2(0, _ff_up), p[11] + Vector2(0.35, 1.0) * _ff_up, p[5]]
 
 func _draw() -> void:
 	# ---- body lines with the body dynamics on top ----
-	var back := _mix(BACK_SIT, BACK_ST)
-	var bel := _mix(BELLY_SIT, BELLY_ST)
-	var chest := _mix(CHEST_SIT, CHEST_ST)
+	var back := _mix(BACK_SIT, BACK_ST, BACK_BOW)
+	var bel := _mix(BELLY_SIT, BELLY_ST, BELLY_BOW)
+	var chest := _mix(CHEST_SIT, CHEST_ST, CHEST_BOW)
 	var br := breath * lerpf(5.0, 3.0, rise)
 	for i in 10:
 		var k := 1.0 - BACK_PAW[i]
@@ -209,7 +226,7 @@ func _draw() -> void:
 	# the lines always start inside what they come out of, so no gap can open:
 	# back and chest under the head, belly behind the thigh
 	var h := _head_xf()
-	var nape := h * Vector2(500, lerpf(395.0, 328.0, rise)) - back[0]
+	var nape := h * Vector2(500, lerpf(395.0, 328.0, rise)).lerp(Vector2(530, 240), smoothstep(0.75, 1.0, bow)) - back[0]
 	var chin := h * Vector2(lerpf(832.0, 885.0, fwd), lerpf(478.0, 455.0, rise)) - chest[4]
 	back[0] += nape
 	back[1] += nape * 0.45
@@ -225,7 +242,7 @@ func _draw() -> void:
 	# ---- tail: bends more toward the tip ----
 	var tl := PackedVector2Array()
 	for i in TAIL_ST.size():
-		var p := TAIL_SIT[i].lerp(TAIL_ST[i], tail_p)
+		var p := TAIL_SIT[i].lerp(TAIL_ST[i], tail_p).lerp(TAIL_BOW[i], tail_bow)
 		var tip := sin(PI * i / (TAIL_ST.size() - 1.0))
 		tl.append(hang + p.rotated(tail_wag * tip * tip))
 	var tc := _smooth(tl)
@@ -240,7 +257,7 @@ func _draw() -> void:
 	for i in hf.size():
 		hf[i].x += paws.HF.off.x * (1.0 - LEG_PAW[i]) * 0.8
 	_leg(hf, "HF", true)
-	_leg(_front(FF_SIT, FF_ST), "FF", true)
+	_leg(_front(FF_SIT, FF_ST, FF_BOW), "FF", true)
 
 	# ---- trunk ----
 	var bc := _smooth(back)
@@ -262,14 +279,19 @@ func _draw() -> void:
 	_toes(toe, paws.HN.turn)
 
 	# ---- near front leg, head ----
-	_leg(_front(FN_SIT, FN_ST), "FN", false)
+	_leg(_front(FN_SIT, FN_ST, FN_BOW), "FN", false)
 	draw_set_transform_matrix(_head_xf())
 	draw_texture(HEAD, HEAD_AT)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)
-func _front(sit: Array[Vector2], st: Array[Vector2]) -> PackedVector2Array:
-	var p := _mix(sit, st)
+func _front(sit: Array[Vector2], st: Array[Vector2], low: Array[Vector2]) -> PackedVector2Array:
+	var p := _mix(sit, st, low)
+	if low == FF_BOW:
+		# half way down the chin leaves the floor side open: the far leg reaches up behind the head
+		_ff_up = 110.0 * smoothstep(0.0, 0.3, bow) * (1.0 - smoothstep(0.8, 1.0, bow))
+		p[0].y -= _ff_up
+		p[11] += Vector2(-0.35, -1.0) * _ff_up
 	var at := p[5]
 	for i in p.size():
 		p[i] += (st[5] - at) * LEG_PAW[i] + Vector2(0, bob + chest_y) * (1.0 - LEG_PAW[i])

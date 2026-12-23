@@ -111,7 +111,7 @@ body {
 
 		<script src="../index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../index","mainPack":"index.pck","experimentalVK":false,"fileSizes":{"index.pck":229820,"../index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../index","mainPack":"index.pck","experimentalVK":false,"fileSizes":{"index.pck":241140,"../index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -215,6 +215,17 @@ const engine = new Engine(GODOT_CONFIG);
 	}
 }());
 		</script>
-	</body>
+	<div id="acts"></div>
+<style>#acts{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px;z-index:9}
+#acts button{font:16px -apple-system,sans-serif;padding:11px 15px;border:0;border-radius:20px;background:#fff;color:#7a4a22;box-shadow:0 1px 4px #0002;touch-action:manipulation}
+#acts button.on{background:#d9772b;color:#fff}</style>
+<script>
+// one button per independent action (godot/cat_actions/)
+[['all','全部连着'],['doze','打瞌睡'],['stand_up','站起来'],['stretch','伸懒腰'],['walk','走路'],['sit','坐着'],['idle','站着']].forEach(function(a){
+	var b=document.createElement('button');b.textContent=a[1];b.dataset.a=a[0];if(a[0]==='all')b.className='on';
+	b.onclick=function(){if(!window.catPlay)return;window.catPlay(a[0]);document.querySelectorAll('#acts button').forEach(function(x){x.className=x===b?'on':''})};
+	document.getElementById('acts').appendChild(b)});
+</script>
+</body>
 </html>
 

@@ -1,0 +1,46 @@
+class_name CatAction
+extends RefCounted
+## One action of the cat = one file in this folder. An action knows nothing about the other actions:
+##   from / to = the pose it starts and ends in ("sit" / "stand"); the player only uses these to link actions
+##   length    = seconds (loops: one round)
+##   apply()   = fills in the state `o` for its own time t (o arrives as the resting pose `from`)
+## At t = 0 the state must be exactly the pose `from`, at t = length exactly the pose `to`
+## (tools/check_actions.gd tests this), so any action can follow any other that starts where it ends.
+
+var from := "stand"
+var to := "stand"
+var length := 1.0
+var loop := false
+
+## what the cat looks like at rest in each pose; paws = offset from the standing spot
+static func rest(pose: String) -> Dictionary:
+	var sit := pose == "sit"
+	var k := 0.0 if sit else 1.0
+	return {"fwd": k, "rise": k, "tail": k, "bob": 0.0, "belly": 0.0, "hip_y": 0.0, "chest_y": 0.0,
+		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "bow": 0.0, "tail_bow": 0.0,
+		"amp": 0.0, "cyc": 0.0, "speed": 0.0,
+		"paws": {
+			"HN": {"off": Vector2.ZERO, "turn": 0.0},
+			"HF": {"off": Vector2(-190, 0) if sit else Vector2.ZERO, "turn": 0.0},
+			"FN": {"off": Vector2(-314, -14) if sit else Vector2.ZERO, "turn": 0.0},
+			"FF": {"off": Vector2(-428, -14) if sit else Vector2.ZERO, "turn": 0.0}}}
+
+func start() -> void:
+	pass
+
+func apply(_o: Dictionary, _t: float, _d: float) -> void:
+	pass
+
+## a loop may need a moment to come to rest before the next action (walk: finish the step)
+func stop() -> void:
+	pass
+
+func at_rest() -> bool:
+	return true
+
+static func ss(a: float, b: float, v: float) -> float:
+	return smoothstep(a, b, v)
+
+## 0 -> 1 -> 0 between a and b
+static func hump(a: float, b: float, v: float) -> float:
+	return sin(PI * clampf((v - a) / (b - a), 0.0, 1.0))

@@ -18,17 +18,17 @@ def poly(*q):
     for a in q: cv2.fillPoly(m, [np.int32(a + O)], 1)
     return m
 area = np.array([poly(np.vstack([P(f['cat']['rump']), P(f['cat']['belly']), P(f['cat']['chest'])]), P(f['cat']['back'])).sum() for f in fr], float)
-area /= area[-1]; t = np.array([f['t'] for f in fr])
+STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand.json'))); area /= STAND['area']; t = np.array([f['t'] for f in fr])
 say(area.min() > .82 and area.max() < 1.08, '体型', f'站着算 100%，整段在 {area.min()*100:.0f}%–{area.max()*100:.0f}%（要在 82–108）')
 LIM = 1.32
 for id, n in (('FN', '近侧前腿'), ('FF', '远侧前腿'), ('HF', '远侧后腿')):
-    q = [P(f['cat'][id]) for f in fr]; L = np.array([np.hypot(*(a[2] - (a[0] + a[1]) / 2)) for a in q]); L /= L[-1]; k = L.argmax()
+    q = [P(f['cat'][id]) for f in fr]; L = np.array([np.hypot(*(a[2] - (a[0] + a[1]) / 2)) for a in q]); L /= STAND[id]; k = L.argmax()
     say(L.max() < LIM, n + '长度', f'最长 {L.max()*100:.0f}%（t={t[k]:.2f}，上限 {LIM*100:.0f}）')
 for id in ('HN', 'HF', 'FN', 'FF'):
     paw = np.array([P(f['cat'][id])[-1] for f in fr]); fl = np.array([f['floor'] for f in fr])
-    ground = paw[-90:, 1].max(); w = paw[:, 0] + fl; worst = 0; start = None
+    ground = STAND['ground'][id]; w = paw[:, 0] + fl; worst = 0; start = None
     for i in range(len(w)):                         # 连续踩地的一段里，脚相对地面移动了多少
-        down = paw[i, 1] > ground - 0.6 or (t[i] < 5.5 and i and abs(paw[i, 1] - paw[i-1, 1]) < .25 and abs(w[i] - w[i-1]) < .25)
+        down = paw[i, 1] > ground - 0.6 or (i and abs(paw[i, 1] - paw[i-1, 1]) < .25 and abs(w[i] - w[i-1]) < .25)
         if not down: start = None; continue
         if start is None: start = w[i]
         worst = max(worst, abs(w[i] - start))
