@@ -20,6 +20,13 @@ extends Node2D
 		yawn = v
 		queue_redraw()
 
+## an awake blink: eyes shut for a moment, without the sleepy brows / mouth that come with lid
+@export var marks := true   # the blue drowsy bursts beside the head
+@export var blink := false:
+	set(v):
+		blink = v
+		queue_redraw()
+
 const EYE_DARK := Color("4a2c1a")
 const IRIS := Color("9a6030")
 const PUPIL := Color("2e1a10")
@@ -69,7 +76,7 @@ func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
 		for q in [a, tip, b]:
 			draw_circle(q, 3.5, EYE_DARK)
 		return
-	if lid > 0.8:
+	if lid > 0.8 or blink:
 		var l := c + Vector2(-rx, ry * 0.35)
 		var r := c + Vector2(rx, ry * 0.35)
 		draw_polyline(_quad(l, c + Vector2(0, ry * 0.35 + 18), r), EYE_DARK, 7.0, true)
@@ -199,8 +206,9 @@ func _draw() -> void:
 	_tear(Vector2(-93 - 36, -38 + 24), 11.0 * tear)
 	_tear(Vector2(84 + 34, -46 + 26), 12.0 * tear)
 	var tt := _t()
-	_burst(Vector2(-300, -150), daze(), tt)
-	_burst(Vector2(285, -170), daze(), tt + 1.3)
+	if marks:
+		_burst(Vector2(-300, -150), daze(), tt)
+		_burst(Vector2(285, -170), daze(), tt + 1.3)
 	var nose := _quad(Vector2(-10, 0), Vector2(0, -7), Vector2(10, 0))
 	nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
 	draw_colored_polygon(nose, Color("e88e92"))

@@ -1,0 +1,271 @@
+@tool
+class_name CurveCat
+extends Node2D
+## 曲线猫: the whole cat except the head is drawn live from curves, no pose pictures.
+##   shape   = control points; every pose is one set of points, in-betweens are computed
+##   fill    = flat cream; outline = one strip of the approved cat's own rope outline (art/curve/rope.png)
+##             laid along the curve, so moving a line never stretches the drawing
+##   head    = the approved walk cat's head picture, only ever moved / turned as a whole; face = sit_face.gd
+##   paws    = drive the legs: a planted paw stays where it is, the leg above follows
+## Coordinates = cat.png pixels (the approved walking cat stands exactly on its own drawing).
+## Layers back to front: tail - far legs - trunk - near hind leg (one line with the back) - near front leg - head.
+
+# ---- values set by the controller every frame ----
+var fwd := 0.0          # 0 = sitting .. 1 = standing: how far the body has moved forward
+var rise := 0.0         # 0 = sitting .. 1 = standing: how far the rump is up
+var tail_p := 0.0       # same for the tail (runs a little late)
+var tail_wag := 0.0     # radians at the tip
+var bob := 0.0          # body up / down
+var belly := 0.0        # belly sag, lags the body
+var hip_y := 0.0        # rump / shoulder rise and fall with the leg they carry
+var chest_y := 0.0
+var breath := 0.0       # 0..1
+var head_off := Vector2.ZERO
+var head_rot := 0.0
+var paws := {}          # id -> {off: Vector2 from the standing spot, turn: radians}
+var body_fat := 1.0     # belly / back thickness (variant test)
+var fill := Color8(253, 238, 219)
+var line := Color.WHITE # tint of the rope
+var lid := 0.0
+var yawn := 0.0
+var blink := false
+
+var bad_fill := 0       # shapes that could not be filled (must stay 0)
+
+const ROPE: Texture2D = preload("res://art/curve/rope.png")
+const HEAD: Texture2D = preload("res://art/curve/head.png")
+const HEAD_AT := Vector2(430, 0)
+const NECK := Vector2(690, 480)         # the head turns around this point
+const NOSE := Vector2(786, 374)
+const HW := 15.5                        # half height of the rope strip
+const FAR := Color(0.95, 0.925, 0.895)
+const TAIL_I := 5                       # the tail hangs on this point of the back line
+const HEAD_SIT := Vector2(-410, 7)
+
+# back + near hind leg, one line: neck, back, rump, heel, paw, up the shin, thigh crease
+const BACK_ST: Array[Vector2] = [Vector2(480, 318), Vector2(420, 300), Vector2(350, 294), Vector2(280, 308), Vector2(200, 345), Vector2(130, 410), Vector2(95, 480), Vector2(85, 560), Vector2(92, 640), Vector2(83, 720), Vector2(78, 800), Vector2(88, 848), Vector2(130, 866), Vector2(172, 858), Vector2(187, 825), Vector2(180, 785), Vector2(180, 750), Vector2(225, 715), Vector2(270, 675), Vector2(298, 640)]
+const BACK_SIT: Array[Vector2] = [Vector2(76, 420), Vector2(20, 442), Vector2(-39, 490), Vector2(-87, 557), Vector2(-115, 635), Vector2(-125, 719), Vector2(-119, 766), Vector2(-101, 802), Vector2(-70, 830), Vector2(-26, 848), Vector2(40, 859), Vector2(92, 865), Vector2(136, 868), Vector2(174, 862), Vector2(188, 837), Vector2(174, 805), Vector2(166, 781), Vector2(166, 714), Vector2(140, 658), Vector2(62, 633)]
+const BACK_PAW: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0.06, 0.2, 0.5, 0.85, 1, 1, 1, 1, 0.92, 0.7, 0.35, 0.1, 0]
+const BELLY_ST: Array[Vector2] = [Vector2(262, 700), Vector2(320, 715), Vector2(400, 728), Vector2(480, 718), Vector2(560, 718), Vector2(640, 728), Vector2(700, 712), Vector2(770, 680), Vector2(830, 648)]
+const BELLY_SIT: Array[Vector2] = [Vector2(162, 805), Vector2(179, 805), Vector2(202, 798), Vector2(224, 781), Vector2(258, 758), Vector2(291, 736), Vector2(325, 714), Vector2(347, 693), Vector2(367, 680)]
+const CHEST_ST: Array[Vector2] = [Vector2(830, 648), Vector2(870, 590), Vector2(898, 550), Vector2(903, 505), Vector2(890, 470)]
+const CHEST_SIT: Array[Vector2] = [Vector2(367, 680), Vector2(398, 635), Vector2(420, 602), Vector2(428, 557), Vector2(414, 512)]
+const FN_ST: Array[Vector2] = [Vector2(468, 672), Vector2(478, 720), Vector2(490, 770), Vector2(498, 830), Vector2(515, 868), Vector2(560, 885), Vector2(605, 875), Vector2(625, 850), Vector2(610, 815), Vector2(612, 780), Vector2(635, 735), Vector2(658, 672)]
+const FN_SIT: Array[Vector2] = [Vector2(174, 725), Vector2(177, 758), Vector2(181, 792), Vector2(188, 831), Vector2(204, 857), Vector2(246, 870), Vector2(293, 865), Vector2(314, 837), Vector2(300, 801), Vector2(291, 775), Vector2(293, 725), Vector2(300, 686)]
+const FF_ST: Array[Vector2] = [Vector2(688, 640), Vector2(692, 730), Vector2(702, 780), Vector2(712, 830), Vector2(735, 862), Vector2(770, 872), Vector2(810, 864), Vector2(830, 838), Vector2(818, 805), Vector2(812, 770), Vector2(815, 710), Vector2(828, 620)]
+const FF_SIT: Array[Vector2] = [Vector2(274, 680), Vector2(278, 725), Vector2(282, 770), Vector2(289, 809), Vector2(305, 842), Vector2(342, 857), Vector2(375, 850), Vector2(389, 820), Vector2(379, 798), Vector2(361, 781), Vector2(367, 736), Vector2(383, 669)]
+const HF_ST: Array[Vector2] = [Vector2(265, 660), Vector2(265, 740), Vector2(266, 790), Vector2(272, 830), Vector2(290, 850), Vector2(325, 857), Vector2(365, 850), Vector2(382, 825), Vector2(370, 795), Vector2(366, 765), Vector2(370, 740), Vector2(378, 680)]
+const LEG_PAW: Array[float] = [0, 0.2, 0.6, 0.95, 1, 1, 1, 1, 0.95, 0.75, 0.35, 0]
+# tail, relative to the point it hangs on: upper root, over the tip, lower root
+const TAIL_ST: Array[Vector2] = [Vector2(105, -55), Vector2(50, -82), Vector2(35, -110), Vector2(52, -150), Vector2(40, -195), Vector2(-15, -215), Vector2(-70, -195), Vector2(-100, -135), Vector2(-95, -75), Vector2(-60, -30), Vector2(10, 14)]
+const TAIL_SIT: Array[Vector2] = [Vector2(40, 0), Vector2(-15, 40), Vector2(-52, 52), Vector2(-78, 32), Vector2(-92, -8), Vector2(-132, -28), Vector2(-176, -8), Vector2(-194, 48), Vector2(-172, 106), Vector2(-95, 134), Vector2(45, 82)]
+
+var _face: Node2D
+
+func _ready() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_face = Node2D.new()
+	_face.set_script(load("res://sit_face.gd"))
+	_face.marks = false
+	add_child(_face)
+	for id in ["HN", "HF", "FN", "FF"]:
+		paws[id] = {"off": Vector2.ZERO, "turn": 0.0}
+
+func refresh() -> void:
+	var h := _head_xf()
+	_face.transform = h * Transform2D(0.0, NOSE)
+	_face.lid = lid
+	_face.yawn = yawn
+	_face.blink = blink
+	queue_redraw()
+
+func _head_xf() -> Transform2D:
+	var base := Vector2(lerpf(HEAD_SIT.x, 0, fwd), lerpf(HEAD_SIT.y, 0, rise)) + head_off
+	return Transform2D(head_rot, NECK + base) * Transform2D(0.0, -NECK)
+
+# ---- shapes ----
+func _mix(sit: Array[Vector2], st: Array[Vector2]) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	for i in sit.size():
+		o.append(Vector2(lerpf(sit[i].x, st[i].x, fwd), lerpf(sit[i].y, st[i].y, rise)))
+	return o
+
+## moves the paw end of a leg line to where the paw is; turn = the paw tips around the ankle
+func _place(p: PackedVector2Array, w: Array[float], id: String, ankle: Vector2) -> void:
+	var off: Vector2 = paws[id].off
+	var turn: float = paws[id].turn
+	for i in p.size():
+		if w[i] > 0.0:
+			var t := ankle + (p[i] - ankle).rotated(turn * w[i])
+			p[i] = p[i].lerp(t, smoothstep(0.5, 1.0, w[i])) + off * w[i]
+
+## smooth curve through the points, one point every ~STEP px
+const STEP := 5.0
+func _smooth(p: PackedVector2Array) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	var n := p.size()
+	for i in n - 1:
+		var a := p[i - 1] if i > 0 else p[0] * 2.0 - p[1]
+		var d := p[i + 2] if i + 2 < n else p[n - 1] * 2.0 - p[n - 2]
+		var k := maxi(2, int(ceil(p[i].distance_to(p[i + 1]) / STEP)))
+		for j in k:
+			o.append(p[i].cubic_interpolate(p[i + 1], a, d, float(j) / k))
+	o.append(p[n - 1])
+	return o
+
+func _fill(p: PackedVector2Array, c: Color) -> void:
+	var t := Geometry2D.triangulate_polygon(p)
+	if not t.is_empty():
+		draw_colored_polygon(p, c)
+		return
+	# the outline crosses itself for a moment: split it into clean pieces first
+	var ok := false
+	for q in Geometry2D.offset_polygon(p, 0.3):
+		if not Geometry2D.is_polygon_clockwise(q) and not Geometry2D.triangulate_polygon(q).is_empty():
+			draw_colored_polygon(q, c)
+			ok = true
+	if not ok:
+		bad_fill += 1
+
+## the rope: a ribbon along the curve, textured with the approved outline.
+## t0 / t1 = px over which the line thins out at its start / end
+func _rope(c: PackedVector2Array, t0 := 0.0, t1 := 0.0, phase := 0.0, width := 1.0) -> void:
+	var n := c.size()
+	var total := 0.0
+	for i in n - 1:
+		total += c[i].distance_to(c[i + 1])
+	var pts := PackedVector2Array()
+	var col := PackedColorArray()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var s := phase
+	for i in n:
+		var d := (c[mini(i + 1, n - 1)] - c[maxi(i - 1, 0)]).normalized()
+		var w := HW * width
+		var at := s - phase
+		if t0 > 0.0:
+			w *= clampf(0.3 + at / t0, 0.0, 1.0)
+		if t1 > 0.0:
+			w *= clampf(0.3 + (total - at) / t1, 0.0, 1.0)
+		pts.append(c[i] - d.orthogonal() * w)
+		pts.append(c[i] + d.orthogonal() * w)
+		# the drawing's outline gets darker under the paws
+		var dk := line * lerpf(1.0, 0.68, smoothstep(815.0, 868.0, c[i].y))
+		dk.a = 1.0
+		col.append(dk)
+		col.append(dk)
+		uv.append(Vector2(s / 180.0, 0.02))
+		uv.append(Vector2(s / 180.0, 0.98))
+		if i < n - 1:
+			s += c[i].distance_to(c[i + 1])
+			var k := i * 2
+			idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), ROPE.get_rid())
+
+## tufts of fur: short strokes that leave the outline and stick out a little, like in the drawing
+func _tufts(c: PackedVector2Array, at: Array[float], side: float, size := 1.0) -> void:
+	for f in at:
+		var i := int(f * (c.size() - 1))
+		var j := mini(i + int(44.0 * size / STEP), c.size() - 1)
+		var d := (c[j] - c[i]).normalized()
+		var out := d.orthogonal() * side * 17.0 * size
+		_rope(_smooth(PackedVector2Array([c[i], (c[i] + c[j]) / 2.0 + out * 0.3, c[j] + out])), 0.0, 16.0, f * 700.0, 0.85)
+
+func _toes(c: Vector2, turn: float) -> void:
+	for dx in [-8.0, 29.0]:
+		var q := PackedVector2Array([Vector2(dx, -32), Vector2(dx + 7, -21), Vector2(dx + 4, -6)])
+		for i in 3:
+			q[i] = c + q[i].rotated(turn)
+		_rope(_smooth(q), 0.0, 0.0, 90.0, 0.5)
+
+func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
+	_place(p, LEG_PAW, id, (p[3] + p[8]) / 2.0)
+	var c := _smooth(p)
+	_fill(c, fill * FAR if far else fill)
+	_rope(c, 0.0 if far else 40.0, 0.0 if far else 40.0, float(id.hash() % 180))
+	_toes(p[5], paws[id].turn)
+
+func _draw() -> void:
+	# ---- body lines with the body dynamics on top ----
+	var back := _mix(BACK_SIT, BACK_ST)
+	var bel := _mix(BELLY_SIT, BELLY_ST)
+	var chest := _mix(CHEST_SIT, CHEST_ST)
+	var br := breath * lerpf(5.0, 3.0, rise)
+	for i in 10:
+		var k := 1.0 - BACK_PAW[i]
+		var front := clampf(1.0 - i / 5.0, 0.0, 1.0)
+		back[i].y += (bob + lerpf(hip_y, chest_y, front)) * k
+		var up := clampf(1.0 - absf(i - 2.5) / 4.0, 0.0, 1.0)
+		back[i].y -= (br + 34.0 * (body_fat - 1.0)) * up
+	for i in range(15, 20):
+		back[i].y += (bob + hip_y) * (1.0 - BACK_PAW[i])
+	for i in bel.size():
+		var mid := sin(PI * i / (bel.size() - 1.0))
+		bel[i].y += bob + lerpf(hip_y, chest_y, i / 8.0) + (belly + br + 60.0 * (body_fat - 1.0)) * mid
+	for i in chest.size():
+		chest[i] += Vector2(br * 0.8 * sin(PI * i / 4.0), bob + chest_y)
+	# the lines always start inside what they come out of, so no gap can open:
+	# back and chest under the head, belly behind the thigh
+	var h := _head_xf()
+	var nape := h * Vector2(500, lerpf(395.0, 328.0, rise)) - back[0]
+	var chin := h * Vector2(lerpf(832.0, 885.0, fwd), lerpf(478.0, 455.0, rise)) - chest[4]
+	back[0] += nape
+	back[1] += nape * 0.45
+	chest[4] += chin
+	chest[3] += chin * 0.4
+	bel[0].x = minf(bel[0].x, back[17].x - 45.0)
+	var hang := back[TAIL_I]
+	_place(back, BACK_PAW, "HN", Vector2(130, 790))
+
+	# ---- tail: bends more toward the tip ----
+	var tl := PackedVector2Array()
+	for i in TAIL_ST.size():
+		var p := TAIL_SIT[i].lerp(TAIL_ST[i], tail_p)
+		var tip := sin(PI * i / (TAIL_ST.size() - 1.0))
+		tl.append(hang + p.rotated(tail_wag * tip * tip))
+	var tc := _smooth(tl)
+	_fill(tc, fill)
+	_rope(tc)
+
+	# ---- far legs ----
+	var hf := PackedVector2Array()
+	for p in HF_ST:
+		hf.append(p + Vector2(0, bob + hip_y) * (1.0 if p.y < 700.0 else 0.0))
+	# behind the haunch while sitting: its top follows its own paw, so the leg never folds
+	for i in hf.size():
+		hf[i].x += paws.HF.off.x * (1.0 - LEG_PAW[i]) * 0.8
+	_leg(hf, "HF", true)
+	_leg(_front(FF_SIT, FF_ST), "FF", true)
+
+	# ---- trunk ----
+	var bc := _smooth(back)
+	var bl := _smooth(bel)
+	var cc := _smooth(chest)
+	var trunk := _smooth(back.slice(0, 10))
+	trunk.append_array(bl)
+	trunk.append_array(cc.slice(1))
+	_fill(trunk, fill)
+	_rope(bl, 0.0, 0.0, 30.0)
+	_rope(cc, 0.0, 0.0, 120.0)
+	var cr := cc.duplicate()
+	cr.reverse()
+	_tufts(cr, [0.08, 0.34, 0.6], 1.0, 0.95)
+	_fill(bc, fill)
+	_rope(bc, 0.0, 50.0)
+	_tufts(_smooth(back.slice(0, 10)), [0.07, 0.2, 0.56, 0.68, 0.8], -1.0)
+	var toe := back[12] + Vector2(lerpf(18.0, 0.0, fwd), 0)
+	_toes(toe, paws.HN.turn)
+
+	# ---- near front leg, head ----
+	_leg(_front(FN_SIT, FN_ST), "FN", false)
+	draw_set_transform_matrix(_head_xf())
+	draw_texture(HEAD, HEAD_AT)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)
+func _front(sit: Array[Vector2], st: Array[Vector2]) -> PackedVector2Array:
+	var p := _mix(sit, st)
+	var at := p[5]
+	for i in p.size():
+		p[i] += (st[5] - at) * LEG_PAW[i] + Vector2(0, bob + chest_y) * (1.0 - LEG_PAW[i])
+	return p
