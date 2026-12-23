@@ -38,6 +38,10 @@ var ear_r := 0.0
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
 var big := 0.0          # eyes wide open
+var eyes := []          # drawn expressions: [name in FaceArt.FACES, mouth open 0..1], empty = the plain eyes / mouth
+var mouth := []
+var blush := 0.0        # rosy cheeks
+var deep := 0.0         # breathing of a sleeping cat: bigger
 
 var _belly := PackedVector2Array()
 var foot_turn := {"FN": 0.0, "FF": 0.0}
@@ -105,8 +109,11 @@ func refresh() -> void:
 	_face.happy = happy
 	_face.smile = smile
 	_face.big = big
+	_face.eyes = eyes
+	_face.mouth = mouth
+	_face.blush = blush
 	_face.sit = rise < 0.5
-	_fx.show_fx(fx, h * NOSE, h * CROWN, breath)
+	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - CurveArt.HEAD_SIT_ROT * 0.5)
 	queue_redraw()
 
 func _head_xf() -> Transform2D:
@@ -384,7 +391,7 @@ func _lines() -> Dictionary:
 	var back := _mix(CurveArt.BACK_SIT_PTS, CurveArt.BACK_PTS)
 	var bel := _mix(CurveArt.BELLY_SIT_PTS, CurveArt.BELLY_PTS)
 	var chest := _mix(CurveArt.CHEST_SIT_PTS, CurveArt.CHEST_PTS)
-	var br := breath * lerpf(5.0, 3.0, rise)
+	var br := breath * lerpf(5.0, 3.0, rise) * (1.0 + 1.6 * deep)
 	for i in 10:
 		var k := 1.0 - BACK_PAW[i]
 		var front := clampf(1.0 - i / 5.0, 0.0, 1.0)
@@ -459,6 +466,9 @@ func _lines() -> Dictionary:
 		o.back[1] += nape * 0.45
 		o.chest[4] += chin
 		o.chest[3] += chin * 0.4
+		if bow <= 0.0:           # head hanging low: the line stops under the head instead of curling back (the fill would break)
+			o.chest[3].y = minf(o.chest[3].y, o.chest[2].y - 14.0)
+			o.chest[4].y = minf(o.chest[4].y, o.chest[3].y - 12.0)
 	return o
 
 func _draw() -> void:
@@ -468,7 +478,7 @@ func _draw() -> void:
 	var chest: PackedVector2Array = ln.chest
 	var h := _head_xf()
 	var hang := back[TAIL_I]
-	report = {"back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
+	report = {"eyes": eyes[0] if not eyes.is_empty() else "", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
 		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
 
 	# ---- tail: bends more toward the tip ----

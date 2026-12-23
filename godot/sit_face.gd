@@ -32,6 +32,10 @@ var shut := 0.0             # blink
 var happy := 0.0            # eyes ⌒ ⌒
 var smile := 0.0            # little open mouth (from the user's picture)
 var big := 0.0              # eyes wide open
+## a drawn expression (face_art.gd): [name, how far the mouth is open 0..1]; empty = the plain face
+var eyes := []
+var mouth := []
+var blush := 0.0
 var sit := false             # the mouth of the sitting drawing
 var crayon := false          # soft crayon style
 const NOSE_AT := Vector2(814.5, 342)      # = CurveCat.NOSE
@@ -104,6 +108,17 @@ func _button_eye(left: bool, ink: Color) -> void:
 		draw_texture_rect(CurveArt.EYE_L if left else CurveArt.EYE_R, Rect2(c - r, r * 2.0), false)
 		return
 	_crescent(c, r, shut_at, shut_r, lerpf(0.9, 1.0, (k - HALF) / (LINE_AT - HALF)), -1.0 if smiling else 1.0, ink)
+
+## one part (l, r, m) of a drawn expression; open = how far a mouth is open (it grows down from the nose)
+func _drawn(name_: String, part: String, open := 1.0) -> void:
+	var a: Array = FaceArt.FACES[name_][part]
+	var r: Rect2 = a[1]
+	if part != "m":
+		r.position += look
+	elif open < 1.0:
+		var k := Vector2(lerpf(0.4, 1.0, open), open)
+		r = Rect2(r.position.x * k.x, r.position.y * lerpf(0.6, 1.0, open), r.size.x * k.x, r.size.y * k.y)
+	draw_texture_rect(a[0], r, false)
 
 ## between the whole eye and the closed line: both edges of the eye run together into the line. sag 1 = ‿, -1 = ⌒
 const EYE_SLOPE := -0.095
@@ -272,8 +287,15 @@ func _tear(c: Vector2, r: float) -> void:
 func _draw() -> void:
 	var ink := Color("b9764f") if crayon else LINE
 	if crayon:
-		_eye(Vector2(-115, -26), 35, 41, 1.0)
-		_eye(Vector2(80, -42), 33, 39, -1.0)
+		if blush > 0.0:
+			_soft_dot(Vector2(-168, 26), 40.0, Color(0.97, 0.62, 0.6, 0.5 * blush))
+			_soft_dot(Vector2(122, -14), 36.0, Color(0.97, 0.62, 0.6, 0.5 * blush))
+		if eyes.is_empty():
+			_eye(Vector2(-115, -26), 35, 41, 1.0)
+			_eye(Vector2(80, -42), 33, 39, -1.0)
+		else:
+			_drawn(eyes[0], "l")
+			_drawn(eyes[0], "r")
 	else:
 		_ell(Vector2(-158, 14), 34, 17, BLUSH)
 		_ell(Vector2(147, 2), 30, 16, BLUSH)
@@ -291,7 +313,9 @@ func _draw() -> void:
 		var nose := _quad(Vector2(-10, 0), Vector2(0, -7), Vector2(10, 0))
 		nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
 		draw_colored_polygon(nose, Color("e88e92"))
-	if crayon and yawn > 0.04:          # the big tilted yawn from the user's picture; it opens downwards from the nose
+	if crayon and not mouth.is_empty():
+		_drawn(mouth[0], "m", yawn if mouth[0] == "yawn" else mouth[1])
+	elif crayon and yawn > 0.04:          # the big tilted yawn from the user's picture; it opens downwards from the nose
 		var r := CurveArt.YAWN_RECT
 		var k := Vector2(lerpf(0.35, 1.0, yawn), lerpf(0.12, 1.0, yawn))
 		var top := Vector2(0, r.position.y - NOSE_AT.y)

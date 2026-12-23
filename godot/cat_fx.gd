@@ -17,19 +17,21 @@ const BUTTER := Color("ffdf94")
 const Z_LIFE := 2.6
 const STAR_LIFE := 1.1
 const POP_LIFE := 0.35
-const BUBBLE_AT := Vector2(17, 19)     # 泡泡贴着的点，从鼻子算
-const BUBBLE_R := 41.0
+const BUBBLE_AT := Vector2(24, 26)     # 泡泡贴着的点，从鼻子算
+const BUBBLE_R := 38.0
 
 var list := []
 var nose := Vector2.ZERO
 var head := Vector2.ZERO               # 头顶中间（两只耳朵之间）
 var breath := 0.0
+var tilt := 0.0                        # 头歪多少：泡泡跟着脸，低头时不会碰到眼睛
 
-func show_fx(items: Array, nose_at: Vector2, head_at: Vector2, br: float) -> void:
+func show_fx(items: Array, nose_at: Vector2, head_at: Vector2, br: float, turn := 0.0) -> void:
 	list = items
 	nose = nose_at
 	head = head_at
 	breath = br
+	tilt = turn
 	queue_redraw()
 
 func _draw() -> void:
@@ -60,7 +62,7 @@ func _size(amount: float) -> float:
 	return BUBBLE_R * amount * (0.6 + 0.4 * (1.0 - breath))        # 呼气变大，吸气变小
 
 func _middle(r: float) -> Vector2:
-	return nose + BUBBLE_AT + Vector2(0.72, 0.69) * r
+	return nose + (BUBBLE_AT + Vector2(0.72, 0.69) * r).rotated(tilt)
 
 func _bubble(amount: float) -> void:
 	var r := _size(amount)
@@ -95,7 +97,7 @@ func _z(t: float, strong: float, n: int) -> void:
 	if a <= 0.01:
 		return
 	var s := lerpf(15.0, 28.0, k)
-	var at := head + Vector2(-400.0 - 60.0 * k + 9.0 * sin(k * 5.0 + n), 50.0 - 190.0 * k)
+	var at := head + Vector2(-425.0 - 60.0 * k + 9.0 * sin(k * 5.0 + n), 5.0 - 170.0 * k)
 	draw_set_transform(at, -0.18 + 0.12 * sin(k * 4.0 + n))
 	var z := PackedVector2Array()
 	for seg in [[Vector2(-1, -1), Vector2(1, -1)], [Vector2(1, -1), Vector2(-1, 1)], [Vector2(-1, 1), Vector2(1.05, 1)]]:
