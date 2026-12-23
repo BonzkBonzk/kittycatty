@@ -49,7 +49,7 @@
 - 不用 Ludo（导出有水印）；see-through 拆件对猫不行；程序拉图（Plump/Lift/Reach）会拉坏线条，不再用。
 
 ## 做法备忘
-- Godot：`E:\SteamLibrary\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe`。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（换图后先 `--import`）。导出：`--export-release "Web" D:/Kitty/kittycatty/play/index.html`。
+- Godot（E 盘坏了，2026-12-24 用 Steam 重装在 C 盘，**现在是 4.8，不是 4.7.2**，不要用它打开正式工程，会改掉 .import 文件）：`C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe`。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（换图后先 `--import`）。导出：`--export-release "Web" D:/Kitty/kittycatty/play/index.html`。
 - 逐帧检查用 skill **cat-anim-check**（.claude/skills/cat-anim-check/：录真游戏、手机尺寸、拼总览、换图叠图、关节放大）。
 - 图片处理工具在 tools/art/（C#：HistMatch、FillMatch、Fit、Legs 等）。原图母档在 D:\Kitty\art_masters\。
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
@@ -57,7 +57,7 @@
 - 测试页、草稿图、旧实验都在 old/（不删，要看去那里找）。
 
 ## 下一步
-- **换去 local 先做**：`git pull` → Godot 要用 **4.7.2**（会比对引擎，版本不同不给导出）→ 先 `--import`。tools/curve/ 的脚本已改成 Windows / Linux 同一份 Python（录影 shots.py、高清 big.py、检查加导出 publish.py；旧的 .sh 在 Linux 照样能用）。Windows（指令是 `py`，`python` 只是微软商店的空壳）：`py -m pip install -r tools/curve/requirements.txt`，再 `py tools/curve/publish.py`；Godot 找不到就设环境变量 `GODOT`；录影时窗口不要最小化。**只在 Linux 验证过，Windows 等我试跑**；跑不了就在云端导出，不要绕过检查。
+- **换去 local 先做**：`git pull` → Godot 要用 **4.7.2**（会比对引擎，版本不同不给导出）→ 先 `--import`。tools/curve/ 的脚本已改成 Windows / Linux 同一份 Python（录影 shots.py、高清 big.py、检查加导出 publish.py；旧的 .sh 在 Linux 照样能用）。Windows（指令是 `py`，`python` 只是微软商店的空壳）：`py -m pip install -r tools/curve/requirements.txt`，再 `py tools/curve/publish.py`；Godot 用环境变量 `GODOT` 指定。2026-12-24 在我的 Windows 用 Steam 4.8 试过：录影、检查都合格，导出被版本比对挡下（正常）。**现在录影和导出先在云端做（4.7.2）**；在我电脑可以录，但**窗口不要放在我用着的屏幕**（脚本会自己避开，没有空屏幕就不录）。
 - **曲线猫标准：跟我的四格图完全一样**（godot/art/curve/src/ref_soft.png：伸懒腰、打瞌睡、站起、走路）——线条、身形弧度、毛边、光影。不准自己重画，不准凹凸不平。可爱风。
   - 做法：`tools/curve/peel.py` 沿轮廓把原画剥成贴图条（站 / 坐 / 趴低各一套 + 三张头 + 眼、嘴），同时生成 `godot/curve_art.gd`（控制点，不要手改）。`curve_cat.gd` 把贴图贴在骨架曲线上，姿势之间贴图淡变。改图后要重跑 peel.py 再 `--import`。
   - `tools/curve/overlay.py`：跟原图叠比。线对上：站 98.7%、坐 97.5%、趴低 90%（差的主要是换了大嘴）。只有那几格能照抄，过渡画面是推算的。

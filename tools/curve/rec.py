@@ -1,12 +1,11 @@
 """录影共用的部分（shots.py / big.py / publish.py 都用这里），Windows 和 Linux 通用。
    Godot 在哪里：先看环境变量 GODOT，再找 PATH 里的 godot4 / godot，Windows 再找 Steam 的安装位置。
-   Linux 用虚拟屏幕（xvfb-run）；Windows 直接开窗口录：窗口不抢键盘，有第二个屏幕就开在那里，
-   没有就缩在主屏幕右下角（只露出一小块）。录的时候不要把窗口最小化。"""
-import atexit, glob, os, re, shutil, signal, struct, subprocess, sys, tempfile, threading
+   Linux 用虚拟屏幕（xvfb-run）；Windows 直接开窗口录：不抢键盘，只开在你没在用的屏幕
+   （最前面的窗口和鼠标都不在那里）；没有空着的屏幕就不录，录到一半你换过去也会停。真的要录就设 CAT_ANY_SCREEN=1。"""
+import atexit, glob, os, re, shutil, signal, struct, subprocess, sys, tempfile, threading, time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WIN = os.name == 'nt'; FPS = 30
-STEAM = [r'E:\SteamLibrary\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe',
-         r'C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe']
+STEAM = [r'C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe']
 
 def utf8():                                     # Windows 把输出存成文件时默认不是 UTF-8，中文会出错
     for s in (sys.stdout, sys.stderr): s.reconfigure(encoding='utf-8', errors='replace')
@@ -35,27 +34,39 @@ def quiet_project():
     with _lock: _quiet = _quiet or copy_project(QUIET)
     return _quiet
 
-def quiet_pos(mons, size):
-    """窗口放哪里。mons = [(左, 上, 右, 下, 是不是主屏幕)]；Godot 的坐标从所有屏幕的最左上角算起。"""
-    ox, oy = min(m[0] for m in mons), min(m[1] for m in mons)
-    other = [m for m in mons if not m[4]]
-    if other: x, y = other[0][0] + 40, other[0][1] + 40
-    else: x, y = mons[0][2] - size[0] // 3, mons[0][3] - size[1] // 3
-    return f'{x - ox},{y - oy}'
+def free_screen(mons, used):
+    """mons = {屏幕编号: (左, 上)}，used = 正在用的屏幕编号。return (编号, Godot 的坐标)；Godot 的坐标从所有屏幕的最左上角算起。"""
+    free = [h for h in mons if h not in used] or (list(mons) if os.environ.get('CAT_ANY_SCREEN') == '1' else [])
+    if not free: return None, ''
+    ox, oy = min(m[0] for m in mons.values()), min(m[1] for m in mons.values()); x, y = mons[free[0]]
+    return free[0], f'{x + 40 - ox},{y + 40 - oy}'
 
-def monitors():                                 # 只在 Windows 用
+def screens():                                  # 只在 Windows 用。return (全部屏幕, 正在用的屏幕：最前面的窗口和鼠标所在)
     import ctypes; from ctypes import wintypes as w
-    u = ctypes.WinDLL('user32'); out = []
+    u = ctypes.WinDLL('user32'); mons = {}
     try: ctypes.WinDLL('shcore').SetProcessDpiAwareness(2)      # 屏幕有放大比例时，也拿真实像素
     except (OSError, AttributeError): pass
-    class Info(ctypes.Structure): _fields_ = [('size', w.DWORD), ('mon', w.RECT), ('work', w.RECT), ('flags', w.DWORD)]
     CB = ctypes.WINFUNCTYPE(w.BOOL, w.HMONITOR, w.HDC, ctypes.POINTER(w.RECT), w.LPARAM)
-    u.GetMonitorInfoW.argtypes = [w.HMONITOR, ctypes.POINTER(Info)]; u.EnumDisplayMonitors.argtypes = [w.HDC, ctypes.c_void_p, CB, w.LPARAM]
-    def add(h, *_):
-        i = Info(); i.size = ctypes.sizeof(Info)
-        if u.GetMonitorInfoW(h, ctypes.byref(i)): out.append((i.mon.left, i.mon.top, i.mon.right, i.mon.bottom, bool(i.flags & 1)))
-        return True
-    u.EnumDisplayMonitors(None, None, CB(add), 0); return out
+    u.EnumDisplayMonitors.argtypes = [w.HDC, ctypes.c_void_p, CB, w.LPARAM]
+    u.GetForegroundWindow.restype = w.HWND; u.GetCursorPos.argtypes = [ctypes.POINTER(w.POINT)]
+    u.MonitorFromWindow.argtypes = [w.HWND, w.DWORD]; u.MonitorFromPoint.argtypes = [w.POINT, w.DWORD]
+    u.MonitorFromWindow.restype = u.MonitorFromPoint.restype = w.HMONITOR
+    def add(h, _dc, rc, _): mons[h] = (rc.contents.left, rc.contents.top); return True
+    u.EnumDisplayMonitors(None, None, CB(add), 0)
+    used = set(); f = u.GetForegroundWindow(); c = w.POINT()
+    if f: used.add(u.MonitorFromWindow(f, 2))
+    if u.GetCursorPos(ctypes.byref(c)): used.add(u.MonitorFromPoint(c, 2))
+    return mons, used if used else set(mons)     # 看不出在用哪个，就当全部都在用
+
+def _wait(p, limit, screen):                    # 等录完；你换到录影那个屏幕（连续约 1 秒）就停
+    end = time.monotonic() + limit; near = 0
+    while p.poll() is None:
+        if time.monotonic() > end: _kill(p); p.wait(); return ''
+        if screen is not None and os.environ.get('CAT_ANY_SCREEN') != '1':
+            near = near + 1 if screen in screens()[1] else 0
+            if near >= 4: _kill(p); p.wait(); return '你换到录影用的屏幕了，先停下，重跑一次就好'
+        time.sleep(.25)
+    return ''
 
 def _kill(p):                                   # 连同它开的程序一起关（xvfb-run 里面还有 Godot）
     if WIN: subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], capture_output=True)
@@ -67,9 +78,11 @@ def record(out, frames, size, action='all', stop='', project=None, args=(), chec
     for f in glob.glob(glob.escape(out) + '/f*.png'): os.remove(f)
     env = dict(os.environ, CAT_LOCK='1', CAT_PLAY=action, CAT_STOP=stop)
     if check: env['CAT_CHECK'] = '1'
+    scr = None
     if WIN:
-        project = project or quiet_project(); mons = monitors()
-        if mons: args = (*args, '--position', quiet_pos(mons, (390, 844)))
+        project = project or quiet_project(); scr, pos = free_screen(*screens())
+        if scr is None: return '没有空着的屏幕（你的窗口或鼠标在每个屏幕上），没有录'
+        args = (*args, '--position', pos)
     cmd = [godot(), '--path', project or os.path.join(ROOT, 'godot'), *args, '--fixed-fps', str(FPS), '--write-movie', os.path.join(out, 'f.png'),
            '--quit-after', str(frames), 'res://curve_test.tscn']
     if sys.platform.startswith('linux'):
@@ -77,8 +90,8 @@ def record(out, frames, size, action='all', stop='', project=None, args=(), chec
         cmd = ['xvfb-run', '-a', '-s', f'-screen 0 {screen}'] + cmd
     with open(os.path.join(out, 'log.txt'), 'wb') as log:
         p = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=not WIN)
-        try: p.wait(limit)
-        except subprocess.TimeoutExpired: _kill(p); p.wait()
+        moved = _wait(p, limit, scr)
+    if moved: return moved
     log = open(os.path.join(out, 'log.txt'), encoding='utf-8', errors='replace').read().splitlines()
     for l in [l for l in log if 'ERROR' in l or 'SCRIPT' in l][:5]: print(l)
     return problem(out, frames, size)

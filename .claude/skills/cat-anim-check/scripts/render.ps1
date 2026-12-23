@@ -3,7 +3,7 @@ param(
   [int]$Frames = 120,               # frames at 20 fps (20 = 1 s)
   [string]$Name = "",               # output folder name (default: the start state)
   [ValidateSet("phone", "big")][string]$Size = "phone",   # phone = 390x844 (what the player sees); big = 1100x1300 (detail)
-  [string]$Godot = "E:\SteamLibrary\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe",
+  [string]$Godot = "C:\Program Files (x86)\Steam\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe",
   [string]$Project = (Join-Path $PSScriptRoot "..\..\..\..\godot"),
   [string]$OutRoot = (Join-Path $env:TEMP "kitty_renders"),
   [string]$Scene = "main",          # main = the real game; rig_view = the cut-out cat test stage (cat2)

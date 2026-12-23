@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import rec
 from shots import shots
 # 每个动作单独录、单独检查，最后才是连起来的整段（动作 秒数 几秒后叫停）
+VERSION = '4.7.2'                               # 跟 play/ 的引擎一样；最后还会比对 index.wasm
 LIST = '''
 sit 4
 doze 6
@@ -17,19 +18,23 @@ all 17
 
 def stop(why=''): sys.exit((why + '\n' if why else '') + '没有导出。先修好再来。')
 
+text = lambda b: b.decode('utf-8', 'replace').replace('\r\n', '\n')      # Windows 的换行
+
 def godot(*a):                                  # 不开窗口跑 Godot，return (退出码, 输出)
     r = subprocess.run([rec.godot(), '--headless', '--path', os.path.join(rec.ROOT, 'godot'), *a], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    return r.returncode, r.stdout.decode('utf-8', 'replace')
+    return r.returncode, text(r.stdout)
 
 def one(T, a, s, x=''):                         # 录一个动作再检查，return (合格吗, 检查结果)
     d = os.path.join(T, a); bad = shots(d, s, '390x844', a, x)
     r = subprocess.run([sys.executable, os.path.join(rec.ROOT, 'tools', 'curve', 'check.py'), d], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    txt = r.stdout.decode('utf-8', 'replace') + (f'不合格  录影：{bad}\n' if bad else '')
+    txt = text(r.stdout) + (f'不合格  录影：{bad}\n' if bad else '')
     open(os.path.join(T, a + '.txt'), 'w', encoding='utf-8').write(txt)
     return r.returncode == 0 and not bad, txt
 
 def main():
     T = tempfile.mkdtemp(); open(os.path.join(tempfile.gettempdir(), 'curve_shots_dir'), 'w', encoding='utf-8').write(T + '\n')
+    v = godot('--version')[1].strip().split('\n')[-1]      # 先查，免得白录一轮；新版 Godot 一打开还会改掉工程里的 .import
+    if not v.startswith(VERSION + '.'): stop(f'要用 Godot {VERSION}，现在这个是 {v}（{rec.godot()}）')
     godot('--import')
     log = godot('--script', 'res://tools/check_actions.gd')[1]
     open(os.path.join(T, 'act.log'), 'w', encoding='utf-8').write(log); print('\n'.join(l for l in log.splitlines() if '合格' in l), flush=True)
@@ -37,7 +42,8 @@ def main():
     # 先单独开一次：新电脑第一次录时，几个 Godot 同时建着色器缓存文件夹会互相撞，报引擎错误
     rec.record(os.path.join(T, '_first'), 2, (390, 844), args=('--resolution', '390x844'))
     jobs = [l.split() for l in LIST.split('\n') if l.strip()]
-    with ThreadPoolExecutor(len(jobs)) as ex: res = list(ex.map(lambda j: one(T, *j), jobs))
+    with ThreadPoolExecutor(1 if rec.WIN else len(jobs)) as ex:      # Windows 一次只开一个窗口
+        res = list(ex.map(lambda j: one(T, *j), jobs))
     for (a, *_), (_, txt) in zip(jobs, res): print('== ' + a + '\n' + '\n'.join(l for l in txt.splitlines() if not l.startswith('合格')))
     if not all(ok for ok, _ in res): stop(f'（录影和检查结果在 {T}）')
     web = os.path.join(T, 'web'); play = os.path.join(rec.ROOT, 'play'); os.makedirs(web)
