@@ -102,7 +102,7 @@ func _show(o: Dictionary) -> void:
 	var calm: float = awake * (1.0 - o.bow) * lerpf(1.0, 0.5, o.amp)
 	var c := fmod(clock, LOOK_ROUND)
 	cat.look = _look(c, 1, 0.16) * lerpf(awake, calm, 0.5) + o.look
-	cat.shut = _blink(c) * awake
+	cat.shut = _blink(c) * awake * (1.0 - o.happy) * (1.0 - smoothstep(0.0, 0.2, o.bow))
 	cat.ear_l = _ear(c, -1)
 	cat.ear_r = _ear(c, 1)
 	cat.happy = o.happy

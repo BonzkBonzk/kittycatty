@@ -54,6 +54,20 @@ im = [cv2.imread(p).astype(np.int16) for p in sorted(glob.glob(D + '/f*.png'))]
 d = np.array([np.abs(b - a).mean() for a, b in zip(im, im[1:])])
 sp = [i for i in range(1, len(d) - 1) if d[i] > 1.7 * max(d[i-1], d[i+1]) + .6]
 say(not sp, '跳帧', f'{sp or "没有"}')
+# 眼睛：闭着的眼（一条线）要跟两只眼的连线同方向，两只眼不能各歪各的；也不能一闭一开地乱闪
+def eyes(i):
+    m = (i.sum(2) < 400).astype(np.uint8); n, lb, st_, ct = cv2.connectedComponentsWithStats(m, 8)
+    k = [j for j in range(1, n) if st_[j, 4] >= 12 and st_[j, 2] >= 8]; k = sorted(sorted(k, key=lambda j: -st_[j, 4])[:2], key=lambda j: ct[j][0])
+    if len(k) < 2: return None
+    base = np.degrees(np.arctan2(*(ct[k[1]] - ct[k[0]])[::-1])); o = []
+    for j in k:
+        y, x = np.where(lb == j); o.append(np.degrees(np.arctan(np.polyfit(x, y, 1)[0])) - base if st_[j, 2] > 2.2 * st_[j, 3] or (st_[j, 2] > 1.4 * st_[j, 3] and st_[j, 4] < .62 * st_[j, 2] * st_[j, 3]) else None)
+    return o
+ey = [eyes(i) for i in im]; say(sum(e is None for e in ey) == 0, '两只眼都在', f'{sum(e is None for e in ey)} 帧找不到')
+wr = [(max(abs(a) for a in e if a is not None), k) for k, e in enumerate(ey) if e and any(a is not None for a in e)]
+w_ = max(wr, default=(0, 0)); say(w_[0] < 13, '闭眼的角度', f'跟脸的方向最多差 {w_[0]:.0f}°（第 {w_[1]} 帧，上限 13）')
+sh = [bool(e and all(a is not None for a in e)) for e in ey]; ch = [i for i in range(1, len(sh)) if sh[i] != sh[i-1]]
+fl = [a for a, b in zip(ch, ch[1:]) if not sh[a] and b - a < 6]; say(not fl, '眼睛乱闪', f'{fl or "没有"}（闭 → 开不到 0.2 秒又闭）')
 line = lambda i: (i[..., 2] - i[..., 0] > 62).any(0)     # 描边颜色所在的列（背景和地板 R-B 只有 21–32）
 m = min(min(np.argmax(c), np.argmax(c[::-1])) for c in map(line, im)); say(m >= 6, '出画面', f'离屏幕边最近 {m} 像素（至少 6）')
 print('全部合格' if not bad else '不合格：' + '、'.join(bad)); sys.exit(bool(bad))

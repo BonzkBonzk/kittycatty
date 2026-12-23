@@ -143,13 +143,13 @@ def sprite(name, pose, at, x, y, rx, ry, kind, turn=0.0):          # turn = 头�
     ex, ey = np.meshgrid(np.arange(-w, w, 1/Z), np.arange(-h, h, 1/Z)); q = np.dstack([ex + ct[0], ey + ct[1]]) - NK
     e = sample(q @ inv + NK + at)
     if kind == 'mouth': al = np.clip((235 - e[..., 2]) / 45, 0, 1); al = np.maximum(al, np.clip((e[..., 2] - e[..., 0] - 42) / 30, 0, 1))
-    elif kind == 'smile': al = np.clip((222 - e[..., 1]) / 30, 0, 1); al[(ey < -h * .55) & (np.abs(ex) < w * .45)] = 0      # 不要鼻子
+    elif kind == 'smile': al = np.clip((222 - e[..., 1]) / 30, 0, 1); al[(ey < -33) & (np.abs(ex) < 17)] = 0      # 不要鼻子，上唇的 ω 要留
     elif kind == 'lash': al = np.clip((215 - e[..., 1]) / 110, 0, 1); e[:] = (54, 74, 98)
     else: al = np.clip((205 - e[..., 1]) / 90, 0, 1); al[(ex/w)**2 + (ey/h)**2 < .55] = 1
     cv2.imwrite(A + f'c_{name}.png', np.dstack([e, al * 255]).clip(0, 255).astype(np.uint8)); spr[name] = [ct[0], ct[1], w, h]
 for n, q in E.items(): sprite(n, 'st', 0, *q, 'mouth' if n == 'mouth' else 'eye')
 sprite('shut_l', 'sit', cc(SITX[:2]), 727.5, 387, 14, 5, 'lash', SITX[2]); sprite('shut_r', 'sit', cc(SITX[:2]), 797.5, 388, 12.5, 5, 'lash', SITX[2])
-sprite('mouth_sit', 'sit', SAT, 767.5, 403.5, 8, 3.5, 'mouth', SITX[2]); sprite('smile', 'bow', BAT, 297, 516.5, 14.5, 13, 'smile'); sprite('tight_l', 'bow', BAT, 262, 498, 11, 9.5, 'lash'); sprite('tight_r', 'bow', BAT, 322, 483, 11, 9.5, 'lash')
+sprite('mouth_sit', 'sit', SAT, 767.5, 403.5, 8, 3.5, 'mouth', SITX[2]); sprite('smile', 'bow', BAT, 297, 515.5, 14.5, 14, 'smile'); sprite('tight_l', 'bow', BAT, 262, 498, 11, 9.5, 'lash'); sprite('tight_r', 'bow', BAT, 322, 483, 11, 9.5, 'lash')
 # 大哈欠的嘴：用户另给的图（ref_yawn.png），下半被手挡住 → 照形状补完整，颜色取原图
 Y = cv2.imread(A + 'src/ref_yawn.png').astype(np.float64); Q = 4
 ym = np.array([(1376,678), (1398,690), (1411,718), (1414,752), (1406,800), (1392,842), (1373,880), (1346,908), (1314,915), (1286,902), (1269,874), (1266,832), (1276,788), (1294,744), (1320,706), (1350,682)], float)

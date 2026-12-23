@@ -76,22 +76,70 @@ func _quad(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
 func _pic(tex: Texture2D, at: Vector2, r: Vector2) -> void:
 	draw_texture_rect(tex, Rect2(at - NOSE_AT - r, r * 2.0), false)
 
-func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
-	var d := Color("5a3f2d") if crayon else EYE_DARK
-	if crayon and yawn <= 0.35 and happy > 0.5:              # the closed eye upside down = happy
-		var l := side > 0.0
-		var at: Vector2 = CurveArt.SHUT_L_AT if l else CurveArt.SHUT_R_AT
-		var r: Vector2 = CurveArt.SHUT_L_R if l else CurveArt.SHUT_R_R
-		draw_set_transform(at - NOSE_AT, 0.0, Vector2(1, -1.25))
-		draw_texture_rect(CurveArt.SHUT_L if l else CurveArt.SHUT_R, Rect2(-r, r * 2.0), false)
+## The eye cut out of the picture never gets squashed. A lid comes down over it (blink, sleepy) or the cheek
+## pushes up from below (happy); both edges run along the line between the two eyes, like the face itself.
+const EYE_SLOPE := -0.095
+func _button_eye(left: bool, ink: Color) -> void:
+	var shut_at: Vector2 = (CurveArt.SHUT_L_AT if left else CurveArt.SHUT_R_AT) - NOSE_AT
+	var shut_r: Vector2 = CurveArt.SHUT_L_R if left else CurveArt.SHUT_R_R
+	var shut_pic: Texture2D = CurveArt.SHUT_L if left else CurveArt.SHUT_R
+	if yawn > 0.35:
+		_pic(CurveArt.TIGHT_L if left else CurveArt.TIGHT_R, CurveArt.TIGHT_L_AT if left else CurveArt.TIGHT_R_AT, CurveArt.TIGHT_L_R if left else CurveArt.TIGHT_R_R)
+		return
+	if happy > 0.9:          # turned by half a turn, not mirrored: so it keeps the tilt of the face
+		draw_set_transform(shut_at + Vector2(0, -5), PI, Vector2(1, 1.25))
+		draw_texture_rect(shut_pic, Rect2(-shut_r, shut_r * 2.0), false)
 		draw_set_transform(Vector2.ZERO)
 		return
-	if crayon and (yawn > 0.35 or lid > 0.62 or shut > 0.75):      # shut / squeezed eyes cut out of the pictures
-		var l := side > 0.0
-		if yawn > 0.35:
-			_pic(CurveArt.TIGHT_L if l else CurveArt.TIGHT_R, CurveArt.TIGHT_L_AT if l else CurveArt.TIGHT_R_AT, CurveArt.TIGHT_L_R if l else CurveArt.TIGHT_R_R)
-		else:
-			_pic(CurveArt.SHUT_L if l else CurveArt.SHUT_R, CurveArt.SHUT_L_AT if l else CurveArt.SHUT_R_AT, CurveArt.SHUT_L_R if l else CurveArt.SHUT_R_R)
+	var up := maxf(lid, shut) * (1.0 - happy)
+	if up > 0.9:
+		draw_texture_rect(shut_pic, Rect2(shut_at - shut_r, shut_r * 2.0), false)
+		return
+	var r: Vector2 = (CurveArt.EYE_L_R if left else CurveArt.EYE_R_R) * (1.0 + 0.13 * big)
+	var c: Vector2 = (CurveArt.EYE_L_AT if left else CurveArt.EYE_R_AT) - NOSE_AT + look
+	var tex: Texture2D = CurveArt.EYE_L if left else CurveArt.EYE_R
+	if up < 0.03 and happy < 0.03:
+		draw_texture_rect(tex, Rect2(c - r, r * 2.0), false)
+		return
+	var from_top := happy < 0.03
+	var k := up if from_top else happy
+	c.x = lerpf(c.x, shut_at.x, k)
+	# middle of the edge, and how much its ends hang (+) or rise (-)
+	var mid := lerpf(c.y - r.y, shut_at.y + 6.0, k) if from_top else lerpf(c.y + r.y, shut_at.y - 11.0, k)
+	# round like the eye until it is nearly shut: a flat lid looks annoyed, not sleepy
+	var hang := lerpf(26.0, -13.0, smoothstep(0.6, 0.9, k)) if from_top else lerpf(-22.0, 15.0, k)
+	var edge := PackedVector2Array()
+	const N := 18
+	for i in N + 1:
+		var u := -1.0 + 2.0 * i / N
+		edge.append(Vector2(c.x + u * r.x, mid + hang * u * u + EYE_SLOPE * u * r.x))
+	for i in N:
+		var a := edge[i]
+		var b := edge[i + 1]
+		a.y = clampf(a.y, c.y - r.y, c.y + r.y)
+		b.y = clampf(b.y, c.y - r.y, c.y + r.y)
+		var far := c.y + r.y if from_top else c.y - r.y
+		var q := PackedVector2Array([a, b, Vector2(b.x, far), Vector2(a.x, far)])
+		var uv := PackedVector2Array()
+		for p in q:
+			uv.append((p - c + r) / (r * 2.0))
+		draw_primitive(q, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), uv, tex)
+	# the lid itself: a soft dark line, as long as the eye is wide there
+	var lid_line := PackedVector2Array()
+	for p in edge:
+		var v := (p - c) / r
+		if v.length_squared() < lerpf(0.92, 1.15, smoothstep(0.6, 0.9, k)):      # never sticks out of the eye
+			lid_line.append(p)
+	if from_top and k > 0.15 and lid_line.size() > 2:
+		var w := lerpf(4.0, 9.0, k) * smoothstep(0.1, 0.35, k)
+		draw_polyline(lid_line, ink, w, true)
+		draw_circle(lid_line[0], w / 2.0, ink, true, -1.0, true)
+		draw_circle(lid_line[lid_line.size() - 1], w / 2.0, ink, true, -1.0, true)
+
+func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
+	var d := Color("5a3f2d") if crayon else EYE_DARK
+	if crayon:
+		_button_eye(side > 0.0, d)
 		return
 	if yawn > 0.35:
 		# squeezed shut: ">" for the left eye, "<" for the right
@@ -115,17 +163,6 @@ func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
 	var l: float = clamp(lid + (0.06 if side < 0.0 else -0.06) * sleepy, 0.0, 0.72)
 	var tilt := -0.32 * side * sleepy
 	var top := c.y - ry + 2.0 * ry * l
-	if crayon:                    # button eyes: dark brown, one small glint
-		# the eye cut out of the picture; sleepy = it gets flatter from above
-		var left := side > 0.0
-		var at: Vector2 = CurveArt.EYE_L_AT if left else CurveArt.EYE_R_AT
-		var r: Vector2 = CurveArt.EYE_L_R if left else CurveArt.EYE_R_R
-		l = maxf(l, maxf(shut, happy * 1.4) * 0.85)
-		var m := at - NOSE_AT + look + Vector2(0, r.y * l * 0.75)
-		r *= 1.0 + 0.13 * big
-		r.y *= 1.0 - l
-		draw_texture_rect(CurveArt.EYE_L if left else CurveArt.EYE_R, Rect2(m - r, r * 2.0), false)
-		return
 	_ell(c, rx, ry, EYE_DARK, top, tilt, c.x)
 	_ell(c + Vector2(0, ry * 0.18), rx * 0.72, ry * 0.62, IRIS, top + 5.0, tilt, c.x)
 	_ell(c + Vector2(0, ry * 0.25), rx * 0.42, ry * 0.42, PUPIL, top + 5.0, tilt, c.x)
@@ -273,9 +310,9 @@ func _draw() -> void:
 		_yawn_mouth()
 	elif crayon and smile > 0.05:
 		var r := CurveArt.SMILE_R
-		var top := CurveArt.SMILE_AT - NOSE_AT - Vector2(0, r.y)
+		var lip := CurveArt.SMILE_AT - NOSE_AT - Vector2(0, 31)          # the middle of the upper lip stays under the nose
 		var k := Vector2(lerpf(0.6, 1.0, smile), lerpf(0.3, 1.0, smile)) * 0.9
-		draw_texture_rect(CurveArt.SMILE, Rect2(top - Vector2(r.x * k.x, 0), r * 2.0 * k), false)
+		draw_texture_rect(CurveArt.SMILE, Rect2(lip + (Vector2(0, 31) - r) * k, r * 2.0 * k), false)
 	elif crayon:
 		_pic(CurveArt.MOUTH_SIT if sit else CurveArt.MOUTH, CurveArt.MOUTH_SIT_AT if sit else CurveArt.MOUTH_AT, CurveArt.MOUTH_SIT_R if sit else CurveArt.MOUTH_R)
 	else:

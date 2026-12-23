@@ -57,7 +57,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.tear = ss(2.3, 2.9, t) * (1.0 - ss(3.5, 4.0, t))
 	o.head_rot = 0.05 * hump(0.4, 1.7, t) + 0.006 * shake
 	# that felt good: happy eyes and a smile while it gets up again
-	var good := ss(3.55, 3.75, t) * (1.0 - ss(4.95, 5.2, t))
-	o.happy = good
-	o.smile = good
+	var end := 1.0 - ss(4.95, 5.2, t)
+	o.happy = ss(3.0, 3.1, t) * end          # straight from > < to happy, the eyes do not open in between
+	o.smile = ss(3.3, 3.55, t) * end
 	o.look = Vector2(5, 4) * hump(0.2, 1.4, t)
