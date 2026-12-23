@@ -3,11 +3,13 @@
 只放现在有效的东西，控制在 10KB 以内。版本记录、旧决定、旧方案（Spine、Rive、逐帧、部件表）、旧交接都在 NOTES_ARCHIVE.md，要查才读。
 
 ## 现在的状态
-最后更新 2026-12-24（马来西亚时间）：主力是「曲线猫」（godot/curve_cat.gd，没有换图），6 个独立动作：坐、站、打瞌睡、站起、伸懒腰、走路。网址 https://bonzkbonzk.github.io/kittycatty/play/curve/ ，下面选动作。**这版：线条、毛边、光影直接取自我的四格图；伸懒腰换大嘴；加了表情（眼神、眨眼、耳朵抖、歪头、笑）。等我看。** 我接下来在电脑（local）接着做。之前定版：侧面走路（walk-v1）、5 种睡姿（sleep-v1），在 https://bonzkbonzk.github.io/kittycatty/play/ 。自动检查清单在 .claude/settings.json 的 hook。
+最后更新 2026-12-24（马来西亚时间）：网页 https://bonzkbonzk.github.io/kittycatty/play/curve/ 是「曲线猫」（godot/curve_cat.gd，没有换图）6 个动作：坐、站、打瞌睡、站起、伸懒腰、走路。之前定版：侧面走路（walk-v1）、5 种睡姿（sleep-v1），在 https://bonzkbonzk.github.io/kittycatty/play/ 。自动检查清单在 .claude/settings.json 的 hook。
 
-**2026-12-24 方向更正（我说的）：我只是要改画风，动作参考之前的**（play/ 的 Godot 版：走路 + 5 种睡姿已定版，加旧的打瞌睡）。表情参考 Drive「KittyCatty 素材」。不要再给曲线猫重新设计动作。小样在分支（没进网页，等我看）：
+**2026-12-24 方向更正（我说的）：我只是要改画风，动作参考之前的**（play/ 的 Godot 版：走路 + 5 种睡姿已定版，加旧的打瞌睡）。表情参考 Drive「KittyCatty 素材」。不要再给曲线猫重新设计动作。**画风我选了四格图（浅棕软线、有光影）**。小样在分支（没进网页，等我看）：
 - 走路：`godot/tools/build_cat_soft.gd` 用定版走路的骨架和脚步，只换图 → `cat_soft.tscn`（图由 render_soft_layers.gd 从四格图拆）。
 - 打瞌睡：`cat_actions/doze.gd` 照旧 sit_doze 的时间表。眼睛只准「整颗」或「闭上的线」，**不准画半闭的眼睛**（我两次说恐怖）。
+- 小效果（要可爱、温暖，交给 AI 决定）：`godot/cat_fx.gd` 独立一层，动作用 `o.fx` 开关。打瞌睡有粉色泡泡、淡淡的 Z，惊醒时泡泡破、跳两颗小星星。
+- 下一步：5 种睡姿用 Canva 照四格图画风重画，套旧睡姿的动作；先做「蜷着睡」。
 
 ## 猫动画：我的需求（必读，每次改动画前先看）
 - 目标：像真猫的骨骼和动作，**不要有违和感**。不是我圈哪里才改哪里——自己从头到尾逐帧看整体，对照真猫，怪的地方先改掉再给我看。
@@ -47,7 +49,7 @@
 - 画风：Canva 生成的手绘彩铅风奶白猫（像 Cats & Soup 的画风，自己的设计）。眼睛要可爱，有眼白、眼球、瞳孔。
 - 每只猫独一无二（颜色、花纹、眼睛、耳朵、尾巴、身材随机组合），都用同一副骨骼和动作。三花几乎都是母的（公约 5%）。
 - 信任型睡姿（肚子朝天、四脚缩着）只在好感度高时出现（第②阶段用）。甜甜圈睡姿不做（尾巴绕身，难换尾巴）。
-- Canva 额度直接用，不用问我，但要严谨，每张都放大检查后才给我看。定版的图马上存 Google Drive「KittyCatty 素材」并记进 ART_IDS.md。
+- Canva 额度直接用，不用问我，但要严谨，每张都放大检查后才给我看。**重要的都要备份到 Drive**：选用的图原图马上存 Google Drive「KittyCatty 素材」并记进 ART_IDS.md。
 - 不上线不扣钱，只扣好感度。存档在 localStorage，读写要防错。
 - 每次改完自己 commit、push 到 main，更新这份笔记，不用叫我。
 - 不用 Ludo（导出有水印）；see-through 拆件对猫不行；程序拉图（Plump/Lift/Reach）会拉坏线条，不再用。

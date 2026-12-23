@@ -23,6 +23,10 @@ const SHUTS := [
 	[0.85, 0.98, 1.05, 1.2], [2.0, 2.16, 2.55, 2.75], [3.3, 3.5, 5.42, 5.56], [6.3, 6.37, 6.42, 6.52],
 	[6.75, 6.9, 8.75, 8.95], [9.55, 9.7, 9.95, 10.12], [11.6, 11.8, 15.0, 15.2]]
 
+## 小效果：睡着时一个泡泡 + 淡淡的 Z；惊醒时泡泡破掉、跳出两颗小星星。第二次是自己慢慢醒，泡泡只是缩回去。
+const JERK := 5.42
+const ZS := [3.9, 4.7, 11.9, 12.9]
+
 func _init() -> void:
 	from = "sit"
 	to = "sit"
@@ -41,3 +45,16 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	for s in SHUTS:
 		o.lid = maxf(o.lid, ss(s[0], s[1], t) * (1.0 - ss(s[2], s[3], t)))
 	o.sleepy = ss(0.0, 0.6, t) * (1.0 - ss(15.0, 15.6, t))
+	var bubble := ss(3.6, 4.7, t) if t < JERK else ss(11.9, 12.9, t) * (1.0 - ss(14.5, 15.0, t))
+	if bubble > 0.0:
+		o.fx.append(["bubble", bubble])
+	if t >= JERK and t < JERK + CatFx.POP_LIFE:
+		o.fx.append(["pop", t - JERK])
+	for i in ZS.size():
+		var gone: float = 1.0 - ss(JERK, JERK + 0.2, t) if ZS[i] < JERK else 1.0
+		if t > ZS[i] and t < ZS[i] + CatFx.Z_LIFE and gone > 0.0:
+			o.fx.append(["z", t - ZS[i], gone, i])
+	for i in 2:
+		var at := t - JERK - 0.06 - 0.14 * i
+		if at > 0.0 and at < CatFx.STAR_LIFE:
+			o.fx.append(["star", at, i])

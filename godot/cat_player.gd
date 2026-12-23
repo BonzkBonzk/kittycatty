@@ -108,6 +108,7 @@ func _show(o: Dictionary) -> void:
 	cat.happy = o.happy
 	cat.smile = o.smile
 	cat.big = o.big
+	cat.fx = o.fx
 	cat.head_rot = o.head_rot + _look(c - 0.12, 2, 0.5) * calm
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath) + _look(c - 0.12, 3, 0.5) * calm
 	speed = o.speed

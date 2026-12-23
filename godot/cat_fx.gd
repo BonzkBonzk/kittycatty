@@ -1,0 +1,125 @@
+class_name CatFx
+extends Node2D
+## 小效果：睡觉泡泡、Z、小星星。独立一层，画在猫上面；不知道猫的毛色、体型，只要告诉它鼻子和头在哪。
+## 动作在 o.fx 里放要画的东西（时间由动作决定，这里不记状态，所以每一帧都能单独重画）：
+##   ["bubble", 0..1]            鼻子边的泡泡，跟着呼吸变大变小
+##   ["pop", 秒]                 泡泡破掉
+##   ["z", 秒, 浓淡, 第几个]      头后面慢慢飘上去的 Z
+##   ["star", 秒, 第几颗]         头顶跳出来的小星星
+## 位置只用空的地方：泡泡在嘴的右下边（不碰眼睛），Z 在头的左上方，星星在两只耳朵中间的上面。
+
+static var off := {}                   # 例如 CatFx.off["z"] = true 就不画 Z
+
+const INK := Color("d39a78")           # 四格图的浅棕线
+const CREAM := Color("fffaf0")
+const PINK := Color("f9c9bd")
+const BUTTER := Color("ffdf94")
+const Z_LIFE := 2.6
+const STAR_LIFE := 1.1
+const POP_LIFE := 0.35
+const BUBBLE_AT := Vector2(17, 19)     # 泡泡贴着的点，从鼻子算
+const BUBBLE_R := 41.0
+
+var list := []
+var nose := Vector2.ZERO
+var head := Vector2.ZERO               # 头顶中间（两只耳朵之间）
+var breath := 0.0
+
+func show_fx(items: Array, nose_at: Vector2, head_at: Vector2, br: float) -> void:
+	list = items
+	nose = nose_at
+	head = head_at
+	breath = br
+	queue_redraw()
+
+func _draw() -> void:
+	for f in list:
+		if off.get(f[0], false):
+			continue
+		match f[0]:
+			"bubble": _bubble(f[1])
+			"pop": _pop(f[1])
+			"z": _z(f[1], f[2], f[3])
+			"star": _star(f[1], f[2])
+
+## 彩铅线：两层，粗细和浓淡有一点不均匀
+func _pencil(pts: PackedVector2Array, col: Color, w: float, seed_ := 0.0) -> void:
+	draw_polyline(pts, Color(col, col.a * 0.35), w * 1.7, true)
+	for i in pts.size() - 1:
+		var n := 0.5 + 0.5 * sin(i * 2.4 + seed_) * sin(i * 0.9 + 1.0 + seed_)
+		draw_line(pts[i], pts[i + 1], Color(col, col.a * lerpf(0.7, 1.0, n)), w * lerpf(0.75, 1.1, n), true)
+		draw_circle(pts[i], w * 0.4, Color(col, col.a * 0.7), true, -1.0, true)
+
+func _ring(c: Vector2, r: float, n := 40) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n + 1:
+		pts.append(c + Vector2.from_angle(TAU * i / n) * r)
+	return pts
+
+func _size(amount: float) -> float:
+	return BUBBLE_R * amount * (0.6 + 0.4 * (1.0 - breath))        # 呼气变大，吸气变小
+
+func _middle(r: float) -> Vector2:
+	return nose + BUBBLE_AT + Vector2(0.72, 0.69) * r
+
+func _bubble(amount: float) -> void:
+	var r := _size(amount)
+	if r < 2.0:
+		return
+	var c := _middle(r)
+	var pts := _ring(c, r)
+	for i in pts.size() - 1:           # 中间透亮，边上粉粉的
+		draw_polygon([c, pts[i], pts[i + 1]], [Color(CREAM, 0.55), Color(PINK, 0.75), Color(PINK, 0.75)])
+	_pencil(pts, INK, minf(4.0, r * 0.25))
+	var hl := PackedVector2Array()
+	for i in 9:
+		hl.append(c + Vector2.from_angle(lerpf(-2.75, -1.85, i / 8.0)) * r * 0.62)
+	draw_polyline(hl, Color(1, 1, 1, 0.95), maxf(1.5, r * 0.15), true)
+	draw_circle(c + Vector2(0.42, 0.42) * r, r * 0.09, Color(1, 1, 1, 0.8), true, -1.0, true)
+
+func _pop(t: float) -> void:
+	if t < 0.0 or t > POP_LIFE:
+		return
+	var k := t / POP_LIFE
+	var c := _middle(BUBBLE_R * 0.8)
+	for i in 7:                        # 小水滴往四周散；上面那几滴飞得近，不碰眼睛
+		var d := Vector2.from_angle(TAU * i / 7.0 + 0.25)
+		var far := lerpf(24.0, 50.0 if d.y > -0.2 else 32.0, 1.0 - pow(1.0 - k, 2.0)) + 5.0 * (i % 2)
+		draw_line(c + d * far, c + d * (far + 9.0 * (1.0 - k)), Color(PINK.lerp(INK, 0.5), 1.0 - k * k), 6.0 * (1.0 - k * 0.5), true)
+
+func _z(t: float, strong: float, n: int) -> void:
+	if t < 0.0 or t > Z_LIFE:
+		return
+	var k := t / Z_LIFE
+	var a := smoothstep(0.0, 0.2, k) * (1.0 - smoothstep(0.6, 1.0, k)) * strong * 0.85
+	if a <= 0.01:
+		return
+	var s := lerpf(15.0, 28.0, k)
+	var at := head + Vector2(-400.0 - 60.0 * k + 9.0 * sin(k * 5.0 + n), 50.0 - 190.0 * k)
+	draw_set_transform(at, -0.18 + 0.12 * sin(k * 4.0 + n))
+	var z := PackedVector2Array()
+	for seg in [[Vector2(-1, -1), Vector2(1, -1)], [Vector2(1, -1), Vector2(-1, 1)], [Vector2(-1, 1), Vector2(1.05, 1)]]:
+		for i in 6:
+			z.append(seg[0].lerp(seg[1], i / 5.0) * s)
+	_pencil(z, Color(INK, a), 5.5, n)
+	draw_set_transform(Vector2.ZERO)
+
+func _star(t: float, n: int) -> void:
+	if t < 0.0 or t > STAR_LIFE:
+		return
+	var k := t / STAR_LIFE
+	var a := 1.0 - smoothstep(0.55, 1.0, k)
+	var grow := smoothstep(0.0, 0.16, k) * (1.0 + 0.18 * sin(PI * clampf(k / 0.35, 0.0, 1.0)))
+	var r: float = [23.0, 16.0][n % 2] * grow
+	if r < 2.0:
+		return
+	var side: float = [-1.0, 1.0][n % 2]
+	var up := 1.0 - pow(1.0 - k, 3.0)
+	draw_set_transform(head + Vector2(-28.0 + side * lerpf(20.0, 34.0, up), -60.0 - [84.0, 46.0][n % 2] * up), side * lerpf(-0.3, 0.2, up))
+	var pts := PackedVector2Array()    # 圆角星星
+	for i in 61:
+		var u := TAU * i / 60.0
+		pts.append(Vector2.from_angle(u - PI / 2.0) * r * (0.78 + 0.22 * cos(5.0 * u) + 0.04 * cos(10.0 * u)))
+	draw_colored_polygon(pts.slice(0, 60), Color(BUTTER, a))
+	_pencil(pts, Color(INK, a), 3.5, n)
+	draw_set_transform(Vector2.ZERO)

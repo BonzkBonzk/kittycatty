@@ -77,12 +77,17 @@ const SHOULDER := {"FN": Vector2(601, 560), "FF": Vector2(773, 557)}
 
 
 var _face: Node2D
+var fx := []             # little effects of the action (cat_fx.gd)
+var _fx: CatFx
+const CROWN := Vector2(778, 118)        # top of the head, between the ears
 
 func _ready() -> void:
 	_face = Node2D.new()
 	_face.set_script(load("res://sit_face.gd"))
 	_face.marks = false
 	add_child(_face)
+	_fx = CatFx.new()
+	add_child(_fx)
 	for id in ["HN", "HF", "FN", "FF"]:
 		paws[id] = {"off": Vector2.ZERO, "turn": 0.0}
 	_keys()
@@ -101,6 +106,7 @@ func refresh() -> void:
 	_face.smile = smile
 	_face.big = big
 	_face.sit = rise < 0.5
+	_fx.show_fx(fx, h * NOSE, h * CROWN, breath)
 	queue_redraw()
 
 func _head_xf() -> Transform2D:

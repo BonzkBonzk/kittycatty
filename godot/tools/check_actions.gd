@@ -8,6 +8,8 @@ func diff(a: Variant, b: Variant) -> float:
 			if not k in ["cyc", "speed"]:
 				m = maxf(m, diff(a[k], b[k]))
 		return m
+	if a is Array:              # 小效果：开头和结尾都不能有东西还在画
+		return absf(a.size() - b.size())
 	return (a - b).length() if a is Vector2 else absf(a - b)
 
 func _init() -> void:
