@@ -84,8 +84,19 @@ for n, (i, k) in FACES.items():
         lo, sz = save(f"{n}_{part}", p, off, sh, R)
         row.append(f'"{part}": [preload("res://art/face/{n}_{part}.png"), Rect2({lo[0]:.0f}, {lo[1]:.0f}, {sz[0]:.0f}, {sz[1]:.0f})]')
     lines.append(f'\t"{n}": {{{", ".join(row)}}},')
+# 睡姿的头没有五官，另外需要鼻子和左边的胡须。右边的胡须叠在轮廓线上，拆不干净，用左边的翻过来；腮红由程序画
+parts = []
+for n, i, k, box in (("NOSE", 1, 2, (-26, -24, 26, 16)), ("WHISKER", 0, 4, (-300, -40, -188, 84))):
+    R, at = fits[i][0], nose(sheets[i], k); p, off = cut(sheets[i], at, box, False)
+    if n == "WHISKER":          # 只留两条线：腮红很淡，头的轮廓碰到框的边
+        p[..., 3] = np.clip((p[..., 3] - 90) * 1.55, 0, 255)
+        c, l_, s_, _ = cv2.connectedComponentsWithStats((p[..., 3] > 25).astype(np.uint8))
+        for q in range(1, c):
+            if s_[q, 4] < 300 or s_[q, 0] < 6: p[..., 3][l_ == q] = 0
+    lo, sz = save(n.lower(), p, off, np.zeros(2), R)
+    parts.append(f'const {n} := [preload("res://art/face/{n.lower()}.png"), Rect2({lo[0]:.0f}, {lo[1]:.0f}, {sz[0]:.0f}, {sz[1]:.0f})]')
 open(f"{out}/face_art.gd", "w").write("""class_name FaceArt
 ## 由 tools/curve/prep_faces.py 生成，不要手改。Canva 画的表情（照我的四格图）：l = 左眼、r = 右眼、m = 嘴。
 ## 位置从鼻子算。安心闭眼、睡着嘴微张、梦里偷笑、愣住、大哈欠、哈欠后圆圆泪眼、放松。
 const FACES := {
-""" + "\n".join(lines) + "\n}\n")
+""" + "\n".join(lines) + "\n}\n## 只给没有五官的头（睡姿图）用\n" + "\n".join(parts) + "\n")

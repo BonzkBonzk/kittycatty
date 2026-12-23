@@ -3,6 +3,7 @@ extends Node2D
 ## the head and clear of the ears), drifting up and right, growing, fading out. Always upright.
 
 const Z_COL := Color("b45a2a")
+@export var color := Z_COL
 const EVERY := 1.3
 const LIFE := 3.9
 
@@ -15,7 +16,7 @@ func _t() -> float:
 
 # one hand-drawn "Z": rounded pencil strokes in the outline colour
 func _z(c: Vector2, s: float, a: float) -> void:
-	var col := Color(Z_COL, a)
+	var col := Color(color, a)
 	var w := 0.14 * s
 	var p := [c + Vector2(-s / 2, -s / 2), c + Vector2(s / 2, -s / 2), c + Vector2(-s / 2, s / 2), c + Vector2(s / 2, s / 2)]
 	for i in 3:

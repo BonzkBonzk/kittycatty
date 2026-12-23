@@ -10,3 +10,6 @@ const FACES := {
 	"teary": {"l": [preload("res://art/face/teary_l.png"), Rect2(-219, -108, 153, 158)], "r": [preload("res://art/face/teary_r.png"), Rect2(1, -134, 142, 153)], "m": [preload("res://art/face/teary_m.png"), Rect2(-43, 5, 98, 85)]},
 	"content": {"l": [preload("res://art/face/content_l.png"), Rect2(-219, -109, 153, 159)], "r": [preload("res://art/face/content_r.png"), Rect2(2, -135, 142, 153)], "m": [preload("res://art/face/content_m.png"), Rect2(-43, 5, 98, 85)]},
 }
+## 只给没有五官的头（睡姿图）用
+const NOSE := [preload("res://art/face/nose.png"), Rect2(-22, -20, 43, 35)]
+const WHISKER := [preload("res://art/face/whisker.png"), Rect2(-241, -18, 99, 108)]

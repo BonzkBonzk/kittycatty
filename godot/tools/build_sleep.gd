@@ -184,6 +184,13 @@ const POSES := [
 		],
 	},
 ]
+# the same poses in the soft style (new picture on the old rig): only what differs from POSES.
+# pictures: tools/curve/prep_pose.py puts them on the exact place of the old ones -> soft_sleep*.tscn
+const SOFT := {
+	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(800, 425), "face_rot": 0.09, "face_scale": 1.12},
+}
+const SOFT_INK := Color("d39a78")
+
 func sstep(a: float, b: float, v: float) -> float:
 	var t: float = clamp((v - a) / (b - a), 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
@@ -488,6 +495,7 @@ func build(P: Dictionary) -> void:
 		zzz.name = "Zzz"
 		zzz.set_script(load("res://sleep_zzz.gd"))
 		zzz.position = P.zzz
+		zzz.color = P.get("zzz_color", zzz.color)
 		zzz.z_index = 1
 		attach(root, zzz, root)
 	# ---- animation ----
@@ -523,6 +531,13 @@ func build(P: Dictionary) -> void:
 	print("%s.tscn saved err=%d size=%dx%d ground=%d verts=%d" % [P.name, err, W, H, ground, verts.size()])
 
 func _init() -> void:
+	var only := OS.get_environment("ONLY")          # e.g. ONLY=soft_sleep: build just that scene
 	for P in POSES:
-		build(P)
+		if only in ["", P.name]:
+			build(P)
+		if SOFT.has(P.name) and only in ["", "soft_" + P.name]:
+			var S: Dictionary = P.duplicate()
+			S.merge(SOFT[P.name], true)
+			S.merge({"name": "soft_" + P.name, "face_script": "res://soft_sleep_face.gd", "zzz_color": SOFT_INK}, true)
+			build(S)
 	quit()
