@@ -1,5 +1,6 @@
 """把 Canva 的睡姿图（宽 3200、奶油底、没有脸）去背景，缩到旧睡姿图的大小和位置，毛色、线色、线粗对到曲线猫（四格图）。
-python3 -I tools/curve/prep_pose.py <原图.png> <旧图.png> <W> <x> <y> <输出.png>
+python3 -I tools/curve/prep_pose.py <原图.png> <旧图.png> <W> <x> <y> <输出.png> [even]
+even：原图的线有的地方偏橘、偏浅时用（趴平睡），把每一段线拉到同一个颜色。
 W、x、y：给 Canva 的参考图是把旧图放在宽 W 的画布上，左上角在 (x, y)；所以骨骼的位置（build_sleep.gd）不用改。
 """
 import sys, cv2, numpy as np
@@ -37,6 +38,15 @@ def rim():
     dt = cv2.distanceTransform((np.pad(s[..., 3], 1) > 0.02).astype(np.uint8), cv2.DIST_L2, 5)[1:-1, 1:-1]
     q = s[(dt > 0) & (dt < 14)][:, :3]; t = q.sum(1)
     return np.median(q[t < np.percentile(t, 25)], axis=0), sum((FUR.sum() - s[(dt > k) & (dt <= k + 1)][:, :3].sum(1).mean()) for k in range(16))
+def even(C):
+    d = np.clip(FUR - C, 0, 255); w = ((d[..., 1] > 40) & (d[..., 0] > d[..., 1] * 1.05) & (A > 0.6)).astype(np.float32) * d[..., 1]          # 越深越算数；粉红耳朵不算（蓝比绿少扣）
+    soft = lambda x: cv2.GaussianBlur(x.astype(np.float32), (0, 0), 22)
+    here = np.dstack([soft(d[..., c] * w) for c in range(3)]) / (soft(w)[..., None] + 1e-3)
+    want = np.array([np.average(d[..., c], weights=w) for c in range(3)])
+    gain = np.where(soft(w)[..., None] > 0.5, np.clip(want / np.maximum(here, 1), 0.6, 1.8), 1)
+    line = np.clip((d[..., 1:2] - 18) / 22, 0, 1)
+    return np.clip(FUR - (FUR - C) * (1 + line * (gain - 1)), 0, 255)
+if "even" in sys.argv[7:]: C = even(C)
 for _ in range(3):                             # 先调线粗，再调线色
     ink, heavy = rim()
     grow = np.clip(WIDE / heavy * (FUR - ink).sum() / (FUR - INK).sum(), 0.7, 1.5)

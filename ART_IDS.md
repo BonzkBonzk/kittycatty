@@ -166,4 +166,5 @@
 - 头搁爪上 MAHel98arg8。Drive：soft_sleep_paws_v1.png 15TIOii8c2pMXVnlUJIOeel_3nFHOCA8O。
 - 侧躺 MAHel7xxYHY。Drive：soft_sleep_side_v1.png 1MHfLLVoaISlRiUd6GSoPEpCYAdEf8YFQ。
 - 肚子朝天 MAHel1PR0zs。Drive：soft_sleep_belly_v1.png 1qSaWfXVy7ac9ucyuhZNY6Aer6tFMuk01。
+- 趴平 MAHel17Vch8（prep_pose.py 要加 even）。Drive：soft_sleep_flat_v1.png 1GkG0vIl3FM6V8GhVX7ssdhMQSHbd8lOk。
 - 其他睡姿的参考图（旧图）：肚子朝天 MAHel9ohBO8、侧躺 MAHel_yvAU4、趴平 MAHel8xk9PE、头搁爪上 MAHel3M-MKg。
