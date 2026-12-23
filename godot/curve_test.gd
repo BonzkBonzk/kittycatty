@@ -14,6 +14,8 @@ var floor_x := 0.0          # how far the floor has moved in all
 var last := "all"
 var stop_at := INF
 var _js: JavaScriptObject
+var _zoom := 1.0
+var _cam := Vector2.ZERO
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
@@ -54,9 +56,11 @@ func _process(delta: float) -> void:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
 	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
-		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
+		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "floor": floor_x, "reach": cat.reach, "cam": [_cam], "zoom": _zoom, "cat": cat.report}))
 	_step(minf(delta, 0.05))
 	_fit()
+	_zoom = cam.zoom.x          # what the next picture is taken with; CHECK is printed one frame later
+	_cam = cam.position
 	queue_redraw()
 
 func _step(d: float) -> void:

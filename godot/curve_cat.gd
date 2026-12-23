@@ -238,7 +238,7 @@ func _fill(p: PackedVector2Array, c: Color) -> void:
 
 ## one strip of the user's own drawing (hairs, line, light and shadow next to it), laid along a line of the skeleton.
 ## p = the control points (same number as in the drawing), us = where each of them is on the strip.
-func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: float, fade0 := 0.0, fade1 := 0.0, alpha := 1.0) -> void:
+func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: float, fade0 := 0.0, fade1 := 0.0, alpha := 1.0, from := -1.0) -> void:
 	if alpha <= 0.0:
 		return
 	var c := PackedVector2Array()
@@ -271,6 +271,8 @@ func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: floa
 			a *= smoothstep(0.0, fade0, t)
 		if fade1 > 0.0:
 			a *= smoothstep(0.0, fade1, 1.0 - t)
+		if from > -TIP:
+			a *= smoothstep(from, from + TIP, t)
 		var q := Color(1, 1, 1, a * alpha)
 		col.append(q)
 		col.append(q)
@@ -280,12 +282,12 @@ func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: floa
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 ## the drawing of the pose the cat is in; on the way between two poses one line turns into the other (they lie on the same curve)
-func _pose_strip(p: PackedVector2Array, st: Array, sit: Array, low: Array, w_sit: float, w_low: float, fade0 := 0.0, fade1 := 0.0) -> void:
+func _pose_strip(p: PackedVector2Array, st: Array, sit: Array, low: Array, w_sit: float, w_low: float, fade0 := 0.0, fade1 := 0.0, from := -1.0) -> void:
 	var w := w_sit if w_sit > 0.0 else w_low
 	var b := sit if w_sit > 0.0 else low
 	if w < 1.0:
-		_strip(p, st[0], st[1], st[2], fade0, fade1, minf(1.0, 2.0 - 2.0 * w))
-	_strip(p, b[0], b[1], b[2], fade0, fade1, minf(1.0, 2.0 * w))
+		_strip(p, st[0], st[1], st[2], fade0, fade1, minf(1.0, 2.0 - 2.0 * w), from)
+	_strip(p, b[0], b[1], b[2], fade0, fade1, minf(1.0, 2.0 * w), from)
 
 ## an ear flicks: the grid points of the ear turn around its foot, the tip most
 func _ear(a: Vector2, p: Vector2) -> Vector2:
@@ -325,6 +327,7 @@ func _head() -> void:
 			col.resize(pts.size())
 			col.fill(Color(1, 1, 1, q[2]))
 			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, q[1], PackedInt32Array(), PackedFloat32Array(), q[0].get_rid())
+	report["face"] = Array(_head_xf() * PackedVector2Array(CurveArt.HEAD_POLY if m < 0.5 else (CurveArt.HEAD_POLY_SIT if sit else CurveArt.HEAD_POLY_BOW)))
 	report["head"] = CurveArt.HEAD_POLY if m < 0.5 else (CurveArt.HEAD_POLY_SIT if sit else CurveArt.HEAD_POLY_BOW)
 
 func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
@@ -369,6 +372,33 @@ func _w_sit() -> float:
 ## the near front leg has no line of its own on the haunch's side while it stands against it; that ends with its first step
 func _w_sit_fn() -> float:
 	return _w_sit() * (1.0 - smoothstep(8.0, 60.0, paws.FN.off.x - (CurveArt.FN_SIT_PTS[5] - CurveArt.FN_PTS[5]).x))
+
+## The lowest pose of the drawing has no chest line: head and near leg almost touch there. So the line does not fade with the
+## pose (that left it pale while the chest was already in sight); it grows out from under the chin as the gap opens.
+## Gives where on the chest line (0 = bottom, 1 = chin) it starts.
+const TIP := 0.2                        # the thin end of the line
+const GAP := Vector2(38, 66)            # gap between chin and leg: no line yet / whole line
+func _chest_from(c: PackedVector2Array, leg: PackedVector2Array) -> float:
+	if bow <= 0.0:
+		return -1.0
+	var h := _head_xf()
+	var m := smoothstep(0.1, 1.0, bow)
+	var gap := 0.0
+	var chin := 0.0
+	var hid := 0.0                      # below this the leg covers it
+	for q in [[CurveArt.HEAD_POLY, 1.0 - m], [CurveArt.HEAD_POLY_BOW, m]]:
+		var face: PackedVector2Array = h * PackedVector2Array(q[0])
+		var top := c.size() - 1
+		while top > 0 and Geometry2D.is_point_in_polygon(c[top], face):
+			top -= 1
+		var i := top
+		while i > 0 and not Geometry2D.is_point_in_polygon(c[i], leg):
+			gap += c[i].distance_to(c[i - 1]) * q[1]
+			i -= 1
+		chin += q[1] * top / (c.size() - 1.0)
+		hid += q[1] * i / (c.size() - 1.0)
+	# low down the leg is see-through at its top (_leg): nothing of the chest may be left under it
+	return lerpf(chin, lerpf(-TIP, hid - TIP, smoothstep(0.3, 0.6, bow)), clampf((gap - GAP.x) / (GAP.y - GAP.x), 0.0, 1.0))
 
 func _w_low() -> float:
 	return smoothstep(0.35, 0.85, bow)
@@ -463,7 +493,7 @@ func _draw() -> void:
 	var h := _head_xf()
 	var hang := back[TAIL_I]
 	report = {"back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
-		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
+		"fn_line": Array(_smooth(ln.FN)), "nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
 
 	# ---- tail: bends more toward the tip ----
 	var tl := PackedVector2Array()
@@ -488,7 +518,7 @@ func _draw() -> void:
 	trunk.append_array(cc.slice(1))
 	_fill(trunk, fill)
 	_pose_strip(bel, [CurveArt.BELLY, CurveArt.BELLY_U, CurveArt.BELLY_IN], [CurveArt.BELLY_SIT, CurveArt.BELLY_SIT_U, CurveArt.BELLY_SIT_IN], [CurveArt.BELLY_BOW, CurveArt.BELLY_BOW_U, CurveArt.BELLY_BOW_IN], _w_sit_fn(), _w_low())
-	_pose_strip(chest, [CurveArt.CHEST, CurveArt.CHEST_U, CurveArt.CHEST_IN], [CurveArt.CHEST_SIT, CurveArt.CHEST_SIT_U, CurveArt.CHEST_SIT_IN], [CurveArt.CHEST_BOW, CurveArt.CHEST_BOW_U, CurveArt.CHEST_BOW_IN], _w_sit(), _w_low(), 0.0, 0.15)
+	_pose_strip(chest, [CurveArt.CHEST, CurveArt.CHEST_U, CurveArt.CHEST_IN], [CurveArt.CHEST_SIT, CurveArt.CHEST_SIT_U, CurveArt.CHEST_SIT_IN], [CurveArt.CHEST_BOW, CurveArt.CHEST_BOW_U, CurveArt.CHEST_BOW_IN], _w_sit(), 0.0, 0.0, 0.15, _chest_from(cc, _smooth(ln.FN)))
 	_fill(bc, fill)
 	_pose_strip(back, [CurveArt.BACK, CurveArt.BACK_U, CurveArt.BACK_IN], [CurveArt.BACK_SIT, CurveArt.BACK_SIT_U, CurveArt.BACK_SIT_IN], [CurveArt.BACK_BOW, CurveArt.BACK_BOW_U, CurveArt.BACK_BOW_IN], _w_sit(), _w_low(), 0.0, 0.05)
 
