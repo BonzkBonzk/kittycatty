@@ -34,6 +34,7 @@ var yawn := 0.0
 var blink := false
 
 var _belly := PackedVector2Array()
+var foot_turn := {"FN": 0.0, "FF": 0.0}
 var reach := {}         # front legs: shoulder to paw, 1 = as long as when standing
 var report := {}        # what was drawn this frame, for the automatic check (tools/curve/check.py)
 var bad_fill := 0       # shapes that could not be filled (must stay 0)
@@ -77,7 +78,10 @@ const BOW_CHEST := 0.36
 const BOW_SHIFT := Vector2(-34, -40)     # the weight goes back
 const FLOOR := 862.0
 const HIND_BEND: Array[float] = [1, 1, 1, 1, 1, 1, 1, 0.85, 0.55, 0.25, 0, 0, 0, 0, 0, 0, 0.1, 0.3, 0.5, 0.7]
-const SOLE: Array[float] = [22, 18, 13, 8, 3]
+const PAW_LIES := 1.08
+# a front leg stretched out: even thickness, round end (a standing leg is wide at the top, turned over it looks like a wedge)
+const FN_OUT: Array[Vector2] = [Vector2(504, 655), Vector2(502, 715), Vector2(500, 770), Vector2(501, 822), Vector2(518, 864), Vector2(560, 885), Vector2(602, 868), Vector2(621, 828), Vector2(619, 790), Vector2(616, 755), Vector2(615, 715), Vector2(615, 655)]
+const FF_OUT: Array[Vector2] = [Vector2(711, 620), Vector2(710, 700), Vector2(709, 757), Vector2(710, 809), Vector2(728, 851), Vector2(770, 872), Vector2(812, 855), Vector2(831, 815), Vector2(829, 777), Vector2(826, 742), Vector2(825, 700), Vector2(825, 620)]
 const SHOULDER := {"FN": Vector2(563, 560), "FF": Vector2(765, 560)}
 
 const TAIL_BOW: Array[Vector2] = [Vector2(100, 2), Vector2(38, -92), Vector2(28, -140), Vector2(30, -190), Vector2(16, -240), Vector2(-28, -262), Vector2(-70, -240), Vector2(-84, -185), Vector2(-78, -120), Vector2(-52, -58), Vector2(8, 6)]
@@ -136,17 +140,18 @@ func _limb(p: PackedVector2Array, st: Array[Vector2], id: String) -> PackedVecto
 	var rest: Vector2 = SHOULDER[id] - st[5]
 	var turn := rest.angle_to(sh - paw)
 	reach[id] = (sh - paw).length() / rest.length()
+	# the whole leg turns as one piece around the middle of the paw, the paw a little further, so it lies down
+	# and keeps its round end; only what would go into the floor is laid flat
+	var out: Array[Vector2] = FN_OUT if id == "FN" else FF_OUT
+	var lies := smoothstep(0.1, 0.8, bow)
+	var mid := Vector2(9, -29).lerp(Vector2(10, -42), lies)     # the middle of the paw shape: turning never moves it
 	var o := PackedVector2Array()
-	var low := -INF
+	foot_turn[id] = turn * PAW_LIES * smoothstep(0.0, 0.15, bow)
 	for i in p.size():
-		var k: float = lerpf(1.0, 0.45, LEG_PAW[i])      # the paw itself stays flatter on the floor
-		o.append(paw + (st[i] - st[5]).rotated(turn * k))
-		low = maxf(low, o[i].y)
-	for i in p.size():
-		o[i].y -= (low - paw.y) * LEG_PAW[i]
-		if i < 5:                       # stretched out, the underside lies on the floor
-			o[i].y = lerpf(o[i].y, maxf(o[i].y, paw.y - SOLE[i]), smoothstep(0.4, 0.9, bow))
-		o[i] = (p[i] + paws[id].off * LEG_PAW[i]).lerp(o[i], smoothstep(0.0, 0.15, bow))
+		var k: float = lerpf(1.0, PAW_LIES, LEG_PAW[i])
+		var q := paw + mid - Vector2(0, 11.0 * lies) + (st[i].lerp(out[i], lies) - st[5] - mid).rotated(turn * k)
+		q.y = minf(q.y, paw.y)
+		o.append((p[i] + paws[id].off * LEG_PAW[i]).lerp(q, smoothstep(0.0, 0.15, bow)))
 	return o
 
 ## moves the paw end of a leg line to where the paw is; turn = the paw tips around the ankle
@@ -242,8 +247,14 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	var c := _smooth(p)
 	_fill(c, fill * FAR if far else fill)
 	_rope(c, 0.0 if far else 40.0, 0.0 if far else 40.0, float(id.hash() % 180))
-	_toes(p[5] + (Vector2(14, -3) * bow if id in ["FN", "FF"] else Vector2.ZERO), paws[id].turn - 0.3 * bow * float(id in ["FN", "FF"]))
-	report[id] = [p[0], p[11], p[5]]
+	_toes(p[5], paws[id].turn + foot_turn.get(id, 0.0))
+	# where the paw stands = the middle of the paw, its lowest point (the outline itself may roll)
+	var x := 0.0
+	var y := -INF
+	for i in range(3, 9):
+		x += p[i].x / 6.0
+		y = maxf(y, p[i].y)
+	report[id] = [p[0], p[11], Vector2(x, y)]
 
 func _draw() -> void:
 	# ---- body lines with the body dynamics on top ----
@@ -342,14 +353,16 @@ func _front(sit: Array[Vector2], st: Array[Vector2], id: String) -> PackedVector
 		p[i] += (st[5] - at) * LEG_PAW[i] + Vector2(0, bob + chest_y) * (1.0 - LEG_PAW[i])
 	if bow <= 0.0:
 		reach[id] = 1.0
+		foot_turn[id] = 0.0
 		return p
 	var w := _limb(p, st, id)
 	if id == "FN":             # the underside grows out of the belly line, it never starts below it
 		for i in 3:
 			for j in _belly.size() - 1:
 				if w[i].x >= _belly[j].x and w[i].x < _belly[j + 1].x:
-					w[i].y = minf(w[i].y, _belly[j].y + 5.0 * i)
+					w[i].y = lerpf(minf(w[i].y, _belly[j].y + 5.0 * i), _belly[j].y - 3.0 + 3.0 * i, smoothstep(0.1, 0.5, bow) * (1.0 - 0.5 * i))
 					break
+		w[0] = w[0].lerp(w[1] + Vector2(-16, -5), smoothstep(0.1, 0.4, bow))     # hardly any double line
 	for i in p.size():         # _place() adds the paw offset later
 		w[i] -= paws[id].off * LEG_PAW[i]
 	return w
