@@ -30,6 +30,7 @@ var lid := 0.0
 var yawn := 0.0
 var blink := false
 
+var report := {}        # what was drawn this frame, for the automatic check (tools/curve/check.py)
 var bad_fill := 0       # shapes that could not be filled (must stay 0)
 
 const ROPE: Texture2D = preload("res://art/curve/rope.png")
@@ -40,20 +41,20 @@ const NOSE := Vector2(786, 374)
 const HW := 15.5                        # half height of the rope strip
 const FAR := Color(0.95, 0.925, 0.895)
 const TAIL_I := 5                       # the tail hangs on this point of the back line
-const HEAD_SIT := Vector2(-410, 7)
+const HEAD_SIT := Vector2(-400, -60)
 
 # back + near hind leg, one line: neck, back, rump, heel, paw, up the shin, thigh crease
 const BACK_ST: Array[Vector2] = [Vector2(480, 318), Vector2(420, 300), Vector2(350, 294), Vector2(280, 308), Vector2(200, 345), Vector2(130, 410), Vector2(95, 480), Vector2(85, 560), Vector2(92, 640), Vector2(83, 720), Vector2(78, 800), Vector2(88, 848), Vector2(130, 866), Vector2(172, 858), Vector2(187, 825), Vector2(180, 785), Vector2(180, 750), Vector2(225, 715), Vector2(270, 675), Vector2(298, 640)]
-const BACK_SIT: Array[Vector2] = [Vector2(76, 420), Vector2(20, 442), Vector2(-39, 490), Vector2(-87, 557), Vector2(-115, 635), Vector2(-125, 719), Vector2(-119, 766), Vector2(-101, 802), Vector2(-70, 830), Vector2(-26, 848), Vector2(40, 859), Vector2(92, 865), Vector2(136, 868), Vector2(174, 862), Vector2(188, 837), Vector2(174, 805), Vector2(166, 781), Vector2(166, 714), Vector2(140, 658), Vector2(62, 633)]
+const BACK_SIT: Array[Vector2] = [Vector2(80, 352), Vector2(2, 370), Vector2(-84, 414), Vector2(-156, 496), Vector2(-200, 602), Vector2(-212, 712), Vector2(-200, 768), Vector2(-175, 808), Vector2(-130, 838), Vector2(-65, 855), Vector2(20, 864), Vector2(92, 867), Vector2(136, 868), Vector2(174, 862), Vector2(188, 837), Vector2(176, 805), Vector2(170, 775), Vector2(168, 690), Vector2(120, 612), Vector2(25, 582)]
 const BACK_PAW: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0.06, 0.2, 0.5, 0.85, 1, 1, 1, 1, 0.92, 0.7, 0.35, 0.1, 0]
 const BELLY_ST: Array[Vector2] = [Vector2(262, 700), Vector2(320, 715), Vector2(400, 728), Vector2(480, 718), Vector2(560, 718), Vector2(640, 728), Vector2(700, 712), Vector2(770, 680), Vector2(830, 648)]
-const BELLY_SIT: Array[Vector2] = [Vector2(162, 805), Vector2(179, 805), Vector2(202, 798), Vector2(224, 781), Vector2(258, 758), Vector2(291, 736), Vector2(325, 714), Vector2(347, 693), Vector2(367, 680)]
+const BELLY_SIT: Array[Vector2] = [Vector2(162, 805), Vector2(179, 805), Vector2(202, 798), Vector2(224, 781), Vector2(262, 758), Vector2(298, 736), Vector2(334, 714), Vector2(362, 693), Vector2(385, 672)]
 const CHEST_ST: Array[Vector2] = [Vector2(830, 648), Vector2(870, 590), Vector2(898, 550), Vector2(903, 505), Vector2(890, 470)]
-const CHEST_SIT: Array[Vector2] = [Vector2(367, 680), Vector2(398, 635), Vector2(420, 602), Vector2(428, 557), Vector2(414, 512)]
+const CHEST_SIT: Array[Vector2] = [Vector2(385, 672), Vector2(430, 612), Vector2(456, 560), Vector2(458, 500), Vector2(430, 445)]
 const FN_ST: Array[Vector2] = [Vector2(468, 672), Vector2(478, 720), Vector2(490, 770), Vector2(498, 830), Vector2(515, 868), Vector2(560, 885), Vector2(605, 875), Vector2(625, 850), Vector2(610, 815), Vector2(612, 780), Vector2(635, 735), Vector2(658, 672)]
-const FN_SIT: Array[Vector2] = [Vector2(174, 725), Vector2(177, 758), Vector2(181, 792), Vector2(188, 831), Vector2(204, 857), Vector2(246, 870), Vector2(293, 865), Vector2(314, 837), Vector2(300, 801), Vector2(291, 775), Vector2(293, 725), Vector2(300, 686)]
+const FN_SIT: Array[Vector2] = [Vector2(174, 690), Vector2(177, 745), Vector2(181, 790), Vector2(188, 831), Vector2(204, 857), Vector2(246, 870), Vector2(293, 865), Vector2(314, 837), Vector2(300, 801), Vector2(293, 770), Vector2(298, 712), Vector2(310, 655)]
 const FF_ST: Array[Vector2] = [Vector2(688, 640), Vector2(692, 730), Vector2(702, 780), Vector2(712, 830), Vector2(735, 862), Vector2(770, 872), Vector2(810, 864), Vector2(830, 838), Vector2(818, 805), Vector2(812, 770), Vector2(815, 710), Vector2(828, 620)]
-const FF_SIT: Array[Vector2] = [Vector2(274, 680), Vector2(278, 725), Vector2(282, 770), Vector2(289, 809), Vector2(305, 842), Vector2(342, 857), Vector2(375, 850), Vector2(389, 820), Vector2(379, 798), Vector2(361, 781), Vector2(367, 736), Vector2(383, 669)]
+const FF_SIT: Array[Vector2] = [Vector2(285, 665), Vector2(286, 720), Vector2(288, 770), Vector2(292, 809), Vector2(305, 842), Vector2(342, 857), Vector2(375, 850), Vector2(389, 820), Vector2(381, 798), Vector2(369, 775), Vector2(382, 725), Vector2(402, 650)]
 const HF_ST: Array[Vector2] = [Vector2(265, 660), Vector2(265, 740), Vector2(266, 790), Vector2(272, 830), Vector2(290, 850), Vector2(325, 857), Vector2(365, 850), Vector2(382, 825), Vector2(370, 795), Vector2(366, 765), Vector2(370, 740), Vector2(378, 680)]
 const LEG_PAW: Array[float] = [0, 0.2, 0.6, 0.95, 1, 1, 1, 1, 0.95, 0.75, 0.35, 0]
 # tail, relative to the point it hangs on: upper root, over the tip, lower root
@@ -184,6 +185,7 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	_fill(c, fill * FAR if far else fill)
 	_rope(c, 0.0 if far else 40.0, 0.0 if far else 40.0, float(id.hash() % 180))
 	_toes(p[5], paws[id].turn)
+	report[id] = [p[0], p[11], p[5]]
 
 func _draw() -> void:
 	# ---- body lines with the body dynamics on top ----
@@ -216,6 +218,9 @@ func _draw() -> void:
 	bel[0].x = minf(bel[0].x, back[17].x - 45.0)
 	var hang := back[TAIL_I]
 	_place(back, BACK_PAW, "HN", Vector2(130, 790))
+
+	report = {"back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
+		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
 
 	# ---- tail: bends more toward the tip ----
 	var tl := PackedVector2Array()
