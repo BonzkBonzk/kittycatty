@@ -16,7 +16,7 @@ not the repo.
 
 Export only with `tools/curve/publish.sh`. It records the game, runs `tools/curve/check.py` (body size over the whole action,
 leg length, sliding paws, open line ends, jumps, cropping, errors) and refuses to export on any failure. Never bypass it or
-loosen a limit just to pass. When the user points out a new kind of flaw, add a measurement for it to check.py in the same change
+loosen a limit just to pass. Never morph outline points from one pose drawing to another: bend the skeleton (`_bend`, `_limb`), the body keeps its length and thickness. When the user points out a new kind of flaw, add a measurement for it to check.py in the same change
 (2026-12-24: the sitting body was 60% of the standing one and only the user noticed). Then still watch the whole action yourself.
 
 ## 1. Record the real game

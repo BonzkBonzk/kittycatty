@@ -20,6 +20,16 @@ def poly(*q):
 area = np.array([poly(np.vstack([P(f['cat']['rump']), P(f['cat']['belly']), P(f['cat']['chest'])]), P(f['cat']['back'])).sum() for f in fr], float)
 STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand.json'))); area /= STAND['area']; t = np.array([f['t'] for f in fr])
 say(area.min() > .82 and area.max() < 1.08, '体型', f'站着算 100%，整段在 {area.min()*100:.0f}%–{area.max()*100:.0f}%（要在 82–108）')
+# 总面积会骗人（变长 + 变细 = 面积不变）：背的长度、三处身体粗细要分开量
+def shape(f):
+    b, u = P(f['cat']['rump']), np.vstack([P(f['cat']['belly']), P(f['cat']['chest'])]); top = b[:int(len(b) * .55)]
+    return np.array([np.hypot(*np.diff(top, axis=0).T).sum()] + [np.hypot(*(u - top[int(len(top) * k)]).T).min() for k in (.15, .4, .65)])
+q = np.array([shape(f) for f in fr]) / STAND['shape']
+for i, n in enumerate(('背长', '肩膀粗细', '身体中段粗细', '屁股粗细')):
+    k = np.abs(q[:, i] - 1).argmax()
+    say(q[:, i].min() > .85 and q[:, i].max() < 1.15, n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={t[k]:.2f}，要在 85–115）')
+rc = [max(f['reach'].values(), default=1) for f in fr if f.get('reach')]
+if rc: say(max(rc) < 1.15, '前腿被拉长', f'肩到脚最长 {max(rc)*100:.0f}%（上限 115）')
 LIM = 1.32
 for id, n in (('FN', '近侧前腿'), ('FF', '远侧前腿'), ('HF', '远侧后腿')):
     q = [P(f['cat'][id]) for f in fr]; L = np.array([np.hypot(*(a[2] - (a[0] + a[1]) / 2)) for a in q]); L /= STAND[id]; k = L.argmax()

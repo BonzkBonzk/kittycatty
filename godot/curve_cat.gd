@@ -33,6 +33,8 @@ var lid := 0.0
 var yawn := 0.0
 var blink := false
 
+var _belly := PackedVector2Array()
+var reach := {}         # front legs: shoulder to paw, 1 = as long as when standing
 var report := {}        # what was drawn this frame, for the automatic check (tools/curve/check.py)
 var bad_fill := 0       # shapes that could not be filled (must stay 0)
 
@@ -64,17 +66,23 @@ const LEG_PAW: Array[float] = [0, 0.2, 0.6, 0.95, 1, 1, 1, 1, 0.95, 0.75, 0.35, 
 const TAIL_ST: Array[Vector2] = [Vector2(105, -55), Vector2(50, -82), Vector2(35, -110), Vector2(52, -150), Vector2(40, -195), Vector2(-15, -215), Vector2(-70, -195), Vector2(-100, -135), Vector2(-95, -75), Vector2(-60, -30), Vector2(10, 14)]
 const TAIL_SIT: Array[Vector2] = [Vector2(40, 0), Vector2(-15, 40), Vector2(-52, 52), Vector2(-78, 32), Vector2(-92, -8), Vector2(-132, -28), Vector2(-176, -8), Vector2(-194, 48), Vector2(-172, 106), Vector2(-95, 134), Vector2(45, 82)]
 
-# third pose: the play bow (stretching), traced from the approved drawing art/cat_stretch.png
-const BACK_BOW: Array[Vector2] = [Vector2(560, 505), Vector2(480, 405), Vector2(390, 310), Vector2(285, 258), Vector2(195, 268), Vector2(110, 335), Vector2(60, 425), Vector2(45, 520), Vector2(68, 610), Vector2(75, 710), Vector2(74, 795), Vector2(86, 848), Vector2(130, 866), Vector2(172, 858), Vector2(187, 825), Vector2(178, 785), Vector2(178, 752), Vector2(225, 705), Vector2(255, 655), Vector2(268, 612)]
-const BELLY_BOW: Array[Vector2] = [Vector2(240, 702), Vector2(290, 735), Vector2(345, 763), Vector2(395, 783), Vector2(445, 799), Vector2(490, 812), Vector2(530, 822), Vector2(570, 830), Vector2(610, 838)]
-const CHEST_BOW: Array[Vector2] = [Vector2(610, 838), Vector2(680, 820), Vector2(740, 800), Vector2(790, 780), Vector2(830, 760)]
-const FN_BOW: Array[Vector2] = [Vector2(582, 832), Vector2(648, 850), Vector2(710, 866), Vector2(770, 876), Vector2(830, 883), Vector2(890, 885), Vector2(945, 877), Vector2(970, 850), Vector2(952, 813), Vector2(900, 794), Vector2(830, 783), Vector2(745, 775)]
-const FF_BOW: Array[Vector2] = [Vector2(745, 770), Vector2(805, 830), Vector2(875, 852), Vector2(955, 862), Vector2(1035, 870), Vector2(1100, 872), Vector2(1155, 864), Vector2(1177, 838), Vector2(1155, 800), Vector2(1095, 780), Vector2(1010, 772), Vector2(925, 765)]
-const TAIL_BOW: Array[Vector2] = [Vector2(98, -42), Vector2(38, -150), Vector2(42, -230), Vector2(18, -310), Vector2(-30, -355), Vector2(-85, -355), Vector2(-130, -310), Vector2(-140, -240), Vector2(-115, -150), Vector2(-65, -75), Vector2(5, -5)]
-const HEAD_BOW := Vector2(30, 285)
+# ---- skeleton ----
+# Lines are not pulled from pose to pose any more: that made the back 35 % longer and the shoulders 20 % thinner.
+# The standing outline hangs on a spine of fixed length; every outline point keeps its place along the spine and its
+# distance from it. An action can only bend / turn the spine, so the body can't get longer, thinner or fatter.
+const HIP := Vector2(215, 540)
+const SPINE := 425.0                    # hip -> shoulder
+const BOW_HIP := 0.36                   # radians the spine points down at the hip / at the shoulder in a full bow
+const BOW_CHEST := 0.36
+const BOW_SHIFT := Vector2(-34, -40)     # the weight goes back
+const FLOOR := 862.0
+const HIND_BEND: Array[float] = [1, 1, 1, 1, 1, 1, 1, 0.85, 0.55, 0.25, 0, 0, 0, 0, 0, 0, 0.1, 0.3, 0.5, 0.7]
+const SOLE: Array[float] = [22, 18, 13, 8, 3]
+const SHOULDER := {"FN": Vector2(563, 560), "FF": Vector2(765, 560)}
+
+const TAIL_BOW: Array[Vector2] = [Vector2(100, 2), Vector2(38, -92), Vector2(28, -140), Vector2(30, -190), Vector2(16, -240), Vector2(-28, -262), Vector2(-70, -240), Vector2(-84, -185), Vector2(-78, -120), Vector2(-52, -58), Vector2(8, 6)]
 
 var _face: Node2D
-var _ff_up := 0.0
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -95,15 +103,50 @@ func refresh() -> void:
 	queue_redraw()
 
 func _head_xf() -> Transform2D:
-	var base := Vector2(lerpf(HEAD_SIT.x, 0, fwd), lerpf(HEAD_SIT.y, 0, rise)) + HEAD_BOW * bow + head_off
+	var base := Vector2(lerpf(HEAD_SIT.x, 0, fwd), lerpf(HEAD_SIT.y, 0, rise)) + (_bend(NECK) - NECK) + head_off
 	return Transform2D(head_rot, NECK + base) * Transform2D(0.0, -NECK)
 
 # ---- shapes ----
-func _mix(sit: Array[Vector2], st: Array[Vector2], low: Array[Vector2]) -> PackedVector2Array:
+func _mix(sit: Array[Vector2], st: Array[Vector2]) -> PackedVector2Array:
 	var o := PackedVector2Array()
 	for i in sit.size():
-		var p := Vector2(lerpf(sit[i].x, st[i].x, fwd), lerpf(sit[i].y, st[i].y, rise))
-		o.append(p + (low[i] - st[i]) * bow)
+		o.append(Vector2(lerpf(sit[i].x, st[i].x, fwd), lerpf(sit[i].y, st[i].y, rise)))
+	return o
+
+## the direction of the spine at u (0 = hip, 1 = shoulder; straight on beyond both ends)
+func _spine_dir(u: float) -> float:
+	return bow * lerpf(BOW_HIP, BOW_CHEST, clampf(u, 0.0, 1.0))
+
+## where a point of the standing cat goes when the spine bends
+func _bend(p: Vector2) -> Vector2:
+	if bow == 0.0:
+		return p
+	var u := (p.x - HIP.x) / SPINE
+	var at := HIP + BOW_SHIFT * bow
+	var n := 16
+	for i in n:                         # walk along the spine: its length never changes
+		var a := _spine_dir(u * (i + 0.5) / n)
+		at += Vector2(cos(a), sin(a)) * (u * SPINE / n)
+	return at + Vector2(0, p.y - HIP.y).rotated(_spine_dir(u))
+
+## a front leg = shoulder + a shaft of fixed length + the paw. The shaft is measured from the paw, its top slides into the body.
+func _limb(p: PackedVector2Array, st: Array[Vector2], id: String) -> PackedVector2Array:
+	var paw: Vector2 = st[5] + paws[id].off
+	var sh := _bend(SHOULDER[id])
+	var rest: Vector2 = SHOULDER[id] - st[5]
+	var turn := rest.angle_to(sh - paw)
+	reach[id] = (sh - paw).length() / rest.length()
+	var o := PackedVector2Array()
+	var low := -INF
+	for i in p.size():
+		var k: float = lerpf(1.0, 0.45, LEG_PAW[i])      # the paw itself stays flatter on the floor
+		o.append(paw + (st[i] - st[5]).rotated(turn * k))
+		low = maxf(low, o[i].y)
+	for i in p.size():
+		o[i].y -= (low - paw.y) * LEG_PAW[i]
+		if i < 5:                       # stretched out, the underside lies on the floor
+			o[i].y = lerpf(o[i].y, maxf(o[i].y, paw.y - SOLE[i]), smoothstep(0.4, 0.9, bow))
+		o[i] = (p[i] + paws[id].off * LEG_PAW[i]).lerp(o[i], smoothstep(0.0, 0.15, bow))
 	return o
 
 ## moves the paw end of a leg line to where the paw is; turn = the paw tips around the ankle
@@ -199,16 +242,14 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	var c := _smooth(p)
 	_fill(c, fill * FAR if far else fill)
 	_rope(c, 0.0 if far else 40.0, 0.0 if far else 40.0, float(id.hash() % 180))
-	_toes(p[5] + (Vector2(38, -6) * bow if id in ["FN", "FF"] else Vector2.ZERO), paws[id].turn)
+	_toes(p[5] + (Vector2(14, -3) * bow if id in ["FN", "FF"] else Vector2.ZERO), paws[id].turn - 0.3 * bow * float(id in ["FN", "FF"]))
 	report[id] = [p[0], p[11], p[5]]
-	if id == "FF":   # measured from the shoulder, not from the part hidden behind the head
-		report[id] = [p[0] + Vector2(0, _ff_up), p[11] + Vector2(0.35, 1.0) * _ff_up, p[5]]
 
 func _draw() -> void:
 	# ---- body lines with the body dynamics on top ----
-	var back := _mix(BACK_SIT, BACK_ST, BACK_BOW)
-	var bel := _mix(BELLY_SIT, BELLY_ST, BELLY_BOW)
-	var chest := _mix(CHEST_SIT, CHEST_ST, CHEST_BOW)
+	var back := _mix(BACK_SIT, BACK_ST)
+	var bel := _mix(BELLY_SIT, BELLY_ST)
+	var chest := _mix(CHEST_SIT, CHEST_ST)
 	var br := breath * lerpf(5.0, 3.0, rise)
 	for i in 10:
 		var k := 1.0 - BACK_PAW[i]
@@ -223,19 +264,28 @@ func _draw() -> void:
 		bel[i].y += bob + lerpf(hip_y, chest_y, i / 8.0) + (belly + br + 60.0 * (body_fat - 1.0)) * mid
 	for i in chest.size():
 		chest[i] += Vector2(br * 0.8 * sin(PI * i / 4.0), bob + chest_y)
+	for i in back.size():
+		back[i] = back[i].lerp(_bend(back[i]), HIND_BEND[i])
+	for l in [bel, chest]:
+		for i in l.size():
+			l[i] = _bend(l[i])
+			if bow > 0.0:       # what touches the floor lies on it
+				l[i].y = minf(l[i].y, FLOOR)
 	# the lines always start inside what they come out of, so no gap can open:
 	# back and chest under the head, belly behind the thigh
 	var h := _head_xf()
-	var nape := h * Vector2(500, lerpf(395.0, 328.0, rise)).lerp(Vector2(530, 240), smoothstep(0.75, 1.0, bow)) - back[0]
+	var nape := h * Vector2(500, lerpf(395.0, 328.0, rise)) - back[0]
 	var chin := h * Vector2(lerpf(832.0, 885.0, fwd), lerpf(478.0, 455.0, rise)) - chest[4]
 	back[0] += nape
-	back[1] += nape * 0.45
+	back[1] += nape * lerpf(0.45, 0.45, bow)
+	back[2] += nape * 0.1 * bow
 	chest[4] += chin
 	chest[3] += chin * 0.4
 	bel[0].x = minf(bel[0].x, back[17].x - 45.0)
 	var hang := back[TAIL_I]
 	_place(back, BACK_PAW, "HN", Vector2(130, 790))
 
+	_belly = _smooth(bel)
 	report = {"back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
 		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
 
@@ -252,12 +302,12 @@ func _draw() -> void:
 	# ---- far legs ----
 	var hf := PackedVector2Array()
 	for p in HF_ST:
-		hf.append(p + Vector2(0, bob + hip_y) * (1.0 if p.y < 700.0 else 0.0))
+		hf.append(p.lerp(_bend(p), 0.6 if p.y < 700.0 else 0.0) + Vector2(0, bob + hip_y) * (1.0 if p.y < 700.0 else 0.0))
 	# behind the haunch while sitting: its top follows its own paw, so the leg never folds
 	for i in hf.size():
 		hf[i].x += paws.HF.off.x * (1.0 - LEG_PAW[i]) * 0.8
 	_leg(hf, "HF", true)
-	_leg(_front(FF_SIT, FF_ST, FF_BOW), "FF", true)
+	_leg(_front(FF_SIT, FF_ST, "FF"), "FF", true)
 
 	# ---- trunk ----
 	var bc := _smooth(back)
@@ -279,20 +329,27 @@ func _draw() -> void:
 	_toes(toe, paws.HN.turn)
 
 	# ---- near front leg, head ----
-	_leg(_front(FN_SIT, FN_ST, FN_BOW), "FN", false)
+	_leg(_front(FN_SIT, FN_ST, "FN"), "FN", false)
 	draw_set_transform_matrix(_head_xf())
 	draw_texture(HEAD, HEAD_AT)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)
-func _front(sit: Array[Vector2], st: Array[Vector2], low: Array[Vector2]) -> PackedVector2Array:
-	var p := _mix(sit, st, low)
-	if low == FF_BOW:
-		# half way down the chin leaves the floor side open: the far leg reaches up behind the head
-		_ff_up = 110.0 * smoothstep(0.0, 0.3, bow) * (1.0 - smoothstep(0.8, 1.0, bow))
-		p[0].y -= _ff_up
-		p[11] += Vector2(-0.35, -1.0) * _ff_up
+func _front(sit: Array[Vector2], st: Array[Vector2], id: String) -> PackedVector2Array:
+	var p := _mix(sit, st)
 	var at := p[5]
 	for i in p.size():
 		p[i] += (st[5] - at) * LEG_PAW[i] + Vector2(0, bob + chest_y) * (1.0 - LEG_PAW[i])
-	return p
+	if bow <= 0.0:
+		reach[id] = 1.0
+		return p
+	var w := _limb(p, st, id)
+	if id == "FN":             # the underside grows out of the belly line, it never starts below it
+		for i in 3:
+			for j in _belly.size() - 1:
+				if w[i].x >= _belly[j].x and w[i].x < _belly[j + 1].x:
+					w[i].y = minf(w[i].y, _belly[j].y + 5.0 * i)
+					break
+	for i in p.size():         # _place() adds the paw offset later
+		w[i] -= paws[id].off * LEG_PAW[i]
+	return w
