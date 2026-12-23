@@ -57,7 +57,7 @@
 - 测试页、草稿图、旧实验都在 old/（不删，要看去那里找）。
 
 ## 下一步
-- **换去 local 先做**：`git pull` → Godot 要用 **4.7.2**（会比对引擎，版本不同不给导出）→ 先 `--import`。tools/curve/ 的脚本已改成 Windows / Linux 同一份 Python（录影 shots.py、高清 big.py、检查加导出 publish.py；旧的 .sh 在 Linux 照样能用）。Windows（指令是 `py`，`python` 只是微软商店的空壳）：`py -m pip install -r tools/curve/requirements.txt`，再 `py tools/curve/publish.py`；Godot 用环境变量 `GODOT` 指定。2026-12-24 在我的 Windows 用 Steam 4.8 试过：录影、检查都合格，导出被版本比对挡下（正常）。**现在录影和导出先在云端做（4.7.2）**；在我电脑可以录，但**窗口不要放在我用着的屏幕**（脚本会自己避开，没有空屏幕就不录）。
+- **换去 local 先做**：`git pull` → Godot 要用 **4.7.2**（会比对引擎，版本不同不给导出）→ 先 `--import`。tools/curve/ 的脚本已改成 Windows / Linux 同一份 Python（录影 shots.py、高清 big.py、检查加导出 publish.py；旧的 .sh 在 Linux 照样能用）。Windows（指令是 `py`，`python` 只是微软商店的空壳）：`py -m pip install -r tools/curve/requirements.txt`，再 `py tools/curve/publish.py`；Godot 用环境变量 `GODOT` 指定。2026-12-24 在我的 Windows 用 Steam 4.8 试过：录影、检查都合格，窗口没抢键盘、只在第二个屏幕；**Windows 导出还没验证**（没有 4.7.2，会被挡下）。**现在录影和导出先在云端做（4.7.2）**；在我电脑可以录，但**窗口不要放在我用着的屏幕**（脚本会自己避开，没有空屏幕就不录）。
 - **曲线猫标准：跟我的四格图完全一样**（godot/art/curve/src/ref_soft.png：伸懒腰、打瞌睡、站起、走路）——线条、身形弧度、毛边、光影。不准自己重画，不准凹凸不平。可爱风。
   - 做法：`tools/curve/peel.py` 沿轮廓把原画剥成贴图条（站 / 坐 / 趴低各一套 + 三张头 + 眼、嘴），同时生成 `godot/curve_art.gd`（控制点，不要手改）。`curve_cat.gd` 把贴图贴在骨架曲线上，姿势之间贴图淡变。改图后要重跑 peel.py 再 `--import`。
   - `tools/curve/overlay.py`：跟原图叠比。线对上：站 98.7%、坐 97.5%、趴低 90%（差的主要是换了大嘴）。只有那几格能照抄，过渡画面是推算的。

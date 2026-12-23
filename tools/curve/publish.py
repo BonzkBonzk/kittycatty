@@ -4,8 +4,8 @@ import filecmp, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import rec
 from shots import shots
-# 每个动作单独录、单独检查，最后才是连起来的整段（动作 秒数 几秒后叫停）
 VERSION = '4.7.2'                               # 跟 play/ 的引擎一样；最后还会比对 index.wasm
+# 每个动作单独录、单独检查，最后才是连起来的整段（动作 秒数 几秒后叫停）
 LIST = '''
 sit 4
 doze 6
