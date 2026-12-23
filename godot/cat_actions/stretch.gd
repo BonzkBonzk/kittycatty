@@ -61,3 +61,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.happy = ss(3.0, 3.1, t) * end          # straight from > < to happy, the eyes do not open in between
 	o.smile = ss(3.3, 3.55, t) * end
 	o.look = Vector2(5, 4) * hump(0.2, 1.4, t)
+	for i in 2:                 # 伸完很舒服：头顶两颗小星星
+		var at := t - 4.2 - 0.16 * i
+		if at > 0.0 and at < CatFx.STAR_LIFE:
+			o.fx.append(["star", at, i])
