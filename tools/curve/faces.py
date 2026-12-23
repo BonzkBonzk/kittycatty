@@ -1,5 +1,5 @@
 """把录影里每一帧的脸放大排成一张图，给用户看之前要从头看到尾。
-   用法：tools/curve/big.sh <夹> <秒> <动作> && python3 tools/curve/faces.py <夹> <输出.png> [每几帧取一张，默认 3]"""
+   用法：python3 tools/curve/big.py <夹> <秒> <动作> && python3 tools/curve/faces.py <夹> <输出.png> [每几帧取一张，默认 3]"""
 import sys, glob, cv2, numpy as np
 D, O = sys.argv[1:3]; step = int(sys.argv[3]) if len(sys.argv) > 3 else 3; r = []
 for k, p in list(enumerate(sorted(glob.glob(D + '/f*.png'))))[::step]:

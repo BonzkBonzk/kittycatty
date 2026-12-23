@@ -3,8 +3,9 @@
    量：体型有没有忽大忽小、腿有没有被拉长、踩地的脚有没有滑、线头有没有露出来、有没有跳帧、有没有出画面、引擎报错。
    量不出来的（像不像真猫、可不可爱）仍然要自己从头看一遍。"""
 import sys, json, glob, os, numpy as np, cv2
+sys.stdout.reconfigure(encoding='utf-8')      # Windows 存成文件时默认不是 UTF-8
 D = sys.argv[1]; bad = []
-log = open(D + '/log.txt', errors='ignore').read().splitlines()
+log = open(D + '/log.txt', encoding='utf-8', errors='ignore').read().splitlines()
 fr = [json.loads(l[6:]) for l in log if l.startswith('CHECK ')]
 P = lambda l: np.array([[float(x) for x in str(p).strip('()').split(',')] for p in l])
 def say(ok, name, info):

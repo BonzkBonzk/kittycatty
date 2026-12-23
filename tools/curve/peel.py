@@ -175,7 +175,7 @@ o += [f'const HF_BOW_PTS: Array[Vector2] = [{v(HF_BOW)}]']
 o += ['## 头在坐着、趴低时的位置（移动、转多少）', 'const HEAD_SIT_AT := Vector2(%.1f, %.1f)' % SITX[:2], 'const HEAD_SIT_ROT := %.3f' % SITX[2], 'const HEAD_BOW_AT := Vector2(%.1f, %.1f)' % tuple(BAT)]
 for n, (x, y, w, h) in spr.items(): o += [f'const {n.upper()}: Texture2D = preload("res://art/curve/c_{n}.png")', f'const {n.upper()}_AT := Vector2({x:.1f}, {y:.1f})', f'const {n.upper()}_R := Vector2({w:.1f}, {h:.1f})']
 o += ['const YAWN: Texture2D = preload("res://art/curve/c_yawn.png")', 'const YAWN_RECT := Rect2(%.1f, %.1f, %.1f, %.1f)' % YR]
-open(H + '/../../godot/curve_art.gd', 'w').write('\n'.join(o) + '\n')
+open(H + '/../../godot/curve_art.gd', 'w', encoding='utf-8', newline='\n').write('\n'.join(o) + '\n')
 # 给自己看的预览
 bg = lambda t: (t[..., :3] * (t[..., 3:] / 255.) + np.array([200, 200, 160]) * (1 - t[..., 3:] / 255.)).astype(np.uint8)
 import sys

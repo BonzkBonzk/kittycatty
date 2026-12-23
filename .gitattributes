@@ -1,0 +1,2 @@
+# Windows 的 git 会把换行改成 CRLF，bash 脚本会坏
+*.sh text eol=lf

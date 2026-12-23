@@ -1,26 +1,3 @@
 #!/bin/bash
-# 曲线猫导出到 play/curve/：先录真游戏、自动检查，全部合格才导出。不合格就停，不能跳过。
-set -e
-cd "$(dirname "$0")/../.."; T=$(mktemp -d); echo "$T" > /tmp/curve_shots_dir
-godot4 --headless --path godot --import >/dev/null 2>&1 || true
-stop() { echo '没有导出。先修好再来。'; exit 1; }
-godot4 --headless --path godot --script res://tools/check_actions.gd 2>&1 | tee "$T/act.log" | grep 合格 || true
-! grep -qE "不合格|ERROR" "$T/act.log" && grep -q 合格 "$T/act.log" || stop
-# 每个动作单独录、单独检查，最后才是连起来的整段（动作 秒数 几秒后叫停）
-J=(); while read -r a s x; do (tools/curve/shots.sh "$T/$a" $s 390x844 $a $x >/dev/null; python3 tools/curve/check.py "$T/$a" > "$T/$a.txt" 2>&1 || touch "$T/fail"; ) & J+=($!); done <<'L'
-sit 4
-doze 6
-stand_up 4
-idle 4
-stretch 7
-walk 6 3
-all 17
-L
-wait "${J[@]}"
-for a in sit doze stand_up idle stretch walk all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
-[ ! -e "$T/fail" ] || stop
-mkdir -p "$T/web"; godot4 --headless --path godot --export-release Curve "$T/web/index.html" >"$T/export.log" 2>&1
-cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }
-cp "$T/web/index.pck" play/curve/index.pck
-sed -i -E "s/\"index.pck\":[0-9]+/\"index.pck\":$(stat -c %s play/curve/index.pck)/" play/curve/index.html
-echo "已导出 play/curve/（录影在 $T/<动作>，要自己从头看一遍才给用户看）"
+# 内容在 publish.py（Windows 和 Linux 通用）；这个只是让旧的指令照样能用
+exec python3 "$(dirname "$0")/publish.py" "$@"

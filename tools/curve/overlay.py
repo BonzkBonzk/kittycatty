@@ -1,7 +1,7 @@
 """跟用户的图叠起来比：站（idle）、坐（doze）、趴低（stretch）三个姿势，左 = 原图，中 = 游戏画面，右 = 差别（越黑越一样）。
-   先用 big.sh 录 idle 1 秒、doze 2 秒、stretch 3 秒，再 python3 tools/curve/overlay.py <idle夹> <doze夹> <stretch夹> <输出.png>"""
+   先用 big.py 录 idle 1 秒、doze 2 秒、stretch 3 秒，再 python3 tools/curve/overlay.py <idle夹> <doze夹> <stretch夹> <输出.png>"""
 import cv2, numpy as np, sys, os
-H = os.path.dirname(os.path.abspath(__file__)); t = cv2.imread(H + '/../../godot/art/curve/src/ref_soft.png'); K = 2.9088; Z = 2; rows = []
+sys.stdout.reconfigure(encoding='utf-8'); H = os.path.dirname(os.path.abspath(__file__)); t = cv2.imread(H + '/../../godot/art/curve/src/ref_soft.png'); K = 2.9088; Z = 2; rows = []
 L = lambda a: np.clip((a[..., 2].astype(float) - a[..., 0] - 52) / 26, 0, 1)
 for d, fr, org, x0, fwd, bow, n in ((sys.argv[1], 0, (1310, 270), 1300, 1, 0, '站'), (sys.argv[2], 57, (608, 273), 465, 0, 0, '坐'), (sys.argv[3], 76, (27, 265), 14, 1, 1, '趴低')):
     a = cv2.imread(f'{d}/f{fr:08d}.png'); z = min(1170 / (1290 + 120 * bow), 2532 / 1500); cam = np.array([500 - 385 * (1 - fwd) + 45 * bow, 560])
