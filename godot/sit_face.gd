@@ -27,6 +27,8 @@ extends Node2D
 		blink = v
 		queue_redraw()
 
+var crayon := false          # soft crayon style
+var dots := false            # small dot eyes
 const EYE_DARK := Color("4a2c1a")
 const IRIS := Color("9a6030")
 const PUPIL := Color("2e1a10")
@@ -66,6 +68,10 @@ func _quad(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
 	return pts
 
 func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
+	var d := EYE_DARK if not dots else Color("20140c")
+	if dots:
+		rx = 20.0
+		ry = 21.0
 	if yawn > 0.35:
 		# squeezed shut: ">" for the left eye, "<" for the right
 		var w := rx * 0.9
@@ -88,6 +94,11 @@ func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
 	var l: float = clamp(lid + (0.06 if side < 0.0 else -0.06) * sleepy, 0.0, 0.72)
 	var tilt := -0.32 * side * sleepy
 	var top := c.y - ry + 2.0 * ry * l
+	if dots:
+		_ell(c, 12.0, ry, d, top if l > 0.03 else -INF, tilt, c.x)
+		if l > 0.12:
+			draw_line(Vector2(c.x - 17.0, top - tilt * 17.0), Vector2(c.x + 17.0, top + tilt * 17.0), d, 6.0, true)
+		return
 	_ell(c, rx, ry, EYE_DARK, top, tilt, c.x)
 	_ell(c + Vector2(0, ry * 0.18), rx * 0.72, ry * 0.62, IRIS, top + 5.0, tilt, c.x)
 	_ell(c + Vector2(0, ry * 0.25), rx * 0.42, ry * 0.42, PUPIL, top + 5.0, tilt, c.x)
@@ -198,10 +209,14 @@ func _tear(c: Vector2, r: float) -> void:
 	draw_circle(c + Vector2(-r * 0.35, -r * 0.2), r * 0.28, Color(1, 1, 1, 0.95))
 
 func _draw() -> void:
-	_ell(Vector2(-158, 14), 34, 17, BLUSH)
-	_ell(Vector2(147, 2), 30, 16, BLUSH)
-	_eye(Vector2(-93, -38), 33, 40, 1.0)
-	_eye(Vector2(84, -46), 31, 39, -1.0)
+	var ink := Color("c27230") if crayon else LINE
+	var bl := Color(0.98, 0.72, 0.6, 0.45) if crayon else BLUSH
+	if not dots:
+		_ell(Vector2(-158, 14), 34, 17, bl)
+		_ell(Vector2(147, 2), 30, 16, bl)
+	var low := Vector2(0, 14) if dots else Vector2.ZERO
+	_eye(Vector2(-93, -38) + low, 33, 40, 1.0)
+	_eye(Vector2(84, -46) + low, 31, 39, -1.0)
 	# tears sit at the outer-lower corner of each eye
 	_tear(Vector2(-93 - 36, -38 + 24), 11.0 * tear)
 	_tear(Vector2(84 + 34, -46 + 26), 12.0 * tear)
@@ -211,7 +226,11 @@ func _draw() -> void:
 		_burst(Vector2(285, -170), daze(), tt + 1.3)
 	var nose := _quad(Vector2(-10, 0), Vector2(0, -7), Vector2(10, 0))
 	nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
-	draw_colored_polygon(nose, Color("e88e92"))
+	if crayon:
+		nose = Transform2D(0.0, Vector2(1.7, 1.6), 0.0, Vector2(0, -3)) * nose
+		draw_colored_polygon(nose, Color("f9ad8c"))
+	else:
+		draw_colored_polygon(nose, Color("e88e92"))
 	if yawn > 0.04:
 		_yawn_mouth()
 	else:
@@ -222,10 +241,16 @@ func _draw() -> void:
 		var drool := smoothstep(0.9, 1.0, lid)
 		if drool > 0.02:
 			_tear(Vector2(12, 30 + 6.0 * drool), 5.0 * drool)
-		draw_line(Vector2(0, 6), Vector2(0, 14), LINE, 4.0, true)
-		draw_polyline(_quad(Vector2(0, 14), Vector2(-9, 24), Vector2(-18, 16)), LINE, 4.0, true)
-		draw_polyline(_quad(Vector2(0, 14), Vector2(9, 24), Vector2(18, 16)), LINE, 4.0, true)
+		draw_line(Vector2(0, 6), Vector2(0, 14), ink, 6.5 if crayon else 4.0, true)
+		draw_polyline(_quad(Vector2(0, 14), Vector2(-9, 24), Vector2(-18, 16)), ink, 6.5 if crayon else 4.0, true)
+		draw_polyline(_quad(Vector2(0, 14), Vector2(9, 24), Vector2(18, 16)), ink, 6.5 if crayon else 4.0, true)
 	var up := -14.0 * yawn
+	if crayon:                    # short, thick, round whiskers
+		for w in [[Vector2(-166, -4), Vector2(-206, -13 + up)], [Vector2(-166, 16), Vector2(-203, 28 + up * 0.5)], [Vector2(150, -10), Vector2(186, -21 + up)], [Vector2(150, 9), Vector2(186, 19 + up * 0.5)]]:
+			draw_line(w[0], w[1], ink, 7.5, true)
+			for q in w:
+				draw_circle(q, 3.75, ink)
+		return
 	draw_line(Vector2(-146, -6), Vector2(-206, -14 + up), WHISKER, 3.0, true)
 	draw_line(Vector2(-146, 6), Vector2(-204, 12 + up * 0.5), WHISKER, 3.0, true)
 	draw_line(Vector2(132, -12), Vector2(184, -22 + up), WHISKER, 3.0, true)

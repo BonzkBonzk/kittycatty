@@ -27,8 +27,10 @@ var head_off := Vector2.ZERO
 var head_rot := 0.0
 var paws := {}          # id -> {off: Vector2 from the standing spot, turn: radians}
 var body_fat := 1.0     # belly / back thickness (variant test)
-var fill := Color8(253, 238, 219)
+var fill := ROPE_FILL
 var line := Color.WHITE # tint of the rope
+var dots := false       # small dot eyes instead of the big ones
+var crayon := false     # drawing style: false = rope outline, true = soft crayon on paper
 var lid := 0.0
 var yawn := 0.0
 var blink := false
@@ -39,7 +41,12 @@ var reach := {}         # front legs: shoulder to paw, 1 = as long as when stand
 var report := {}        # what was drawn this frame, for the automatic check (tools/curve/check.py)
 var bad_fill := 0       # shapes that could not be filled (must stay 0)
 
+const ROPE_FILL := Color8(253, 238, 219)
 const ROPE: Texture2D = preload("res://art/curve/rope.png")
+const CRAYON: Texture2D = preload("res://art/curve/crayon.png")
+const CRAYON_FILL := Color("fce8cf")
+const CRAYON_LINE := Color("c27230")
+const CRAYON_W := 0.56                  # thinner than the rope
 const HEAD: Texture2D = preload("res://art/curve/head.png")
 const HEAD_AT := Vector2(430, 0)
 const NECK := Vector2(690, 480)         # the head turns around this point
@@ -104,6 +111,8 @@ func refresh() -> void:
 	_face.yawn = yawn
 	_face.blink = blink
 	_face.tear = tear
+	_face.crayon = crayon
+	_face.dots = dots
 	queue_redraw()
 
 func _head_xf() -> Transform2D:
@@ -193,7 +202,10 @@ func _fill(p: PackedVector2Array, c: Color) -> void:
 
 ## the rope: a ribbon along the curve, textured with the approved outline.
 ## t0 / t1 = px over which the line thins out at its start / end
-func _rope(c: PackedVector2Array, t0 := 0.0, t1 := 0.0, phase := 0.0, width := 1.0) -> void:
+func _rope(c: PackedVector2Array, t0 := 0.0, t1 := 0.0, phase := 0.0, width := 1.0, tint := Color.WHITE) -> void:
+	if crayon:
+		width *= CRAYON_W
+	var per := 700.0 if crayon else 180.0
 	var n := c.size()
 	var total := 0.0
 	for i in n - 1:
@@ -214,17 +226,23 @@ func _rope(c: PackedVector2Array, t0 := 0.0, t1 := 0.0, phase := 0.0, width := 1
 		pts.append(c[i] - d.orthogonal() * w)
 		pts.append(c[i] + d.orthogonal() * w)
 		# the drawing's outline gets darker under the paws
-		var dk := line * lerpf(1.0, 0.68, smoothstep(815.0, 868.0, c[i].y))
+		var dk := line * lerpf(1.0, 0.93 if crayon else 0.68, smoothstep(815.0, 868.0, c[i].y))
 		dk.a = 1.0
+		dk *= tint
 		col.append(dk)
 		col.append(dk)
-		uv.append(Vector2(s / 180.0, 0.02))
-		uv.append(Vector2(s / 180.0, 0.98))
+		uv.append(Vector2(s / per, 0.02))
+		uv.append(Vector2(s / per, 0.98))
 		if i < n - 1:
 			s += c[i].distance_to(c[i + 1])
 			var k := i * 2
 			idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), ROPE.get_rid())
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), (CRAYON if crayon else ROPE).get_rid())
+	if crayon and tint.a == 1.0:          # round ends, like a crayon
+		if t0 == 0.0:
+			draw_circle(c[0], HW * width * 0.72, CRAYON_LINE, true, -1.0, true)
+		if t1 == 0.0:
+			draw_circle(c[n - 1], HW * width * 0.72, CRAYON_LINE, true, -1.0, true)
 
 ## tufts of fur: short strokes that leave the outline and stick out a little, like in the drawing
 func _tufts(c: PackedVector2Array, at: Array[float], side: float, size := 1.0) -> void:
@@ -234,6 +252,60 @@ func _tufts(c: PackedVector2Array, at: Array[float], side: float, size := 1.0) -
 		var d := (c[j] - c[i]).normalized()
 		var out := d.orthogonal() * side * 17.0 * size
 		_rope(_smooth(PackedVector2Array([c[i], (c[i] + c[j]) / 2.0 + out * 0.3, c[j] + out])), 0.0, 16.0, f * 700.0, 0.85)
+
+const HAIR := Color(1.25, 1.55, 2.6, 0.42)
+## soft crayon strokes inside an outline: several thin passes that start and stop at different places
+func _shade(c: PackedVector2Array, side: float) -> void:
+	var n := c.size()
+	for k in 6:
+		var a := int(n * fmod(0.07 + k * 0.137, 0.35))
+		var b := int(n * (1.0 - fmod(0.05 + k * 0.171, 0.35)))
+		var o := PackedVector2Array()
+		for i in range(a, b, 2):
+			var d := (c[mini(i + 2, n - 1)] - c[maxi(i - 2, 0)]).normalized()
+			o.append(c[i] - d.orthogonal() * side * (13.0 + k * 6.5))
+		if o.size() > 3:
+			_rope(o, 90.0, 90.0, k * 130.0, 0.85, Color(1.24, 1.5, 2.4, 0.34 - k * 0.04))
+
+# the head as lines (crayon style), traced from art/curve/head.png
+const EAR_L: Array[Vector2] = [Vector2(523, 216), Vector2(527, 150), Vector2(543, 95), Vector2(561, 54), Vector2(579, 39), Vector2(602, 49), Vector2(642, 88), Vector2(679, 126)]
+const EAR_R: Array[Vector2] = [Vector2(808, 108), Vector2(840, 75), Vector2(870, 46), Vector2(894, 30), Vector2(911, 40), Vector2(925, 82), Vector2(934, 135), Vector2(936, 204)]
+const FUR_TOP := [[Vector2(679, 126), Vector2(706, 110), Vector2(736, 84)], [Vector2(730, 109), Vector2(750, 100), Vector2(774, 94)], [Vector2(762, 113), Vector2(786, 108), Vector2(808, 108)]]
+const FUR_L := [[Vector2(523, 216), Vector2(504, 232), Vector2(480, 243)], [Vector2(506, 252), Vector2(486, 274), Vector2(466, 294)], [Vector2(497, 296), Vector2(477, 324), Vector2(459, 352)], [Vector2(494, 354), Vector2(482, 384), Vector2(480, 412)], [Vector2(506, 404), Vector2(508, 432), Vector2(520, 458)], [Vector2(532, 442), Vector2(552, 470), Vector2(592, 494)]]
+const FUR_R := [[Vector2(936, 204), Vector2(956, 224), Vector2(978, 242)], [Vector2(952, 254), Vector2(974, 284), Vector2(996, 314)], [Vector2(968, 322), Vector2(980, 350), Vector2(986, 380)], [Vector2(962, 376), Vector2(960, 412), Vector2(946, 444)], [Vector2(935, 428), Vector2(902, 468), Vector2(845, 499)]]
+
+func _head() -> void:
+	var el := _smooth(PackedVector2Array(EAR_L))
+	var er := _smooth(PackedVector2Array(EAR_R))
+	var skin := el.duplicate()
+	for f in FUR_TOP:
+		skin.append_array(PackedVector2Array(f))
+	skin.append_array(er)
+	for f in FUR_R:
+		skin.append_array(PackedVector2Array(f))
+	skin.append_array(PackedVector2Array([Vector2(800, 520), Vector2(700, 530), Vector2(640, 512)]))
+	for i in range(FUR_L.size() - 1, -1, -1):
+		var f: Array = FUR_L[i].duplicate()
+		f.reverse()
+		skin.append_array(PackedVector2Array(f))
+	_fill(skin, fill)
+	var pink := Color("fbc0a2")
+	_fill(_smooth(PackedVector2Array([Vector2(592, 88), Vector2(622, 116), Vector2(640, 148), Vector2(604, 166), Vector2(574, 188), Vector2(571, 148), Vector2(579, 112), Vector2(592, 88)])), pink)
+	_fill(_smooth(PackedVector2Array([Vector2(880, 76), Vector2(858, 100), Vector2(846, 134), Vector2(872, 146), Vector2(896, 160), Vector2(901, 128), Vector2(894, 96), Vector2(880, 76)])), pink)
+	_rope(_smooth(PackedVector2Array([Vector2(592, 88), Vector2(622, 116), Vector2(641, 148)])), 0.0, 0.0, 40.0, 0.9)
+	_rope(_smooth(PackedVector2Array([Vector2(880, 76), Vector2(858, 100), Vector2(845, 136)])), 0.0, 0.0, 240.0, 0.9)
+	_rope(el, 0.0, 0.0, 0.0)
+	_rope(er, 0.0, 0.0, 300.0)
+	var ph := 0.0
+	for group in [FUR_TOP, FUR_L, FUR_R]:
+		for i in group.size():
+			ph += 97.0
+			_rope(_smooth(PackedVector2Array(group[i])), 0.0, 60.0 if group != FUR_TOP and i == group.size() - 1 else 0.0, ph)
+			if i + 1 < group.size():
+				_rope(PackedVector2Array([group[i][2], group[i][2].lerp(group[i + 1][0], 0.5), group[i + 1][0]]), 0.0, 14.0, ph + 40.0, 0.85)
+	for k in 3:                         # hairs under the chin
+		var q := Vector2(640 + k * 26.0, 486 + k * 5.0)
+		_rope(_smooth(PackedVector2Array([q, q + Vector2(6, 9), q + Vector2(15, 16)])), 0.0, 10.0, k * 60.0, 0.6, HAIR)
 
 func _toes(c: Vector2, turn: float) -> void:
 	for dx in [-8.0, 29.0]:
@@ -257,6 +329,7 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	report[id] = [p[0], p[11], Vector2(x, y)]
 
 func _draw() -> void:
+	fill = CRAYON_FILL if crayon else ROPE_FILL
 	# ---- body lines with the body dynamics on top ----
 	var back := _mix(BACK_SIT, BACK_ST)
 	var bel := _mix(BELLY_SIT, BELLY_ST)
@@ -328,12 +401,19 @@ func _draw() -> void:
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
 	_fill(trunk, fill)
+	if crayon:
+		_shade(bl, -1.0)
 	_rope(bl, 0.0, 0.0, 30.0)
 	_rope(cc, 0.0, 0.0, 120.0)
 	var cr := cc.duplicate()
 	cr.reverse()
 	_tufts(cr, [0.08, 0.34, 0.6], 1.0, 0.95)
 	_fill(bc, fill)
+	if crayon:
+		_shade(_smooth(back.slice(2, 10)), -1.0)
+		for k in 3:                    # a few short hairs on the flank
+			var q := back[3].lerp(bel[3], 0.42) + Vector2(k * 34.0, k * 5.0)
+			_rope(_smooth(PackedVector2Array([q, q + Vector2(-3, 14), q + Vector2(-10, 27)])), 0.0, 14.0, k * 90.0, 0.6, HAIR)
 	_rope(bc, 0.0, 50.0)
 	_tufts(_smooth(back.slice(0, 10)), [0.07, 0.2, 0.56, 0.68, 0.8], -1.0)
 	var toe := back[12] + Vector2(lerpf(18.0, 0.0, fwd), 0)
@@ -342,7 +422,10 @@ func _draw() -> void:
 	# ---- near front leg, head ----
 	_leg(_front(FN_SIT, FN_ST, "FN"), "FN", false)
 	draw_set_transform_matrix(_head_xf())
-	draw_texture(HEAD, HEAD_AT)
+	if crayon:
+		_head()
+	else:
+		draw_texture(HEAD, HEAD_AT)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)
