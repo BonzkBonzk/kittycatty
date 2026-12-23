@@ -1,5 +1,5 @@
 """曲线猫导出到 play/curve/：先录真游戏、自动检查，全部合格才导出。不合格就停，不能跳过。
-   用法：python3 tools/curve/publish.py（Windows 上 python3 换成 python）。Godot 路径怎么设定看 rec.py。"""
+   用法：python3 tools/curve/publish.py（Windows 上 python3 换成 py）。Godot 路径怎么设定看 rec.py。"""
 import filecmp, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import rec

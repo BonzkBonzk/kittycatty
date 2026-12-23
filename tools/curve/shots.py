@@ -1,5 +1,5 @@
 """录曲线猫（真游戏画面，逐帧 PNG）：python3 tools/curve/shots.py <输出文件夹> <秒数> <宽x高> [动作名，默认 all] [几秒后叫停]
-   Windows 上 python3 换成 python。Godot 路径怎么设定看 rec.py。"""
+   Windows 上 python3 换成 py。Godot 路径怎么设定看 rec.py。"""
 import sys, rec
 
 def shots(out, secs, size, action='all', stop=''):
