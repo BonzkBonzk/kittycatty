@@ -1,25 +1,22 @@
-"""把 Canva 的表情表（4x2 个头，art_masters/soft_faces_v1.png，宽 3200）拆成眼睛和嘴，对到曲线猫的脸上。
-python3 -I tools/curve/prep_faces.py <表情表.png> godot
+"""把 Canva 的表情表（4x2 个头，art_masters/soft_faces_v1.png 和 _v2.png，宽 3200）拆成眼睛和嘴，对到曲线猫的脸上。
+python3 -I tools/curve/prep_faces.py <表情表 v1.png> <表情表 v2.png> godot
 输出 godot/art/face/*.png 和 godot/face_art.gd。每一样都以鼻子为 (0,0)，单位跟 CurveCat 一样。
 """
 import sys, cv2, numpy as np
-NAMES = ["tired", "drowsy", "asleep", "dream", "startled", "yawn", "teary", "content"]
-SCALE = 0.797          # 表情表 1 像素 = 猫的几个单位（两只闭眼的距离对齐）
-TURN = -5.5            # 表情表的脸比猫的头少歪这么多度
+# 名字: (第几张表, 第几个头)。两张表里眼皮斜斜切下来的脸（撑着、快睡着）都像在生气，不用
+FACES = {"cozy": (1, 2), "asleep": (1, 3), "dream": (0, 3), "startled": (0, 4), "yawn": (0, 5), "teary": (1, 6), "content": (1, 7)}
+SHUT = [2, 2]          # 每张表里闭眼的头：用两只闭眼的位置算这张表要缩放、转多少
 RES = 1.5              # 输出图 1 单位几个像素
 NOSE = np.array([814.5, 342.0]); SHUT_L = np.array([687.4, 325.6]) - NOSE; SHUT_R = np.array([889.5, 300.0]) - NOSE
 # 从鼻子算的框（表情表像素）：x0, y0, x1, y1
 EYE_L = (-250, -115, -66, 78); EYE_R = (52, -115, 222, 72); MOUTH = (-60, 15, 60, 115); YAWN = (-105, 15, 85, 230)
 
-im = cv2.imread(sys.argv[1]); out = sys.argv[2]
-assert im.shape[:2] == (1800, 3200)
-f = im.astype(np.float32)
-c, s = np.cos(np.radians(TURN)) * SCALE, np.sin(np.radians(TURN)) * SCALE
-R = np.array([[c, -s], [s, c]])
+sheets = [cv2.imread(p).astype(np.float32) for p in sys.argv[1:3]]; out = sys.argv[3]
+assert all(p.shape[:2] == (1800, 3200) for p in sheets)
 
-def nose(k):
-    x, y = (k % 4) * 800, 180 + (k // 4) * 760          # 每个头的格子
-    q = f[y + 400:y + 620, x + 300:x + 620]
+def nose(f, k):
+    x, y = (k % 4) * 800, 180 + (k // 4) * 760
+    q = f[y + 400:y + 620, x + 300:x + 560]
     b, g, r = q[..., 0], q[..., 1], q[..., 2]
     m = ((r - g > 32) & (r > 225) & (g > 165)).astype(np.uint8)          # 粉红、很亮：只有鼻子（和舌头）
     n, lab, st, ce = cv2.connectedComponentsWithStats(m)
@@ -27,7 +24,7 @@ def nose(k):
     ys, xs = np.nonzero((lab == best) & (np.arange(m.shape[0])[:, None] < st[best, 1] + 24))          # 只算鼻子，不算连着的嘴线
     return np.array([x + 300 + xs.mean(), y + 400 + ys.mean()])
 
-def cut(at, box, eye):
+def cut(f, at, box, eye):
     x0, y0, x1, y1 = [int(round(v)) for v in (at[0] + box[0], at[1] + box[1], at[0] + box[2], at[1] + box[3])]
     q = f[y0:y1, x0:x1]
     fur = np.median(np.concatenate([q[:4].reshape(-1, 3), q[-4:].reshape(-1, 3)]), axis=0)
@@ -54,7 +51,7 @@ def cut(at, box, eye):
     col = np.where(a[..., None] > 0.02, (q - (1 - a[..., None]) * fur) / np.maximum(a[..., None], 0.02), q)
     return np.dstack([np.clip(col, 0, 255), a * 255]), np.array([x0, y0]) - at
 
-def save(name, pic, off, shift):
+def save(name, pic, off, shift, R):
     h, w = pic.shape[:2]
     cor = np.array([[0, 0], [w, 0], [0, h], [w, h]], float) + off
     p = cor @ R.T + shift
@@ -67,23 +64,28 @@ def save(name, pic, off, shift):
     cv2.imwrite(f"{out}/art/face/{name}.png", np.dstack([np.clip(pre[..., :3] / a, 0, 255), pre[..., 3]]).astype(np.uint8))
     return lo, hi - lo
 
-at = [nose(k) for k in range(8)]
-print([tuple(np.round(a).astype(int)) for a in at])
-def mid(k, box):          # 闭眼线的中心
-    p, off = cut(at[k], box, True); ys, xs = np.nonzero(p[..., 3] > 120)
-    return R @ (np.array([(xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2]) + off)
-dl, dr = SHUT_L - mid(2, EYE_L), SHUT_R - mid(2, EYE_R)
-print("eye shift", dl, dr)
+def fit(f, k):             # 这张表 → 猫的脸：两只闭眼线对到猫原本的闭眼位置
+    at, m = nose(f, k), []
+    for box in (EYE_L, EYE_R):
+        p, off = cut(f, at, box, True); ys, xs = np.nonzero(p[..., 3] > 120)
+        m.append(np.array([(xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2]) + off)
+    a, b = complex(*(m[1] - m[0])), complex(*(SHUT_R - SHUT_L)); z = b / a
+    R = np.array([[z.real, -z.imag], [z.imag, z.real]])
+    print("scale %.3f turn %.1f" % (abs(z), np.degrees(np.angle(z))))
+    return R, SHUT_L - R @ m[0], SHUT_R - R @ m[1]
+
+
+fits = [fit(f, k) for f, k in zip(sheets, SHUT)]
 lines = []
-for k, n in enumerate(NAMES):
-    row = []
+for n, (i, k) in FACES.items():
+    f = sheets[i]; R, dl, dr = fits[i]; at = nose(f, k); row = []
     for part, box, sh in (("l", EYE_L, dl), ("r", EYE_R, dr), ("m", YAWN if n == "yawn" else MOUTH, np.zeros(2))):
-        p, off = cut(at[k], box, part != "m")
-        lo, sz = save(f"{n}_{part}", p, off, sh)
+        p, off = cut(f, at, box, part != "m")
+        lo, sz = save(f"{n}_{part}", p, off, sh, R)
         row.append(f'"{part}": [preload("res://art/face/{n}_{part}.png"), Rect2({lo[0]:.0f}, {lo[1]:.0f}, {sz[0]:.0f}, {sz[1]:.0f})]')
     lines.append(f'\t"{n}": {{{", ".join(row)}}},')
 open(f"{out}/face_art.gd", "w").write("""class_name FaceArt
 ## 由 tools/curve/prep_faces.py 生成，不要手改。Canva 画的表情（照我的四格图）：l = 左眼、r = 右眼、m = 嘴。
-## 位置从鼻子算。撑着、快睡着、睡着嘴微张、梦里偷笑、愣住、大哈欠、哈欠后泪眼、放松。
+## 位置从鼻子算。安心闭眼、睡着嘴微张、梦里偷笑、愣住、大哈欠、哈欠后圆圆泪眼、放松。
 const FACES := {
 """ + "\n".join(lines) + "\n}\n")

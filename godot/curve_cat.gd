@@ -38,7 +38,7 @@ var ear_r := 0.0
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
 var big := 0.0          # eyes wide open
-var eyes := []          # drawn expressions: [name in FaceArt.FACES, mouth open 0..1], empty = the plain eyes / mouth
+var eyes := []          # drawn expressions from FaceArt.FACES: eyes [left, right], mouth [name, open 0..1]; empty = the plain face
 var mouth := []
 var blush := 0.0        # rosy cheeks
 var deep := 0.0         # breathing of a sleeping cat: bigger
@@ -111,6 +111,7 @@ func refresh() -> void:
 	_face.big = big
 	_face.eyes = eyes
 	_face.mouth = mouth
+	_face.mouth_turn = -0.95 * maxf(head_rot, 0.0)
 	_face.blush = blush
 	_face.sit = rise < 0.5
 	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - CurveArt.HEAD_SIT_ROT * 0.5)
@@ -478,7 +479,7 @@ func _draw() -> void:
 	var chest: PackedVector2Array = ln.chest
 	var h := _head_xf()
 	var hang := back[TAIL_I]
-	report = {"eyes": eyes[0] if not eyes.is_empty() else "", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
+	report = {"eyes": "" if eyes.is_empty() else eyes[0] if eyes[0] == eyes[1] else "peek", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
 		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
 
 	# ---- tail: bends more toward the tip ----

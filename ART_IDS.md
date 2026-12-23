@@ -157,3 +157,10 @@
 - 新走路猫 第 2 次 MAHdEHCYa_A（设计 DAHdEB2-4lc）：胖圆、短腿、大头、短卷尾，和坐姿同画法。我说这只算**胖**（原本的算中）。留作胖猫参考。本机 cream_walk_new_v2.png。
 - 新走路猫"中" MAHdEIRH0rc（设计 DAHdED5G4h8）：原本身形 + 新画法。叠图和原本走路猫几乎完全重合。**定版**（我说"好"）。Drive：cream_walk_mid_v1_FINAL.png 1iKjx1rn8YyWWkcxFGCfobzzR2vC1Hi7p；胖猫参考 cream_walk_fat_ref_v2.png 1aPPfvuA1CchkjSQP6caMAm65rcGikJmG。本机 cream_walk_mid_v1.png；擦脸版 cream_walk_mid_fixed.png（tools/art/SitFix7.cs，脸框 1815,590,2295,832，线色往原本走路猫调）。叠图工具 tools/art/Overlay.cs。
 - 进游戏：缩放 0.6、位移 (-462,-79) 放进 1010x898 → godot/art/cat.png（四只脚和旧图对齐，tools/art/Fit.cs、Legs.cs 量）。骨架点重量（Col.cs、Dbg.cs 画点检查）。代码脸整体移 (+28,+36)，到画里原本脸的位置。
+
+## 四格图画风：表情和睡姿（2026-12-24）
+- 导出用的设计 DAHeljzq0rs（set_background 换图 → 导出宽 3200）。参考图：画风 MAHelpfxDvc（四格图裁出来的）、旧睡姿 MAHellDV7MM。
+- 表情表 第 1 版 MAHel9FLLsQ：8 种。用梦里偷笑、愣住、大哈欠；「撑着」「快睡着」「泪眼」眼皮斜切，像在生气，不用。Drive：soft_faces_v1.png 1wOanJaC07VOnsO0-k04_olVzu8grGK-F。
+- 表情表 第 2 版 MAHelwIxq6I：用安心闭眼、睡着嘴微张、圆圆泪眼、放松笑；第 1、2、6 个头眼皮还是斜切，不用。Drive：soft_faces_v2.png 1QJKaCDPLOORNbrGgj4rjVGRnNgeJXZL1。
+- 蜷着睡 MAHelhUklHk（没有脸，脸用上面的表情）。Drive：soft_sleep_v1.png 1sNoKBrjbtUjgnocNPL0iFfUFyLNQHqhD。没给参考图的测试 MAHelvAOwBg 不用。
+- 其他睡姿的参考图（旧图）：肚子朝天 MAHel9ohBO8、侧躺 MAHel_yvAU4、趴平 MAHel8xk9PE、头搁爪上 MAHel3M-MKg。

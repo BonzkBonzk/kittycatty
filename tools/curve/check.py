@@ -66,8 +66,8 @@ def eyes(i):
 ey = [eyes(i) for i in im]; say(sum(e is None for e in ey) == 0, '两只眼都在', f'{sum(e is None for e in ey)} 帧找不到')
 wr = [(max(abs(a) for a in e if a is not None), k) for k, e in enumerate(ey) if e and any(a is not None for a in e)]
 w_ = max(wr, default=(0, 0)); say(w_[0] < 13, '闭眼的角度', f'跟脸的方向最多差 {w_[0]:.0f}°（第 {w_[1]} 帧，上限 13）')
-# 画好的表情用名字判断：垂着眼皮的眼睛（tired、teary）很扁，只看形状会一帧算开、一帧算闭
-SHUT = {'asleep', 'dream', 'content', 'yawn', 'drowsy'}; nm = [f['cat'].get('eyes', '') for f in fr]; nm += [''] * (len(ey) - len(nm))
+# 画好的表情用名字判断：泪眼的下边是平的，只看形状会一帧算开、一帧算闭；peek = 只睁一只
+SHUT = {'asleep', 'dream', 'content', 'yawn', 'cozy'}; nm = [f['cat'].get('eyes', '') for f in fr]; nm += [''] * (len(ey) - len(nm))
 sh = [(n in SHUT) if n else bool(e and all(a is not None for a in e)) for n, e in zip(nm, ey)]; ch = [i for i in range(1, len(sh)) if sh[i] != sh[i-1]]
 fl = [a for a, b in zip(ch, ch[1:]) if not sh[a] and b - a < 6]; say(not fl, '眼睛乱闪', f'{fl or "没有"}（闭 → 开不到 0.2 秒又闭）')
 line = lambda i: (i[..., 2] - i[..., 0] > 62).any(0)     # 描边颜色所在的列（背景和地板 R-B 只有 21–32）

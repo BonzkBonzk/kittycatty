@@ -32,9 +32,11 @@ var shut := 0.0             # blink
 var happy := 0.0            # eyes ⌒ ⌒
 var smile := 0.0            # little open mouth (from the user's picture)
 var big := 0.0              # eyes wide open
-## a drawn expression (face_art.gd): [name, how far the mouth is open 0..1]; empty = the plain face
+## a drawn expression (face_art.gd): eyes = [left, right], "" = the plain eye with its lid; mouth = [name, how far it is open 0..1];
+## empty = the plain face
 var eyes := []
 var mouth := []
+var mouth_turn := 0.0       # an open mouth hangs straight down from the nose even when the head is tilted
 var blush := 0.0
 var sit := false             # the mouth of the sitting drawing
 var crayon := false          # soft crayon style
@@ -142,7 +144,7 @@ func _crescent(c: Vector2, r: Vector2, at: Vector2, shut_r: Vector2, k: float, s
 	draw_polyline(shape, ink, 2.5, true)          # soft edge
 
 func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
-	var d := Color("5a3f2d") if crayon else EYE_DARK
+	var d := Color("6b4a36") if crayon else EYE_DARK
 	if crayon:
 		_button_eye(side > 0.0, d)
 		return
@@ -290,12 +292,14 @@ func _draw() -> void:
 		if blush > 0.0:
 			_soft_dot(Vector2(-168, 26), 40.0, Color(0.97, 0.62, 0.6, 0.5 * blush))
 			_soft_dot(Vector2(122, -14), 36.0, Color(0.97, 0.62, 0.6, 0.5 * blush))
-		if eyes.is_empty():
+		if eyes.is_empty() or eyes[0] == "":
 			_eye(Vector2(-115, -26), 35, 41, 1.0)
-			_eye(Vector2(80, -42), 33, 39, -1.0)
 		else:
 			_drawn(eyes[0], "l")
-			_drawn(eyes[0], "r")
+		if eyes.is_empty() or eyes[1] == "":
+			_eye(Vector2(80, -42), 33, 39, -1.0)
+		else:
+			_drawn(eyes[1], "r")
 	else:
 		_ell(Vector2(-158, 14), 34, 17, BLUSH)
 		_ell(Vector2(147, 2), 30, 16, BLUSH)
@@ -314,7 +318,10 @@ func _draw() -> void:
 		nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
 		draw_colored_polygon(nose, Color("e88e92"))
 	if crayon and not mouth.is_empty():
-		_drawn(mouth[0], "m", yawn if mouth[0] == "yawn" else mouth[1])
+		var slack: bool = mouth[0] == "asleep"      # the sleeping mouth: small, close under the nose
+		draw_set_transform(Vector2(3, -5) if slack else Vector2.ZERO, mouth_turn if slack else 0.0)
+		_drawn(mouth[0], "m", yawn if mouth[0] == "yawn" else mouth[1] * (0.84 if slack else 1.0))
+		draw_set_transform(Vector2.ZERO)
 	elif crayon and yawn > 0.04:          # the big tilted yawn from the user's picture; it opens downwards from the nose
 		var r := CurveArt.YAWN_RECT
 		var k := Vector2(lerpf(0.35, 1.0, yawn), lerpf(0.12, 1.0, yawn))

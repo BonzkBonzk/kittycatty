@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d35ajmj77wr88"
-path="res://.godot/imported/tired_r.png-4bd6502452b0d2ae27fa1e5a4ececcd6.ctex"
+uid="uid://sjtmb3r8nxel"
+path="res://.godot/imported/cozy_r.png-37394916e984c2264de36b38c8b6f48d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/face/tired_r.png"
-dest_files=["res://.godot/imported/tired_r.png-4bd6502452b0d2ae27fa1e5a4ececcd6.ctex"]
+source_file="res://art/face/cozy_r.png"
+dest_files=["res://.godot/imported/cozy_r.png-37394916e984c2264de36b38c8b6f48d.ctex"]
 
 [params]
 

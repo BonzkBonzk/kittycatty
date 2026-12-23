@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chqdijus3cq5p"
-path="res://.godot/imported/tired_l.png-b32c4b93ce4e4f4babaa605c4a2b4627.ctex"
+uid="uid://mmwc1v1qdaps"
+path="res://.godot/imported/cozy_l.png-dfca1de1cc4ffcd1564b89cd2cfe4c3b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/face/tired_l.png"
-dest_files=["res://.godot/imported/tired_l.png-b32c4b93ce4e4f4babaa605c4a2b4627.ctex"]
+source_file="res://art/face/cozy_l.png"
+dest_files=["res://.godot/imported/cozy_l.png-dfca1de1cc4ffcd1564b89cd2cfe4c3b.ctex"]
 
 [params]
 

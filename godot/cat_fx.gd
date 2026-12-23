@@ -17,7 +17,7 @@ const BUTTER := Color("ffdf94")
 const Z_LIFE := 2.6
 const STAR_LIFE := 1.1
 const POP_LIFE := 0.35
-const BUBBLE_AT := Vector2(24, 26)     # 泡泡贴着的点，从鼻子算
+const BUBBLE_AT := Vector2(46, 18)     # 泡泡贴着的点，从鼻子算；在嘴角外面，不挡嘴
 const BUBBLE_R := 38.0
 
 var list := []
