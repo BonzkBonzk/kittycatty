@@ -10,7 +10,7 @@
 - 打瞌睡：`cat_actions/doze.gd` 大结构照旧 sit_doze，「累」= 眨眼越来越久 + 头分三次越点越低 + 肩背软、耳朵垂 + 只睁一只眼偷看。
 - 表情：Canva 照四格图画的 7 种（`face_art.gd`，由 tools/curve/prep_faces.py 从两张表情表拆），动作用 `o.eyes`、`o.mouth` 选。直接换张，不叠着淡入。**不准画半闭、眼皮斜切的眼睛**（我两次说恐怖；Canva 画了两次也像在生气）。
 - 小效果（要可爱、温暖，交给 AI 决定）：`godot/cat_fx.gd` 独立一层，动作用 `o.fx` 开关。打瞌睡有粉色泡泡、淡淡的 Z，惊醒时泡泡破、跳两颗小星星。
-- 睡姿：5 种都已换（`soft_sleep*.tscn`）= 旧骨骼和动作 + 新图（tools/curve/prep_pose.py，毛色、线色、线粗自动对到四格图）+ `soft_sleep_face.gd`（每个睡姿一段表情故事）。
+- 睡姿：5 种都已换（`soft_sleep*.tscn`）= 旧骨骼和动作 + 新图（tools/curve/prep_pose.py，毛色、线色、线粗自动对到四格图；shade_pose.py 画光影，光从上面来，只能加一次）+ `soft_sleep_face.gd`（每个睡姿一段表情故事）。
 - 下一步：我看走路、打瞌睡、5 种睡姿的小样；说可以才接进 play/ 网页。
 
 ## 猫动画：我的需求（必读，每次改动画前先看）
