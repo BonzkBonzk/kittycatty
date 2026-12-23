@@ -190,6 +190,8 @@ const SOFT := {
 	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(800, 425), "face_rot": 0.09, "face_scale": 1.12, "story": "peek", "quiet": Vector2(12.4, 14.4)},
 	"sleep_paws": {"tex": "res://art/soft/sleep_paws.png", "face": Vector2(956, 432), "face_rot": 0.09, "face_scale": 1.12, "story": "yawn", "quiet": Vector2(5.8, 7.8)},
 	"sleep_side": {"tex": "res://art/soft/sleep_side.png", "face": Vector2(452, 485), "face_rot": -0.57, "face_scale": 1.12, "story": "dream"},
+	"sleep_belly": {"tex": "res://art/soft/sleep_belly.png", "face": Vector2(525, 392), "face_rot": -1.48, "face_scale": 1.12, "story": "giggle"},
+	"sleep_flat": {"tex": "res://art/soft/sleep_flat.png", "face": Vector2(346, 461), "face_rot": -0.26, "face_scale": 1.12, "story": "stir", "quiet": Vector2(1.7, 3.0)},
 }
 const SOFT_INK := Color("d39a78")
 

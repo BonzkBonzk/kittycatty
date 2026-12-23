@@ -22,6 +22,16 @@ const STORIES := {
 		[0.0, "asleep", "asleep", "asleep"], [1.6, "cozy", "cozy", "cozy"], [2.4, "asleep", "asleep", "asleep"], [4.8, "cozy", "cozy", "cozy"], [5.1, "dream", "dream", "dream"],
 		[8.2, "asleep", "asleep", "cozy"], [8.5, "asleep", "asleep", "asleep"], [8.75, "asleep", "asleep", "cozy"], [9.0, "asleep", "asleep", "asleep"], [9.25, "asleep", "asleep", "cozy"], [9.5, "asleep", "asleep", "asleep"],
 		[12.2, "cozy", "cozy", "cozy"], [12.6, "content", "content", "content"], [14.5, "cozy", "cozy", "cozy"], [15.1, "asleep", "asleep", "asleep"]]},
+	# 肚子朝天，最放松：睡着 → 笑、前脚动 → 泡泡破掉 → 梦里偷笑、脸红、前脚又动 → 嚼嚼嘴
+	"giggle": {"pop": 6.4, "blush": [8.2, 11.0], "yawn": [99, 99, 99, 99], "bubbles": [[4.5, 6.1, 99, 99], [12.8, 14.0, 14.4, 15.2]], "face": [
+		[0.0, "asleep", "asleep", "asleep"], [1.7, "cozy", "cozy", "cozy"], [2.0, "content", "content", "content"], [3.8, "cozy", "cozy", "cozy"], [4.3, "asleep", "asleep", "asleep"],
+		[6.4, "cozy", "cozy", "startled"], [7.0, "cozy", "cozy", "cozy"], [8.2, "dream", "dream", "dream"], [11.0, "asleep", "asleep", "cozy"],
+		[11.3, "asleep", "asleep", "asleep"], [11.55, "asleep", "asleep", "cozy"], [11.8, "asleep", "asleep", "asleep"], [12.05, "asleep", "asleep", "cozy"], [12.4, "asleep", "asleep", "asleep"]]},
+	# 趴平：耳朵抖一下 → 睁一只眼看看，没事 → 满足地笑 → 吹个大泡泡又缩回去 → 梦里偷笑
+	"stir": {"pop": 99.0, "blush": [10.4, 13.4], "yawn": [99, 99, 99, 99], "bubbles": [[5.4, 7.6, 8.4, 9.2]], "face": [
+		[0.0, "asleep", "asleep", "asleep"], [1.6, "cozy", "cozy", "cozy"], [1.9, "cozy", "half", "cozy"], [1.97, "cozy", "", "cozy"], [2.7, "cozy", "half", "cozy"], [2.77, "cozy", "cozy", "cozy"],
+		[3.0, "content", "content", "content"], [4.6, "cozy", "cozy", "cozy"], [5.1, "asleep", "asleep", "asleep"], [9.4, "asleep", "asleep", "cozy"], [9.65, "asleep", "asleep", "asleep"], [9.9, "asleep", "asleep", "cozy"],
+		[10.4, "dream", "dream", "dream"], [13.4, "cozy", "cozy", "cozy"], [14.2, "asleep", "asleep", "asleep"]]},
 }
 
 @export var story := "peek"
