@@ -40,12 +40,11 @@ def cut(f, at, box, eye):
         cs, _ = cv2.findContours(blue.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
         drop = np.zeros_like(solid); cv2.drawContours(drop, cs, -1, 1, -1)
         a = np.maximum(a, 0.85 * cv2.GaussianBlur(cv2.erode(drop, np.ones((9, 9))).astype(np.float32), (0, 0), 1.0))
-        brow = (np.arange(y0, y1) - at[1] < -72)[:, None]
-        a[~(dark | blue | brow)] = 0                    # 腮红和胡须不要（头的图里已经有）
+        a[~(dark | blue)] = 0                    # 腮红和胡须不要（头的图里已经有）
         cnt, lab, st, _ = cv2.connectedComponentsWithStats((a > 0.05).astype(np.uint8))
         for i in range(1, cnt):                         # 哈欠嘴的边角、胡须的小碎片
             m = lab == i
-            if (m[-1].any()) or not ((q.mean(axis=2) < 130) & m).sum() > 60 and not (blue & m).any() and not (brow & m).any():
+            if (m[-1].any()) or not ((q.mean(axis=2) < 130) & m).sum() > 60 and not (blue & m).any():
                 a[m] = 0
     a = a * np.clip(np.minimum.reduce([*np.meshgrid(np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1]), np.minimum(np.arange(y1 - y0), np.arange(y1 - y0)[::-1]))]) / 4.0, 0, 1)
     col = np.where(a[..., None] > 0.02, (q - (1 - a[..., None]) * fur) / np.maximum(a[..., None], 0.02), q)

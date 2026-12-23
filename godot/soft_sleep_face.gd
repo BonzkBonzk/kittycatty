@@ -1,19 +1,25 @@
 extends Node2D
 ## 睡姿的脸（四格图画风）：鼻子、胡须、腮红 + face_art.gd 的表情 + cat_fx.gd 的泡泡。画在鼻子 (0,0) 旁边，挂在 Head 骨头下面。
-## 一轮 15.6 秒（跟 build_sleep.gd 的呼吸、耳朵同一个时间），头尾都是睡着的脸，所以接得起来：
-## 睡着嘴松开 → 梦里偷笑、脸红 → 嚼嚼嘴 → 泡泡越吹越大、破掉 → 睁一只眼看看 → 满足地笑 → 又睡着
+## 一轮 15.6 秒（跟 build_sleep.gd 的呼吸、耳朵同一个时间），头尾都是睡着的脸，所以接得起来。每个睡姿选一个故事（story）。
 
 const BREATH := 2.6
-const POP := 12.4                       # 旧动画泡泡破的时间；耳朵在 12.2 抖
-## [从几秒开始, 左眼, 右眼, 嘴]；"" = 平常的圆眼
-const FACE := [
-	[0.0, "asleep", "asleep", "asleep"], [4.5, "cozy", "cozy", "cozy"], [5.3, "dream", "dream", "dream"], [7.9, "asleep", "asleep", "cozy"],
-	[8.2, "asleep", "asleep", "asleep"], [8.45, "asleep", "asleep", "cozy"], [8.7, "asleep", "asleep", "asleep"], [8.95, "asleep", "asleep", "cozy"], [9.4, "asleep", "asleep", "asleep"],
-	[12.4, "cozy", "cozy", "startled"], [12.6, "cozy", "half", "startled"], [12.67, "cozy", "", "startled"], [13.1, "cozy", "", "cozy"], [13.5, "cozy", "half", "cozy"],
-	[13.57, "cozy", "cozy", "cozy"], [13.8, "content", "content", "content"], [15.0, "cozy", "cozy", "cozy"], [15.3, "asleep", "asleep", "asleep"]]
-## 泡泡 [开始, 吹到最大, 开始缩, 没有了]
-const BUBBLES := [[0.4, 2.6, 3.6, 4.4], [9.6, 11.8, 99.0, 99.0]]
+## face = [从几秒开始, 左眼, 右眼, 嘴]；"" = 平常的圆眼，"half" = 开和闭中间一两帧
+## bubbles = [开始, 吹到最大, 开始缩, 没有了]；pop = 泡泡破掉的时间（跟旧动画的耳朵抖同时）；yawn = [开始张, 最大, 开始合, 合上]
+const STORIES := {
+	# 睡着嘴松开 → 梦里偷笑、脸红 → 嚼嚼嘴 → 泡泡越吹越大、破掉 → 睁一只眼看看 → 满足地笑 → 又睡着
+	"peek": {"pop": 12.4, "blush": [5.2, 7.9], "yawn": [99, 99, 99, 99], "bubbles": [[0.4, 2.6, 3.6, 4.4], [9.6, 11.8, 99, 99]], "face": [
+		[0.0, "asleep", "asleep", "asleep"], [4.5, "cozy", "cozy", "cozy"], [5.3, "dream", "dream", "dream"], [7.9, "asleep", "asleep", "cozy"],
+		[8.2, "asleep", "asleep", "asleep"], [8.45, "asleep", "asleep", "cozy"], [8.7, "asleep", "asleep", "asleep"], [8.95, "asleep", "asleep", "cozy"], [9.4, "asleep", "asleep", "asleep"],
+		[12.4, "cozy", "cozy", "startled"], [12.6, "cozy", "half", "startled"], [12.67, "cozy", "", "startled"], [13.1, "cozy", "", "cozy"], [13.5, "cozy", "half", "cozy"],
+		[13.57, "cozy", "cozy", "cozy"], [13.8, "content", "content", "content"], [15.0, "cozy", "cozy", "cozy"], [15.3, "asleep", "asleep", "asleep"]]},
+	# 睡着 → 泡泡破掉，嘴缩一下 → 打个小哈欠 → 舒服地笑、脸红 → 嚼嚼嘴 → 又睡着，泡泡慢慢吹
+	"yawn": {"pop": 4.5, "blush": [8.0, 11.0], "yawn": [5.9, 6.5, 7.2, 7.7], "bubbles": [[1.0, 3.6, 99, 99], [12.6, 14.0, 14.4, 15.3]], "face": [
+		[0.0, "asleep", "asleep", "asleep"], [4.5, "cozy", "cozy", "startled"], [5.0, "cozy", "cozy", "cozy"], [5.9, "yawn", "yawn", "yawn"],
+		[7.6, "cozy", "cozy", "cozy"], [8.1, "content", "content", "content"], [9.4, "dream", "dream", "dream"], [11.0, "asleep", "asleep", "cozy"],
+		[11.3, "asleep", "asleep", "asleep"], [11.55, "asleep", "asleep", "cozy"], [11.8, "asleep", "asleep", "asleep"], [12.05, "asleep", "asleep", "cozy"], [12.4, "asleep", "asleep", "asleep"]]},
+}
 
+@export var story := "peek"
 @export var mirror := true                     # 右边的胡须
 
 var _face: Node2D
@@ -41,17 +47,21 @@ func _breath(t: float) -> float:
 func _process(_d: float) -> void:
 	var t := _t()
 	var br := _breath(t)
+	var S: Dictionary = STORIES[story]
+	var POP: float = S.pop
 	var i := 0
-	while i + 1 < FACE.size() and t >= FACE[i + 1][0]:
+	while i + 1 < S.face.size() and t >= S.face[i + 1][0]:
 		i += 1
-	var f: Array = FACE[i]
+	var f: Array = S.face[i]
 	_face.lid = 0.7 if f[2] == "half" else 0.0
 	_face.eyes = [f[1], "" if f[2] == "half" else f[2]]
 	_face.mouth = [f[3], 0.75 + 0.25 * (1.0 - br)]          # 睡着的嘴跟着呼吸一点点开合
-	_face.blush = 0.6 + 0.4 * smoothstep(5.2, 5.8, t) * (1.0 - smoothstep(7.6, 8.4, t))
+	_face.blush = 0.6 + 0.4 * smoothstep(S.blush[0], S.blush[0] + 0.6, t) * (1.0 - smoothstep(S.blush[1], S.blush[1] + 0.6, t))
+	# 头搁在爪上，嘴张太大会盖到爪子
+	_face.yawn = 0.5 * smoothstep(S.yawn[0], S.yawn[1], t) * (1.0 - smoothstep(S.yawn[2], S.yawn[3], t))
 	_face.queue_redraw()
 	var fx := []
-	for b in BUBBLES:
+	for b in S.bubbles:
 		var k := smoothstep(b[0], b[1], t) * (1.0 - smoothstep(b[2], b[3], t))
 		if t < POP and k > 0.0 or t > POP and b[0] > POP and k > 0.0:
 			fx.append(["bubble", k])

@@ -188,6 +188,7 @@ const POSES := [
 # pictures: tools/curve/prep_pose.py puts them on the exact place of the old ones -> soft_sleep*.tscn
 const SOFT := {
 	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(800, 425), "face_rot": 0.09, "face_scale": 1.12},
+	"sleep_paws": {"tex": "res://art/soft/sleep_paws.png", "face": Vector2(956, 432), "face_rot": 0.09, "face_scale": 1.12, "story": "yawn"},
 }
 const SOFT_INK := Color("d39a78")
 
@@ -489,6 +490,8 @@ func build(P: Dictionary) -> void:
 	face.rotation = P.face_rot
 	face.scale = Vector2.ONE * P.get("face_scale", 1.0)
 	face.z_index = 1
+	if P.has("story"):
+		face.story = P.story
 	attach(head, face, root)
 	if P.has("zzz"):
 		var zzz := Node2D.new()
