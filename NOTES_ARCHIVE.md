@@ -3,6 +3,7 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
+- 2026-12-24：曲线猫小样（old/tests/curve_test/）：描边纹理从 cat.png 后腿揭下来，沿曲线铺；坐姿、站姿各一组控制点，中间自动算。没改游戏。
 - 2026-12-09：整理仓库。GAME_NOTES.md 拆成精简版（10KB 内）+ 本文件；CLAUDE.md 照现况重写（Godot 是主力、index.html 是旧网页版）；测试页、草稿图、spine-test、ludo_keys、seethrough 搬进 old/（old/tests 的页面图片路径改成 ../../assets/）。加了检查清单 hook（.claude/settings.json）。crouch 图因身体太瘦不用；程序拉胖（Plump）把背线拉进头里，程序拉图的方法停用。
 
 ---
