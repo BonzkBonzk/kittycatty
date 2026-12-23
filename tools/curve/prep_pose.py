@@ -1,9 +1,11 @@
-"""把 Canva 的睡姿图（宽 3200、奶油底、没有脸）去背景，缩到旧睡姿图的大小和位置，毛色对到曲线猫。
+"""把 Canva 的睡姿图（宽 3200、奶油底、没有脸）去背景，缩到旧睡姿图的大小和位置，毛色、线色、线粗对到曲线猫（四格图）。
 python3 -I tools/curve/prep_pose.py <原图.png> <旧图.png> <W> <x> <y> <输出.png>
 W、x、y：给 Canva 的参考图是把旧图放在宽 W 的画布上，左上角在 (x, y)；所以骨骼的位置（build_sleep.gd）不用改。
 """
 import sys, cv2, numpy as np
-FUR = np.array([226, 240, 253], float)         # 曲线猫身体的颜色（BGR）
+FUR = np.array([224, 240, 253], float)         # 曲线猫身体的颜色（BGR），从录影量的
+INK = np.array([112, 151, 200], float)         # 曲线猫描边最深的颜色
+WIDE = 2020.0                                  # 描边的份量：从外往里 16 格的深浅加起来（粗细 x 深浅）
 im = cv2.imread(sys.argv[1]); h0, w0 = cv2.imread(sys.argv[2], -1).shape[:2]; W, ox, oy = map(float, sys.argv[3:6])
 h, w = im.shape[:2]
 bg = np.median(np.concatenate([im[:60].reshape(-1, 3), im[-60:].reshape(-1, 3)]), axis=0)
@@ -28,4 +30,19 @@ P = np.dstack([col * a[..., None], a * 255]).astype(np.float32)
 P = cv2.GaussianBlur(P, (0, 0), 0.35 / k)
 P = cv2.warpAffine(P, M, (w0, h0), flags=cv2.INTER_LINEAR)
 al = np.maximum(P[..., 3:] / 255, 1e-3)
-cv2.imwrite(sys.argv[6], np.dstack([np.clip(P[..., :3] / al, 0, 255), P[..., 3]]).astype(np.uint8))
+C, A = np.clip(P[..., :3] / al, 0, 255), P[..., 3] / 255
+Z = 0.624                                      # 游戏里一格图大约几个录影像素；在这个大小量，才能跟录影比
+def rim():
+    s = cv2.resize(np.dstack([C * A[..., None] + np.array([232, 245, 253]) * (1 - A[..., None]), A]).astype(np.float32), None, fx=Z, fy=Z, interpolation=cv2.INTER_AREA)
+    dt = cv2.distanceTransform((np.pad(s[..., 3], 1) > 0.02).astype(np.uint8), cv2.DIST_L2, 5)[1:-1, 1:-1]
+    q = s[(dt > 0) & (dt < 14)][:, :3]; t = q.sum(1)
+    return np.median(q[t < np.percentile(t, 25)], axis=0), sum((FUR.sum() - s[(dt > k) & (dt <= k + 1)][:, :3].sum(1).mean()) for k in range(16))
+for _ in range(3):                             # 先调线粗，再调线色
+    ink, heavy = rim()
+    grow = np.clip(WIDE / heavy * (FUR - ink).sum() / (FUR - INK).sum(), 0.7, 1.5)
+    dark = cv2.erode(C.astype(np.float32), np.ones((3, 3))) if grow > 1 else cv2.dilate(C.astype(np.float32), np.ones((3, 3)))
+    C = C + (dark - C) * min(abs(grow - 1) * 1.6, 1)
+    ink, _ = rim(); line = np.clip((FUR[2] - C[..., 2:] - 2) / 15, 0, 1)          # 耳朵的粉红不跟着变深
+    C = np.clip(FUR - (FUR - C) * (1 + line * ((FUR - INK) / (FUR - ink) - 1)), 0, 255)
+print("线色 %s，份量 %.0f（要 %s、%.0f）" % (rim()[0].round(), rim()[1], INK, WIDE))
+cv2.imwrite(sys.argv[6], np.dstack([C, P[..., 3]]).astype(np.uint8))

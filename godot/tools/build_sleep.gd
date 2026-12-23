@@ -187,8 +187,9 @@ const POSES := [
 # the same poses in the soft style (new picture on the old rig): only what differs from POSES.
 # pictures: tools/curve/prep_pose.py puts them on the exact place of the old ones -> soft_sleep*.tscn
 const SOFT := {
-	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(800, 425), "face_rot": 0.09, "face_scale": 1.12},
-	"sleep_paws": {"tex": "res://art/soft/sleep_paws.png", "face": Vector2(956, 432), "face_rot": 0.09, "face_scale": 1.12, "story": "yawn"},
+	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(800, 425), "face_rot": 0.09, "face_scale": 1.12, "story": "peek", "quiet": Vector2(12.4, 14.4)},
+	"sleep_paws": {"tex": "res://art/soft/sleep_paws.png", "face": Vector2(956, 432), "face_rot": 0.09, "face_scale": 1.12, "story": "yawn", "quiet": Vector2(5.8, 7.8)},
+	"sleep_side": {"tex": "res://art/soft/sleep_side.png", "face": Vector2(452, 485), "face_rot": -0.57, "face_scale": 1.12, "story": "dream"},
 }
 const SOFT_INK := Color("d39a78")
 
@@ -500,6 +501,8 @@ func build(P: Dictionary) -> void:
 		zzz.position = P.zzz
 		zzz.color = P.get("zzz_color", zzz.color)
 		zzz.z_index = 1
+		if P.has("quiet"):
+			zzz.quiet = P.quiet
 		attach(root, zzz, root)
 	# ---- animation ----
 	var a := Animation.new()

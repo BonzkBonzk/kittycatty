@@ -164,4 +164,5 @@
 - 表情表 第 2 版 MAHelwIxq6I：用安心闭眼、睡着嘴微张、圆圆泪眼、放松笑；第 1、2、6 个头眼皮还是斜切，不用。Drive：soft_faces_v2.png 1QJKaCDPLOORNbrGgj4rjVGRnNgeJXZL1。
 - 蜷着睡 MAHelhUklHk（没有脸，脸用上面的表情）。Drive：soft_sleep_v1.png 1sNoKBrjbtUjgnocNPL0iFfUFyLNQHqhD。没给参考图的测试 MAHelvAOwBg 不用。
 - 头搁爪上 MAHel98arg8。Drive：soft_sleep_paws_v1.png 15TIOii8c2pMXVnlUJIOeel_3nFHOCA8O。
+- 侧躺 MAHel7xxYHY。Drive：soft_sleep_side_v1.png 1MHfLLVoaISlRiUd6GSoPEpCYAdEf8YFQ。
 - 其他睡姿的参考图（旧图）：肚子朝天 MAHel9ohBO8、侧躺 MAHel_yvAU4、趴平 MAHel8xk9PE、头搁爪上 MAHel3M-MKg。

@@ -4,6 +4,7 @@ extends Node2D
 
 const Z_COL := Color("b45a2a")
 @export var color := Z_COL
+@export var quiet := Vector2(-1, -1)      # from .. to: it is awake for a moment, no Z
 const EVERY := 1.3
 const LIFE := 3.9
 
@@ -26,6 +27,9 @@ func _z(c: Vector2, s: float, a: float) -> void:
 
 func _draw() -> void:
 	var t := _t()
+	var loud := 1.0 - smoothstep(quiet.x - 0.25, quiet.x + 0.15, t) * (1.0 - smoothstep(quiet.y, quiet.y + 0.5, t))
+	if loud < 0.01:
+		return
 	var first := int(floor((t - LIFE) / EVERY)) + 1
 	for i in range(first, int(floor(t / EVERY)) + 1):
 		var k := (t - i * EVERY) / LIFE
@@ -33,4 +37,4 @@ func _draw() -> void:
 			continue
 		var pos := Vector2(70 * k + 10 * sin(k * 5.0 + i), -230 * k)
 		var a: float = min(1.0, k / 0.15) * (1.0 - smoothstep(0.65, 1.0, k))
-		_z(pos, 36.0 + 34.0 * k, a)
+		_z(pos, 36.0 + 34.0 * k, a * loud)

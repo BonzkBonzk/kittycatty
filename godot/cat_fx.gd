@@ -16,7 +16,7 @@ const PINK := Color("f9c9bd")
 const BUTTER := Color("ffdf94")
 const Z_LIFE := 2.6
 const STAR_LIFE := 1.1
-const POP_LIFE := 0.35
+const POP_LIFE := 0.24
 const BUBBLE_AT := Vector2(46, 18)     # 泡泡贴着的点，从鼻子算；在嘴角外面，不挡嘴
 const BUBBLE_R := 38.0
 
@@ -84,10 +84,17 @@ func _pop(t: float) -> void:
 		return
 	var k := t / POP_LIFE
 	var c := _middle(BUBBLE_R * 0.8)
-	for i in 7:                        # 小水滴往四周散；上面那几滴飞得近，不碰眼睛
-		var d := Vector2.from_angle(TAU * i / 7.0 + 0.25)
-		var far := lerpf(24.0, 50.0 if d.y > -0.2 else 32.0, 1.0 - pow(1.0 - k, 2.0)) + 5.0 * (i % 2)
-		draw_line(c + d * far, c + d * (far + 9.0 * (1.0 - k)), Color(PINK.lerp(INK, 0.5), 1.0 - k * k), 6.0 * (1.0 - k * 0.5), true)
+	var out := 1.0 - pow(1.0 - k, 2.0)
+	var col := Color(INK.lerp(PINK, 0.35), 1.0 - k * k)
+	for i in 4:                        # 泡泡的边断成几段短弧，往外弹开
+		var a := TAU * i / 4.0 + 0.5
+		var arc := PackedVector2Array()
+		for n in 7:
+			arc.append(c + Vector2.from_angle(a + lerpf(-0.42, 0.42, n / 6.0) * (1.0 - 0.6 * k)) * BUBBLE_R * lerpf(0.8, 1.25, out))
+		draw_polyline(arc, col, 5.5 * (1.0 - 0.5 * k), true)
+	for i in 3:                        # 三颗小水珠
+		var d := Vector2.from_angle(TAU * i / 3.0 + 1.0)
+		draw_circle(c + d * BUBBLE_R * lerpf(0.5, 1.45, out), 6.0 * (1.0 - 0.6 * k), Color(PINK.lerp(INK, 0.3), 1.0 - k * k), true, -1.0, true)
 
 func _z(t: float, strong: float, n: int) -> void:
 	if t < 0.0 or t > Z_LIFE:
