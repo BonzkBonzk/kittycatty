@@ -17,13 +17,13 @@ static func rest(pose: String) -> Dictionary:
 	var sit := pose == "sit"
 	var k := 0.0 if sit else 1.0
 	return {"fwd": k, "rise": k, "tail": k, "bob": 0.0, "belly": 0.0, "hip_y": 0.0, "chest_y": 0.0,
-		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "bow": 0.0, "tail_bow": 0.0,
+		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "happy": 0.0, "smile": 0.0, "big": 0.0, "look": Vector2.ZERO, "bow": 0.0, "tail_bow": 0.0,
 		"amp": 0.0, "cyc": 0.0, "speed": 0.0,
 		"paws": {
 			"HN": {"off": Vector2.ZERO, "turn": 0.0},
 			"HF": {"off": Vector2(-190, 0) if sit else Vector2.ZERO, "turn": 0.0},
-			"FN": {"off": Vector2(-286, -18) if sit else Vector2.ZERO, "turn": 0.0},
-			"FF": {"off": Vector2(-366, -17) if sit else Vector2.ZERO, "turn": 0.0}}}
+			"FN": {"off": CurveArt.FN_SIT_PTS[5] - CurveArt.FN_PTS[5] if sit else Vector2.ZERO, "turn": 0.0},
+			"FF": {"off": CurveArt.FF_SIT_PTS[5] - CurveArt.FF_PTS[5] if sit else Vector2.ZERO, "turn": 0.0}}}
 
 func start() -> void:
 	pass

@@ -7,8 +7,8 @@ const PERIOD := 0.9
 const LEGS := {
 	"HN": {"phase": 0.0, "curl": 0.15, "lift": 24.0},
 	"HF": {"phase": 0.5, "curl": 0.15, "lift": 24.0},
-	"FN": {"phase": 0.75, "curl": 0.5, "lift": 14.0},
-	"FF": {"phase": 0.25, "curl": 0.5, "lift": 14.0},
+	"FN": {"phase": 0.75, "curl": 0.5, "lift": 19.0},
+	"FF": {"phase": 0.25, "curl": 0.5, "lift": 19.0},
 }
 var cyc := 0.0
 var amp := 0.0
@@ -74,3 +74,5 @@ func apply(o: Dictionary, _t: float, d: float) -> void:
 	o.hip_y = 4.0 * a * sin(TAU * (cyc - 0.05))
 	o.chest_y = 3.0 * a * sin(TAU * (cyc + 0.70))
 	o.head_rot = a * 0.012 * sin(TAU * (cyc * 2.0 - 0.15))
+	o.smile = smoothstep(0.5, 1.0, a) * smoothstep(0.0, 0.15, sin(TAU * cyc / 6.0))      # walks along happily: three steps smiling, three not
+	o.look = Vector2(4, 0) * a

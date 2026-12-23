@@ -22,6 +22,19 @@ var act: CatAction
 var t := 0.0
 var queue: Array[String] = []
 var speed := 0.0            # floor speed, for the stage
+## what an awake cat does by itself, on top of every action: [from second, eyes to, head tilt, head shift]. Eyes go first, the head follows.
+const LOOK_ROUND := 13.0
+const LOOKS := [
+	[0.0, Vector2.ZERO, 0.0, Vector2.ZERO],
+	[1.1, Vector2(9, -3), 0.025, Vector2(5, -2)],
+	[2.9, Vector2(-8, 1), -0.03, Vector2(-5, 1)],
+	[4.6, Vector2(-3, -6), -0.055, Vector2(-3, -5)],
+	[6.6, Vector2(2, 0), 0.0, Vector2.ZERO],
+	[8.3, Vector2(8, 5), 0.06, Vector2(6, 5)],
+	[10.2, Vector2(-6, -4), 0.035, Vector2(-2, -3)],
+	[11.9, Vector2.ZERO, 0.0, Vector2.ZERO]]
+const BLINKS: Array[float] = [1.0, 2.8, 5.4, 5.72, 8.2, 11.8]          # with the looks, once twice in a row
+const EARS := [[2.0, -1], [4.75, 1], [4.98, 1], [7.4, -1], [7.62, -1], [9.6, 1]]      # -1 = left, 1 = right
 var clock := 0.0            # breathing, tail, blinking: run on through every action
 
 func _init(c: CurveCat) -> void:
@@ -84,8 +97,42 @@ func _show(o: Dictionary) -> void:
 	cat.tail_bow = o.tail_bow
 	cat.breath = still * (0.5 - 0.5 * cos(TAU * clock / 2.8))
 	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15))
-	cat.blink = o.lid < 0.05 and o.yawn < 0.01 and fmod(clock, 3.7) > 3.58
-	cat.head_rot = o.head_rot
-	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath)
+	cat.blink = false
+	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn))
+	var calm: float = awake * (1.0 - o.bow) * lerpf(1.0, 0.5, o.amp)
+	var c := fmod(clock, LOOK_ROUND)
+	cat.look = _look(c, 1, 0.16) * lerpf(awake, calm, 0.5) + o.look
+	cat.shut = _blink(c) * awake
+	cat.ear_l = _ear(c, -1)
+	cat.ear_r = _ear(c, 1)
+	cat.happy = o.happy
+	cat.smile = o.smile
+	cat.big = o.big
+	cat.head_rot = o.head_rot + _look(c - 0.12, 2, 0.5) * calm
+	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath) + _look(c - 0.12, 3, 0.5) * calm
 	speed = o.speed
 	cat.refresh()
+
+## where the look is at second c; col = column of LOOKS, take = how long a change takes
+func _look(c: float, col: int, take: float) -> Variant:
+	var v: Variant = LOOKS[0][col]
+	for l in LOOKS:
+		v = lerp(v, l[col], smoothstep(0.0, take, c - l[0]))
+	return v
+
+## shuts fast, opens slower
+func _blink(c: float) -> float:
+	var m := 0.0
+	for b in BLINKS:
+		var u := c - b
+		if u > 0.0 and u < 0.30:
+			m = maxf(m, smoothstep(0.0, 0.07, u) * (1.0 - smoothstep(0.11, 0.30, u)))
+	return m
+
+func _ear(c: float, side: int) -> float:
+	var m := 0.0
+	for e in EARS:
+		var u: float = c - e[0]
+		if e[1] == side and u > 0.0 and u < 0.22:
+			m += sin(PI * u / 0.22)
+	return m

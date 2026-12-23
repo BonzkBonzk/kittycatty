@@ -43,7 +43,7 @@ func _fit() -> void:
 	var vs := get_viewport_rect().size
 	var z: float = min(vs.x / (1290.0 + 120.0 * cat.bow), vs.y / 1500.0)
 	cam.zoom = Vector2(z, z)
-	cam.position = Vector2(500.0 + lerpf(-450.0, 0.0, cat.fwd) + 45.0 * cat.bow, 560)
+	cam.position = Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 560)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
@@ -73,11 +73,11 @@ func _draw() -> void:
 	for i in range(-20, 22):
 		var x := i * 160.0 - scroll
 		draw_line(Vector2(x, GROUND_Y + 40), Vector2(x + 50, GROUND_Y + 40), Color("f0dfc8"), 6.0, true)
-	var c := lerpf(60.0, 470.0, cat.fwd) + 95.0 * cat.bow
+	var c := lerpf(100.0, 470.0, cat.fwd) + 95.0 * cat.bow
 	var rx := lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow
-	for k in 3:                         # soft edge
+	for k in 8:                         # soft edge
 		var pts := PackedVector2Array()
 		for i in 48:
 			var a := TAU * i / 48.0
-			pts.append(Vector2(c, GROUND_Y - 12) + Vector2(cos(a) * (rx + 40.0 - k * 18.0), sin(a) * (40.0 - k * 6.0)))
-		draw_colored_polygon(pts, Color(0.72, 0.5, 0.36, 0.09))
+			pts.append(Vector2(c - 25.0, GROUND_Y - 26) + Vector2(cos(a) * (rx + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0)))
+		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))

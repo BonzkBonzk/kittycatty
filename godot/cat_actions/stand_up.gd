@@ -30,3 +30,4 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var reach := hump(0.1, 2.0, t)
 	o.head_rot = 0.07 * reach
 	o.head_off = Vector2(8.0, 9.0) * reach
+	o.look = Vector2(6, 3) * reach          # looks where it is going

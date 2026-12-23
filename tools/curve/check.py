@@ -19,7 +19,8 @@ def poly(*q):
     return m
 area = np.array([poly(np.vstack([P(f['cat']['rump']), P(f['cat']['belly']), P(f['cat']['chest'])]), P(f['cat']['back'])).sum() for f in fr], float)
 STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand.json'))); area /= STAND['area']; t = np.array([f['t'] for f in fr])
-say(area.min() > .82 and area.max() < 1.08, '体型', f'站着算 100%，整段在 {area.min()*100:.0f}%–{area.max()*100:.0f}%（要在 82–108）')
+PO = np.array([[1.] * 6] + STAND['pose']); top_ = lambda i, lim: max(lim, PO[:, i].max() * 1.03); low_ = lambda i, lim: min(lim, PO[:, i].min() * .97)      # 上下限 = 原本的，或用户图里坐 / 趴低本身的样子再放 3%
+say(area.min() > low_(0, .82) and area.max() < top_(0, 1.08), '体型', f'站着算 100%，整段在 {area.min()*100:.0f}%–{area.max()*100:.0f}%（要在 {low_(0, .82)*100:.0f}–{top_(0, 1.08)*100:.0f}）')
 # 总面积会骗人（变长 + 变细 = 面积不变）：背的长度、三处身体粗细要分开量
 def shape(f):
     b, u = P(f['cat']['rump']), np.vstack([P(f['cat']['belly']), P(f['cat']['chest'])]); top = b[:int(len(b) * .55)]
@@ -27,9 +28,9 @@ def shape(f):
 q = np.array([shape(f) for f in fr]) / STAND['shape']
 for i, n in enumerate(('背长', '肩膀粗细', '身体中段粗细', '屁股粗细')):
     k = np.abs(q[:, i] - 1).argmax()
-    say(q[:, i].min() > .85 and q[:, i].max() < 1.15, n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={t[k]:.2f}，要在 85–115）')
+    say(q[:, i].min() > low_(i + 1, .85) and q[:, i].max() < top_(i + 1, 1.15), n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={t[k]:.2f}，要在 {low_(i + 1, .85)*100:.0f}–{top_(i + 1, 1.15)*100:.0f}）')
 rc = [max(f['reach'].values(), default=1) for f in fr if f.get('reach')]
-if rc: say(max(rc) < 1.15, '前腿被拉长', f'肩到脚最长 {max(rc)*100:.0f}%（上限 115）')
+if rc: say(max(rc) < top_(5, 1.15), '前腿被拉长', f'肩到脚最长 {max(rc)*100:.0f}%（上限 {top_(5, 1.15)*100:.0f}）')
 LIM = 1.32
 for id, n in (('FN', '近侧前腿'), ('FF', '远侧前腿'), ('HF', '远侧后腿')):
     q = [P(f['cat'][id]) for f in fr]; L = np.array([np.hypot(*(a[2] - (a[0] + a[1]) / 2)) for a in q]); L /= STAND[id]; k = L.argmax()

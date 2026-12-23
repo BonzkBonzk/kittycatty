@@ -27,7 +27,14 @@ extends Node2D
 		blink = v
 		queue_redraw()
 
+var look := Vector2.ZERO    # where the eyes go
+var shut := 0.0             # blink
+var happy := 0.0            # eyes ⌒ ⌒
+var smile := 0.0            # little open mouth (from the user's picture)
+var big := 0.0              # eyes wide open
+var sit := false             # the mouth of the sitting drawing
 var crayon := false          # soft crayon style
+const NOSE_AT := Vector2(814.5, 342)      # = CurveCat.NOSE
 const EYE_DARK := Color("4a2c1a")
 const IRIS := Color("9a6030")
 const PUPIL := Color("2e1a10")
@@ -66,8 +73,26 @@ func _quad(a: Vector2, c: Vector2, b: Vector2) -> PackedVector2Array:
 		pts.append(a.lerp(c, u).lerp(c.lerp(b, u), u))
 	return pts
 
+func _pic(tex: Texture2D, at: Vector2, r: Vector2) -> void:
+	draw_texture_rect(tex, Rect2(at - NOSE_AT - r, r * 2.0), false)
+
 func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
-	var d := Color("553a29") if crayon else EYE_DARK
+	var d := Color("5a3f2d") if crayon else EYE_DARK
+	if crayon and yawn <= 0.35 and happy > 0.5:              # the closed eye upside down = happy
+		var l := side > 0.0
+		var at: Vector2 = CurveArt.SHUT_L_AT if l else CurveArt.SHUT_R_AT
+		var r: Vector2 = CurveArt.SHUT_L_R if l else CurveArt.SHUT_R_R
+		draw_set_transform(at - NOSE_AT, 0.0, Vector2(1, -1.25))
+		draw_texture_rect(CurveArt.SHUT_L if l else CurveArt.SHUT_R, Rect2(-r, r * 2.0), false)
+		draw_set_transform(Vector2.ZERO)
+		return
+	if crayon and (yawn > 0.35 or lid > 0.62 or shut > 0.75):      # shut / squeezed eyes cut out of the pictures
+		var l := side > 0.0
+		if yawn > 0.35:
+			_pic(CurveArt.TIGHT_L if l else CurveArt.TIGHT_R, CurveArt.TIGHT_L_AT if l else CurveArt.TIGHT_R_AT, CurveArt.TIGHT_L_R if l else CurveArt.TIGHT_R_R)
+		else:
+			_pic(CurveArt.SHUT_L if l else CurveArt.SHUT_R, CurveArt.SHUT_L_AT if l else CurveArt.SHUT_R_AT, CurveArt.SHUT_L_R if l else CurveArt.SHUT_R_R)
+		return
 	if yawn > 0.35:
 		# squeezed shut: ">" for the left eye, "<" for the right
 		var w := rx * 0.9
@@ -91,13 +116,15 @@ func _eye(c: Vector2, rx: float, ry: float, side: float) -> void:
 	var tilt := -0.32 * side * sleepy
 	var top := c.y - ry + 2.0 * ry * l
 	if crayon:                    # button eyes: dark brown, one small glint
-		var open := 1.0 - l            # sleepy: the eye gets flatter from above (a straight lid looks angry)
-		var m := c + Vector2(0, ry * 0.83 * l * 0.75)
-		var h := ry * 0.83 * open
-		_ell(m, rx * 0.8, h, d)
-		_ell(m + Vector2(0, h * 0.43), rx * 0.52, h * 0.43, Color("80573f"))
-		_ell(m + Vector2(0, h * 0.24), rx * 0.5, h * 0.43, d)
-		_ell(m + Vector2(-2, -h * 0.53), 6.0, 7.0 * open, Color(1, 0.98, 0.94))
+		# the eye cut out of the picture; sleepy = it gets flatter from above
+		var left := side > 0.0
+		var at: Vector2 = CurveArt.EYE_L_AT if left else CurveArt.EYE_R_AT
+		var r: Vector2 = CurveArt.EYE_L_R if left else CurveArt.EYE_R_R
+		l = maxf(l, maxf(shut, happy * 1.4) * 0.85)
+		var m := at - NOSE_AT + look + Vector2(0, r.y * l * 0.75)
+		r *= 1.0 + 0.13 * big
+		r.y *= 1.0 - l
+		draw_texture_rect(CurveArt.EYE_L if left else CurveArt.EYE_R, Rect2(m - r, r * 2.0), false)
 		return
 	_ell(c, rx, ry, EYE_DARK, top, tilt, c.x)
 	_ell(c + Vector2(0, ry * 0.18), rx * 0.72, ry * 0.62, IRIS, top + 5.0, tilt, c.x)
@@ -218,8 +245,6 @@ func _tear(c: Vector2, r: float) -> void:
 func _draw() -> void:
 	var ink := Color("b9764f") if crayon else LINE
 	if crayon:
-		_soft_dot(Vector2(-150, 24), 40.0, Color(0.99, 0.7, 0.64, 0.42))
-		_soft_dot(Vector2(132, 6), 36.0, Color(0.99, 0.7, 0.64, 0.42))
 		_eye(Vector2(-115, -26), 35, 41, 1.0)
 		_eye(Vector2(80, -42), 33, 39, -1.0)
 	else:
@@ -228,21 +253,31 @@ func _draw() -> void:
 		_eye(Vector2(-93, -38), 33, 40, 1.0)
 		_eye(Vector2(84, -46), 31, 39, -1.0)
 	# tears sit at the outer-lower corner of each eye
-	_tear(Vector2(-154, -2) if crayon else Vector2(-129, -14), 11.0 * tear)
-	_tear(Vector2(114, -16) if crayon else Vector2(118, -20), 12.0 * tear)
+	if not crayon:            # the pictures have no tears
+		_tear(Vector2(-129, -14), 11.0 * tear)
+		_tear(Vector2(118, -20), 12.0 * tear)
 	var tt := _t()
 	if marks:
 		_burst(Vector2(-300, -150), daze(), tt)
 		_burst(Vector2(285, -170), daze(), tt + 1.3)
-	var nose := _quad(Vector2(-10, 0), Vector2(0, -7), Vector2(10, 0))
-	nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
-	if crayon:
-		nose = Transform2D(0.0, Vector2(1.35, 1.2), 0.0, Vector2(0, -1)) * nose
-		draw_colored_polygon(nose, Color("f8b3a2"))
-	else:
+	if not crayon:
+		var nose := _quad(Vector2(-10, 0), Vector2(0, -7), Vector2(10, 0))
+		nose.append_array(_quad(Vector2(10, 0), Vector2(0, 12), Vector2(-10, 0)))
 		draw_colored_polygon(nose, Color("e88e92"))
-	if yawn > 0.04:
+	if crayon and yawn > 0.04:          # the big tilted yawn from the user's picture; it opens downwards from the nose
+		var r := CurveArt.YAWN_RECT
+		var k := Vector2(lerpf(0.35, 1.0, yawn), lerpf(0.12, 1.0, yawn))
+		var top := Vector2(0, r.position.y - NOSE_AT.y)
+		draw_texture_rect(CurveArt.YAWN, Rect2(top + Vector2((r.position.x - NOSE_AT.x) * k.x, 0), r.size * k), false)
+	elif yawn > 0.04:
 		_yawn_mouth()
+	elif crayon and smile > 0.05:
+		var r := CurveArt.SMILE_R
+		var top := CurveArt.SMILE_AT - NOSE_AT - Vector2(0, r.y)
+		var k := Vector2(lerpf(0.6, 1.0, smile), lerpf(0.3, 1.0, smile)) * 0.9
+		draw_texture_rect(CurveArt.SMILE, Rect2(top - Vector2(r.x * k.x, 0), r * 2.0 * k), false)
+	elif crayon:
+		_pic(CurveArt.MOUTH_SIT if sit else CurveArt.MOUTH, CurveArt.MOUTH_SIT_AT if sit else CurveArt.MOUTH_AT, CurveArt.MOUTH_SIT_R if sit else CurveArt.MOUTH_R)
 	else:
 		# slack jaw while drowsy: a small open mouth under the ω, and a bit of drool when asleep
 		var slack := 0.0 if crayon else smoothstep(0.5, 0.8, lid)
@@ -255,11 +290,7 @@ func _draw() -> void:
 		draw_polyline(_quad(Vector2(0, 14), Vector2(-9, 24), Vector2(-18, 16)), ink, 5.5 if crayon else 4.0, true)
 		draw_polyline(_quad(Vector2(0, 14), Vector2(9, 24), Vector2(18, 16)), ink, 5.5 if crayon else 4.0, true)
 	var up := -14.0 * yawn
-	if crayon:                    # short, thick, round whiskers
-		for w in [[Vector2(-175, 15), Vector2(-233, 9 + up)], [Vector2(-169, 39), Vector2(-215, 57 + up * 0.5)], [Vector2(140, -18), Vector2(222, -49 + up)], [Vector2(142, 9), Vector2(222, 22 + up * 0.5)]]:
-			draw_line(w[0], w[1], Color("d59c70"), 7.5, true)
-			for q in w:
-				draw_circle(q, 3.75, Color("d59c70"))
+	if crayon:                    # nose, cheeks and whiskers are part of the picture
 		return
 	draw_line(Vector2(-146, -6), Vector2(-206, -14 + up), WHISKER, 3.0, true)
 	draw_line(Vector2(-146, 6), Vector2(-204, 12 + up * 0.5), WHISKER, 3.0, true)
