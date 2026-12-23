@@ -22,8 +22,8 @@ static func rest(pose: String) -> Dictionary:
 		"paws": {
 			"HN": {"off": Vector2.ZERO, "turn": 0.0},
 			"HF": {"off": Vector2(-190, 0) if sit else Vector2.ZERO, "turn": 0.0},
-			"FN": {"off": Vector2(-314, -14) if sit else Vector2.ZERO, "turn": 0.0},
-			"FF": {"off": Vector2(-428, -14) if sit else Vector2.ZERO, "turn": 0.0}}}
+			"FN": {"off": Vector2(-286, -18) if sit else Vector2.ZERO, "turn": 0.0},
+			"FF": {"off": Vector2(-366, -17) if sit else Vector2.ZERO, "turn": 0.0}}}
 
 func start() -> void:
 	pass

@@ -1,7 +1,7 @@
 extends CatAction
 ## 伸懒腰：前脚一步步伸出去 → 胸口趴低、屁股和尾巴翘高 → 打哈欠、发抖 → 前脚不动，身体往前收、后脚跟上 → 站好。
 ## 身体只由脊椎弯（curve_cat.gd 的 _bend），长度和粗细不变；不要再用"把线拉到另一张图"的做法。
-const REACH := 215.0        # how far the front paws walk out; later the body follows by exactly this much
+const REACH := 226.0        # how far the front paws walk out; later the body follows by exactly this much
 const OUT := {"FN": [[0.30, 0.62], [0.95, 1.27]], "FF": [[0.62, 0.95], [1.27, 1.60]]}
 const FOLLOW := {
 	"HN": [[3.70, 4.00], [4.20, 4.45], [4.70, 4.95]],
@@ -49,4 +49,4 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.tear = ss(2.3, 2.9, t) * (1.0 - ss(3.5, 4.0, t))
 	o.head_rot = 0.05 * hump(0.4, 1.7, t) - 0.10 * full + 0.006 * shake
 	# the neck gives way too: the chin comes down towards the paws
-	o.head_off = Vector2(30, 12) * low + Vector2(0, -16.0 * full)
+	o.head_off = Vector2(30, 58) * low + Vector2(0, -16.0 * full)

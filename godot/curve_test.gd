@@ -14,15 +14,11 @@ var floor_x := 0.0          # how far the floor has moved in all
 var last := "all"
 var stop_at := INF
 var _js: JavaScriptObject
-var _js2: JavaScriptObject
-var _paper: CanvasLayer
-var _plain := RenderingServer.get_default_clear_color()
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	player = CatPlayer.new(cat)
-	var st := OS.get_environment("CAT_STYLE")
-	set_style(st if st != "" else "crayon")
+	RenderingServer.set_default_clear_color(Color("fdf5e8"))
 	var env := OS.get_environment("CAT_PLAY")
 	show_action(env if env != "" else "all")
 	# recording: ask the walk to stop after some seconds, to see it come to rest
@@ -31,8 +27,6 @@ func _ready() -> void:
 	if OS.has_feature("web"):
 		_js = JavaScriptBridge.create_callback(func(a: Array) -> void: show_action(str(a[0])))
 		JavaScriptBridge.get_interface("window").catPlay = _js
-		_js2 = JavaScriptBridge.create_callback(func(a: Array) -> void: set_style(str(a[0])))
-		JavaScriptBridge.get_interface("window").catStyle = _js2
 	_step(0.0)
 	_fit()
 
@@ -45,30 +39,11 @@ func show_action(name: String) -> void:
 	for a in list.slice(1):
 		player.play(a)
 
-## "rope" = rope outline, "crayon" = soft crayon on paper, "crayon_dots" = the same with dot eyes
-func set_style(name: String) -> void:
-	cat.crayon = name.begins_with("crayon")
-	cat.dots = name == "crayon_dots"
-	RenderingServer.set_default_clear_color(Color("f3d5ae") if cat.crayon else _plain)
-	if _paper == null:
-		_paper = CanvasLayer.new()
-		var r := TextureRect.new()
-		r.texture = preload("res://art/curve/paper.png")
-		r.stretch_mode = TextureRect.STRETCH_TILE
-		r.set_anchors_preset(Control.PRESET_FULL_RECT)
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var m := CanvasItemMaterial.new()
-		m.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
-		r.material = m
-		_paper.add_child(r)
-		add_child(_paper)
-	_paper.visible = cat.crayon
-
 func _fit() -> void:
 	var vs := get_viewport_rect().size
-	var z: float = min(vs.x / (1240.0 + 110.0 * cat.bow), vs.y / 1500.0)
+	var z: float = min(vs.x / (1290.0 + 120.0 * cat.bow), vs.y / 1500.0)
 	cam.zoom = Vector2(z, z)
-	cam.position = Vector2(500.0 + lerpf(-460.0, 0.0, cat.fwd) + 65.0 * cat.bow, 560)
+	cam.position = Vector2(500.0 + lerpf(-450.0, 0.0, cat.fwd) + 45.0 * cat.bow, 560)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
@@ -94,14 +69,15 @@ func _step(d: float) -> void:
 	floor_x += player.speed * d
 
 func _draw() -> void:
-	draw_rect(Rect2(-3000, GROUND_Y + 8, 7000, 3000), Color("ebc899") if cat.crayon else Color(0.91, 0.86, 0.79))
+	draw_rect(Rect2(-3000, GROUND_Y - 48, 7000, 3000), Color("f9ecd9"))
 	for i in range(-20, 22):
 		var x := i * 160.0 - scroll
-		draw_line(Vector2(x, GROUND_Y + 40), Vector2(x + 50, GROUND_Y + 40), Color("dcb684") if cat.crayon else Color(0.84, 0.78, 0.7), 6.0, true)
+		draw_line(Vector2(x, GROUND_Y + 40), Vector2(x + 50, GROUND_Y + 40), Color("f0dfc8"), 6.0, true)
 	var c := lerpf(60.0, 470.0, cat.fwd) + 95.0 * cat.bow
 	var rx := lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow
-	var pts := PackedVector2Array()
-	for i in 48:
-		var a := TAU * i / 48.0
-		pts.append(Vector2(c, GROUND_Y - 6) + Vector2(cos(a) * rx, sin(a) * 26))
-	draw_colored_polygon(pts, Color(0.55, 0.4, 0.3, 0.18))
+	for k in 3:                         # soft edge
+		var pts := PackedVector2Array()
+		for i in 48:
+			var a := TAU * i / 48.0
+			pts.append(Vector2(c, GROUND_Y - 12) + Vector2(cos(a) * (rx + 40.0 - k * 18.0), sin(a) * (40.0 - k * 6.0)))
+		draw_colored_polygon(pts, Color(0.72, 0.5, 0.36, 0.09))

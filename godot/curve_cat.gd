@@ -3,9 +3,9 @@ class_name CurveCat
 extends Node2D
 ## 曲线猫: the whole cat except the head is drawn live from curves, no pose pictures.
 ##   shape   = control points; every pose is one set of points, in-betweens are computed
-##   fill    = flat cream; outline = one strip of the approved cat's own rope outline (art/curve/rope.png)
+##   fill    = flat cream; outline = one strip of crayon strokes (art/curve/crayon.png)
 ##             laid along the curve, so moving a line never stretches the drawing
-##   head    = the approved walk cat's head picture, only ever moved / turned as a whole; face = sit_face.gd
+##   head    = lines too, moved / turned as a whole; face = sit_face.gd
 ##   paws    = drive the legs: a planted paw stays where it is, the leg above follows
 ## Coordinates = cat.png pixels (the approved walking cat stands exactly on its own drawing).
 ## Layers back to front: tail - far legs - trunk - near hind leg (one line with the back) - near front leg - head.
@@ -27,10 +27,8 @@ var head_off := Vector2.ZERO
 var head_rot := 0.0
 var paws := {}          # id -> {off: Vector2 from the standing spot, turn: radians}
 var body_fat := 1.0     # belly / back thickness (variant test)
-var fill := ROPE_FILL
+var fill := Color("fdf0e0")
 var line := Color.WHITE # tint of the rope
-var dots := false       # small dot eyes instead of the big ones
-var crayon := false     # drawing style: false = rope outline, true = soft crayon on paper
 var lid := 0.0
 var yawn := 0.0
 var blink := false
@@ -41,38 +39,34 @@ var reach := {}         # front legs: shoulder to paw, 1 = as long as when stand
 var report := {}        # what was drawn this frame, for the automatic check (tools/curve/check.py)
 var bad_fill := 0       # shapes that could not be filled (must stay 0)
 
-const ROPE_FILL := Color8(253, 238, 219)
-const ROPE: Texture2D = preload("res://art/curve/rope.png")
+const LINE_UP := Color("e0ac7e")
+const LINE_LOW := Color("c98c62")
+const SHADE := Color("e0ba99")
 const CRAYON: Texture2D = preload("res://art/curve/crayon.png")
-const CRAYON_FILL := Color("fce8cf")
-const CRAYON_LINE := Color("c27230")
-const CRAYON_W := 0.56                  # thinner than the rope
-const HEAD: Texture2D = preload("res://art/curve/head.png")
-const HEAD_AT := Vector2(430, 0)
 const NECK := Vector2(690, 480)         # the head turns around this point
-const NOSE := Vector2(786, 374)
-const HW := 15.5                        # half height of the rope strip
-const FAR := Color(0.95, 0.925, 0.895)
+const NOSE := Vector2(796, 342)
+const HW := 10.0                        # half height of the crayon strip
+const FAR := Color(0.965, 0.935, 0.90)
 const TAIL_I := 5                       # the tail hangs on this point of the back line
-const HEAD_SIT := Vector2(-400, -60)
+const HEAD_SIT := Vector2(-385, -60)
 
 # back + near hind leg, one line: neck, back, rump, heel, paw, up the shin, thigh crease
-const BACK_ST: Array[Vector2] = [Vector2(480, 318), Vector2(420, 300), Vector2(350, 294), Vector2(280, 308), Vector2(200, 345), Vector2(130, 410), Vector2(95, 480), Vector2(85, 560), Vector2(92, 640), Vector2(83, 720), Vector2(78, 800), Vector2(88, 848), Vector2(130, 866), Vector2(172, 858), Vector2(187, 825), Vector2(180, 785), Vector2(180, 750), Vector2(225, 715), Vector2(270, 675), Vector2(298, 640)]
-const BACK_SIT: Array[Vector2] = [Vector2(80, 352), Vector2(2, 370), Vector2(-84, 414), Vector2(-156, 496), Vector2(-200, 602), Vector2(-212, 712), Vector2(-200, 768), Vector2(-175, 808), Vector2(-130, 838), Vector2(-65, 855), Vector2(20, 864), Vector2(92, 867), Vector2(136, 868), Vector2(174, 862), Vector2(188, 837), Vector2(176, 805), Vector2(170, 775), Vector2(168, 690), Vector2(120, 612), Vector2(25, 582)]
+const BACK_ST: Array[Vector2] = [Vector2(454, 294), Vector2(400, 286), Vector2(334, 287), Vector2(267, 303), Vector2(200, 344), Vector2(128, 408), Vector2(94, 484), Vector2(78, 580), Vector2(74, 652), Vector2(68, 725), Vector2(68, 783), Vector2(84, 836), Vector2(149, 866), Vector2(200, 854), Vector2(226, 822), Vector2(217, 784), Vector2(222, 758), Vector2(250, 721), Vector2(274, 696), Vector2(291, 672)]
+const BACK_SIT: Array[Vector2] = [Vector2(64, 321), Vector2(-2, 332), Vector2(-60, 373), Vector2(-120, 450), Vector2(-150, 526), Vector2(-167, 606), Vector2(-178, 682), Vector2(-172, 752), Vector2(-138, 816), Vector2(-70, 856), Vector2(0, 868), Vector2(92, 871), Vector2(151, 869), Vector2(206, 854), Vector2(224, 820), Vector2(200, 772), Vector2(208, 710), Vector2(191, 638), Vector2(158, 594), Vector2(111, 571)]
 const BACK_PAW: Array[float] = [0, 0, 0, 0, 0, 0, 0, 0.06, 0.2, 0.5, 0.85, 1, 1, 1, 1, 0.92, 0.7, 0.35, 0.1, 0]
-const BELLY_ST: Array[Vector2] = [Vector2(262, 700), Vector2(320, 715), Vector2(400, 728), Vector2(480, 718), Vector2(560, 718), Vector2(640, 728), Vector2(700, 712), Vector2(770, 680), Vector2(830, 648)]
-const BELLY_SIT: Array[Vector2] = [Vector2(162, 805), Vector2(179, 805), Vector2(202, 798), Vector2(224, 781), Vector2(262, 758), Vector2(298, 736), Vector2(334, 714), Vector2(362, 693), Vector2(385, 672)]
-const CHEST_ST: Array[Vector2] = [Vector2(830, 648), Vector2(870, 590), Vector2(898, 550), Vector2(903, 505), Vector2(890, 470)]
-const CHEST_SIT: Array[Vector2] = [Vector2(385, 672), Vector2(430, 612), Vector2(456, 560), Vector2(458, 500), Vector2(430, 445)]
-const FN_ST: Array[Vector2] = [Vector2(468, 672), Vector2(478, 720), Vector2(490, 770), Vector2(498, 830), Vector2(515, 868), Vector2(560, 885), Vector2(605, 875), Vector2(625, 850), Vector2(610, 815), Vector2(612, 780), Vector2(635, 735), Vector2(658, 672)]
-const FN_SIT: Array[Vector2] = [Vector2(174, 690), Vector2(177, 745), Vector2(181, 790), Vector2(188, 831), Vector2(204, 857), Vector2(246, 870), Vector2(293, 865), Vector2(314, 837), Vector2(300, 801), Vector2(293, 770), Vector2(298, 712), Vector2(310, 655)]
-const FF_ST: Array[Vector2] = [Vector2(688, 640), Vector2(692, 730), Vector2(702, 780), Vector2(712, 830), Vector2(735, 862), Vector2(770, 872), Vector2(810, 864), Vector2(830, 838), Vector2(818, 805), Vector2(812, 770), Vector2(815, 710), Vector2(828, 620)]
-const FF_SIT: Array[Vector2] = [Vector2(285, 665), Vector2(286, 720), Vector2(288, 770), Vector2(292, 809), Vector2(305, 842), Vector2(342, 857), Vector2(375, 850), Vector2(389, 820), Vector2(381, 798), Vector2(369, 775), Vector2(382, 725), Vector2(402, 650)]
-const HF_ST: Array[Vector2] = [Vector2(265, 660), Vector2(265, 740), Vector2(266, 790), Vector2(272, 830), Vector2(290, 850), Vector2(325, 857), Vector2(365, 850), Vector2(382, 825), Vector2(370, 795), Vector2(366, 765), Vector2(370, 740), Vector2(378, 680)]
+const BELLY_ST: Array[Vector2] = [Vector2(255, 700), Vector2(320, 722), Vector2(400, 739), Vector2(480, 744), Vector2(560, 745), Vector2(640, 740), Vector2(700, 724), Vector2(770, 692), Vector2(833, 656)]
+const BELLY_SIT: Array[Vector2] = [Vector2(165, 790), Vector2(182, 795), Vector2(205, 794), Vector2(235, 785), Vector2(280, 768), Vector2(325, 745), Vector2(369, 718), Vector2(415, 690), Vector2(456, 652)]
+const CHEST_ST: Array[Vector2] = [Vector2(833, 656), Vector2(880, 601), Vector2(909, 550), Vector2(915, 500), Vector2(909, 460)]
+const CHEST_SIT: Array[Vector2] = [Vector2(456, 652), Vector2(486, 594), Vector2(511, 529), Vector2(513, 470), Vector2(504, 445)]
+const FN_ST: Array[Vector2] = [Vector2(462, 703), Vector2(474, 750), Vector2(482, 798), Vector2(496, 846), Vector2(526, 876), Vector2(576, 889), Vector2(628, 874), Vector2(662, 838), Vector2(662, 809), Vector2(653, 783), Vector2(663, 747), Vector2(682, 681)]
+const FN_SIT: Array[Vector2] = [Vector2(205, 690), Vector2(208, 745), Vector2(212, 790), Vector2(222, 836), Vector2(240, 860), Vector2(290, 871), Vector2(340, 859), Vector2(368, 827), Vector2(358, 790), Vector2(344, 765), Vector2(347, 703), Vector2(360, 652)]
+const FF_ST: Array[Vector2] = [Vector2(692, 640), Vector2(688, 725), Vector2(688, 785), Vector2(697, 835), Vector2(724, 866), Vector2(768, 875), Vector2(812, 866), Vector2(843, 836), Vector2(845, 808), Vector2(826, 772), Vector2(822, 720), Vector2(836, 645)]
+const FF_SIT: Array[Vector2] = [Vector2(345, 665), Vector2(346, 720), Vector2(350, 770), Vector2(358, 812), Vector2(374, 846), Vector2(402, 858), Vector2(440, 842), Vector2(460, 808), Vector2(453, 779), Vector2(435, 761), Vector2(442, 703), Vector2(460, 645)]
+const HF_ST: Array[Vector2] = [Vector2(252, 660), Vector2(250, 740), Vector2(250, 785), Vector2(258, 826), Vector2(285, 850), Vector2(328, 857), Vector2(370, 852), Vector2(392, 826), Vector2(391, 800), Vector2(377, 770), Vector2(372, 735), Vector2(380, 680)]
 const LEG_PAW: Array[float] = [0, 0.2, 0.6, 0.95, 1, 1, 1, 1, 0.95, 0.75, 0.35, 0]
 # tail, relative to the point it hangs on: upper root, over the tip, lower root
-const TAIL_ST: Array[Vector2] = [Vector2(105, -55), Vector2(50, -82), Vector2(35, -110), Vector2(52, -150), Vector2(40, -195), Vector2(-15, -215), Vector2(-70, -195), Vector2(-100, -135), Vector2(-95, -75), Vector2(-60, -30), Vector2(10, 14)]
-const TAIL_SIT: Array[Vector2] = [Vector2(40, 0), Vector2(-15, 40), Vector2(-52, 52), Vector2(-78, 32), Vector2(-92, -8), Vector2(-132, -28), Vector2(-176, -8), Vector2(-194, 48), Vector2(-172, 106), Vector2(-95, 134), Vector2(45, 82)]
+const TAIL_ST: Array[Vector2] = [Vector2(69, -65), Vector2(39, -98), Vector2(47, -129), Vector2(87, -153), Vector2(97, -193), Vector2(68, -235), Vector2(15, -249), Vector2(-55, -228), Vector2(-97, -164), Vector2(-102, -87), Vector2(-69, -22), Vector2(-7, 9)]
+const TAIL_SIT: Array[Vector2] = [Vector2(10, 108), Vector2(-33, 115), Vector2(-65, 84), Vector2(-58, 36), Vector2(-80, -11), Vector2(-127, -16), Vector2(-189, 22), Vector2(-211, 102), Vector2(-189, 167), Vector2(-142, 215), Vector2(-69, 227), Vector2(29, 196)]
 
 # ---- skeleton ----
 # Lines are not pulled from pose to pose any more: that made the back 35 % longer and the shoulders 20 % thinner.
@@ -80,18 +74,18 @@ const TAIL_SIT: Array[Vector2] = [Vector2(40, 0), Vector2(-15, 40), Vector2(-52,
 # distance from it. An action can only bend / turn the spine, so the body can't get longer, thinner or fatter.
 const HIP := Vector2(215, 540)
 const SPINE := 425.0                    # hip -> shoulder
-const BOW_HIP := 0.36                   # radians the spine points down at the hip / at the shoulder in a full bow
-const BOW_CHEST := 0.36
-const BOW_SHIFT := Vector2(-34, -40)     # the weight goes back
+const BOW_HIP := 0.43                   # radians the spine points down at the hip / at the shoulder in a full bow
+const BOW_CHEST := 0.365
+const BOW_SHIFT := Vector2(-12, -44)     # the weight goes back
 const FLOOR := 862.0
 const HIND_BEND: Array[float] = [1, 1, 1, 1, 1, 1, 1, 0.85, 0.55, 0.25, 0, 0, 0, 0, 0, 0, 0.1, 0.3, 0.5, 0.7]
 const PAW_LIES := 1.08
 # a front leg stretched out: even thickness, round end (a standing leg is wide at the top, turned over it looks like a wedge)
-const FN_OUT: Array[Vector2] = [Vector2(504, 655), Vector2(502, 715), Vector2(500, 770), Vector2(501, 822), Vector2(518, 864), Vector2(560, 885), Vector2(602, 868), Vector2(621, 828), Vector2(619, 790), Vector2(616, 755), Vector2(615, 715), Vector2(615, 655)]
+const FN_OUT: Array[Vector2] = [Vector2(520, 659), Vector2(518, 719), Vector2(516, 774), Vector2(517, 826), Vector2(534, 868), Vector2(576, 889), Vector2(618, 872), Vector2(637, 832), Vector2(635, 794), Vector2(632, 759), Vector2(631, 719), Vector2(631, 659)]
 const FF_OUT: Array[Vector2] = [Vector2(711, 620), Vector2(710, 700), Vector2(709, 757), Vector2(710, 809), Vector2(728, 851), Vector2(770, 872), Vector2(812, 855), Vector2(831, 815), Vector2(829, 777), Vector2(826, 742), Vector2(825, 700), Vector2(825, 620)]
 const SHOULDER := {"FN": Vector2(563, 560), "FF": Vector2(765, 560)}
 
-const TAIL_BOW: Array[Vector2] = [Vector2(100, 2), Vector2(38, -92), Vector2(28, -140), Vector2(30, -190), Vector2(16, -240), Vector2(-28, -262), Vector2(-70, -240), Vector2(-84, -185), Vector2(-78, -120), Vector2(-52, -58), Vector2(8, 6)]
+const TAIL_BOW: Array[Vector2] = [Vector2(92, 15), Vector2(32, -127), Vector2(48, -180), Vector2(95, -228), Vector2(108, -279), Vector2(70, -333), Vector2(6, -348), Vector2(-89, -291), Vector2(-136, -181), Vector2(-127, -79), Vector2(-70, -16), Vector2(0, 10)]
 
 var _face: Node2D
 
@@ -111,8 +105,7 @@ func refresh() -> void:
 	_face.yawn = yawn
 	_face.blink = blink
 	_face.tear = tear
-	_face.crayon = crayon
-	_face.dots = dots
+	_face.crayon = true
 	queue_redraw()
 
 func _head_xf() -> Transform2D:
@@ -200,12 +193,34 @@ func _fill(p: PackedVector2Array, c: Color) -> void:
 	if not ok:
 		bad_fill += 1
 
-## the rope: a ribbon along the curve, textured with the approved outline.
+## light and shadow: a band along a line, dark at the line and fading out `depth` px to its side.
+## It is computed from the same curve as the outline, so the shadow moves with the body in every pose.
+func _shade(c: PackedVector2Array, side: float, depth: float, k: float, from := 0.0, to := 1.0) -> void:
+	const FALL: Array[float] = [1.0, 0.62, 0.3, 0.09, 0.0]
+	var a := int(from * (c.size() - 1))
+	var b := int(to * (c.size() - 1))
+	if b - a < 3:
+		return
+	var pts := PackedVector2Array()
+	var col := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in range(a, b + 1):
+		var d := (c[mini(i + 5, c.size() - 1)] - c[maxi(i - 5, 0)]).normalized().orthogonal() * side
+		var u := float(i - a) / (b - a)
+		var e := smoothstep(0.0, 0.25, u) * smoothstep(1.0, 0.75, u)     # no hard start or end
+		for r in FALL.size():
+			pts.append(c[i] + d * depth * (0.35 + 0.65 * e) * r / (FALL.size() - 1.0))
+			col.append(Color(SHADE, k * e * FALL[r]))
+		if i < b:
+			var q := (i - a) * FALL.size()
+			for r in FALL.size() - 1:
+				idx.append_array([q + r, q + r + 1, q + r + FALL.size(), q + r + 1, q + r + FALL.size() + 1, q + r + FALL.size()])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col)
+
+## the crayon line: a ribbon along the curve, textured with the approved outline.
 ## t0 / t1 = px over which the line thins out at its start / end
 func _rope(c: PackedVector2Array, t0 := 0.0, t1 := 0.0, phase := 0.0, width := 1.0, tint := Color.WHITE) -> void:
-	if crayon:
-		width *= CRAYON_W
-	var per := 700.0 if crayon else 180.0
+	var per := 512.0
 	var n := c.size()
 	var total := 0.0
 	for i in n - 1:
@@ -226,9 +241,13 @@ func _rope(c: PackedVector2Array, t0 := 0.0, t1 := 0.0, phase := 0.0, width := 1
 		pts.append(c[i] - d.orthogonal() * w)
 		pts.append(c[i] + d.orthogonal() * w)
 		# the drawing's outline gets darker under the paws
-		var dk := line * lerpf(1.0, 0.93 if crayon else 0.68, smoothstep(815.0, 868.0, c[i].y))
+		var dk := LINE_UP.lerp(LINE_LOW, smoothstep(420.0, 860.0, c[i].y)) * line
 		dk.a = 1.0
 		dk *= tint
+		if t0 > 0.0:                      # the line also fades where it thins out
+			dk.a *= clampf(0.1 + 1.3 * at / t0, 0.0, 1.0)
+		if t1 > 0.0:
+			dk.a *= clampf(0.1 + 1.3 * (total - at) / t1, 0.0, 1.0)
 		col.append(dk)
 		col.append(dk)
 		uv.append(Vector2(s / per, 0.02))
@@ -237,12 +256,7 @@ func _rope(c: PackedVector2Array, t0 := 0.0, t1 := 0.0, phase := 0.0, width := 1
 			s += c[i].distance_to(c[i + 1])
 			var k := i * 2
 			idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), (CRAYON if crayon else ROPE).get_rid())
-	if crayon and tint.a == 1.0:          # round ends, like a crayon
-		if t0 == 0.0:
-			draw_circle(c[0], HW * width * 0.72, CRAYON_LINE, true, -1.0, true)
-		if t1 == 0.0:
-			draw_circle(c[n - 1], HW * width * 0.72, CRAYON_LINE, true, -1.0, true)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), CRAYON.get_rid())
 
 ## tufts of fur: short strokes that leave the outline and stick out a little, like in the drawing
 func _tufts(c: PackedVector2Array, at: Array[float], side: float, size := 1.0) -> void:
@@ -253,62 +267,51 @@ func _tufts(c: PackedVector2Array, at: Array[float], side: float, size := 1.0) -
 		var out := d.orthogonal() * side * 17.0 * size
 		_rope(_smooth(PackedVector2Array([c[i], (c[i] + c[j]) / 2.0 + out * 0.3, c[j] + out])), 0.0, 16.0, f * 700.0, 0.85)
 
-const HAIR := Color(1.25, 1.55, 2.6, 0.42)
-## soft crayon strokes inside an outline: several thin passes that start and stop at different places
-func _shade(c: PackedVector2Array, side: float) -> void:
-	var n := c.size()
-	for k in 6:
-		var a := int(n * fmod(0.07 + k * 0.137, 0.35))
-		var b := int(n * (1.0 - fmod(0.05 + k * 0.171, 0.35)))
-		var o := PackedVector2Array()
-		for i in range(a, b, 2):
-			var d := (c[mini(i + 2, n - 1)] - c[maxi(i - 2, 0)]).normalized()
-			o.append(c[i] - d.orthogonal() * side * (13.0 + k * 6.5))
-		if o.size() > 3:
-			_rope(o, 90.0, 90.0, k * 130.0, 0.85, Color(1.24, 1.5, 2.4, 0.34 - k * 0.04))
-
-# the head as lines (crayon style), traced from art/curve/head.png
-const EAR_L: Array[Vector2] = [Vector2(523, 216), Vector2(527, 150), Vector2(543, 95), Vector2(561, 54), Vector2(579, 39), Vector2(602, 49), Vector2(642, 88), Vector2(679, 126)]
-const EAR_R: Array[Vector2] = [Vector2(808, 108), Vector2(840, 75), Vector2(870, 46), Vector2(894, 30), Vector2(911, 40), Vector2(925, 82), Vector2(934, 135), Vector2(936, 204)]
-const FUR_TOP := [[Vector2(679, 126), Vector2(706, 110), Vector2(736, 84)], [Vector2(730, 109), Vector2(750, 100), Vector2(774, 94)], [Vector2(762, 113), Vector2(786, 108), Vector2(808, 108)]]
-const FUR_L := [[Vector2(523, 216), Vector2(504, 232), Vector2(480, 243)], [Vector2(506, 252), Vector2(486, 274), Vector2(466, 294)], [Vector2(497, 296), Vector2(477, 324), Vector2(459, 352)], [Vector2(494, 354), Vector2(482, 384), Vector2(480, 412)], [Vector2(506, 404), Vector2(508, 432), Vector2(520, 458)], [Vector2(532, 442), Vector2(552, 470), Vector2(592, 494)]]
-const FUR_R := [[Vector2(936, 204), Vector2(956, 224), Vector2(978, 242)], [Vector2(952, 254), Vector2(974, 284), Vector2(996, 314)], [Vector2(968, 322), Vector2(980, 350), Vector2(986, 380)], [Vector2(962, 376), Vector2(960, 412), Vector2(946, 444)], [Vector2(935, 428), Vector2(902, 468), Vector2(845, 499)]]
+# the head: traced from the picture the user approved (2026-12-24)
+const EAR_L: Array[Vector2] = [Vector2(496, 198), Vector2(496, 139), Vector2(513, 81), Vector2(531, 41), Vector2(556, 27), Vector2(589, 41), Vector2(625, 65), Vector2(658, 96)]
+const EAR_R: Array[Vector2] = [Vector2(771, 78), Vector2(807, 45), Vector2(844, 17), Vector2(873, 7), Vector2(896, 23), Vector2(916, 74), Vector2(929, 125), Vector2(938, 169)]
+const FUR_TOP := [[Vector2(658, 94), Vector2(684, 80), Vector2(709, 70)], [Vector2(698, 86), Vector2(733, 75), Vector2(767, 64)], [Vector2(748, 84), Vector2(762, 80), Vector2(773, 78)]]
+const FUR_L := [[Vector2(496, 198), Vector2(480, 219), Vector2(449, 240)], [Vector2(491, 235), Vector2(465, 256), Vector2(438, 282)], [Vector2(476, 281), Vector2(454, 314), Vector2(436, 344)], [Vector2(481, 337), Vector2(465, 372), Vector2(462, 404)], [Vector2(491, 384), Vector2(500, 410), Vector2(511, 445)], [Vector2(514, 420), Vector2(530, 446), Vector2(556, 466)], [Vector2(545, 441), Vector2(575, 470), Vector2(612, 486)]]
+const FUR_R := [[Vector2(938, 169), Vector2(964, 201), Vector2(987, 239)], [Vector2(956, 223), Vector2(978, 259), Vector2(1014, 288)], [Vector2(985, 299), Vector2(998, 322), Vector2(1004, 350)], [Vector2(989, 379), Vector2(978, 423), Vector2(956, 448)], [Vector2(956, 423), Vector2(931, 463), Vector2(880, 490)]]
+const CHIN: Array[Vector2] = [Vector2(480, 408), Vector2(520, 452), Vector2(590, 490), Vector2(680, 512), Vector2(780, 517), Vector2(850, 506), Vector2(890, 484)]
+const SOFT_L := [1.0, 1.0, 1.0, 1.0, 0.45, 0.4, 0.25]      # the fur fades out where the head sits on the body
 
 func _head() -> void:
 	var el := _smooth(PackedVector2Array(EAR_L))
 	var er := _smooth(PackedVector2Array(EAR_R))
 	var skin := el.duplicate()
 	for f in FUR_TOP:
-		skin.append_array(PackedVector2Array(f))
+		skin.append(f[1])
 	skin.append_array(er)
 	for f in FUR_R:
-		skin.append_array(PackedVector2Array(f))
-	skin.append_array(PackedVector2Array([Vector2(800, 520), Vector2(700, 530), Vector2(640, 512)]))
-	for i in range(FUR_L.size() - 1, -1, -1):
-		var f: Array = FUR_L[i].duplicate()
-		f.reverse()
-		skin.append_array(PackedVector2Array(f))
+		skin.append_array(PackedVector2Array(f.slice(0, 2)))
+	for i in range(CHIN.size() - 1, -1, -1):
+		skin.append(CHIN[i])
+	for i in range(3, -1, -1):
+		skin.append(FUR_L[i][1])
+		skin.append(FUR_L[i][0])
 	_fill(skin, fill)
-	var pink := Color("fbc0a2")
-	_fill(_smooth(PackedVector2Array([Vector2(592, 88), Vector2(622, 116), Vector2(640, 148), Vector2(604, 166), Vector2(574, 188), Vector2(571, 148), Vector2(579, 112), Vector2(592, 88)])), pink)
-	_fill(_smooth(PackedVector2Array([Vector2(880, 76), Vector2(858, 100), Vector2(846, 134), Vector2(872, 146), Vector2(896, 160), Vector2(901, 128), Vector2(894, 96), Vector2(880, 76)])), pink)
-	_rope(_smooth(PackedVector2Array([Vector2(592, 88), Vector2(622, 116), Vector2(641, 148)])), 0.0, 0.0, 40.0, 0.9)
-	_rope(_smooth(PackedVector2Array([Vector2(880, 76), Vector2(858, 100), Vector2(845, 136)])), 0.0, 0.0, 240.0, 0.9)
-	_rope(el, 0.0, 0.0, 0.0)
+	_shade(_smooth(PackedVector2Array(CHIN)), 1.0, 46.0, 0.36)
+	_shade(_smooth(PackedVector2Array([Vector2(1008, 270), Vector2(1000, 370), Vector2(955, 440), Vector2(890, 484)])), -1.0, 55.0, 0.35)
+	report["head"] = Array(skin)
+	var pink := Color("fbc3b4")
+	_fill(_smooth(PackedVector2Array([Vector2(560, 70), Vector2(590, 88), Vector2(612, 122), Vector2(585, 136), Vector2(566, 164), Vector2(545, 180), Vector2(540, 138), Vector2(546, 96), Vector2(560, 70)])), pink)
+	_fill(_smooth(PackedVector2Array([Vector2(874, 46), Vector2(850, 70), Vector2(836, 104), Vector2(862, 114), Vector2(880, 124), Vector2(902, 140), Vector2(898, 98), Vector2(888, 64), Vector2(874, 46)])), pink)
+	_rope(_smooth(PackedVector2Array([Vector2(566, 72), Vector2(594, 92), Vector2(614, 126)])), 0.0, 14.0, 50.0, 0.45, Color(1.05, 1.1, 1.2, 0.8))
+	_rope(_smooth(PackedVector2Array([Vector2(868, 48), Vector2(848, 72), Vector2(834, 106)])), 0.0, 14.0, 90.0, 0.45, Color(1.05, 1.1, 1.2, 0.8))
+	_rope(el)
 	_rope(er, 0.0, 0.0, 300.0)
 	var ph := 0.0
-	for group in [FUR_TOP, FUR_L, FUR_R]:
-		for i in group.size():
+	for g in [FUR_TOP, FUR_L, FUR_R]:
+		for i in g.size():
 			ph += 97.0
-			_rope(_smooth(PackedVector2Array(group[i])), 0.0, 60.0 if group != FUR_TOP and i == group.size() - 1 else 0.0, ph)
-			if i + 1 < group.size():
-				_rope(PackedVector2Array([group[i][2], group[i][2].lerp(group[i + 1][0], 0.5), group[i + 1][0]]), 0.0, 14.0, ph + 40.0, 0.85)
-	for k in 3:                         # hairs under the chin
-		var q := Vector2(640 + k * 26.0, 486 + k * 5.0)
-		_rope(_smooth(PackedVector2Array([q, q + Vector2(6, 9), q + Vector2(15, 16)])), 0.0, 10.0, k * 60.0, 0.6, HAIR)
+			var a: float = SOFT_L[i] if g == FUR_L else 1.0
+			_rope(_smooth(PackedVector2Array(g[i])), 10.0, 40.0 if a < 1.0 or (g == FUR_R and i == 4) else 12.0, ph, 0.88, Color(1, 1, 1, a))
+			if i + 1 < g.size() and a == 1.0 and g != FUR_TOP:      # back in, to where the next tuft starts
+				_rope(PackedVector2Array([g[i][2], g[i][2].lerp(g[i + 1][0], 0.5), g[i + 1][0]]), 12.0, 12.0, ph + 40.0, 0.7)
 
 func _toes(c: Vector2, turn: float) -> void:
-	for dx in [-8.0, 29.0]:
+	for dx in [-6.0, 38.0]:
 		var q := PackedVector2Array([Vector2(dx, -32), Vector2(dx + 7, -21), Vector2(dx + 4, -6)])
 		for i in 3:
 			q[i] = c + q[i].rotated(turn)
@@ -317,8 +320,21 @@ func _toes(c: Vector2, turn: float) -> void:
 func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	_place(p, LEG_PAW, id, (p[3] + p[8]) / 2.0)
 	var c := _smooth(p)
-	_fill(c, fill * FAR if far else fill)
-	_rope(c, 0.0 if far else 40.0, 0.0 if far else 40.0, float(id.hash() % 180))
+	var skin := c.duplicate()
+	if not far:
+		var up := ((p[0] + p[11]) / 2.0 - (p[2] + p[9]) / 2.0).normalized() * 105.0
+		skin.append_array(PackedVector2Array([p[11] + up * 0.5 + (p[0] - p[11]) * 0.08, p[11] + up + (p[0] - p[11]) * 0.25, p[0] + up + (p[11] - p[0]) * 0.25, p[0] + up * 0.5 + (p[11] - p[0]) * 0.08]))
+	_fill(skin, fill * FAR if far else fill)
+	if far:
+		var cols := PackedColorArray()
+		for q in c:
+			cols.append(Color(SHADE, clampf(0.62 - (q.y - 700.0) / 260.0, 0.0, 1.0)))
+		if not Geometry2D.triangulate_polygon(c).is_empty():
+			draw_polygon(c, cols)
+	else:
+		_shade(c, 1.0, 42.0, 0.42, 0.0, 0.55)
+		_shade(c, 1.0, 46.0, 0.6, 0.5, 1.0)
+	_rope(c, 0.0 if far else lerpf(55.0, 190.0, smoothstep(0.1, 0.8, bow)), 0.0 if far else 55.0, float(id.hash() % 180))
 	_toes(p[5], paws[id].turn + foot_turn.get(id, 0.0))
 	# where the paw stands = the middle of the paw, its lowest point (the outline itself may roll)
 	var x := 0.0
@@ -329,7 +345,6 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	report[id] = [p[0], p[11], Vector2(x, y)]
 
 func _draw() -> void:
-	fill = CRAYON_FILL if crayon else ROPE_FILL
 	# ---- body lines with the body dynamics on top ----
 	var back := _mix(BACK_SIT, BACK_ST)
 	var bel := _mix(BELLY_SIT, BELLY_ST)
@@ -358,8 +373,8 @@ func _draw() -> void:
 	# the lines always start inside what they come out of, so no gap can open:
 	# back and chest under the head, belly behind the thigh
 	var h := _head_xf()
-	var nape := h * Vector2(500, lerpf(395.0, 328.0, rise)) - back[0]
-	var chin := h * Vector2(lerpf(832.0, 885.0, fwd), lerpf(478.0, 455.0, rise)) - chest[4]
+	var nape := h * Vector2(lerpf(490.0, 486.0, rise), lerpf(403.0, 300.0, rise) - 44.0 * bow) - back[0]
+	var chin := h * Vector2(lerpf(892.0, 909.0, fwd), 470.0) - chest[4]
 	back[0] += nape
 	back[1] += nape * lerpf(0.45, 0.45, bow)
 	back[2] += nape * 0.1 * bow
@@ -381,6 +396,8 @@ func _draw() -> void:
 		tl.append(hang + p.rotated(tail_wag * tip * tip))
 	var tc := _smooth(tl)
 	_fill(tc, fill)
+	_shade(tc, 1.0, 60.0, 0.5, 0.0, 0.45)
+	_shade(tc, 1.0, 75.0, 0.55, 0.5, 1.0)
 	_rope(tc)
 
 	# ---- far legs ----
@@ -401,31 +418,26 @@ func _draw() -> void:
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
 	_fill(trunk, fill)
-	if crayon:
-		_shade(bl, -1.0)
+	_shade(bl, 1.0, 95.0, 0.75)
+	_shade(cc, 1.0, 100.0, 0.6, 0.0, 0.8)
 	_rope(bl, 0.0, 0.0, 30.0)
 	_rope(cc, 0.0, 0.0, 120.0)
 	var cr := cc.duplicate()
 	cr.reverse()
-	_tufts(cr, [0.08, 0.34, 0.6], 1.0, 0.95)
+	_tufts(cr, [0.05, 0.2, 0.36, 0.52, 0.68], 1.0, 0.8)
 	_fill(bc, fill)
-	if crayon:
-		_shade(_smooth(back.slice(2, 10)), -1.0)
-		for k in 3:                    # a few short hairs on the flank
-			var q := back[3].lerp(bel[3], 0.42) + Vector2(k * 34.0, k * 5.0)
-			_rope(_smooth(PackedVector2Array([q, q + Vector2(-3, 14), q + Vector2(-10, 27)])), 0.0, 14.0, k * 90.0, 0.6, HAIR)
+	_shade(bc, 1.0, 60.0, 0.4, 0.12, 0.62)
+	_shade(bc, 1.0, 55.0, 0.7, 0.55, 1.0)
 	_rope(bc, 0.0, 50.0)
-	_tufts(_smooth(back.slice(0, 10)), [0.07, 0.2, 0.56, 0.68, 0.8], -1.0)
+	_tufts(_smooth(back.slice(0, 10)), [0.1, 0.24, 0.4, 0.52, 0.62, 0.7, 0.78, 0.86], -1.0, 0.8)
 	var toe := back[12] + Vector2(lerpf(18.0, 0.0, fwd), 0)
 	_toes(toe, paws.HN.turn)
 
 	# ---- near front leg, head ----
 	_leg(_front(FN_SIT, FN_ST, "FN"), "FN", false)
 	draw_set_transform_matrix(_head_xf())
-	if crayon:
-		_head()
-	else:
-		draw_texture(HEAD, HEAD_AT)
+	_shade(_smooth(PackedVector2Array(CHIN)), -1.0, 58.0, 0.36)      # the head's shadow on the body
+	_head()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)

@@ -43,18 +43,16 @@ for id in ('HN', 'HF', 'FN', 'FF'):
         if start is None: start = w[i]
         worst = max(worst, abs(w[i] - start))
     say(worst < 9, id + ' 脚滑', f'踩地时最多移动 {worst:.1f}（上限 9，等于手机上约 3 像素）')
-head = cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../godot/art/curve/head.png'), -1)[..., 3]
 gap = 0; gapb = 0
 for f in fr:
     for k in ('nape', 'chin'):
-        x, y = P([f['cat'][k]])[0]; x, y = int(x - 430), int(y)
-        gap += not (0 <= x < head.shape[1] and 0 <= y < head.shape[0] and head[y, x] > 200)
+        gap += cv2.pointPolygonTest(np.float32(P(f['cat']['head'])), tuple(map(float, P([f['cat'][k]])[0])), True) < 0
     b = P(f['cat']['belly'])[0]; gapb += cv2.pointPolygonTest(np.float32(P(f['cat']['back'])), tuple(map(float, b)), True) < -4
 say(gap == 0, '后颈、下巴线头', f'{gap} 帧露出来'); say(gapb == 0, '肚子线头', f'{gapb} 帧露出来')
 im = [cv2.imread(p).astype(np.int16) for p in sorted(glob.glob(D + '/f*.png'))]
 d = np.array([np.abs(b - a).mean() for a, b in zip(im, im[1:])])
 sp = [i for i in range(1, len(d) - 1) if d[i] > 1.7 * max(d[i-1], d[i+1]) + .6]
 say(not sp, '跳帧', f'{sp or "没有"}')
-line = lambda i: (i[..., 2] - i[..., 0] > 95).any(0)     # 描边颜色所在的列
+line = lambda i: (i[..., 2] - i[..., 0] > 62).any(0)     # 描边颜色所在的列（背景和地板 R-B 只有 21–32）
 m = min(min(np.argmax(c), np.argmax(c[::-1])) for c in map(line, im)); say(m >= 6, '出画面', f'离屏幕边最近 {m} 像素（至少 6）')
 print('全部合格' if not bad else '不合格：' + '、'.join(bad)); sys.exit(bool(bad))
