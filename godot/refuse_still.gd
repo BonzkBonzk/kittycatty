@@ -1,14 +1,16 @@
 extends Node2D
 ## 静态对比图：缩开 / 哈气三种眯眼程度 / 拍手，同比例。REFUSE=输出 png。
 ## 同时量每一格的身体轮廓（头以外）跟平常坐姿差几个像素；身体不可以跟着头变形。
-const HISS := {"head_off": Vector2(-14, 14), "head_rot": -0.11, "flat": 1.0, "wag": 0.12, "hand": Vector2(690, 330), "breath": true}
 const POSES := [
 	{},
-	{"head_off": Vector2(-18, 28), "head_rot": -0.13, "flat": 1.0, "wag": -0.16, "look": Vector2(24, -8), "hand": Vector2(650, 230),
+	{"head_off": Vector2(-10, 12), "head_rot": -0.07, "wag": 0.12, "fluff": 1.0, "look": Vector2(18, -4), "hand": Vector2(712, 236), "breath": true, "flat": 1.0,
+		"face": {"open": 0.95, "hiss": 0.72, "puff": 1.0, "brave": 0.65, "at": Vector2(4, 0), "blush": 1.0}},
+	{"head_off": Vector2(-10, 12), "head_rot": -0.07, "wag": 0.12, "fluff": 1.0, "look": Vector2(18, -4), "hand": Vector2(712, 236), "breath": true, "flat": 1.0,
+		"face": {"open": 1.2, "hiss": 1.05, "brave": 0.9, "at": Vector2(4, 0), "blush": 0.6}},
+	{"head_off": Vector2(-13, 28), "head_rot": -0.12, "flat": 1.0, "wag": -0.16, "look": Vector2(24, -8), "hand": Vector2(650, 230),
 		"face": {"open": 1.3, "worry": 1.0, "at": Vector2(-18, 12), "blush": 0.35}},
-	{"hiss": 0.5}, {"hiss": 1.0}, {"hiss": 2.0},
-	{"head_off": Vector2(-14, 6), "head_rot": -0.10, "flat": 0.95, "wag": 0.14, "look": Vector2(26, 6), "swat": 1.0, "hand": Vector2(795, 505),
-		"face": {"open": 0.72, "tense": 0.35, "worry": 0.8, "at": Vector2(6, 2), "blush": 0.5}}]
+	{"head_off": Vector2(-6, 8), "head_rot": -0.07, "flat": 1.0, "wag": 0.14, "look": Vector2(26, 10), "swat": 1.0, "hand": Vector2(752, 520),
+		"face": {"open": 0.95, "puff": 1.0, "worry": 1.0, "brave": 0.5, "at": Vector2(6, 2), "blush": 0.9}}]
 
 func _mark(box: Node2D, a: Vector2, b: Vector2, c: Vector2) -> void:
 	var l := Line2D.new()
@@ -21,6 +23,17 @@ func _mark(box: Node2D, a: Vector2, b: Vector2, c: Vector2) -> void:
 	l.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	l.end_cap_mode = Line2D.LINE_CAP_ROUND
 	box.add_child(l)
+
+func _puff(box: Node2D, at: Vector2) -> void:
+	var n := Node2D.new()
+	n.position = at
+	n.draw.connect(func() -> void:
+		var c := [[Vector2(-17, 4), 11.0], [Vector2(2, -5), 16.0], [Vector2(21, 3), 13.0], [Vector2(4, 9), 11.0]]
+		for q in c:
+			n.draw_circle(q[0], q[1] + 4.0, Color("d9ab8b"), true, -1.0, true)
+		for q in c:
+			n.draw_circle(q[0], q[1], Color("fffaf2"), true, -1.0, true))
+	box.add_child(n)
 
 func _hand(box: Node2D, at: Vector2) -> void:
 	var h := Node2D.new()
@@ -43,12 +56,8 @@ func _ready() -> void:
 		player.lively = 0.0
 		var o := CatAction.rest("sit")
 		var p: Dictionary = POSES[i].duplicate(true)
-		if p.has("hiss"):
-			p = HISS.merged({"face": {"open": 1.0, "hiss": 1.0, "wince": 1.0, "tense": p.hiss, "at": Vector2(4, 0), "blush": 0.75}})
 		var hand: Vector2 = p.get("hand", Vector2.INF)
 		o.hold = 1.0
-		if p.has("swat"):          # 靠一只脚撑着，重心在中间
-			o.paws.FF.off.x -= 58.0
 		o.merge(p, true)
 		o.face = CatAction.rest("sit").face.merged(p.get("face", {}), true)
 		player._show(o)
@@ -70,9 +79,8 @@ func _ready() -> void:
 		print("BODY ", i, " ", worst)
 		if hand != Vector2.INF:
 			_hand(box, hand)
-		if p.has("breath"):   # 哈出来的气
-			_mark(box, Vector2(606, 420), Vector2(638, 418), Vector2(664, 404))
-			_mark(box, Vector2(598, 452), Vector2(632, 460), Vector2(664, 456))
+		if p.has("breath"):   # 小小一口气
+			_puff(box, Vector2(668, 356))
 		if p.has("swat"):     # 拍的那一下
 			_mark(box, Vector2(672, 402), Vector2(716, 392), Vector2(752, 428))
 			_mark(box, Vector2(694, 372), Vector2(748, 362), Vector2(790, 408))
