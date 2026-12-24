@@ -173,3 +173,4 @@
 - 做法：参考图 = 游戏里的中等猫 MAHepqOMWqo（画风和脸）+ 以前的胖猫 MAHdEHCYa_A 重新上传 MAHepoeTceE（体型）→ generate-image。导出用设计 DAHepiE2Dys。
 - 胖 MAHepv4JgLU。Drive：soft_fat_walk_v1.png 10MUsfc_qEmSIrNoRGFpb4-bsh8CxfWSg。
 - 微胖 MAHepjVKFLo（身体短一点、腿露多一点）。Drive：soft_fat_walk_v2_slimmer.png 12Uj63T4bBo5k1UNb9qdAlhMHJeZfdA8x。
+- **现在给我看的**：胖 v3 MAHepoKeoEU（头跟中等重合，身体比 v1 短一点、腿露多一点）。Drive：soft_fat_walk_v3.png 1VBhc0pPdE2pRryHMWo-nJpw6eYbGVDXC。上面两张不用，留着参考。
