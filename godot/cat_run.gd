@@ -41,6 +41,7 @@ var cyc := 0.0
 var running := false
 var _b := {}                            # 这一格的身体
 var _hx := Transform2D()
+var _top := 0.0                         # 近侧前腿的线有多少藏在身体里
 var up := 0.0                           # 离地多高，给影子用
 var foot_y := {}
 
@@ -146,7 +147,7 @@ func _swing(src: Array[Vector2], id: String, wl: Array[float], wp: Array[float])
 		var q: Vector2 = src[i] - l.p
 		var a := lerpf(ba, turn, wl[i])
 		q.y *= lerpf(1.0, s, wl[i])
-		q.x *= lerpf(1.0, clampf(pow(s, -0.35), 1.0, 1.12), wl[i])
+		q.x *= lerpf(1.0, clampf(pow(s, -0.35), 1.0, 1.12) * (1.0 + 0.12 * smoothstep(1.0, 1.12, s) if id == "FF" else 1.0), wl[i])
 		var at := hip + q.rotated(a)
 		var sole: Vector2 = ankle + (src[i] - l.a).rotated(paw[1])
 		at = at.lerp(sole, wp[i])
@@ -205,8 +206,9 @@ func _draw() -> void:
 	back[16] += fore * 9.0 * knee
 	back[17] += fore * 24.0 * knee
 	back[18] += fore * 20.0 * knee
-	back[9] -= fore * 5.0 * knee
-	back[10] -= fore * 13.0 * knee
+	var lifted := smoothstep(50.0, 100.0, foot_y.HN)      # 抬在半空时脚跟不再往后顶，不然后面有个小凹口
+	back[9] -= fore * 5.0 * knee * (1.0 - lifted)
+	back[10] -= fore * 13.0 * knee * (1.0 - lifted)
 	var bel := PackedVector2Array()
 	for p in CurveArt.BELLY_PTS:
 		bel.append(_flex(_b, p))
@@ -227,6 +229,10 @@ func _draw() -> void:
 		for q in [[2, 1, 0], [9, 10, 11]]:
 			g[q[1]] = g[q[1]].lerp(g[q[0]] + axis * 40.0, tuck)
 			g[q[2]] = g[q[2]].lerp(g[q[1]] + axis * 42.0, tuck)
+		if leg[0] == "FF":               # 腿伸直时，上端多藏一点进胸口，交接处才不会露一个小角
+			for q in [0, 11]:
+				g[q] += axis * 45.0 * (1.0 - tuck)
+			g[11] -= (g[11] - g[0]).normalized() * 18.0 * (1.0 - tuck)
 		match leg[0]:
 			"FN": fn = g
 			"FF": ff = g
@@ -274,21 +280,24 @@ func _draw() -> void:
 	_fill(_smooth(back), fill)
 	# 原图在尾巴根那里没有线：借旁边一段毛边补上，两头淡出
 	_strip(back.slice(3, 7), CurveArt.BACK, [0.20, 0.13, 0.07, 0.01] as Array[float], 16.0, 0.3, 0.3, 0.8)
-	_strip(back, CurveArt.BACK, CurveArt.BACK_U, CurveArt.BACK_IN, 0.05, 0.05 + 0.13 * smoothstep(0.98, 0.75, reach.HN))
-	_ease(bel, _meets(fn, bel), 130.0)
+	_strip(back, CurveArt.BACK, CurveArt.BACK_U, CurveArt.BACK_IN, 0.05, maxf(0.05 + 0.13 * smoothstep(0.98, 0.75, reach.HN), 0.22 * smoothstep(6.0, 26.0, bel[0].y - back[17].y)))
+	var meet := _meets(fn, bel)
+	_top = meet[1]
+	_ease(bel, meet[0], 130.0)
 	_limb_draw(fn, "FN", false)
 	draw_set_transform_matrix(_hx)
 	_head()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
-## 前腿后面那条线在哪里碰到肚子
-func _meets(leg: PackedVector2Array, line: PackedVector2Array) -> float:
+## 前腿后面那条线在哪里碰到肚子：[横坐标, 在腿的线上走了多少 0..1]
+func _meets(leg: PackedVector2Array, line: PackedVector2Array) -> Array:
 	var c := _smooth(line)
-	for q in _smooth(leg.slice(0, 6)):
+	var l := _smooth(leg)
+	for k in l.size() / 2:
 		for i in c.size() - 1:
-			if q.x >= c[i].x and q.x < c[i + 1].x and q.y >= c[i].y:
-				return q.x
-	return leg[0].x
+			if l[k].x >= c[i].x and l[k].x < c[i + 1].x and l[k].y >= c[i].y:
+				return [l[k].x, k / (l.size() - 1.0)]
+	return [leg[0].x, 0.0]
 
 ## 肚子的影子靠近腿的地方慢慢淡掉（线留着），不然腿边会切出一条硬边
 func _ease(line: PackedVector2Array, x: float, w: float) -> void:
@@ -339,8 +348,23 @@ func _limb_draw(p: PackedVector2Array, id: String, far: bool) -> void:
 		if not Geometry2D.triangulate_polygon(c).is_empty():
 			draw_polygon(c, cols)
 	match id:
-		"FN":                            # 腿缩进身体时，上面那段线慢慢收掉，不会挤成一团
+		"FN":                            # 藏在身体里的那段线慢慢淡掉，一碰到肚子的线就要是实的，不然像断线
 			var tuck := smoothstep(1.0, 0.72, reach.FN)
-			_strip(p, CurveArt.FN, CurveArt.FN_U, CurveArt.FN_IN, lerpf(0.07, 0.30, tuck), lerpf(0.10, 0.26, tuck))
+			var ln := p.duplicate()
+			if _top < 0.01:              # 腿往前伸：线从肚子那条线里面开始，接口不会缺一小角
+				ln[0] = p[0].move_toward(p[1], -12.0)
+			_strip(ln, CurveArt.FN, CurveArt.FN_U, CurveArt.FN_IN, maxf(0.005, _top - 0.02), lerpf(0.10, 0.26, tuck))
 		"FF": _strip(p, CurveArt.FF, CurveArt.FF_U, CurveArt.FF_IN)
 		"HF": _strip(p, CurveArt.HF, CurveArt.HF_U, CurveArt.HF_IN)
+
+## 蹬地、落地时一小团灰。now = 跑到第几步，ground = 地面高度
+static func dust(on: CanvasItem, now: float, ground: float, shift := 0.0) -> void:
+	for ev in [[0.24, 60.0], [0.50, 740.0]]:
+		var age := fposmod(now - ev[0], 1.0)
+		if now < ev[0] or age > 0.42:
+			continue
+		var g := age / 0.42
+		for q in 3:
+			var o := Vector2(shift + ev[1] - SPEED * age * 0.55 - [0.0, 24.0, 40.0][q], ground - 6 - [10.0, 26.0, 8.0][q] * (0.4 + g))
+			for ring in 5:
+				on.draw_circle(o, [17.0, 21.0, 12.0][q] * (0.6 + 0.8 * g) * (1.0 - ring * 0.13), Color("e6c9a6", 0.20 * (1.0 - g)), true, -1.0, true)

@@ -70,15 +70,6 @@ func _draw() -> void:
 			var y := FLOOR + 38.0 + (i * 53) % 50
 			for q in [-1.0, 0.0, 1.0]:
 				draw_line(Vector2(x + q * 9, y), Vector2(x + q * 17, y - 20 + 6 * absf(q)), Color(INK, a), 5.0, true)
-		# 蹬地、落地时一小团灰
 		if c.run:
-			var now: float = t / CatRun.PERIOD + c.start
-			for ev in [[0.24, 60.0], [0.50, 740.0]]:
-				var age := fposmod(now - ev[0], 1.0)
-				if age < 0.42:
-					var g := age / 0.42
-					for q in 3:
-						var o := Vector2(ev[1] - CatRun.SPEED * age * 0.55 - [0.0, 24.0, 40.0][q], FLOOR - 6 - [10.0, 26.0, 8.0][q] * (0.4 + g))
-						for ring in 5:
-							draw_circle(o, [17.0, 21.0, 12.0][q] * (0.6 + 0.8 * g) * (1.0 - ring * 0.13), Color("e6c9a6", 0.20 * (1.0 - g)), true, -1.0, true)
+			CatRun.dust(self, t / CatRun.PERIOD + c.start, FLOOR)
 	draw_set_transform(Vector2.ZERO)
