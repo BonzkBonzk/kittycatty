@@ -169,8 +169,10 @@
 - 趴平 MAHel17Vch8（prep_pose.py 要加 even）。Drive：soft_sleep_flat_v1.png 1GkG0vIl3FM6V8GhVX7ssdhMQSHbd8lOk。
 - 其他睡姿的参考图（旧图）：肚子朝天 MAHel9ohBO8、侧躺 MAHel_yvAU4、趴平 MAHel8xk9PE、头搁爪上 MAHel3M-MKg。
 
-## 胖猫（2026-12-24，等我看，不是定版）
+## 瘦猫和胖猫（2026-12-24，等我看，不是定版）
 - 做法：参考图 = 游戏里的中等猫 MAHepqOMWqo（画风和脸）+ 以前的胖猫 MAHdEHCYa_A 重新上传 MAHepoeTceE（体型）→ generate-image。导出用设计 DAHepiE2Dys。
 - 胖 MAHepv4JgLU。Drive：soft_fat_walk_v1.png 10MUsfc_qEmSIrNoRGFpb4-bsh8CxfWSg。
 - 微胖 MAHepjVKFLo（身体短一点、腿露多一点）。Drive：soft_fat_walk_v2_slimmer.png 12Uj63T4bBo5k1UNb9qdAlhMHJeZfdA8x。
-- **现在给我看的**：胖 v3 MAHepoKeoEU（头跟中等重合，身体比 v1 短一点、腿露多一点）。Drive：soft_fat_walk_v3.png 1VBhc0pPdE2pRryHMWo-nJpw6eYbGVDXC。上面两张不用，留着参考。
+- 胖 v3 MAHepoKeoEU（头跟中等重合，身体比 v1 短一点、腿露多一点）。Drive：soft_fat_walk_v3.png 1VBhc0pPdE2pRryHMWo-nJpw6eYbGVDXC。不用，留着参考。
+- **现在给我看的胖**：v4 = 胖 MAHepv4JgLU 用软件把头转正、腿拉长一点（没有 Canva 编号）。Drive：soft_fat_walk_v4.png 1erWDLyEPYDOs6MKmVQZ--Knkzw5o46Dc。
+- **现在给我看的瘦**：MAHep-A4K8o（由 MAHepgdw5Do 加毛边）。Drive：soft_thin_walk_v2.png 1KkIXGzFaLI-0CLJ0T-MXFcvFnxExm1rO。
