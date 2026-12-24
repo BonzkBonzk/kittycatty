@@ -20,6 +20,7 @@ var mode := ""
 var t := 0.0
 var hearts := []
 var _next := 0.6
+var _rest := {}             # 平常坐姿的轮廓
 var _top: Node2D
 
 func _ready() -> void:
@@ -56,6 +57,16 @@ func _process(d: float) -> void:
 				pet.finger = p[i][1].lerp(p[i + 1][1], smoothstep(p[i][0], p[i + 1][0], t))
 				pet.down = p[i][2] == 1 or (p[i + 1][2] == 1 and t > p[i + 1][0] - 0.12)
 	player.step(d)
+	if mode != "":
+		var l := cat._lines()
+		if _rest.is_empty():
+			_rest = l
+		var m := 0.0
+		for n in ["back", "belly", "chest"]:
+			for k in l[n].size():
+				if not (n == "back" and k == 0) and not (n == "chest" and k == 4):       # 这两点藏在头底下
+					m = maxf(m, l[n][k].distance_to(_rest[n][k]))
+		print("BODY %.2f %.1f" % [t, m])
 	# 很舒服时，头后面慢慢飘几颗小爱心
 	_next -= d * pet.joy
 	if _next <= 0.0 and pet.joy > 0.8:

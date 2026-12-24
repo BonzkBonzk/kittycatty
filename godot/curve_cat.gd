@@ -37,6 +37,7 @@ var ear_l := 0.0        # flick
 var ear_r := 0.0
 var ear_flat := 0.0      # 0..1 both ears lie flat to the sides (sitting only); the triangle stays a triangle
 var hold := 0.0          # 1 = the body keeps its resting outline, only the head moves (being petted)
+var lean := 0.0          # weight to one side: the whole cat tips a very little over its paws, they stay where they are
 var swat := 0.0          # radians the near front leg is lifted around the shoulder (sitting only)
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
@@ -145,7 +146,7 @@ func refresh() -> void:
 
 func _head_xf() -> Transform2D:
 	var sit := CurveArt.HEAD_SIT_AT
-	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off
+	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off + Vector2(lean * (FLOOR - 430.0), 0)
 	return Transform2D(head_rot + CurveArt.HEAD_SIT_ROT * (1.0 - rise), NECK + base) * Transform2D(0.0, -NECK)
 
 # ---- the lowest point of the stretch is the drawing too ----
@@ -337,14 +338,14 @@ func _ear(a: Vector2, p: Vector2) -> Vector2:
 	return foot + (p - foot).rotated(-0.17 * v * up)
 
 ## ears flat: everything above the ear's base line moves with the tip, so straight edges stay straight
-const EAR_FLAT := [[Vector2(500, 194), Vector2(660, 98), Vector2(555, 30), Vector2(466, 142)], [Vector2(779, 82), Vector2(932, 156), Vector2(872, 0), Vector2(984, 108)]]      # base, base, tip, tip lying flat
+const EAR_FLAT := [[Vector2(500, 194), Vector2(660, 98), Vector2(555, 30), Vector2(464, 156)], [Vector2(779, 82), Vector2(932, 156), Vector2(872, 0), Vector2(988, 124)]]      # base, base, tip, tip lying flat
 func _flat(p: Vector2) -> Vector2:
 	for e in EAR_FLAT:
 		var d: Vector2 = e[1] - e[0]
 		var h: float = d.cross(p - e[0]) / d.cross(e[2] - e[0])
 		var along: float = (p - e[0]).dot(d) / d.length_squared()
 		if h > 0.0 and along > -0.6 and along < 1.35:
-			return p + (e[3] - e[2]) * h * ear_flat * smoothstep(1.35, 1.0, along) - Vector2(0, 52.0 * h * maxf(1.0 - h, 0.0) * ear_flat) * smoothstep(1.35, 1.0, along)      # the upper edge stays a little round
+			return p + (e[3] - e[2]) * h * ear_flat * smoothstep(1.35, 1.0, along) - Vector2(0, 40.0 * h * maxf(1.0 - h, 0.0) * ear_flat * ear_flat) * smoothstep(1.35, 1.0, along)      # the upper edge stays a little round
 	return p
 
 ## the head is the drawing itself: one for sitting / standing, one for the stretch. In between a grid moves ears, cheeks and
@@ -530,6 +531,12 @@ func _lines() -> Dictionary:
 					f[i].y = minf(f[i].y, bl[j].y + 4.0 * i)
 					break
 		o.FN = f
+	if lean != 0.0:
+		for n in o:
+			var l: PackedVector2Array = o[n]
+			for i in l.size():
+				l[i].x += lean * maxf(FLOOR - l[i].y, 0.0)
+			o[n] = l
 	# the head may move by itself: back and chest line stay under it
 	if _nape.size() == 3:
 		var h := _head_xf()

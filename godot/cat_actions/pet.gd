@@ -3,7 +3,8 @@ extends CatAction
 ## 被摸头（坐着）。不是固定播放的一段：每一帧告诉它手指在哪，猫自己反应。
 ##   输入：finger = 手指位置（猫的坐标，站姿 cat.png 的像素），seen = 有没有手，down = 手指有没有按着
 ##         trust  = 有多信任你：0 第一次见、怕生，1 很熟
-## 身体一直是平常的坐姿（o.hold）：背、胸、肚子不跟着头走，只有头以脖子为轴转和歪。用户 12-24：「整个猫的身形都变完了」
+## 头不拖身体（o.hold）：背和胸不跟着头拉长（用户 12-24：「整个猫的身形都变完了」）。
+## 身体自己有小动作，不死板：重心慢半拍靠过来、肩膀随着蹭轻轻起伏、呼吸变深。幅度小，体型看起来一样。
 ## 怕生的猫：手慢慢来、停着不动，胆子（calm）就慢慢变大；手突然冲过来又会缩回去。
 
 const HEAD := Vector2(430, 215)        # 坐着时头的中间
@@ -29,8 +30,10 @@ var _vel := Vector2.ZERO
 var _rot := 0.0
 var _rvel := 0.0
 var _touch_t := 0.0
+var _lean := 0.0                       # 重心
 var _shy := false
 var _blink := 0.0
+var _ears := 0.0
 var _squint := 0.0                     # 眯眼要一下子眯好，停在半闭会像瞪人
 
 func _init() -> void:
@@ -107,8 +110,15 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.head_rot = _rot
 	# ---- 身体 ----
 	o.hold = 1.0
+	_lean = _go(_lean, (0.020 * _to.x + 0.004 * rub) * joy + 0.007 * _to.x * look * (1.0 - _fear) + 0.008 * _want - 0.018 * _fear, 3.2, 3.2, d)
+	o.lean = _lean
+	o.chest_y = 7.0 * _fear + (3.0 * sin(t * 2.7 + 0.9) - 2.0) * joy - 3.0 * _want
+	o.hip_y = 3.0 * _fear + 1.5 * sin(t * 2.7 - 0.6) * joy
+	o.belly = 2.0 * joy * sin(t * 2.7)
+	o.deep = 0.7 * joy
 	o.droop = 0.30 * joy - 0.05 * _want
-	o.flat = 0.95 * _fear
+	_ears = move_toward(_ears, 1.0 if _fear > (0.35 if _ears < 0.5 else 0.22) else 0.0, d / 0.2)      # 一下子压下去；停在一半头顶会变平平的
+	o.flat = smoothstep(0.0, 1.0, _ears)
 	o.tail = 0.0
 	o.wag = 0.20 * joy * sin(t * 2.9) + 0.13 * _want * sin(t * 5.0) - 0.16 * _fear
 	# ---- 表情 ----
