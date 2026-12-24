@@ -31,6 +31,12 @@ const PITCH := [[0.0, 3.5], [0.12, 0.5], [0.24, -7.0], [0.37, -4.0], [0.50, 4.5]
 const ARCH := [[0.0, 15.0], [0.12, 9.0], [0.24, -2.0], [0.37, -7.0], [0.50, -3.0], [0.62, 6.0], [0.74, 14.0], [0.87, 18.0]]   # 度，正 = 弓背
 const LONG := [[0.0, 0.93], [0.12, 0.96], [0.24, 1.05], [0.37, 1.10], [0.50, 1.06], [0.62, 0.97], [0.74, 0.92], [0.87, 0.90]]
 
+## 尾巴中间的一节一节（站着时的位置），和每节带着哪几个外框点
+const TAIL_BONE: Array[Vector2] = [Vector2(142, 403), Vector2(78, 365), Vector2(67, 298), Vector2(101, 248), Vector2(165, 226)]
+const TAIL_ON := [[0, 11], [1, 10], [2, 9], [3, 8], [4, 5, 6, 7]]
+
+const JOY: Array[float] = [0.6, 1.0, 0.4, 0.8, 0.5, 1.0]
+
 var cyc := 0.0
 var running := false
 var _b := {}                            # 这一格的身体
@@ -153,8 +159,15 @@ func _head_xf() -> Transform2D:
 
 ## 每一格由外面叫：c = 一步里的位置
 func run(c: float) -> void:
-	var bt := fposmod(c * PERIOD - 1.3, 3.2)
-	var lid_up := clampf(absf(bt - 0.09) / 0.09, 0.0, 1.0)      # 偶尔眨眼
+	var step := int(floor(fposmod(c, 6.0)))                 # 六步一轮，每一步的表情不完全一样
+	var bt := fposmod(c, 6.0)
+	var lid_up := 1.0
+	for b in [1.58, 4.60, 4.98]:                           # 落地时眨眼，第二次连眨两下
+		var d := absf(bt - b)
+		if d < 0.08:                     # 半闭的眼停住会像不爽，所以直接闭上再睁开
+			lid_up = 0.0
+		elif d < 0.13:
+			lid_up = 0.82
 	cyc = fposmod(c, 1.0)
 	_b = _body(cyc)
 	up = maxf(0.0, -_b.y)
@@ -169,9 +182,13 @@ func run(c: float) -> void:
 	ear_l = 0.5 + 3.0 * vy
 	ear_r = -0.5 - 2.6 * vy
 	var air := smoothstep(5.0, 50.0, key(LIFT, cyc - 0.03))
-	_new.smile = lerpf(0.25, 1.0, air)
-	new_face.open = lerpf(1.0, 1.15, air) * lid_up
-	look = Vector2(6, -2)
+	var joy: float = lerpf(JOY[step], JOY[(step + 1) % 6], smoothstep(0.7, 1.0, fposmod(c, 1.0)))
+	_new.smile = lerpf(0.12 + 0.2 * joy, 0.55 + 0.6 * joy, air)
+	new_face.open = lerpf(1.0, 1.0 + 0.25 * joy, air) * lid_up
+	new_face.blush = lerpf(0.7, 1.0, air * joy)
+	_new.sniff = 0.8 * air * (1.0 - joy)
+	var glance := smoothstep(2.1, 2.3, bt) * (1.0 - smoothstep(3.7, 3.9, bt))      # 跑几步看你一眼，再看前面
+	look = Vector2(10, -4).lerp(Vector2(-10, 3), glance)
 	refresh()
 
 func _draw() -> void:
@@ -182,6 +199,14 @@ func _draw() -> void:
 	var hn := _swing(CurveArt.BACK_PTS, "HN", BACK_LEG, BACK_PAW)
 	for i in CurveArt.BACK_PTS.size():
 		back.append(_flex(_b, CurveArt.BACK_PTS[i]) if BACK_LEG[i] == 0.0 else hn[i])
+	# 膝盖往前、脚跟往后顶一点，腿缩起来时更明显
+	var knee := 0.45 + 0.55 * smoothstep(1.05, 0.75, reach.HN)
+	var fore := ((back[14] + back[15]) * 0.5 - (back[9] + back[10]) * 0.5).normalized()
+	back[16] += fore * 9.0 * knee
+	back[17] += fore * 24.0 * knee
+	back[18] += fore * 20.0 * knee
+	back[9] -= fore * 5.0 * knee
+	back[10] -= fore * 13.0 * knee
 	var bel := PackedVector2Array()
 	for p in CurveArt.BELLY_PTS:
 		bel.append(_flex(_b, p))
@@ -189,7 +214,7 @@ func _draw() -> void:
 	for p in CurveArt.CHEST_PTS:
 		chest.append(_flex(_b, p))
 	# 肚子的线从大腿前面那条线接下来，后腿抬起来时中间不会空一块
-	bel[0] = Vector2(minf(minf(lerpf(back[17].x, back[16].x, smoothstep(60.0, 100.0, foot_y.HN)), bel[0].x), bel[1].x - 24.0), maxf(minf(bel[0].y, back[17].y + 12.0), bel[1].y - 34.0))
+	bel[0] = Vector2(minf(minf(lerpf(back[17].x, back[16].x, smoothstep(60.0, 100.0, foot_y.HN)) - 16.0, bel[0].x), bel[1].x - 24.0), maxf(minf(bel[0].y, back[17].y + 12.0), bel[1].y - 34.0))
 	var w_leg: Array[float] = [0.8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8]
 	var hf := _swing(CurveArt.HF_PTS, "HF", w_leg, LEG_PAW)
 	var ff := _swing(CurveArt.FF_PTS, "FF", w_leg, LEG_PAW)
@@ -218,14 +243,17 @@ func _draw() -> void:
 	var hang := back[TAIL_I]
 	var tl := PackedVector2Array()
 	var la := _body(cyc - 0.10)
-	var lb := _body(cyc - 0.20)
-	var a0: float = _dir(_b, 0.0) * 0.6 + _dir(la, 0.0) * 0.4 - 0.26 + 0.16 * sin(TAU * (cyc - 0.30))      # 整条尾巴上下甩
-	var a1: float = (_dir(lb, 0.0) - _dir(_b, 0.0)) * 1.1 - 0.006 * (la.y - lb.y) - 0.10
+	var ang: float = _dir(_b, 0.0) * 0.6 + _dir(la, 0.0) * 0.4 - 0.20 + 0.14 * sin(TAU * (cyc - 0.30))      # 整条尾巴上下甩
 	var n := CurveArt.TAIL_PTS.size()
-	for i in n:
-		var p: Vector2 = CurveArt.TAIL_PTS[i] - CurveArt.BACK_PTS[TAIL_I]
-		var tip := sin(PI * i / (n - 1.0))
-		tl.append(hang + p.rotated(a0 * minf(1.0, tip * 2.0 + 0.3) + a1 * tip * tip))
+	tl.resize(n)
+	var at: Vector2 = hang + (TAIL_BONE[0] - CurveArt.BACK_PTS[TAIL_I]).rotated(ang * 0.6)
+	for k in TAIL_BONE.size():           # 一节一节弯，越到尾尖越晚：腾空时松开，落地时卷起来
+		var was := ang * 0.6 if k == 0 else ang
+		if k > 0:
+			at += (TAIL_BONE[k] - TAIL_BONE[k - 1]).rotated(ang)
+			ang += -0.05 + 0.17 * sin(TAU * (cyc - 0.32 - 0.07 * k))
+		for q in TAIL_ON[k]:
+			tl[q] = at + (CurveArt.TAIL_PTS[q] - TAIL_BONE[k]).rotated(ang if q in [5, 6] else (was + ang) * 0.5)
 	var tc := _smooth(tl)
 	_fill(PackedVector2Array([tl[0], tl[0] + Vector2(35, 45), tl[n - 1] + Vector2(55, 5), tl[n - 1]]), fill)
 	_fill(tc, fill)
@@ -244,6 +272,8 @@ func _draw() -> void:
 	_ease(bel, bel[0].x, -90.0)
 	_strip(chest, CurveArt.CHEST, CurveArt.CHEST_U, CurveArt.CHEST_IN, 0.0, 0.15)
 	_fill(_smooth(back), fill)
+	# 原图在尾巴根那里没有线：借旁边一段毛边补上，两头淡出
+	_strip(back.slice(3, 7), CurveArt.BACK, [0.20, 0.13, 0.07, 0.01] as Array[float], 16.0, 0.3, 0.3, 0.8)
 	_strip(back, CurveArt.BACK, CurveArt.BACK_U, CurveArt.BACK_IN, 0.05, 0.05 + 0.13 * smoothstep(0.98, 0.75, reach.HN))
 	_ease(bel, _meets(fn, bel), 130.0)
 	_limb_draw(fn, "FN", false)
