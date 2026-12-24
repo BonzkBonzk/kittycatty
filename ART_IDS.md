@@ -175,5 +175,5 @@
 - 微胖 MAHepjVKFLo（身体短一点、腿露多一点）。Drive：soft_fat_walk_v2_slimmer.png 12Uj63T4bBo5k1UNb9qdAlhMHJeZfdA8x。
 - 胖 v3 MAHepoKeoEU（头跟中等重合，身体比 v1 短一点、腿露多一点）。Drive：soft_fat_walk_v3.png 1VBhc0pPdE2pRryHMWo-nJpw6eYbGVDXC。不用，留着参考。
 - **现在给我看的胖**：v4 = 胖 MAHepv4JgLU 用软件把头转正、腿拉长一点（没有 Canva 编号）。Drive：soft_fat_walk_v4.png 1erWDLyEPYDOs6MKmVQZ--Knkzw5o46Dc。
-- **现在给我看的瘦**：v6 = MAHep4BRdtc 用软件修右脸颊、身体肥一点点（没有 Canva 编号）。Drive：soft_thin_walk_v6.png 1JeX8U1bnrSlIEd77VATAY3bMIELNTFpq；修之前 soft_thin_walk_v3.png 1pL43S2PmYG5IbA2PXEYNtYU4d_GukD7u。
+- **现在给我看的瘦**：v7 = MAHep4BRdtc 用软件修右脸颊、身体肥一点点、背线直接接到后脑（没有 Canva 编号）。Drive：soft_thin_walk_v7.png 1aU0tz-pTuK43sCLStU-4lEI_PDF55lQH；背线修之前 soft_thin_walk_v6.png 1JeX8U1bnrSlIEd77VATAY3bMIELNTFpq；修之前 soft_thin_walk_v3.png 1pL43S2PmYG5IbA2PXEYNtYU4d_GukD7u。
 - 瘦的不用：MAHep-A4K8o（太瘦）、收脸的两种（我说太丑、脸四四方方）、重画的 MAHep0vFKAc 和 MAHep3ryABc。
