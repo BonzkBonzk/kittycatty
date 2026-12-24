@@ -168,3 +168,8 @@
 - 肚子朝天 MAHel1PR0zs。Drive：soft_sleep_belly_v1.png 1qSaWfXVy7ac9ucyuhZNY6Aer6tFMuk01。
 - 趴平 MAHel17Vch8（prep_pose.py 要加 even）。Drive：soft_sleep_flat_v1.png 1GkG0vIl3FM6V8GhVX7ssdhMQSHbd8lOk。
 - 其他睡姿的参考图（旧图）：肚子朝天 MAHel9ohBO8、侧躺 MAHel_yvAU4、趴平 MAHel8xk9PE、头搁爪上 MAHel3M-MKg。
+
+## 胖猫（2026-12-24，等我看，不是定版）
+- 做法：参考图 = 游戏里的中等猫 MAHepqOMWqo（画风和脸）+ 以前的胖猫 MAHdEHCYa_A 重新上传 MAHepoeTceE（体型）→ generate-image。导出用设计 DAHepiE2Dys。
+- 胖 MAHepv4JgLU。Drive：soft_fat_walk_v1.png 10MUsfc_qEmSIrNoRGFpb4-bsh8CxfWSg。
+- 微胖 MAHepjVKFLo（身体短一点、腿露多一点）。Drive：soft_fat_walk_v2_slimmer.png 12Uj63T4bBo5k1UNb9qdAlhMHJeZfdA8x。
