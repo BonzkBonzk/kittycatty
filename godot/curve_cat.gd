@@ -396,11 +396,12 @@ func _head() -> void:
 			col.fill(Color(1, 1, 1, q[2]))
 			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, q[1], PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 	if ear_flat > 0.0:         # lying flat the upper edge gets thin: draw it again as thick as the other lines
-		for e in [[Vector2(661, 101), Vector2(612, 61), Vector2(563, 29)], [Vector2(780, 85), Vector2(824, 40), Vector2(868, 3)]]:
+		for e in [[Vector2(661, 101), Vector2(612, 61), Vector2(558, 32), Vector2(541, 42)], [Vector2(780, 85), Vector2(824, 40), Vector2(872, 4), Vector2(884, 12)]]:
 			var l := PackedVector2Array()
 			for i in 15:
 				var u := i / 14.0
 				l.append(_flat(e[0].lerp(e[1], u).lerp(e[1].lerp(e[2], u), u)) + Vector2(0, 1.6 * sin(i * 2.1)))
+			l.append(_flat(e[3]))
 			draw_polyline(l, Color(Color("d3a078"), 0.9 * ear_flat), 7.5, true)
 	report["head"] = CurveArt.HEAD_POLY if m < 0.5 else (CurveArt.HEAD_POLY_SIT if sit else CurveArt.HEAD_POLY_BOW)
 
