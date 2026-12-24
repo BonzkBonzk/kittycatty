@@ -5,7 +5,7 @@ func diff(a: Variant, b: Variant) -> float:
 	if a is Dictionary:
 		var m := 0.0
 		for k in a:
-			if not k in ["cyc", "speed"]:
+			if not k in ["cyc", "speed", "face"]:          # face：只有换了新脸的动作才有，接旧脸的动作时还会换脸，要等坐姿都换好才查
 				m = maxf(m, diff(a[k], b[k]))
 		return m
 	if a is Array:              # 小效果：开头和结尾都不能有东西还在画

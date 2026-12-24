@@ -35,26 +35,18 @@ const KEYS := [
 	[20.2, 0.0, 0, 0, 0.0, 0.0],
 ]
 const YAWN := [11.35, 12.0, 12.9, 13.4]           # 开始张、张到最大、开始合、合上
-## 表情。只看脸也要猜得到心情：
-## 慢慢眨、眨得越来越久 → 头点下去 → 只睁一只眼偷看 → 撑不住，睡着嘴松开 → 吓醒愣住 → 大哈欠 → 圆圆泪眼 → 睡着、梦里偷笑 → 睁一只眼醒来
-## 困不画「眼皮切掉一半」的眼睛：画了两次都像在生气。困 = 闭得久、睁不开、头和身体软。
-## 眼睛 [从几秒开始, 左, 右]：名字 = face_art.gd 的画，"" = 平常的圆眼，"half" = 开和闭中间的一两帧
-const EYES := [
-	[0.0, ""], [0.55, "half"], [0.62, "cozy"], [0.95, "half"], [1.02, ""],
-	[1.55, "half"], [1.62, "cozy"], [2.75, "cozy", "half"], [2.82, "cozy", ""], [3.34, ""],
-	[3.9, "half"], [3.97, "cozy"], [5.5, "cozy", "half"], [5.57, "cozy", ""], [6.2, "cozy", "half"], [6.27, "cozy"], [7.0, "asleep"],
-	[9.42, "startled"], [10.15, "cozy"], [10.27, "startled"], [10.7, "half"], [10.77, "cozy"], [11.4, "yawn"],
-	[13.15, "cozy"], [13.28, "teary"], [13.8, "cozy"], [14.0, "teary"], [14.45, "half"], [14.52, "cozy"], [15.0, "asleep"], [16.4, "dream"], [17.75, "asleep"],
-	[18.7, "cozy", "half"], [18.77, "cozy", ""], [19.3, "cozy"], [19.6, "half"], [19.67, ""]]
-## 嘴 [从几秒开始, 哪张, 张开用几秒]
-const MOUTHS := [
-	[0.0, "", 0.0], [0.62, "cozy", 0.0], [7.0, "asleep", 0.5],
-	[9.42, "startled", 0.07], [10.77, "cozy", 0.0], [11.25, "asleep", 0.25], [11.55, "yawn", 0.0],
-	[13.15, "asleep", 0.0], [13.28, "teary", 0.0], [15.0, "asleep", 0.5], [16.4, "dream", 0.0], [17.75, "asleep", 0.4],
-	[18.6, "cozy", 0.0], [19.67, "", 0.0]]
+## 表情（cat_face.gd）。只看脸也要猜得到心情：硬撑着，慢慢眨、一次比一次闭得久 → 睡着 → 吓醒 → 大哈欠 → 又撑不住睡着 → 慢慢醒来。
+## 睡着就一直闭眼、不笑。眼睛睁多大 [秒, 0 闭 .. 0.25 很困 .. 0.7 眼皮重 .. 1 醒着 .. 1.3 惊醒]
+const OPEN := [
+	[0.0, 1.0], [0.45, 1.0], [0.75, 0.2], [1.0, 0.2], [1.2, 0.95],
+	[1.95, 0.60], [2.1, 0.2], [2.4, 0.0], [2.85, 0.0], [3.05, 0.2], [3.2, 0.9],          # 眼皮慢慢往下沉，突然撑开，又往下沉
+	[3.85, 0.58], [4.0, 0.2], [4.45, 0.0], [5.4, 0.0], [5.6, 0.2], [5.75, 0.76], [6.3, 0.57], [6.42, 0.2], [6.9, 0.0],
+	[9.4, 0.0], [9.5, 1.3], [10.1, 1.25], [10.2, 0.0], [10.26, 0.0], [10.4, 1.1], [10.65, 1.0], [10.95, 0.24], [11.2, 0.2], [11.5, 0.0],
+	[13.3, 0.0], [13.5, 0.78], [14.2, 0.57], [14.33, 0.2], [14.95, 0.0],
+	[18.5, 0.0], [18.9, 0.22], [19.2, 0.24], [19.35, 0.0], [19.45, 0.0], [19.8, 1.0], [20.2, 1.0]]
 const JERK := 9.4
 
-## 小效果：睡着时一个泡泡 + 淡淡的 Z；惊醒时泡泡破掉、跳出两颗小星星。第二次是自己慢慢醒，泡泡只是缩回去。
+## 小效果：睡着时一个泡泡 + 淡淡的 Z；惊醒时泡泡破掉。第二次是自己慢慢醒，泡泡只是缩回去。
 const ZS := [7.6, 8.5, 15.4, 16.6]
 
 func _init() -> void:
@@ -62,11 +54,11 @@ func _init() -> void:
 	to = "sit"
 	length = 20.2
 
-func _now(list: Array, t: float) -> Array:
-	var i := 0
-	while i + 1 < list.size() and t >= list[i + 1][0]:
-		i += 1
-	return list[i]
+func _open(t: float) -> float:
+	for i in range(1, OPEN.size()):
+		if t <= OPEN[i][0]:
+			return lerpf(OPEN[i - 1][1], OPEN[i][1], ss(OPEN[i - 1][0], OPEN[i][0], t))
+	return 1.0
 
 func apply(o: Dictionary, t: float, _d: float) -> void:
 	for i in KEYS.size() - 1:
@@ -74,25 +66,20 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 		var b: Array = KEYS[i + 1]
 		if t >= a[0] and t <= b[0]:
 			var u := ss(a[0], b[0], t)
-			o.head_rot = lerpf(a[1], b[1], u)
-			o.head_off = Vector2(lerpf(a[2], b[2], u), lerpf(a[3], b[3], u))
+			var rot := lerpf(a[1], b[1], u)
+			o.head_rot = rot * 0.5          # 歪少一点（两只眼看起来才一样斜），低头的份量改用往下沉补回来
+			o.head_off = Vector2(lerpf(a[2], b[2], u), lerpf(a[3], b[3], u) + 120.0 * maxf(rot, 0.0))
 			var soft := lerpf(a[4], b[4], u)
 			o.chest_y = 26.0 * soft         # 肩和胸沉下来最多，屁股一点点
 			o.hip_y = 9.0 * soft
 			o.belly = 7.0 * maxf(soft, 0.0)
-			o.ears = lerpf(a[5], b[5], u)
-	o.yawn = ss(YAWN[0], YAWN[1], t) * (1.0 - ss(YAWN[2], YAWN[3], t))
+			o.droop = 0.45 * lerpf(a[5], b[5], u)
 	o.sleepy = ss(0.0, 0.6, t) * (1.0 - ss(19.6, 20.2, t))
-	var e := _now(EYES, t)
-	var pair := [e[1], e[-1]]
-	o.lid = 0.7 if "half" in pair else 0.0
 	o.look = Vector2(0, 4.0 * o.sleepy)            # 眼睛往下看一点点
-	if pair != ["", ""]:
-		o.eyes = pair.map(func(n): return "" if n == "half" else n)
-	var m := _now(MOUTHS, t)
-	if m[1] != "":
-		o.mouth = [m[1], lerpf(0.35, 1.0, ss(0.0, 1.0, (t - m[0]) / m[2])) if m[2] > 0.0 else 1.0]
-	o.blush = ss(16.4, 16.8, t) * (1.0 - ss(17.7, 18.2, t))
+	var gape := ss(YAWN[0], YAWN[1], t) * (1.0 - ss(YAWN[2], YAWN[3], t))
+	gape += 0.12 * (hump(16.6, 16.95, t) + hump(17.1, 17.45, t))                    # 睡着咂咂嘴
+	# oh：吓一跳，嘴张成小小的 o
+	o.face = {"open": _open(t), "gape": gape, "oh": ss(JERK + 0.03, JERK + 0.12, t) * (1.0 - ss(10.3, 10.6, t)), "blush": lerpf(0.55, 0.8, ss(6.8, 8.0, t) * (1.0 - ss(9.3, 9.4, t)) + ss(14.6, 15.8, t) * (1.0 - ss(18.0, 19.0, t)))}
 	o.deep = ss(6.8, 8.0, t) * (1.0 - ss(9.3, 9.4, t)) + ss(14.6, 15.8, t) * (1.0 - ss(18.0, 19.0, t))
 	var bubble := ss(7.0, 8.4, t) if t < JERK else ss(15.0, 16.2, t) * (1.0 - ss(18.0, 18.6, t))
 	if bubble > 0.0:
@@ -103,7 +90,3 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 		var gone: float = 1.0 - ss(JERK, JERK + 0.2, t) if ZS[i] < JERK else 1.0
 		if t > ZS[i] and t < ZS[i] + CatFx.Z_LIFE and gone > 0.0:
 			o.fx.append(["z", t - ZS[i], gone, i])
-	for i in 2:
-		var at := t - JERK - 0.12 - 0.14 * i
-		if at > 0.0 and at < CatFx.STAR_LIFE:
-			o.fx.append(["star", at, i])

@@ -103,8 +103,9 @@ func _show(o: Dictionary) -> void:
 	var c := fmod(clock, LOOK_ROUND)
 	cat.look = _look(c, 1, 0.16) * lerpf(awake, calm, 0.5) + o.look
 	cat.shut = _blink(c) * awake * (1.0 - o.happy) * (1.0 - smoothstep(0.0, 0.2, o.bow))
-	cat.ear_l = _ear(c, -1) + o.ears / 0.17      # + = the ears go back
-	cat.ear_r = _ear(c, 1) - o.ears / 0.17
+	cat.ear_l = _ear(c, -1) + (o.ears + o.droop) / 0.17      # ears: + = both go back; droop: + = both sink to the sides
+	cat.ear_r = _ear(c, 1) - (o.ears - o.droop) / 0.17
+	cat.new_face = o.face
 	cat.happy = o.happy
 	cat.smile = o.smile
 	cat.big = o.big

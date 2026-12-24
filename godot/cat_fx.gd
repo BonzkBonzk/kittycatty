@@ -12,7 +12,8 @@ static var off := {}                   # 例如 CatFx.off["z"] = true 就不画 
 
 const INK := Color("d39a78")           # 四格图的浅棕线
 const CREAM := Color("fffaf0")
-const PINK := Color("f9c9bd")
+const BLUE := Color("b9dcf3")          # 泡泡：柔和的淡蓝，边深一点，在奶油毛色上才看得清楚
+const BLUE_INK := Color("7eb0d8")
 const BUTTER := Color("ffdf94")
 const Z_LIFE := 2.6
 const STAR_LIFE := 1.1
@@ -21,6 +22,9 @@ const BUBBLE_AT := Vector2(46, 18)     # 泡泡贴着的点，从鼻子算；在
 const BUBBLE_R := 38.0
 
 var list := []
+var bubble_at := BUBBLE_AT             # 泡泡贴着的点和往哪边鼓，换了脸可以改
+var bubble_to := Vector2(0.72, 0.69)
+var bubble_r := BUBBLE_R
 var nose := Vector2.ZERO
 var head := Vector2.ZERO               # 头顶中间（两只耳朵之间）
 var breath := 0.0
@@ -59,10 +63,10 @@ func _ring(c: Vector2, r: float, n := 40) -> PackedVector2Array:
 	return pts
 
 func _size(amount: float) -> float:
-	return BUBBLE_R * amount * (0.6 + 0.4 * (1.0 - breath))        # 呼气变大，吸气变小
+	return bubble_r * amount * (0.6 + 0.4 * (1.0 - breath))        # 呼气变大，吸气变小
 
 func _middle(r: float) -> Vector2:
-	return nose + (BUBBLE_AT + Vector2(0.72, 0.69) * r).rotated(tilt)
+	return nose + (bubble_at + bubble_to * r).rotated(tilt)
 
 func _bubble(amount: float) -> void:
 	var r := _size(amount)
@@ -70,9 +74,9 @@ func _bubble(amount: float) -> void:
 		return
 	var c := _middle(r)
 	var pts := _ring(c, r)
-	for i in pts.size() - 1:           # 中间透亮，边上粉粉的
-		draw_polygon([c, pts[i], pts[i + 1]], [Color(CREAM, 0.55), Color(PINK, 0.75), Color(PINK, 0.75)])
-	_pencil(pts, INK, minf(4.0, r * 0.25))
+	for i in pts.size() - 1:           # 中间透亮，边上淡蓝
+		draw_polygon([c, pts[i], pts[i + 1]], [Color(CREAM, 0.55), Color(BLUE, 0.85), Color(BLUE, 0.85)])
+	_pencil(pts, BLUE_INK, minf(4.0, r * 0.25))
 	var hl := PackedVector2Array()
 	for i in 9:
 		hl.append(c + Vector2.from_angle(lerpf(-2.75, -1.85, i / 8.0)) * r * 0.62)
@@ -83,18 +87,18 @@ func _pop(t: float) -> void:
 	if t < 0.0 or t > POP_LIFE:
 		return
 	var k := t / POP_LIFE
-	var c := _middle(BUBBLE_R * 0.8)
+	var c := _middle(bubble_r * 0.8)
 	var out := 1.0 - pow(1.0 - k, 2.0)
-	var col := Color(INK.lerp(PINK, 0.35), 1.0 - k * k)
+	var col := Color(BLUE_INK, 1.0 - k * k)
 	for i in 4:                        # 泡泡的边断成几段短弧，往外弹开
 		var a := TAU * i / 4.0 + 0.5
 		var arc := PackedVector2Array()
 		for n in 7:
-			arc.append(c + Vector2.from_angle(a + lerpf(-0.42, 0.42, n / 6.0) * (1.0 - 0.6 * k)) * BUBBLE_R * lerpf(0.8, 1.25, out))
+			arc.append(c + Vector2.from_angle(a + lerpf(-0.42, 0.42, n / 6.0) * (1.0 - 0.6 * k)) * bubble_r * lerpf(0.8, 1.25, out))
 		draw_polyline(arc, col, 5.5 * (1.0 - 0.5 * k), true)
 	for i in 3:                        # 三颗小水珠
 		var d := Vector2.from_angle(TAU * i / 3.0 + 1.0)
-		draw_circle(c + d * BUBBLE_R * lerpf(0.5, 1.45, out), 6.0 * (1.0 - 0.6 * k), Color(PINK.lerp(INK, 0.3), 1.0 - k * k), true, -1.0, true)
+		draw_circle(c + d * bubble_r * lerpf(0.5, 1.45, out), 6.0 * (1.0 - 0.6 * k), Color(BLUE_INK.lerp(BLUE, 0.35), 1.0 - k * k), true, -1.0, true)
 
 func _z(t: float, strong: float, n: int) -> void:
 	if t < 0.0 or t > Z_LIFE:
