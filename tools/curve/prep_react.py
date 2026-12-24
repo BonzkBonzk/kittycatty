@@ -1,6 +1,6 @@
 """从 Canva 重画的坐姿（没有脸，导出宽 3200）只取要换的部分，毛色、线色对到曲线猫；身体照旧由曲线画。
 python3 -I tools/curve/prep_react.py paw  <Canva 图.png> <平常坐姿.png>   → godot/art/curve/paw_up.png（举起的前脚）
-python3 -I tools/curve/prep_react.py ears <Canva 图.png> <平常坐姿.png> c_head_ears.png 24   → godot/art/curve/c_head_ears.png（耳朵往两边的头；24 = 头顶压低几格，回到平常的高度）
+python3 -I tools/curve/prep_react.py ears <Canva 图.png> <平常坐姿.png> c_head_ears.png 14   → godot/art/curve/c_head_ears.png（耳朵往外张的头；14 = 两只耳朵各往中间挪几格，回到平常的距离）
 平常坐姿 = 给 Canva 的参考图：1600 x 1200，猫的原点在 (560, 200)，没有脸。之后 Godot 要 --import。
 """
 import sys, cv2, numpy as np
@@ -66,11 +66,11 @@ else:
     size = (old.shape[1], old.shape[0])
     new = cv2.warpAffine(np.dstack([col * a[..., None], a * 255]).astype(np.float32), T[:2], size, flags=cv2.INTER_AREA | cv2.WARP_INVERSE_MAP)
     yy, xx = np.mgrid[0:size[1], 0:size[0]].astype(np.float32)
-    if len(sys.argv) > 5:                       # Canva 把头顶画高了：两只耳朵中间往下压回平常的高度，耳朵不动
+    if len(sys.argv) > 5:                       # Canva 把两只耳朵画开了一点：整块往中间挪回平常的距离，头顶的毛收窄，脸颊不动
         X, Y = (go[i, 0] * xx + go[i, 1] * yy + go[i, 2] for i in (0, 1))
         ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-        down = float(sys.argv[5]) * ease((X - 735) / 110) * ease((1150 - X) / 110) * ease((400 - Y) / 170)
-        new = cv2.remap(new, xx, (yy - down * 1.5).astype(np.float32), cv2.INTER_LINEAR)
+        near = float(sys.argv[5]) * (1 - 2 * ease((X - 860) / 170)) * ease((400 - Y) / 110)
+        new = cv2.remap(new, (xx - near * 1.5).astype(np.float32), yy, cv2.INTER_LINEAR)
     y = go[1, 0] * xx + go[1, 1] * yy + go[1, 2]          # 在参考图上的高度：耳朵下面、脸颊的线重叠的地方换回旧图
     k = np.clip((470 - y) / 14 + 0.5, 0, 1)[..., None]
     was = np.dstack([old[..., :3] * old[..., 3:] / 255, old[..., 3]])

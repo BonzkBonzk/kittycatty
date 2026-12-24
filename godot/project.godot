@@ -12,8 +12,8 @@ config_version=5
 
 config/name="KittyCatty"
 run/main_scene="res://main.tscn"
-run/main_scene.curve="res://curve_test.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+run/main_scene.curve="res://curve_test.tscn"
 
 [display]
 

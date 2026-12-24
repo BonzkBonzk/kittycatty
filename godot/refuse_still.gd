@@ -7,8 +7,8 @@ const POSES := [
 		"face": {"open": 0.95, "hiss": 0.72, "puff": 1.0, "brave": 0.65, "at": Vector2(4, 0), "blush": 1.0}},
 	{"head_off": Vector2(-10, 12), "head_rot": -0.07, "wag": 0.12, "fluff": 1.0, "look": Vector2(18, -4), "hand": Vector2(712, 236), "breath": true, "flat": 1.0,
 		"face": {"open": 1.2, "hiss": 1.05, "brave": 0.9, "at": Vector2(4, 0), "blush": 0.6}},
-	{"head_off": Vector2(-13, 28), "head_rot": -0.12, "flat": 1.0, "wag": -0.16, "look": Vector2(24, -8), "hand": Vector2(650, 230),
-		"face": {"open": 1.3, "worry": 1.0, "at": Vector2(-18, 12), "blush": 0.35}},
+	{"head_off": Vector2(-10, 28), "head_rot": -0.11, "flat": 1.0, "wag": -0.16, "look": Vector2(24, -8), "hand": Vector2(650, 230),
+		"face": {"open": 0.98, "worry": 0.85, "brave": 0.72, "puff": 1.0, "at": Vector2(-14, 8), "blush": 0.7}},
 	{"head_off": Vector2(-6, 8), "head_rot": -0.07, "flat": 1.0, "wag": 0.14, "look": Vector2(26, 10), "swat": 1.0, "hand": Vector2(752, 520),
 		"face": {"open": 0.95, "puff": 1.0, "worry": 1.0, "brave": 0.5, "at": Vector2(6, 2), "blush": 0.9}}]
 
