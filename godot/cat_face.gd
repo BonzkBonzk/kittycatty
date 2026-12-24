@@ -3,11 +3,9 @@ extends Node2D
 ## 猫脸，全部用代码画。比例照 Drive 的 cream_sleep.png 量（D = 两眼中心的距离）：
 ##   鼻子比两眼连线低 0.14 D，嘴低 0.31 D；眼线宽 0.28 D，外眼角比内眼角高 5–8 度，左右对称；
 ##   鼻宽 0.17 D，嘴宽 0.20 D；胡须两根短的，在眼睛外侧下方（离中间 0.70–0.89 D）。
-## 原点 = 旧图鼻子的位置，头怎么转这张脸就整张跟着转。头微微朝右：右边是远侧，窄一点。
+## 原点 = 旧图鼻子的位置，头怎么转这张脸就整张跟着转。坐、站、走的头微微朝右（turn 1）：右边是远侧，窄一点；睡姿的头是正面（turn 0、roll 0）。
 
 const D := 208.0
-const ROLL := -0.095                   # 头图本身的倾斜
-const FAR_W := 0.9                     # 远侧的眼和脸颊
 
 const INK := Color("704a30")           # cream_sleep 闭眼线那种柔和的深棕
 const SOFT := Color("b9835c")
@@ -35,22 +33,27 @@ var slack := 0.0                       # 累得嘴合不上：0 端正的小嘴�
 var oh := 0.0                          # 吓一跳，嘴变成小小的圆 o
 var blush := 0.6
 var look := Vector2.ZERO               # 眼珠往哪看
+var sniff := 0.0                       # 鼻子往上动一下
+var roll := -0.095                     # 头图本身的倾斜
+var turn := 1.0                        # 头朝右多少：远侧的眼和脸颊会窄一点，鼻子偏过去一点
+var _far := 0.9
 
 func _process(_d: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var face := Transform2D(ROLL, Vector2(0, EYE_Y).rotated(ROLL))       # 原点放在两眼中间
+	_far = 1.0 - 0.1 * turn
+	var face := Transform2D(roll, Vector2(0, EYE_Y).rotated(roll))       # 原点放在两眼中间
 	draw_set_transform_matrix(face)
-	for q in [-1.0, FAR_W]:
+	for q in [-1.0, _far]:
 		_blush(Vector2(q * 0.63 * D, 0.17 * D), Vector2(0.15 * D * absf(q), 0.09 * D))
 		var up := 0.035 * gape          # 打哈欠时胡须往上翘一点
 		for r in [[Vector2(0.70, 0.12), Vector2(0.80, 0.09 - up * 0.5), Vector2(0.90, 0.085 - up)], [Vector2(0.70, 0.215), Vector2(0.80, 0.245 - up * 0.5), Vector2(0.89, 0.285 - up)]]:
 			var k := Vector2(q * D, D)
 			_stroke(_curve(r[0] * k, r[1] * k, r[2] * k), SOFT, 7.0, 0.9)
-	_muzzle(Vector2(0.03 * D, (0.14 - 0.015 * gape) * D))
+	_muzzle(Vector2(0.03 * turn * D, (0.14 - 0.015 * gape) * D))
 	_eye(face, Vector2(-0.5 * D, 0), -1.0, 1.0)
-	_eye(face, Vector2(0.5 * D * 0.96, 0), 1.0, FAR_W)
+	_eye(face, Vector2(0.5 * D * (1.0 - 0.04 * turn), 0), 1.0, _far)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _lids() -> Array:
@@ -164,7 +167,7 @@ func _muzzle(c: Vector2) -> void:
 	var nose := PackedVector2Array()
 	for i in 40:
 		var a := TAU * i / 40.0
-		nose.append(c + Vector2(cos(a) * (0.080 - 0.014 * sin(a)), sin(a) * 0.055) * D)
+		nose.append(c + Vector2(cos(a) * (0.080 - 0.014 * sin(a)) * (1.0 + 0.1 * sniff), sin(a) * 0.055 - 0.018 * sniff) * D)
 	draw_colored_polygon(nose, PINK)
 	nose.append(nose[0])
 	draw_polyline(nose, PINK, 2.0, true)
@@ -172,7 +175,7 @@ func _muzzle(c: Vector2) -> void:
 	_stroke(PackedVector2Array([c + Vector2(0, 0.05 * D), c.lerp(lip, 0.6), c.lerp(lip, 0.8), lip]), line, 5.6)
 	var side := 1.0 - maxf(smoothstep(0.0, 0.45, s), oh)       # 端正小嘴的两撇，嘴松开时收回去
 	if side > 0.08:
-		for q in [-side, FAR_W * side]:
+		for q in [-side, _far * side]:
 			_stroke(_curve(m, m + Vector2(q * 0.045, 0.070) * D, m + Vector2(q * 0.10, 0.018) * D), line, 6.0)
 
 ## 张开的嘴：上面窄、下面宽，没有往上翘的嘴角，所以不会像在笑。big 0 = 松开的小嘴，1 = 大哈欠

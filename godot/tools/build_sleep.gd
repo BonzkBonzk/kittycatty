@@ -187,11 +187,11 @@ const POSES := [
 # the same poses in the soft style (new picture on the old rig): only what differs from POSES.
 # pictures: tools/curve/prep_pose.py puts them on the exact place of the old ones -> soft_sleep*.tscn
 const SOFT := {
-	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(800, 425), "face_rot": 0.09, "face_scale": 1.12, "story": "peek", "quiet": Vector2(12.4, 14.4)},
-	"sleep_paws": {"tex": "res://art/soft/sleep_paws.png", "face": Vector2(956, 432), "face_rot": 0.09, "face_scale": 1.12, "story": "yawn", "quiet": Vector2(5.8, 7.8)},
-	"sleep_side": {"tex": "res://art/soft/sleep_side.png", "face": Vector2(452, 485), "face_rot": -0.57, "face_scale": 1.12, "story": "dream"},
-	"sleep_belly": {"tex": "res://art/soft/sleep_belly.png", "face": Vector2(525, 392), "face_rot": -1.48, "face_scale": 1.12, "story": "giggle"},
-	"sleep_flat": {"tex": "res://art/soft/sleep_flat.png", "face": Vector2(346, 461), "face_rot": -0.26, "face_scale": 1.12, "story": "stir", "quiet": Vector2(1.7, 3.0)},
+	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(771, 422), "face_rot": 0.09, "face_scale": 1.12, "story": "bubble", "sink": [12.9, 13.7, 14.4, 15.5, 7.0]},
+	"sleep_paws": {"tex": "res://art/soft/sleep_paws.png", "face": Vector2(927, 429), "face_rot": 0.09, "face_scale": 1.12, "story": "yawn", "quiet": Vector2(5.8, 7.8), "sink": [7.7, 8.6, 9.8, 11.2, 6.0]},
+	"sleep_side": {"tex": "res://art/soft/sleep_side.png", "face": Vector2(428, 501), "face_rot": -0.57, "face_scale": 1.12, "story": "murmur", "sink": [12.3, 13.1, 14.0, 15.3, 7.0]},
+	"sleep_belly": {"tex": "res://art/soft/sleep_belly.png", "face": Vector2(522, 421), "face_rot": -1.48, "face_scale": 1.12, "story": "limp", "quiet": Vector2(8.1, 10.2), "sink": [10.1, 10.8, 11.4, 12.6, 6.0]},
+	"sleep_flat": {"tex": "res://art/soft/sleep_flat.png", "face": Vector2(318, 469), "face_rot": -0.33, "face_scale": 1.12, "story": "sigh", "sink": [9.6, 10.6, 11.6, 13.0, 8.0]},
 }
 const SOFT_INK := Color("d39a78")
 
@@ -393,6 +393,9 @@ func pose(P: Dictionary, t: float) -> Dictionary:
 	o["Base/Breath:position"] = Vector2(0, -rise * b + hip)
 	# a nod is mostly the head sinking and sliding forward, only a little tilt (tilt shears the fur)
 	o["Base/Head:position"] = P.neck + Vector2(d[0] * 60.0, -rise * 0.3 * b + d[1])
+	if P.has("sink"):          # a sigh in its sleep: [start, down, start back, back, px] the head settles a little deeper
+		var k: Array = P.sink
+		o["Base/Head:position"] += Vector2(0, k[4] * sstep(k[0], k[1], t) * (1.0 - sstep(k[2], k[3], t)))
 	o["Base/Head:rotation"] = -0.006 * b + d[0]
 	for part in P.parts:
 		var s := 0.0

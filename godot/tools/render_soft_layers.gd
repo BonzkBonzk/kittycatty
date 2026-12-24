@@ -58,8 +58,9 @@ func _run() -> void:
 		c.fwd = 1.0
 		c.rise = 1.0
 		c.tail_p = 1.0
+		c.new_face = CatAction.rest("stand").face          # the head without the old nose and whiskers: soft_face.gd draws the face
 		c.refresh()
-		c._face.visible = false
+		c._new.visible = false
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw

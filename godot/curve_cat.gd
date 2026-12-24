@@ -51,7 +51,8 @@ var report := {}        # what was drawn this frame, for the automatic check (to
 var bad_fill := 0       # shapes that could not be filled (must stay 0)
 
 const SHADE := Color("e0ba99")
-const HEAD_BLANK := preload("res://art/curve/c_head_sit_blank.png")      # sitting head without nose, whiskers, blush: cat_face.gd draws them
+# the heads without nose, whiskers, blush (tools/curve/clean_head.py): cat_face.gd draws them
+const BLANK := {CurveArt.HEAD: preload("res://art/curve/c_head_blank.png"), CurveArt.HEAD_SIT: preload("res://art/curve/c_head_sit_blank.png"), CurveArt.HEAD_BOW: preload("res://art/curve/c_head_bow_blank.png")}
 const NECK := Vector2(690, 480)         # the head turns around this point
 const NOSE := Vector2(814.5, 342)
 const FAR := Color(0.965, 0.935, 0.90)
@@ -351,12 +352,13 @@ func _head() -> void:
 			var k := y * n + x
 			idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
 	var w := smoothstep(0.35, 0.65, m)
-	for q in [[CurveArt.HEAD, uva, minf(1.0, 2.0 - 2.0 * w)], [(CurveArt.HEAD_SIT if new_face.is_empty() else HEAD_BLANK) if sit else CurveArt.HEAD_BOW, uvb, minf(1.0, 2.0 * w)]]:
+	for q in [[CurveArt.HEAD, uva, minf(1.0, 2.0 - 2.0 * w)], [CurveArt.HEAD_SIT if sit else CurveArt.HEAD_BOW, uvb, minf(1.0, 2.0 * w)]]:
 		if q[2] > 0.0:
+			var tex: Texture2D = q[0] if new_face.is_empty() else BLANK[q[0]]
 			var col := PackedColorArray()
 			col.resize(pts.size())
 			col.fill(Color(1, 1, 1, q[2]))
-			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, q[1], PackedInt32Array(), PackedFloat32Array(), q[0].get_rid())
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, q[1], PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 	report["head"] = CurveArt.HEAD_POLY if m < 0.5 else (CurveArt.HEAD_POLY_SIT if sit else CurveArt.HEAD_POLY_BOW)
 
 func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
