@@ -1,7 +1,7 @@
 extends Node2D
-## Test stage. Tap anywhere: walk -> stop -> each sleeping pose -> wake: the cut-out cat (cat2.tscn)
-## dozes sitting, wakes, stands, stretches (bow + yawn, then hind leg) and steps off; then it walks on
-## its own. Ground marks scroll while walking.
+## Test stage. Tap anywhere: walk -> stop -> each sleeping pose -> wake. "wake" is the curve cat (curve_cat.gd with the
+## actions of cat_actions/): dozes sitting, stands up, stretches, then hands over to the walking cat, which stands in
+## exactly the same place. Ground marks scroll while walking.
 ## Each sleeping pose is placed on the same floor line, centred where the walking cat stands;
 ## the camera zooms out a little for the long lying-down poses so the whole cat fits the phone.
 
@@ -10,13 +10,12 @@ const DUTY := 0.6
 const PERIOD := 0.9
 const GROUND_Y := 885.0
 const CAT_X := 470.0
-# poses built by tools/build_sleep.gd (one picture each, own scene)
+# poses built by tools/build_sleep.gd (one picture each, own scene soft_*.tscn)
 const POSES := ["sleep", "sleep_belly", "sleep_side", "sleep_flat", "sleep_paws"]
 const ORDER := ["walk", "idle", "sleep", "sleep_belly", "sleep_side", "sleep_flat", "sleep_paws", "wake"]
-# the wake-up cat ends standing 110 px (its last steps) further on: it starts that much back, so it
-# ends exactly where the walking cat stands and hands over without a jump
-const WAKE_STEP := 110.0
-@onready var wake: Node2D = $wake
+const WAKE: Array[String] = ["doze", "stand_up", "stretch", "idle"]
+@onready var wake: CurveCat = $wake
+var player: CatPlayer
 
 @onready var cat: Node2D = $Cat
 @onready var anim: AnimationPlayer = $Cat/Anim
@@ -27,15 +26,15 @@ var scroll := 0.0
 var view_w := 1150.0
 var view_target := 1150.0
 var pose_t := 0.0
-# while waking, the camera trails the cat as it steps forward (no zoom change at the hand-over)
+# the sitting cat is further back than the standing one: the camera goes along as it stands up
 var cam_off := 0.0
 
 func _ready() -> void:
 	for s in POSES:
 		var n: Node2D = get_node(s)
 		n.position = Vector2(CAT_X - float(n.get_meta("width")) / 2.0, GROUND_Y - float(n.get_meta("ground")))
-	wake.position = Vector2(-WAKE_STEP, 0)
-	wake.get_node("Anim").animation_finished.connect(func(_a): if state == "wake": _set_state("walk", 0.35))
+	RenderingServer.set_default_clear_color(Color("fdf5e8"))
+	player = CatPlayer.new(wake)
 	get_viewport().size_changed.connect(_fit)
 	var start := OS.get_environment("CAT_START")
 	_set_state(start if start in ORDER else "walk", 0.0)
@@ -79,10 +78,15 @@ func _set_state(s: String, blend: float) -> void:
 	cat.visible = not (s in POSES) and s != "wake"
 	wake.visible = s == "wake"
 	view_target = 1150.0
+	cam_off = 0.0
 	if s == "wake":
-		wake.get_node("Anim").play("stretch")
-		anim.play("idle")   # the hidden walking cat waits standing, so the hand-off blends idle -> walk
-		cam_off = -WAKE_STEP - 70.0   # the sitting cat's tail reaches further back
+		player.lively = 1.0
+		player.play(WAKE[0], true)
+		for a in WAKE.slice(1):
+			player.play(a)
+		player.step(0.0)
+		anim.play("idle")   # the hidden walking cat waits standing, so the hand-over blends idle -> walk
+		_wake_view()
 	for p in POSES:
 		var n: Node2D = get_node(p)
 		n.visible = p == s
@@ -100,6 +104,11 @@ func _set_state(s: String, blend: float) -> void:
 		view_w = view_target
 	_fit()
 
+## the sitting cat's tail reaches further back, the stretching cat's paws further forward
+func _wake_view() -> void:
+	cam_off = lerpf(-385.0, 0.0, wake.fwd) + 45.0 * wake.bow
+	view_target = lerpf(1290.0, 1150.0, wake.fwd) + 260.0 * wake.bow
+
 func _unhandled_input(e: InputEvent) -> void:
 	var tap: bool = e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
 	# CAT_LOCK=1: ignore taps (frame-by-frame recordings, so a stray click can't switch the pose)
@@ -109,30 +118,40 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	pose_t += delta
-	var hx: float = wake.get_node("Skeleton/Hip").position.x - 233.0 if state == "wake" else WAKE_STEP
-	var off: float = move_toward(cam_off, clamp(hx - WAKE_STEP, -WAKE_STEP - 70.0, 0.0), delta * 80.0)
-	if off != cam_off:
-		cam_off = off
-		_fit()
+	if state == "wake":
+		if player.now == WAKE[2]:          # the head comes to rest before the hand-over, or it would jump
+			player.lively = 1.0 - smoothstep(player.act.length - 1.0, player.act.length - 0.1, player.t)
+		player.step(minf(delta, 0.05))
+		if player.now == "idle":
+			_set_state("walk", 0.35)
+		else:
+			_wake_view()
+			_fit()
 	if view_w != view_target:
 		# zoom eases between poses of different width instead of popping at the cut
 		view_w = move_toward(view_w, view_target, delta * 600.0)
 		_fit()
 	var target := STRIDE / (DUTY * PERIOD) if state == "walk" else 0.0
 	speed = move_toward(speed, target, delta * 400.0)
-	scroll = fmod(scroll + speed * delta, 160.0)
+	scroll = fmod(scroll + (player.speed if state == "wake" else speed) * delta, 160.0)
 	queue_redraw()
 
 func _draw() -> void:
-	draw_rect(Rect2(-3000, GROUND_Y + 8, 7000, 3000), Color(0.91, 0.86, 0.79))
+	draw_rect(Rect2(-3000, GROUND_Y - 48, 7000, 3000), Color("f9ecd9"))
 	for i in range(-20, 22):
 		var x := i * 160.0 - scroll
-		draw_line(Vector2(x, GROUND_Y + 40), Vector2(x + 50, GROUND_Y + 40), Color(0.84, 0.78, 0.7), 6.0, true)
+		draw_line(Vector2(x, GROUND_Y + 40), Vector2(x + 50, GROUND_Y + 40), Color("f0dfc8"), 6.0, true)
+	var c := CAT_X - 25.0
 	var rx := 430.0
 	if state in POSES:
-		rx = float(get_node(state).get_meta("width")) / 2.0 - 40.0
-	var pts := PackedVector2Array()
-	for i in 48:
-		var a := TAU * i / 48.0
-		pts.append(Vector2(CAT_X + cam_off, GROUND_Y + 4) + Vector2(cos(a) * rx, sin(a) * 26))
-	draw_colored_polygon(pts, Color(0.55, 0.4, 0.3, 0.18))
+		c = CAT_X
+		rx = float(get_node(state).get_meta("width")) / 2.0
+	elif state == "wake":
+		c = lerpf(75.0, c, wake.fwd) + 95.0 * wake.bow
+		rx = lerpf(370.0, 430.0, wake.fwd) + 90.0 * wake.bow
+	for k in 8:                         # soft edge
+		var pts := PackedVector2Array()
+		for i in 48:
+			var a := TAU * i / 48.0
+			pts.append(Vector2(c, GROUND_Y - 26) + Vector2(cos(a) * (rx + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0)))
+		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))

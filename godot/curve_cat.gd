@@ -38,6 +38,11 @@ var ear_r := 0.0
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
 var big := 0.0          # eyes wide open
+var eyes := []          # drawn expressions from FaceArt.FACES: eyes [left, right], mouth [name, open 0..1]; empty = the plain face
+var mouth := []
+var blush := 0.0        # rosy cheeks
+var new_face := {}      # cat_face.gd: {open, slack, gape, oh, blush}; empty = the old face
+var deep := 0.0         # breathing of a sleeping cat: bigger
 
 var _belly := PackedVector2Array()
 var foot_turn := {"FN": 0.0, "FF": 0.0}
@@ -46,6 +51,8 @@ var report := {}        # what was drawn this frame, for the automatic check (to
 var bad_fill := 0       # shapes that could not be filled (must stay 0)
 
 const SHADE := Color("e0ba99")
+# the heads without nose, whiskers, blush (tools/curve/clean_head.py): cat_face.gd draws them
+const BLANK := {CurveArt.HEAD: preload("res://art/curve/c_head_blank.png"), CurveArt.HEAD_SIT: preload("res://art/curve/c_head_sit_blank.png"), CurveArt.HEAD_BOW: preload("res://art/curve/c_head_bow_blank.png")}
 const NECK := Vector2(690, 480)         # the head turns around this point
 const NOSE := Vector2(814.5, 342)
 const FAR := Color(0.965, 0.935, 0.90)
@@ -77,12 +84,20 @@ const SHOULDER := {"FN": Vector2(601, 560), "FF": Vector2(773, 557)}
 
 
 var _face: Node2D
+var _new: CatFace
+var fx := []             # little effects of the action (cat_fx.gd)
+var _fx: CatFx
+const CROWN := Vector2(778, 118)        # top of the head, between the ears
 
 func _ready() -> void:
 	_face = Node2D.new()
 	_face.set_script(load("res://sit_face.gd"))
 	_face.marks = false
 	add_child(_face)
+	_new = CatFace.new()
+	add_child(_new)
+	_fx = CatFx.new()
+	add_child(_fx)
 	for id in ["HN", "HF", "FN", "FF"]:
 		paws[id] = {"off": Vector2.ZERO, "turn": 0.0}
 	_keys()
@@ -100,7 +115,25 @@ func refresh() -> void:
 	_face.happy = happy
 	_face.smile = smile
 	_face.big = big
+	_face.eyes = eyes
+	_face.mouth = mouth
+	_face.mouth_turn = -0.95 * maxf(head_rot, 0.0)
+	_face.blush = blush
 	_face.sit = rise < 0.5
+	_face.visible = new_face.is_empty()
+	_new.visible = not _face.visible
+	_new.transform = _face.transform
+	if _new.visible:
+		_new.open = new_face.open
+		_new.gape = new_face.gape
+		_new.oh = new_face.oh
+		_new.slack = new_face.slack
+		_fx.bubble_at = Vector2(25, 6)               # 从新鼻子的右下边冒出来，不挡嘴和眼睛
+		_fx.bubble_to = Vector2(0.84, 0.54)
+		_fx.bubble_r = 31.0
+		_new.blush = new_face.blush
+		_new.look = look
+	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - CurveArt.HEAD_SIT_ROT * 0.5)
 	queue_redraw()
 
 func _head_xf() -> Transform2D:
@@ -321,10 +354,11 @@ func _head() -> void:
 	var w := smoothstep(0.35, 0.65, m)
 	for q in [[CurveArt.HEAD, uva, minf(1.0, 2.0 - 2.0 * w)], [CurveArt.HEAD_SIT if sit else CurveArt.HEAD_BOW, uvb, minf(1.0, 2.0 * w)]]:
 		if q[2] > 0.0:
+			var tex: Texture2D = q[0] if new_face.is_empty() else BLANK[q[0]]
 			var col := PackedColorArray()
 			col.resize(pts.size())
 			col.fill(Color(1, 1, 1, q[2]))
-			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, q[1], PackedInt32Array(), PackedFloat32Array(), q[0].get_rid())
+			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, q[1], PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 	report["head"] = CurveArt.HEAD_POLY if m < 0.5 else (CurveArt.HEAD_POLY_SIT if sit else CurveArt.HEAD_POLY_BOW)
 
 func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
@@ -378,7 +412,7 @@ func _lines() -> Dictionary:
 	var back := _mix(CurveArt.BACK_SIT_PTS, CurveArt.BACK_PTS)
 	var bel := _mix(CurveArt.BELLY_SIT_PTS, CurveArt.BELLY_PTS)
 	var chest := _mix(CurveArt.CHEST_SIT_PTS, CurveArt.CHEST_PTS)
-	var br := breath * lerpf(5.0, 3.0, rise)
+	var br := breath * lerpf(5.0, 3.0, rise) * (1.0 + 1.6 * deep)
 	for i in 10:
 		var k := 1.0 - BACK_PAW[i]
 		var front := clampf(1.0 - i / 5.0, 0.0, 1.0)
@@ -453,6 +487,9 @@ func _lines() -> Dictionary:
 		o.back[1] += nape * 0.45
 		o.chest[4] += chin
 		o.chest[3] += chin * 0.4
+		if bow <= 0.0:           # head hanging low: the line stops under the head instead of curling back (the fill would break)
+			o.chest[3].y = minf(o.chest[3].y, o.chest[2].y - 14.0)
+			o.chest[4].y = minf(o.chest[4].y, o.chest[3].y - 12.0)
 	return o
 
 func _draw() -> void:
@@ -462,7 +499,7 @@ func _draw() -> void:
 	var chest: PackedVector2Array = ln.chest
 	var h := _head_xf()
 	var hang := back[TAIL_I]
-	report = {"back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
+	report = {"face": new_face, "eyes": "" if eyes.is_empty() else eyes[0] if eyes[0] == eyes[1] else "peek", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
 		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
 
 	# ---- tail: bends more toward the tip ----
@@ -490,7 +527,7 @@ func _draw() -> void:
 	_pose_strip(bel, [CurveArt.BELLY, CurveArt.BELLY_U, CurveArt.BELLY_IN], [CurveArt.BELLY_SIT, CurveArt.BELLY_SIT_U, CurveArt.BELLY_SIT_IN], [CurveArt.BELLY_BOW, CurveArt.BELLY_BOW_U, CurveArt.BELLY_BOW_IN], _w_sit_fn(), _w_low())
 	_pose_strip(chest, [CurveArt.CHEST, CurveArt.CHEST_U, CurveArt.CHEST_IN], [CurveArt.CHEST_SIT, CurveArt.CHEST_SIT_U, CurveArt.CHEST_SIT_IN], [CurveArt.CHEST_BOW, CurveArt.CHEST_BOW_U, CurveArt.CHEST_BOW_IN], _w_sit(), _w_low(), 0.0, 0.15)
 	_fill(bc, fill)
-	_pose_strip(back, [CurveArt.BACK, CurveArt.BACK_U, CurveArt.BACK_IN], [CurveArt.BACK_SIT, CurveArt.BACK_SIT_U, CurveArt.BACK_SIT_IN], [CurveArt.BACK_BOW, CurveArt.BACK_BOW_U, CurveArt.BACK_BOW_IN], _w_sit(), _w_low(), 0.0, 0.05)
+	_pose_strip(back, [CurveArt.BACK, CurveArt.BACK_U, CurveArt.BACK_IN], [CurveArt.BACK_SIT, CurveArt.BACK_SIT_U, CurveArt.BACK_SIT_IN], [CurveArt.BACK_BOW, CurveArt.BACK_BOW_U, CurveArt.BACK_BOW_IN], _w_sit(), _w_low(), 0.0 if new_face.is_empty() else 0.05, 0.05)
 
 	# ---- near front leg, head ----
 	_leg(ln.FN, "FN", false)

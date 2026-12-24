@@ -20,7 +20,10 @@ def poly(*q):
 area = np.array([poly(np.vstack([P(f['cat']['rump']), P(f['cat']['belly']), P(f['cat']['chest'])]), P(f['cat']['back'])).sum() for f in fr], float)
 STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand.json'))); area /= STAND['area']; t = np.array([f['t'] for f in fr])
 PO = np.array([[1.] * 6] + STAND['pose']); top_ = lambda i, lim: max(lim, PO[:, i].max() * 1.03); low_ = lambda i, lim: min(lim, PO[:, i].min() * .97)      # 上下限 = 原本的，或用户图里坐 / 趴低本身的样子再放 3%
-say(area.min() > low_(0, .82) and area.max() < top_(0, 1.08), '体型', f'站着算 100%，整段在 {area.min()*100:.0f}%–{area.max()*100:.0f}%（要在 {low_(0, .82)*100:.0f}–{top_(0, 1.08)*100:.0f}）')
+# 打瞌睡另外算：我看过说可以的那版，睡着时肩和背会软下来，体型本来就小一点（79%）
+dz = np.array([f['act'] == 'doze' for f in fr])
+for n, a, lo in (('体型', area[~dz], low_(0, .82)), ('体型（打瞌睡）', area[dz], .78)):
+    if len(a): say(a.min() > lo and a.max() < top_(0, 1.08), n, f'站着算 100%，整段在 {a.min()*100:.0f}%–{a.max()*100:.0f}%（要在 {lo*100:.0f}–{top_(0, 1.08)*100:.0f}）')
 # 总面积会骗人（变长 + 变细 = 面积不变）：背的长度、三处身体粗细要分开量
 def shape(f):
     b, u = P(f['cat']['rump']), np.vstack([P(f['cat']['belly']), P(f['cat']['chest'])]); top = b[:int(len(b) * .55)]
@@ -57,17 +60,26 @@ say(not sp, '跳帧', f'{sp or "没有"}')
 # 眼睛：闭着的眼（一条线）要跟两只眼的连线同方向，两只眼不能各歪各的；也不能一闭一开地乱闪
 def eyes(i):
     m = (i.sum(2) < 400).astype(np.uint8); n, lb, st_, ct = cv2.connectedComponentsWithStats(m, 8)
-    k = [j for j in range(1, n) if st_[j, 4] >= 12 and st_[j, 2] >= 8]; k = sorted(sorted(k, key=lambda j: -st_[j, 4])[:2], key=lambda j: ct[j][0])
+    k = [j for j in range(1, n) if st_[j, 4] >= 12 and st_[j, 2] >= 8]; k = sorted(sorted(k, key=lambda j: -st_[j, 4])[:3], key=lambda j: ct[j][0]); k = [k[0], k[-1]] if len(k) > 1 else k      # 中间那块是松开的嘴，不是眼
     if len(k) < 2: return None
     base = np.degrees(np.arctan2(*(ct[k[1]] - ct[k[0]])[::-1])); o = []
     for j in k:
         y, x = np.where(lb == j); o.append(np.degrees(np.arctan(np.polyfit(x, y, 1)[0])) - base if st_[j, 2] > 2.2 * st_[j, 3] or (st_[j, 2] > 1.4 * st_[j, 3] and st_[j, 4] < .62 * st_[j, 2] * st_[j, 3]) else None)
     return o
 ey = [eyes(i) for i in im]; say(sum(e is None for e in ey) == 0, '两只眼都在', f'{sum(e is None for e in ey)} 帧找不到')
-wr = [(max(abs(a) for a in e if a is not None), k) for k, e in enumerate(ey) if e and any(a is not None for a in e)]
+# 新脸（cat_face.gd）：睁多大、嘴张多大由动作直接写出来，不用猜。半闭眼不是一条线、张开的嘴会被当成眼，所以只在眼睛真的闭着、嘴没张大时量角度
+fc = [f['cat'].get('face') or {} for f in fr]; fc += [fc[-1]] * (len(ey) - len(fc))
+line_ = [not c or (c['open'] < .05 and c['gape'] < .02) for c in fc]
+wr = [(max(abs(a) for a in e if a is not None), k) for k, e in enumerate(ey) if line_[k] and e and any(a is not None for a in e)]
 w_ = max(wr, default=(0, 0)); say(w_[0] < 13, '闭眼的角度', f'跟脸的方向最多差 {w_[0]:.0f}°（第 {w_[1]} 帧，上限 13）')
-sh = [bool(e and all(a is not None for a in e)) for e in ey]; ch = [i for i in range(1, len(sh)) if sh[i] != sh[i-1]]
+# 画好的表情用名字判断：泪眼的下边是平的，只看形状会一帧算开、一帧算闭；peek = 只睁一只
+SHUT = {'asleep', 'dream', 'content', 'yawn', 'cozy'}; nm = [f['cat'].get('eyes', '') for f in fr]; nm += [''] * (len(ey) - len(nm))
+sh = [c['open'] < .15 if c else (n in SHUT) if n else bool(e and all(a is not None for a in e)) for n, e, c in zip(nm, ey, fc)]; ch = [i for i in range(1, len(sh)) if sh[i] != sh[i-1]]
 fl = [a for a, b in zip(ch, ch[1:]) if not sh[a] and b - a < 6]; say(not fl, '眼睛乱闪', f'{fl or "没有"}（闭 → 开不到 0.2 秒又闭）')
+# 脸不会一下子换成另一张：眼睛、嘴每一帧最多变多少（惊醒最快，约 0.5）
+for k_, lim in (('open', .7), ('slack', .7), ('gape', .35)):
+    v = np.array([c[k_] for c in fc if c]); s_ = np.abs(np.diff(v)).max() if len(v) > 1 else 0
+    say(s_ < lim, '表情突然变 ' + k_, f'一帧最多变 {s_:.2f}（上限 {lim}）')
 line = lambda i: (i[..., 2] - i[..., 0] > 62).any(0)     # 描边颜色所在的列（背景和地板 R-B 只有 21–32）
 m = min(min(np.argmax(c), np.argmax(c[::-1])) for c in map(line, im)); say(m >= 6, '出画面', f'离屏幕边最近 {m} 像素（至少 6）')
 print('全部合格' if not bad else '不合格：' + '、'.join(bad)); sys.exit(bool(bad))

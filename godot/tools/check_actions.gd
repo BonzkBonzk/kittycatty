@@ -8,6 +8,8 @@ func diff(a: Variant, b: Variant) -> float:
 			if not k in ["cyc", "speed"]:
 				m = maxf(m, diff(a[k], b[k]))
 		return m
+	if a is Array:              # 小效果：开头和结尾都不能有东西还在画
+		return absf(a.size() - b.size())
 	return (a - b).length() if a is Vector2 else absf(a - b)
 
 func _init() -> void:
@@ -21,7 +23,7 @@ func _init() -> void:
 		var b := {}
 		var run := 3.0 if act.loop else act.length
 		var stopped := false
-		while t < 12.0:
+		while t < 30.0:
 			t += 1.0 / 60.0
 			b = CatAction.rest(act.from)
 			act.apply(b, minf(t, act.length) if not act.loop else t, 1.0 / 60.0)

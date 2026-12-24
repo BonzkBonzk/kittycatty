@@ -184,6 +184,17 @@ const POSES := [
 		],
 	},
 ]
+# the same poses in the soft style (new picture on the old rig): only what differs from POSES.
+# pictures: tools/curve/prep_pose.py puts them on the exact place of the old ones -> soft_sleep*.tscn
+const SOFT := {
+	"sleep": {"tex": "res://art/soft/sleep.png", "face": Vector2(771, 422), "face_rot": 0.09, "face_scale": 1.12, "story": "bubble", "sink": [12.9, 13.7, 14.4, 15.5, 7.0]},
+	"sleep_paws": {"tex": "res://art/soft/sleep_paws.png", "face": Vector2(927, 429), "face_rot": 0.09, "face_scale": 1.12, "story": "yawn", "quiet": Vector2(5.8, 7.8), "sink": [7.7, 8.6, 9.8, 11.2, 6.0]},
+	"sleep_side": {"tex": "res://art/soft/sleep_side.png", "face": Vector2(428, 501), "face_rot": -0.57, "face_scale": 1.12, "story": "murmur", "sink": [12.3, 13.1, 14.0, 15.3, 7.0]},
+	"sleep_belly": {"tex": "res://art/soft/sleep_belly.png", "face": Vector2(522, 421), "face_rot": -1.48, "face_scale": 1.12, "story": "limp", "quiet": Vector2(8.1, 10.2), "sink": [10.1, 10.8, 11.4, 12.6, 6.0]},
+	"sleep_flat": {"tex": "res://art/soft/sleep_flat.png", "face": Vector2(318, 469), "face_rot": -0.33, "face_scale": 1.12, "story": "sigh", "sink": [9.6, 10.6, 11.6, 13.0, 8.0]},
+}
+const SOFT_INK := Color("d39a78")
+
 func sstep(a: float, b: float, v: float) -> float:
 	var t: float = clamp((v - a) / (b - a), 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
@@ -382,6 +393,9 @@ func pose(P: Dictionary, t: float) -> Dictionary:
 	o["Base/Breath:position"] = Vector2(0, -rise * b + hip)
 	# a nod is mostly the head sinking and sliding forward, only a little tilt (tilt shears the fur)
 	o["Base/Head:position"] = P.neck + Vector2(d[0] * 60.0, -rise * 0.3 * b + d[1])
+	if P.has("sink"):          # a sigh in its sleep: [start, down, start back, back, px] the head settles a little deeper
+		var k: Array = P.sink
+		o["Base/Head:position"] += Vector2(0, k[4] * sstep(k[0], k[1], t) * (1.0 - sstep(k[2], k[3], t)))
 	o["Base/Head:rotation"] = -0.006 * b + d[0]
 	for part in P.parts:
 		var s := 0.0
@@ -482,13 +496,18 @@ func build(P: Dictionary) -> void:
 	face.rotation = P.face_rot
 	face.scale = Vector2.ONE * P.get("face_scale", 1.0)
 	face.z_index = 1
+	if P.has("story"):
+		face.story = P.story
 	attach(head, face, root)
 	if P.has("zzz"):
 		var zzz := Node2D.new()
 		zzz.name = "Zzz"
 		zzz.set_script(load("res://sleep_zzz.gd"))
 		zzz.position = P.zzz
+		zzz.color = P.get("zzz_color", zzz.color)
 		zzz.z_index = 1
+		if P.has("quiet"):
+			zzz.quiet = P.quiet
 		attach(root, zzz, root)
 	# ---- animation ----
 	var a := Animation.new()
@@ -523,6 +542,13 @@ func build(P: Dictionary) -> void:
 	print("%s.tscn saved err=%d size=%dx%d ground=%d verts=%d" % [P.name, err, W, H, ground, verts.size()])
 
 func _init() -> void:
+	var only := OS.get_environment("ONLY")          # e.g. ONLY=soft_sleep: build just that scene
 	for P in POSES:
-		build(P)
+		if only in ["", P.name]:
+			build(P)
+		if SOFT.has(P.name) and only in ["", "soft_" + P.name]:
+			var S: Dictionary = P.duplicate()
+			S.merge(SOFT[P.name], true)
+			S.merge({"name": "soft_" + P.name, "face_script": "res://soft_sleep_face.gd", "zzz_color": SOFT_INK}, true)
+			build(S)
 	quit()

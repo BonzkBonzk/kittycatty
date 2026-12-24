@@ -19,7 +19,7 @@ const CELL := 12
 ## curl = wrist flick in the swing (paw trails back), heel = heel lift at push-off (radians).
 ## phase: leg's step position = cycle + phase, so a paw touches down at cycle = 1 - phase.
 ## Cat walk = lateral sequence: near hind (0) → near fore (0.25) → far hind (0.5) → far fore (0.75).
-const LEGS := [
+var LEGS := [
 	{"id": "HN", "cx": 128.0, "hw": 66.0, "foot": 863.0, "far": false, "phase": 0.0, "front": false,
 		"p": Vector2(165, 490), "j1": Vector2(190, 640), "j2": Vector2(118, 755), "jy": 755.0, "jyl": 680.0, "curl": 0.15, "heel": 0.03, "lift": 24.0},
 	{"id": "HF", "cx": 322.0, "hw": 67.0, "foot": 855.0, "far": true, "phase": 0.5, "front": false,
@@ -272,7 +272,8 @@ func junction(L: Dictionary) -> Vector2:
 ## visible leg (weight r) → shin + paw; skin around its top (weight up) → the sliding skin bone.
 ## The thigh / upper arm is hidden in the body and carries no skin.
 func leg_split(w: Dictionary, L: Dictionary, y: float, r: float, up: float = 0.0) -> void:
-	var wp := sstep(L.j2.y - 25.0, L.j2.y + 25.0, y)
+	var wb: float = L.get("wrist_band", 25.0)
+	var wp := sstep(L.j2.y - wb, L.j2.y + wb, y)
 	w[seg_path(L, 2)] = r * wp
 	w[seg_path(L, 1)] = r * (1.0 - wp)
 	w[seg_path(L, 0)] = 0.0
@@ -295,7 +296,7 @@ func weights(p: Vector2) -> Dictionary:
 		var col: float = 1.0 if dx <= 0.0 else clamp(1.0 - dx / 28.0, 0.0, 1.0)
 		# junction line: jyl at the leg's left edge -> jy at its right edge (hind: the rear outline has no junction, so it can bend higher up)
 		var jx: float = lerp(float(L.jyl), float(L.jy), clamp((p.x - (L.cx - L.hw)) / (2.0 * L.hw), 0.0, 1.0))
-		var r: float = col * sstep(jx, jx + 45.0, p.y)
+		var r: float = col * sstep(jx, jx + float(L.get("band", 45.0)), p.y)
 		# skin around the leg top: full over the leg, fading out over 110px sideways and up to the hip / shoulder
 		var colw: float = 1.0 - sstep(0.0, 110.0, dx)
 		if L.has("skin_x1"):
@@ -462,6 +463,48 @@ func attach(parent: Node, child: Node, owner_node: Node) -> void:
 	child.owner = owner_node
 
 func _init() -> void:
+	build()
+
+func make_skeleton(root: Node2D) -> Skeleton2D:
+	# ---- skeleton ----
+	var skel := Skeleton2D.new()
+	skel.name = "Skeleton"
+	attach(root, skel, root)
+	var hip := bone("Hip", HIP_P, 0.0, (SPINE_P - HIP_P).length(), (SPINE_P - HIP_P).angle())
+	attach(skel, hip, root)
+	var spine := bone("Spine", SPINE_P - HIP_P, 0.0, (CHEST_P - SPINE_P).length(), (CHEST_P - SPINE_P).angle())
+	attach(hip, spine, root)
+	var chest := bone("Chest", CHEST_P - SPINE_P, 0.0, (NECK_P - CHEST_P).length(), (NECK_P - CHEST_P).angle())
+	attach(spine, chest, root)
+	# as drawn: shoulder → neck root → head centre, ears hang off the head centre
+	var neck := bone("Neck", NECK_P - CHEST_P, 0.0, (HEAD_P - NECK_P).length(), (HEAD_P - NECK_P).angle())
+	attach(chest, neck, root)
+	var head := bone("Head", HEAD_P - NECK_P, 0.0, 60.0, -PI / 2.0)
+	attach(neck, head, root)
+	attach(head, bone("EarL", EARL_P - HEAD_P, 0.0, (EARL_TIP - EARL_P).length(), (EARL_TIP - EARL_P).angle()), root)
+	attach(head, bone("EarR", EARR_P - HEAD_P, 0.0, (EARR_TIP - EARR_P).length(), (EARR_TIP - EARR_P).angle()), root)
+	var t1 := bone("Tail1", T1_P - HIP_P, 0.0, (T2_P - T1_P).length(), (T2_P - T1_P).angle())
+	attach(hip, t1, root)
+	attach(t1, bone("Tail2", T2_P - T1_P, 0.0, (T3_P - T2_P).length(), (T3_P - T2_P).angle()), root)
+	for L in LEGS:
+		var par: Bone2D = chest if L.front else hip
+		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
+		var r := leg_rest(L)
+		var l1: float = (L.j1 - L.p).length()
+		var l2: float = (L.j2 - L.j1).length()
+		var l3: float = (Vector2(L.cx, L.foot) - L.j2).length()
+		var up := bone("Leg" + L.id, L.p - parent_p, r[0], l1, 0.0)
+		attach(par, up, root)
+		var shin := bone("Shin" + L.id, Vector2(l1, 0), r[1] - r[0], l2, 0.0)
+		attach(up, shin, root)
+		attach(shin, bone("Paw" + L.id, Vector2(l2, 0), r[2] - r[1], l3, 0.0), root)
+		if not L.far:
+			var sk := bone("Skin" + L.id, junction(L), 0.0, 30.0, -PI / 2.0)
+			sk.set("editor_settings/show_bone_gizmo", false)
+			attach(skel, sk, root)
+	return skel
+
+func build() -> void:
 	var img := Image.load_from_file("res://art/cat.png")
 	var W := img.get_width()
 	var H := img.get_height()
@@ -507,44 +550,10 @@ func _init() -> void:
 		colors.append(Color(1.0 - 0.6 * (1.0 - t), t, 1.0 - 1.4 * (1.0 - t)))
 		for path in bw.keys():
 			bw[path].append(w[path])
-	# ---- skeleton ----
 	var root := Node2D.new()
 	root.name = "Cat"
-	var skel := Skeleton2D.new()
-	skel.name = "Skeleton"
-	attach(root, skel, root)
-	var hip := bone("Hip", HIP_P, 0.0, (SPINE_P - HIP_P).length(), (SPINE_P - HIP_P).angle())
-	attach(skel, hip, root)
-	var spine := bone("Spine", SPINE_P - HIP_P, 0.0, (CHEST_P - SPINE_P).length(), (CHEST_P - SPINE_P).angle())
-	attach(hip, spine, root)
-	var chest := bone("Chest", CHEST_P - SPINE_P, 0.0, (NECK_P - CHEST_P).length(), (NECK_P - CHEST_P).angle())
-	attach(spine, chest, root)
-	# as drawn: shoulder → neck root → head centre, ears hang off the head centre
-	var neck := bone("Neck", NECK_P - CHEST_P, 0.0, (HEAD_P - NECK_P).length(), (HEAD_P - NECK_P).angle())
-	attach(chest, neck, root)
-	var head := bone("Head", HEAD_P - NECK_P, 0.0, 60.0, -PI / 2.0)
-	attach(neck, head, root)
-	attach(head, bone("EarL", EARL_P - HEAD_P, 0.0, (EARL_TIP - EARL_P).length(), (EARL_TIP - EARL_P).angle()), root)
-	attach(head, bone("EarR", EARR_P - HEAD_P, 0.0, (EARR_TIP - EARR_P).length(), (EARR_TIP - EARR_P).angle()), root)
-	var t1 := bone("Tail1", T1_P - HIP_P, 0.0, (T2_P - T1_P).length(), (T2_P - T1_P).angle())
-	attach(hip, t1, root)
-	attach(t1, bone("Tail2", T2_P - T1_P, 0.0, (T3_P - T2_P).length(), (T3_P - T2_P).angle()), root)
-	for L in LEGS:
-		var par: Bone2D = chest if L.front else hip
-		var parent_p: Vector2 = CHEST_P if L.front else HIP_P
-		var r := leg_rest(L)
-		var l1: float = (L.j1 - L.p).length()
-		var l2: float = (L.j2 - L.j1).length()
-		var l3: float = (Vector2(L.cx, L.foot) - L.j2).length()
-		var up := bone("Leg" + L.id, L.p - parent_p, r[0], l1, 0.0)
-		attach(par, up, root)
-		var shin := bone("Shin" + L.id, Vector2(l1, 0), r[1] - r[0], l2, 0.0)
-		attach(up, shin, root)
-		attach(shin, bone("Paw" + L.id, Vector2(l2, 0), r[2] - r[1], l3, 0.0), root)
-		if not L.far:
-			var sk := bone("Skin" + L.id, junction(L), 0.0, 30.0, -PI / 2.0)
-			sk.set("editor_settings/show_bone_gizmo", false)
-			attach(skel, sk, root)
+	var skel := make_skeleton(root)
+	var head := skel.get_node("Hip/Spine/Chest/Neck/Head")
 	var sbs := make_textures(img)
 	if not ResourceLoader.exists("res://art/cat_body.png") or not ResourceLoader.exists("res://art/cat_far.png") or not ResourceLoader.exists("res://art/cat_tail.png"):
 		print("textures written; run --import, then this script again")
@@ -672,6 +681,14 @@ func _init() -> void:
 	face.position = -HEAD_P + FACE_OFF   # face.gd draws in image px; the Head bone sits at the head centre
 	face.z_index = 1
 	attach(head, face, root)
+	make_anims(root)
+	var ps := PackedScene.new()
+	ps.pack(root)
+	var err := ResourceSaver.save(ps, "res://cat.tscn")
+	print("cat.tscn saved err=%d verts=%d tris far=%d body=%d near=%d ik_miss=%.2f" % [err, n, tris.far.size(), tris.body.size(), tris.near.size(), ik_miss])
+	quit()
+
+func make_anims(root: Node2D) -> void:
 	# ---- animations ----
 	var lib := AnimationLibrary.new()
 	lib.add_animation("walk", bake(true))
@@ -683,11 +700,6 @@ func _init() -> void:
 	attach(root, ap, root)
 	ap.add_animation_library("", lib)
 	ap.autoplay = "walk"
-	var ps := PackedScene.new()
-	ps.pack(root)
-	var err := ResourceSaver.save(ps, "res://cat.tscn")
-	print("cat.tscn saved err=%d verts=%d tris far=%d body=%d near=%d ik_miss=%.2f" % [err, n, tris.far.size(), tris.body.size(), tris.near.size(), ik_miss])
-	quit()
 
 func bake(walking: bool) -> Animation:
 	var a := Animation.new()
