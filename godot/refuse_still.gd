@@ -1,12 +1,15 @@
 extends Node2D
-## 静态图：还没信任你的部位被硬摸时的抗拒。REFUSE=输出 png。只摆姿势，还不是动作。
+## 静态对比图：平常坐姿 / 被摸 / 缩开 / 哈气 / 拍手，同比例。REFUSE=输出 png。
+## 同时量每一格的身体轮廓（头以外）跟平常坐姿差几个像素；身体不可以跟着头变形。
 const POSES := [
-	{"head_off": Vector2(-72, 78), "head_rot": -0.12, "chest_y": 44.0, "hip_y": 12.0, "flat": 1.0, "wag": -0.16, "look": Vector2(24, -8), "lean": -0.05,
-		"face": {"open": 1.12, "worry": 1.0, "at": Vector2(-22, 14), "blush": 0.35}},
-	{"head_off": Vector2(-68, 46), "head_rot": -0.11, "chest_y": 32.0, "hip_y": 8.0, "flat": 1.0, "wag": 0.12, "look": Vector2(16, -4), "lean": -0.045,
+	{},
+	{"pet": true},
+	{"head_off": Vector2(-18, 28), "head_rot": -0.13, "flat": 1.0, "wag": -0.16, "look": Vector2(24, -8),
+		"face": {"open": 1.12, "worry": 1.0, "at": Vector2(-18, 12), "blush": 0.35}},
+	{"head_off": Vector2(-14, 14), "head_rot": -0.11, "flat": 1.0, "wag": 0.12, "look": Vector2(16, -4),
 		"face": {"open": 0.86, "hiss": 1.0, "at": Vector2(4, 0), "blush": 0.5}},
-	{"head_off": Vector2(-44, 26), "head_rot": -0.13, "chest_y": 10.0, "flat": 0.95, "wag": 0.14, "look": Vector2(24, 8), "lean": -0.05, "swat": 2.05,
-		"face": {"open": 1.0, "worry": 1.0, "at": Vector2(6, 8), "blush": 0.55}}]
+	{"head_off": Vector2(-14, 10), "head_rot": -0.12, "flat": 0.95, "wag": 0.14, "look": Vector2(24, 4), "swat": 2.05,
+		"face": {"open": 0.84, "worry": 0.8, "at": Vector2(6, 4), "blush": 0.5}}]
 
 func _mark(box: Node2D, a: Vector2, b: Vector2, c: Vector2) -> void:
 	var l := Line2D.new()
@@ -30,28 +33,51 @@ func _hand(box: Node2D, at: Vector2) -> void:
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("fdf5e8"))
+	var rest := {}
 	for i in POSES.size():
 		var cat := CurveCat.new()
 		var box := Node2D.new()
-		box.position = Vector2(400 + i * 1080, 90)
+		box.position = Vector2(390 + i * 1000, 90)
 		add_child(box)
 		box.add_child(cat)
 		var player := CatPlayer.new(cat)
 		player.lively = 0.0
 		var o := CatAction.rest("sit")
 		var p: Dictionary = POSES[i].duplicate(true)
-		o.face.merge(p.face, true)
-		p.erase("face")
-		o.merge(p, true)
+		var hand: Vector2 = [Vector2.INF, Vector2(520, 70), Vector2(650, 230), Vector2(690, 330), Vector2(705, 330)][i]
+		if p.has("pet"):         # 真的动作算出来的那一格，不是另外摆的
+			var act := PetAction.new()
+			act.start()
+			act.finger = hand
+			act.seen = true
+			act.down = true
+			for k in 90:
+				o = CatAction.rest("sit")
+				act.apply(o, k / 30.0, 1.0 / 30.0)
+		else:
+			o.hold = 1.0
+			o.face.merge(p.get("face", {}), true)
+			p.erase("face")
+			o.merge(p, true)
 		player._show(o)
-		cat.transform = Transform2D(Vector2(1, 0), Vector2(-p.lean, 1), Vector2(p.lean * 862.0, 0))
-		_hand(box, [Vector2(690, 250), Vector2(690, 330), Vector2(705, 330)][i])
-		if i == 1:             # 哈出来的气
-			_mark(box, Vector2(572, 408), Vector2(604, 406), Vector2(630, 392))
-			_mark(box, Vector2(566, 440), Vector2(600, 448), Vector2(632, 444))
-		if i == 2:             # 拍的那一下
-			_mark(box, Vector2(600, 632), Vector2(640, 624), Vector2(668, 594))
-			_mark(box, Vector2(620, 664), Vector2(672, 654), Vector2(704, 614))
+		var l := cat._lines()
+		if i == 0:
+			rest = l
+		var worst := {}
+		for n in l:
+			for k in l[n].size():
+				if (n == "back" and k == 0) or (n == "chest" and k == 4):
+					continue           # 藏在头底下
+				worst[n] = maxf(worst.get(n, 0.0), l[n][k].distance_to(rest[n][k]))
+		print("BODY ", i, " ", worst)
+		if hand != Vector2.INF:
+			_hand(box, hand)
+		if i == 3:             # 哈出来的气
+			_mark(box, Vector2(606, 420), Vector2(638, 418), Vector2(664, 404))
+			_mark(box, Vector2(598, 452), Vector2(632, 460), Vector2(664, 456))
+		if i == 4:             # 拍的那一下
+			_mark(box, Vector2(610, 632), Vector2(650, 624), Vector2(678, 594))
+			_mark(box, Vector2(630, 664), Vector2(682, 654), Vector2(714, 614))
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(OS.get_environment("REFUSE"))

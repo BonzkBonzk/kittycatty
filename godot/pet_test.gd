@@ -56,7 +56,6 @@ func _process(d: float) -> void:
 				pet.finger = p[i][1].lerp(p[i + 1][1], smoothstep(p[i][0], p[i + 1][0], t))
 				pet.down = p[i][2] == 1 or (p[i + 1][2] == 1 and t > p[i + 1][0] - 0.12)
 	player.step(d)
-	cat.transform = pet.lean_xf()
 	# 很舒服时，头后面慢慢飘几颗小爱心
 	_next -= d * pet.joy
 	if _next <= 0.0 and pet.joy > 0.8:

@@ -36,6 +36,7 @@ var shut := 0.0         # blink, 0..1
 var ear_l := 0.0        # flick
 var ear_r := 0.0
 var ear_flat := 0.0      # 0..1 both ears lie flat to the sides (sitting only); the triangle stays a triangle
+var hold := 0.0          # 1 = the body keeps its resting outline, only the head moves (being petted)
 var swat := 0.0          # radians the near front leg is lifted around the shoulder (sitting only)
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
@@ -536,9 +537,9 @@ func _lines() -> Dictionary:
 		var nape: Vector2 = h * _nape[1].lerp(_nape[0], rise).lerp(_nape[2], k) - o.back[0]
 		var chin: Vector2 = h * _chin[1].lerp(_chin[0], rise).lerp(_chin[2], k) - o.chest[4]
 		o.back[0] += nape
-		o.back[1] += nape * 0.45
+		o.back[1] += nape * 0.45 * (1.0 - hold)
 		o.chest[4] += chin
-		o.chest[3] += chin * 0.4
+		o.chest[3] += chin * 0.4 * (1.0 - hold)
 		if bow <= 0.0:           # head hanging low: the line stops under the head instead of curling back (the fill would break)
 			o.chest[3].y = minf(o.chest[3].y, o.chest[2].y - 14.0)
 			o.chest[4].y = minf(o.chest[4].y, o.chest[3].y - 12.0)

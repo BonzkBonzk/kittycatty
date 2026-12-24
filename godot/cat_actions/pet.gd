@@ -3,12 +3,11 @@ extends CatAction
 ## 被摸头（坐着）。不是固定播放的一段：每一帧告诉它手指在哪，猫自己反应。
 ##   输入：finger = 手指位置（猫的坐标，站姿 cat.png 的像素），seen = 有没有手，down = 手指有没有按着
 ##         trust  = 有多信任你：0 第一次见、怕生，1 很熟
-##   输出：o（头、耳朵、表情、尾巴）+ lean（整只猫往手靠，由画面套上 lean_xf()，脚不动）
+## 身体一直是平常的坐姿（o.hold）：背、胸、肚子不跟着头走，只有头以脖子为轴转和歪。用户 12-24：「整个猫的身形都变完了」
 ## 怕生的猫：手慢慢来、停着不动，胆子（calm）就慢慢变大；手突然冲过来又会缩回去。
 
 const HEAD := Vector2(430, 215)        # 坐着时头的中间
 const TOUCH := 285.0                   # 手指离头中间多近算摸到
-const FLOOR_Y := 862.0
 
 var finger := Vector2(900, -200)
 var seen := false
@@ -16,7 +15,6 @@ var down := false
 var trust := 1.0
 
 var calm := 1.0                        # 现在有多放心
-var lean := 0.0
 var joy := 0.0                         # 有多舒服
 var _near := 0.0
 var _fear := 0.0
@@ -50,10 +48,6 @@ func stop() -> void:
 
 func at_rest() -> bool:
 	return maxf(maxf(_near, _fear), maxf(joy, _want)) < 0.01 and _off.length() < 0.5
-
-## 往手的方向靠：以地面为轴斜一点点，脚留在原地
-func lean_xf() -> Transform2D:
-	return Transform2D(Vector2(1, 0), Vector2(-lean, 1), Vector2(lean * FLOOR_Y, 0))
 
 func _go(v: float, goal: float, up: float, dn: float, d: float) -> float:
 	return lerpf(v, goal, 1.0 - exp(-d * (up if goal > v else dn)))
@@ -95,14 +89,13 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	var low := ss(-0.35, 0.5, _to.y)                    # 摸头顶 0，摸脸颊 1
 	var rub := sin(t * 2.7)                             # 手不动时，猫自己也会蹭
 	var look := _watch * (1.0 - joy)
-	var goal := Vector2(_to.x * 14.0, _to.y * 16.0) * look * (1.0 - _fear)          # 伸过去看
-	goal += Vector2(-66 + 1.6 * sin(t * 41.0), 74) * _fear                                                 # 往后缩、压低
-	# 往前（右）伸少一点，不然脖子会拉长
-	goal += Vector2(_to.x * (38.0 if _to.x > 0.0 else 62.0) + rub * 10.0, lerpf(-16.0, 4.0, low) + 5.0 * cos(t * 5.4)) * joy
-	goal += Vector2(10, -14) * _want
+	var goal := Vector2(_to.x * 6.0, _to.y * 6.0) * look * (1.0 - _fear)            # 抬头看
+	goal += Vector2(-16, 24) * _fear                                                 # 低头、往后缩一点
+	goal += Vector2(_to.x * 12.0 + rub * 4.0, lerpf(-5.0, 3.0, low) + 3.0 * cos(t * 5.4)) * joy
+	goal += Vector2(3, -6) * _want
 	var turn := 0.07 * _to.x * look * (1.0 - _fear) - 0.10 * _fear
-	turn += (_to.x * lerpf(0.21, -0.22, low) + 0.04 * rub) * joy + 0.10 * _want
-	var press := 420.0 * (1.0 - ss(0.0, 0.16, _touch_t)) if touch else 0.0           # 手放上来，头先被压低一下再顶回去
+	turn += (_to.x * lerpf(0.17, -0.17, low) + 0.04 * rub) * joy + 0.10 * _want
+	var press := 180.0 * (1.0 - ss(0.0, 0.16, _touch_t)) if touch else 0.0           # 手放上来，头先被压低一下再顶回去
 	var n := maxi(1, int(ceil(d / 0.017)))
 	for i in n:                         # 弹簧：有一点点弹性，不会硬邦邦跟着手指
 		var h := d / n
@@ -110,17 +103,14 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 		_off += _vel * h
 		_rvel += ((turn - _rot) * 95.0 - _rvel * 15.0) * h
 		_rot += _rvel * h
-	lean = _go(lean, 0.04 * _to.x * joy + 0.02 * _want + 0.025 * _to.x * look * (1.0 - _fear) - 0.05 * _fear, 5.0, 5.0, d)
 	o.head_off = _off
 	o.head_rot = _rot
 	# ---- 身体 ----
-	o.chest_y = 44.0 * _fear - 7.0 * joy - 5.0 * _want
-	o.hip_y = 12.0 * _fear
-	o.belly = 5.0 * _fear
-	o.droop = 0.58 * _fear + 0.30 * joy - 0.05 * _want
+	o.hold = 1.0
+	o.droop = 0.30 * joy - 0.05 * _want
+	o.flat = 0.95 * _fear
 	o.tail = 0.0
 	o.wag = 0.20 * joy * sin(t * 2.9) + 0.13 * _want * sin(t * 5.0) - 0.16 * _fear
-	o.deep = 0.6 * joy
 	# ---- 表情 ----
 	var busy := maxf(maxf(_near, _want), maxf(joy, _fear))
 	o.sleepy = clampf(busy * 1.4, 0.0, 1.0)             # 看着手时不东张西望

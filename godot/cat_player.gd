@@ -109,6 +109,7 @@ func _show(o: Dictionary) -> void:
 	cat.ear_r = _ear(c, 1) - (o.ears - o.droop) / 0.17
 	cat.ear_flat = o.get("flat", 0.0)
 	cat.swat = o.get("swat", 0.0)
+	cat.hold = o.get("hold", 0.0)
 	cat.new_face = o.face
 	cat.new_face.open *= 1.0 - cat.shut
 	cat.happy = o.happy

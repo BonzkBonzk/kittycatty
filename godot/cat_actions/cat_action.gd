@@ -17,7 +17,7 @@ static func rest(pose: String) -> Dictionary:
 	var sit := pose == "sit"
 	var k := 0.0 if sit else 1.0
 	return {"fwd": k, "rise": k, "tail": k, "bob": 0.0, "belly": 0.0, "hip_y": 0.0, "chest_y": 0.0,
-		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "happy": 0.0, "smile": 0.0, "big": 0.0, "ears": 0.0, "droop": 0.0, "face": {"open": 1.0, "slack": 0.0, "gape": 0.0, "oh": 0.0, "blush": 0.55, "joy": 0.0, "worry": 0.0, "at": Vector2.ZERO}, "wag": 0.0, "sleepy": 0.0, "deep": 0.0, "eyes": [], "mouth": [], "blush": 0.0, "look": Vector2.ZERO, "bow": 0.0, "tail_bow": 0.0,
+		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "happy": 0.0, "smile": 0.0, "big": 0.0, "ears": 0.0, "droop": 0.0, "face": {"open": 1.0, "slack": 0.0, "gape": 0.0, "oh": 0.0, "blush": 0.55, "joy": 0.0, "worry": 0.0, "at": Vector2.ZERO}, "wag": 0.0, "hold": 0.0, "flat": 0.0, "sleepy": 0.0, "deep": 0.0, "eyes": [], "mouth": [], "blush": 0.0, "look": Vector2.ZERO, "bow": 0.0, "tail_bow": 0.0,
 		"fx": [], "amp": 0.0, "cyc": 0.0, "speed": 0.0,
 		"paws": {
 			"HN": {"off": Vector2.ZERO, "turn": 0.0},
