@@ -25,6 +25,7 @@ const LIDS := [
 	[0.5, 0.004, 1.0, 0.036, 0.312, 0.290, 0.165, 0.31, 4.4, 0.5],         # 累、硬撑着：眼皮盖住一半。我选的（12-24）。斜度要放平，外眼角一往上就像瞪人。不画眼皮褶、下眼睑，上缘的线要细要软
 	[1.0, -0.130, 0.5, 0.0, 0.262, 0.262, 0.160, 0.42, 5.4, 5.0],          # 醒着：圆圆的
 	[1.3, -0.165, 0.5, 0.0, 0.280, 0.280, 0.180, 0.42, 5.0, 5.0]]          # 惊醒：更大
+const JOY := [-0.080, 0.80, 0.0, 0.285, 0.262, -0.078, 0.40, 7.4, 3.0]      # 开心眯眼，栏目跟 LIDS 一样（少了第一栏）
 const EYE_Y := -38.0
 
 var open := 1.0                        # 眼睛
@@ -32,10 +33,12 @@ var gape := 0.0                        # 嘴张多大，1 = 打哈欠最大
 var slack := 0.0                       # 累得嘴合不上：0 端正的小嘴，1 松开、下唇垂下来
 var oh := 0.0                          # 吓一跳，嘴变成小小的圆 o
 var blush := 0.6
+var joy := 0.0                         # 醒着、舒服得眯起来：脸颊往上推，眼睛从下面合成 ⌒（睡着不要用）
 var look := Vector2.ZERO               # 眼珠往哪看
 var sniff := 0.0                       # 鼻子往上动一下
 var roll := -0.095                     # 头图本身的倾斜
 var turn := 1.0                        # 头朝右多少：远侧的眼和脸颊会窄一点，鼻子偏过去一点
+var worry := 0.0                       # 怕生：小嘴抿住，嘴角往下一点
 var _far := 0.9
 
 func _process(_d: float) -> void:
@@ -60,7 +63,10 @@ func _lids() -> Array:
 	for i in range(1, LIDS.size()):
 		if open <= LIDS[i][0] or i == LIDS.size() - 1:
 			var u := clampf(inverse_lerp(LIDS[i - 1][0], LIDS[i][0], open), 0.0, 1.0)
-			return range(1, 10).map(func(n): return lerpf(LIDS[i - 1][n], LIDS[i][n], u))
+			var l := range(1, 10).map(func(n): return lerpf(LIDS[i - 1][n], LIDS[i][n], u))
+			for n in l.size() if joy > 0.0 else 0:
+				l[n] = lerpf(l[n], JOY[n], joy)
+			return l
 	return []
 
 ## out = 外眼角在哪边（-1 左、1 右）
@@ -85,10 +91,10 @@ func _eye(face: Transform2D, c: Vector2, out: float, squeeze: float) -> void:
 		var y: float = edge.call(u * ball)
 		upper.append(Vector2(u * ball, y))
 		under.append(Vector2(u * ball, lerpf(y, maxf(low, y), pow(maxf(0.0, 1.0 - u * u), l[6]))))
-	if low - top > 0.02 * D:
-		var shape := upper.duplicate()
-		for i in range(N - 1, 0, -1):
-			shape.append(under[i])
+	var shape := upper.duplicate()
+	for i in range(N - 1, 0, -1):
+		shape.append(under[i])
+	if low - top > 0.02 * D and not Geometry2D.triangulate_polygon(shape).is_empty():
 		var awake := smoothstep(0.5, 0.95, open)
 		var seen := minf(top, 0.0)                          # 看得到的眼珠从哪里开始
 		var tall := low - maxf(top, seen)
@@ -176,7 +182,7 @@ func _muzzle(c: Vector2) -> void:
 	var side := 1.0 - maxf(smoothstep(0.0, 0.45, s), oh)       # 端正小嘴的两撇，嘴松开时收回去
 	if side > 0.08:
 		for q in [-side, _far * side]:
-			_stroke(_curve(m, m + Vector2(q * 0.045, 0.070) * D, m + Vector2(q * 0.10, 0.018) * D), line, 6.0)
+			_stroke(_curve(m, m + Vector2(q * (0.045 + 0.012 * joy), 0.070 + 0.010 * joy - 0.072 * worry) * D, m + Vector2(q * (0.10 + 0.030 * joy - 0.025 * worry), 0.018 - 0.014 * joy + 0.022 * worry) * D), line, 6.0)
 
 ## 张开的嘴：上面窄、下面宽，没有往上翘的嘴角，所以不会像在笑。big 0 = 松开的小嘴，1 = 大哈欠
 func _hole(o: Vector2, half: float, deep: float, lean: float, big: float, line: Color, alpha: float) -> void:

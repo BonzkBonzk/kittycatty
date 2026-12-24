@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pet_test.gd" id="1"]
+[ext_resource type="Script" path="res://curve_cat.gd" id="2"]
+
+[node name="PetTest" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Cat" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Camera" type="Camera2D" parent="."]

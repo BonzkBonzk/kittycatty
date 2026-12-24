@@ -124,7 +124,10 @@ func refresh() -> void:
 	_new.visible = not _face.visible
 	_new.transform = _face.transform
 	if _new.visible:
+		_new.transform = _face.transform * Transform2D(0.0, new_face.get("at", Vector2.ZERO))      # 五官在头上移一点 = 脸转过去
 		_new.open = new_face.open
+		_new.joy = new_face.get("joy", 0.0)
+		_new.worry = new_face.get("worry", 0.0)
 		_new.gape = new_face.gape
 		_new.oh = new_face.oh
 		_new.slack = new_face.slack

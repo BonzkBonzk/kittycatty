@@ -13,6 +13,7 @@ const ACTIONS := {
 	"idle": preload("res://cat_actions/idle.gd"),
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
+	"pet": preload("res://cat_actions/pet.gd"),
 }
 const REST := {"sit": "sit", "stand": "idle"}
 
@@ -97,7 +98,7 @@ func _show(o: Dictionary) -> void:
 	cat.bow = o.bow
 	cat.tail_bow = o.tail_bow
 	cat.breath = still * (0.5 - 0.5 * cos(TAU * clock / 2.8))
-	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15))
+	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15)) + o.get("wag", 0.0)
 	cat.blink = false
 	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn)) * (1.0 - o.sleepy) * lively      # a sleepy cat does not look around
 	var calm: float = awake * (1.0 - o.bow) * lerpf(1.0, 0.5, o.amp)
