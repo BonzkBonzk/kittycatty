@@ -26,6 +26,9 @@ python3 tools/curve/shape.py sit  <mp4 | frame folder | png...> --out check.png 
 python3 tools/curve/shape.py like run <mp4> --out check.png                       # actions that deform: walk run stretch sleep_side|paws|belly|curl|flat
 ```
 
+- `sit` and `like walk|run|stretch` also measure the head (ear roots, ear gap, head width and height, nose), in units of the eye distance,
+  so tilting, blinking, yawning and ear flicks pass. For a still: `shape.py head sit|stand <png>`. Sleeping poses, close-up crops, and
+  fat / thin / kitten / old heads have no head standard yet: write "head not measured", and `learnhead <name>` only after the user approved.
 - `--crop x0:x1` keeps one side of a before/after clip. `--paw` when a front paw is lifted on purpose.
 - Exit 1 = do not hand in. Fix the motion, never the limits. Limits come from clips the user approved plus a small margin,
   so breathing, weight shift and soft bounce pass.
@@ -79,6 +82,9 @@ python3 tools/curve/shape.py like run <mp4> --out check.png                     
 
 ## Mistakes made before (don't repeat)
 
+- 2026-12-25: refusing pictures: flattened ears slid down to the sides (ear gap 2.7 eye distances, normal 1.6), head looked wide. The gate
+  only measured below the head and passed; we saw it was odd and still sent it. -> the head is measured too. Anything you can already
+  name as odd is fixed BEFORE sending, never sent with a note asking whether the user minds.
 - 2026-12-24: petting clip: the head slid up / forward (neck 111%) and back (chest poking out) while the body stayed, so the cat
   looked like another cat. Watching frames missed it twice; there was no approved cat next to them to compare with. -> 0b.
 - 2026-12-24: fat cat = the medium drawing pushed outwards. User: ugly. -> a new body size starts from the drawing the user
