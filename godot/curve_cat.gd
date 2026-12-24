@@ -499,7 +499,7 @@ func _draw() -> void:
 	var chest: PackedVector2Array = ln.chest
 	var h := _head_xf()
 	var hang := back[TAIL_I]
-	report = {"eyes": "" if eyes.is_empty() else eyes[0] if eyes[0] == eyes[1] else "peek", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
+	report = {"face": new_face, "eyes": "" if eyes.is_empty() else eyes[0] if eyes[0] == eyes[1] else "peek", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
 		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
 
 	# ---- tail: bends more toward the tip ----

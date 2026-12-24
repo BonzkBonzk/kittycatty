@@ -3,15 +3,18 @@
 只放现在有效的东西，控制在 10KB 以内。版本记录、旧决定、旧方案（Spine、Rive、逐帧、部件表）、旧交接都在 NOTES_ARCHIVE.md，要查才读。
 
 ## 现在的状态
-最后更新 2026-12-24（马来西亚时间）：网页 https://bonzkbonzk.github.io/kittycatty/play/curve/ 是「曲线猫」（godot/curve_cat.gd，没有换图）6 个动作：坐、站、打瞌睡、站起、伸懒腰、走路。之前定版：侧面走路（walk-v1）、5 种睡姿（sleep-v1），在 https://bonzkbonzk.github.io/kittycatty/play/ 。自动检查清单在 .claude/settings.json 的 hook。
+最后更新 2026-12-24（马来西亚时间）：**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版，之后可能再调。**
+- https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走路 → 站 → 5 种睡姿 → 打瞌睡、站起、伸懒腰 → 自己走路（`main.gd`）。
+- https://bonzkbonzk.github.io/kittycatty/play/curve/ ：同一只猫，有按钮，可以单独看每个动作。
+- 旧画风的定版（walk-v1、sleep-v1）场景和图还在仓库，只是不放进网页。
 
-**2026-12-24 方向更正（我说的）：我只是要改画风，动作参考之前的**（play/ 的 Godot 版：走路 + 5 种睡姿已定版，加旧的打瞌睡）。表情参考 Drive「KittyCatty 素材」。不要再给曲线猫重新设计动作。**画风我选了四格图（浅棕软线、有光影）**。小样在分支（没进网页，等我看）：
+**2026-12-24 方向更正（我说的）：我只是要改画风，动作参考之前的**（play/ 的 Godot 版：走路 + 5 种睡姿已定版，加旧的打瞌睡）。表情参考 Drive「KittyCatty 素材」。不要再给曲线猫重新设计动作。**画风我选了四格图（浅棕软线、有光影）**。
 - 走路：`godot/tools/build_cat_soft.gd` 用定版走路的骨架和脚步，只换图 → `cat_soft.tscn`（图由 render_soft_layers.gd 从四格图拆）。
 - 打瞌睡：`cat_actions/doze.gd` 大结构照旧 sit_doze，「累」= 大半时间半闭、慢慢眨、一次比一次睁得低 + 头分三次越点越低 + 肩背软、耳朵垂。
 - 表情：**脸的方向定了（12-24）：照 Drive 的 cream_sleep + 外眼角微微往上，要可爱、不违和，不用还原真猫**。`cat_face.gd` 代码画，`open`（眼）、`slack`（嘴松）、`gape`（哈欠）连续变化；**所有动作都用这张脸**（坐、站、走、伸懒腰、睡姿），头图是擦掉旧五官的 `*_blank.png`（clean_head.py）。累 = 半闭眼（不要眉毛、眼皮褶）+ 嘴松开。**打瞌睡我说可以了，眼睛不再改**；睡着不睁眼、不笑。
 - 小效果（要可爱、温暖，交给 AI 决定）：`godot/cat_fx.gd` 独立一层，动作用 `o.fx` 开关。打瞌睡有淡蓝泡泡、淡淡的 Z。
 - 睡姿：5 种都已换（`soft_sleep*.tscn`）= 旧骨骼和动作 + 新图（tools/curve/prep_pose.py，毛色、线色、线粗自动对到四格图；shade_pose.py 画光影，光从上面来，只能加一次）+ `soft_sleep_face.gd`（一直闭眼，靠咂嘴、小哈欠、泡泡）。
-- 下一步：我看坐、走、睡姿的新脸；可以就接进 play/ 网页，在 iPhone 试。
+- 下一步：我在 iPhone 试网页；我选下一个新动作（没选之前不做）。
 
 ## 猫动画：我的需求（必读，每次改动画前先看）
 - 目标：像真猫的骨骼和动作，**不要有违和感**。不是我圈哪里才改哪里——自己从头到尾逐帧看整体，对照真猫，怪的地方先改掉再给我看。
@@ -36,7 +39,7 @@
 大动作的做法：每个关键姿势一张图，在动作最快的那一下换图；中间的小动作用骨骼/变形补。
 - [x] 走路（walk-v1，定版，改走路先跟这版比）
 - [x] 5 种睡姿（sleep-v1）：蜷睡、肚子朝天、侧躺、趴平伸直、头搁爪上
-- [ ] 坐着打瞌睡 → 醒 → 起身伸懒腰 → 走开（正在做，见"现在的状态"）
+- [x] 坐着打瞌睡 → 醒 → 起身伸懒腰 → 走开（暂定）
 - [ ] 跑：我说可以，已细修（`cat_run.gd`），未进网页
 - [ ] 休息状态（醒着）：母鸡蹲、趴着抬头、舔毛
 - [ ] 玩逗猫棒：趴低盯、屁股扭、扑、站起来拍
@@ -57,7 +60,7 @@
 - 不用 Ludo（导出有水印）；see-through 拆件对猫不行；程序拉图（Plump/Lift/Reach）会拉坏线条，不再用。
 
 ## 做法备忘
-- Godot：`E:\SteamLibrary\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe`。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（换图后先 `--import`）。导出：`--export-release "Web" D:/Kitty/kittycatty/play/index.html`。
+- Godot 用 4.7.2（跟 play/ 的引擎一样）。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（换图后先 `--import`）。导出 play/：`--export-release Web`（不用的旧图在 export_presets.cfg 排除）；play/curve/ 用 publish.sh。
 - 逐帧检查用 skill **cat-anim-check**（.claude/skills/cat-anim-check/：录真游戏、手机尺寸、拼总览、换图叠图、关节放大）。
 - 图片处理工具在 tools/art/（C#：HistMatch、FillMatch、Fit、Legs 等）。原图母档在 D:\Kitty\art_masters\。
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
@@ -70,11 +73,10 @@
   - `tools/curve/overlay.py`：跟原图叠比。线对上：站 98.7%、坐 97.5%、趴低 90%（差的主要是换了大嘴）。只有那几格能照抄，过渡画面是推算的。
   - 嘴：伸懒腰用我给的大斜椭圆嘴（ref_yawn.png）。
   - **表情（我说"不生动、呆呆的"）**：平时的看来看去、眨眼、耳朵抖、歪头在 `cat_player.gd`（LOOKS / BLINKS / EARS，13 秒一轮）；各动作自己的表情在动作文件（o.face）。
-  - **眼睛（我说过第 1 版"角度好奇怪好恐怖"）**：闭眼、笑眼的倾斜要跟脸同方向（贴图转半圈，不要上下翻）；眨眼、想睡 = 整颗眼直接换成闭眼线，不画眼皮盖一半，不准压扁眼珠；笑嘴要留上唇的 ω。check.py 会量闭眼角度和乱闪；半闭眼好不好看量不出，要用眼看。
+  - **眼睛（我说过第 1 版"角度好奇怪好恐怖"）**：闭眼、笑眼的倾斜要跟脸同方向（贴图转半圈，不要上下翻）；不准压扁眼珠。check.py 会量闭眼角度和乱闪。
   - **每个动作独立**：一个动作 = `godot/cat_actions/` 一个文件，写明起始/结束姿势，能单独播、单独改；`cat_player.gd` 接起来，`tools/check_actions.gd` 查头尾。
   - **不准把线从一个姿势硬拉到另一个姿势**：用骨架（`_bend` / `_limb`），只有趴低的关键姿势加"图和骨架的差"（`_res`）。脚着地就不动。
   - **导出只用 tools/curve/publish.sh**：录真游戏 → check.py 自动量 → 不合格不导出。我指出过的每种毛病都要加进 check.py；量不出的（像不像真猫、表情）给我看之前自己整段先挑一遍。
-  - 没测：iPhone 流畅度。没试：大动作（翻肚）、胖瘦、换毛色（现在是贴图，换色要用着色器）。
-  - 我看过可以 → 做"坐下"（有了它才能循环）→ 再搬其他动作。
-5. 之后：胖瘦和毛色变体、接进 main.gd、导出网页。
+  - 没测：iPhone 流畅度（云端用手机尺寸点过，正常）。没试：大动作（翻肚）、胖瘦、换毛色（现在是贴图，换色要用着色器）。
+  - 之后：胖瘦和毛色变体。
 - 还欠：ART_IDS.md 补 12-09 的 Canva 编号。
