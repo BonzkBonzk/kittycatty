@@ -29,6 +29,7 @@
   6. 没有大变形（大姿势要画新图，不要用程序拉）；
   7. **每个动作的脸放大、从头到尾看**（`tools/curve/faces.py`），只看缩小总览不算检查。**先列出表情变化再做；只有睁眼和闭眼两种 = 不合格。只看脸猜不到它的心情，就继续改**；
   8. 照我真的玩法测（F5、点画面）。已知有问题的东西不要给我看，不要给我"鬼图"。
+  9. **身形跟定版量着比：`tools/curve/shape.py`**（坐着的用 `sit`，走跑伸懒腰睡觉用 `like <名字>`），不合格不交；publish.sh 会自动跑。美不美它量不出，要跟定版并排盲看。
 - 变体规则（一开始就要照这个设计）：每只猫同一副骨骼和动作；胖中瘦用骨骼缩放（差太多才另画）；毛色用着色器 cat_coat.gdshader 换（底色/线色/耳朵粉分开）；表情共用 face_art.gd；尾巴是独立部件，可以换。尾巴不要盖住身体太多。
 - 身材：原本的走路猫算"中"，新画的胖圆那只（MAHdEHCYa_A）算"胖"。
 - 部件一定从定版猫本身拆，不用 Canva 重画部件。
@@ -64,7 +65,6 @@
 - 逐帧检查用 skill **cat-anim-check**（.claude/skills/cat-anim-check/：录真游戏、手机尺寸、拼总览、换图叠图、关节放大）。
 - 图片处理工具在 tools/art/（C#：HistMatch、FillMatch、Fit、Legs 等）。原图母档在 D:\Kitty\art_masters\。
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
-- 参考影片拆帧用 `C:\Program Files\SteelSeries\GG\apps\moments\ffmpeg.exe`。
 - 测试页、草稿图、旧实验都在 old/（不删，要看去那里找）。
 
 ## 下一步

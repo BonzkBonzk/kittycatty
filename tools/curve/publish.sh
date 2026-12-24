@@ -6,8 +6,10 @@ godot4 --headless --path godot --import >/dev/null 2>&1 || true
 stop() { echo '没有导出。先修好再来。'; exit 1; }
 godot4 --headless --path godot --script res://tools/check_actions.gd 2>&1 | tee "$T/act.log" | grep 合格 || true
 ! grep -qE "不合格|ERROR" "$T/act.log" && grep -q 合格 "$T/act.log" || stop
+# 身形跟定版量着比：坐着的动作用 sit，会变形的用各自的标准。新动作要在这里加一行
+shape() { case $1 in sit|doze) m=sit;; stand_up|idle|stretch|walk) m="like stretch";; *) return 0;; esac; python3 tools/curve/shape.py $m "$T/$1" --out "$T/$1_shape.png"; }
 # 每个动作单独录、单独检查，最后才是连起来的整段（动作 秒数 几秒后叫停）
-J=(); while read -r a s x; do (tools/curve/shots.sh "$T/$a" $s 390x844 $a $x >/dev/null; python3 tools/curve/check.py "$T/$a" > "$T/$a.txt" 2>&1 || touch "$T/fail"; ) & J+=($!); done <<'L'
+J=(); while read -r a s x; do (tools/curve/shots.sh "$T/$a" $s 390x844 $a $x >/dev/null; python3 tools/curve/check.py "$T/$a" > "$T/$a.txt" 2>&1 || touch "$T/fail"; shape $a >> "$T/$a.txt" 2>&1 || touch "$T/fail"; ) & J+=($!); done <<'L'
 sit 4
 doze 21
 stand_up 4

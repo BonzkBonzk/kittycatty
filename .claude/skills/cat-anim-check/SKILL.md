@@ -19,6 +19,20 @@ leg length, sliding paws, open line ends, jumps, cropping, errors) and refuses t
 loosen a limit just to pass. Never morph outline points from one pose drawing to another: bend the skeleton (`_bend`, `_limb`), the body keeps its length and thickness. When the user points out a new kind of flaw, add a measurement for it to check.py in the same change
 (2026-12-24: the sitting body was 60% of the standing one and only the user noticed). Then still watch the whole action yourself.
 
+## 0b. Body-shape gate (any cat, any clip): run before showing anything
+
+```
+python3 tools/curve/shape.py sit  <mp4 | frame folder | png...> --out check.png   # sitting actions (petting, dozing, hissing): only the head may move
+python3 tools/curve/shape.py like run <mp4> --out check.png                       # actions that deform: walk run stretch sleep_side|paws|belly|curl|flat
+```
+
+- `--crop x0:x1` keeps one side of a before/after clip. `--paw` when a front paw is lifted on purpose.
+- Exit 1 = do not hand in. Fix the motion, never the limits. Limits come from clips the user approved plus a small margin,
+  so breathing, weight shift and soft bounce pass.
+- No standard for a new pose or body size (fat, kitten)? Then nothing was checked: say so, and compare side by side with the
+  approved picture. Run `shape.py learn <name> <clip>` only after the user approved that clip.
+- It cannot see ugly, lifeless or a wrong mood. That needs the blind review, always with the approved cat next to it (`--out` puts it on the left).
+
 ## 1. Record the real game
 
 ```powershell
@@ -65,6 +79,10 @@ loosen a limit just to pass. Never morph outline points from one pose drawing to
 
 ## Mistakes made before (don't repeat)
 
+- 2026-12-24: petting clip: the head slid up / forward (neck 111%) and back (chest poking out) while the body stayed, so the cat
+  looked like another cat. Watching frames missed it twice; there was no approved cat next to them to compare with. -> 0b.
+- 2026-12-24: fat cat = the medium drawing pushed outwards. User: ugly. -> a new body size starts from the drawing the user
+  already called "fat" (MAHdEHCYa_A in ART_IDS.md), checked as a still first.
 - 2026-12-09: only onion-checked the swap frames (85/86, 95/96), never looked at the frames in between. A big bone
   lift (rump ry ~90) turned frame 94 into a non-cat and the user found it. -> look at EVERY frame at phone size
   (contact sheet of the whole range), not just the cuts; keep bone lifts small (ry/rx under ~25) - big poses need drawings.
