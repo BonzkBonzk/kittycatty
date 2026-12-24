@@ -5,6 +5,8 @@ extends "res://tools/build_cat.gd"
 const ORIGIN := Vector2(60, 90)
 const TEX_SCALE := 1.5
 ## where the paws are in the new picture: [middle, half width]. The leg bones move along with them, step size and timing stay.
+var art_dir := "res://art/soft/"
+var split_x := 535.0      # far picture: hind leg left of this, front leg right
 const PAWS := {"HN": [157.0, 106.0], "HF": [329.0, 82.0], "FN": [582.0, 132.0], "FF": [750.0, 88.0]}
 const FOOT := {"HN": 861.0, "HF": 835.0, "FN": 888.0, "FF": 872.0}
 
@@ -63,7 +65,7 @@ func _far_weights(p: Vector2, L: Dictionary, belly: PackedVector2Array) -> Dicti
 	return w
 
 func _mesh(root: Node2D, skel: Skeleton2D, name: String, art: String, paths: Array, wf: Callable, part: String) -> void:
-	var img := Image.load_from_file("res://art/soft/%s.png" % art)
+	var img := Image.load_from_file(art_dir + art + ".png")
 	var verts := PackedVector2Array()
 	var ws := []
 	var tris := []
@@ -73,7 +75,7 @@ func _mesh(root: Node2D, skel: Skeleton2D, name: String, art: String, paths: Arr
 	for j in ny:
 		for i in nx:
 			var mid := Vector2(i + 0.5, j + 0.5) * CELL - ORIGIN
-			if part in ["HF", "FF"] and (mid.x < 535.0) != (part == "HF"):
+			if part in ["HF", "FF"] and (mid.x < split_x) != (part == "HF"):
 				continue
 			if part in ["body", "near"] and (weights(mid)["_group"] == "near") != (part == "near"):
 				continue
@@ -93,7 +95,7 @@ func _mesh(root: Node2D, skel: Skeleton2D, name: String, art: String, paths: Arr
 			tris.append(PackedInt32Array([ids[1], ids[3], ids[2]]))
 	var poly := Polygon2D.new()
 	poly.name = name
-	poly.texture = load("res://art/soft/%s.png" % art)
+	poly.texture = load(art_dir + art + ".png")
 	poly.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	poly.polygon = verts
 	var uv := PackedVector2Array()
