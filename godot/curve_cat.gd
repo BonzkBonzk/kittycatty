@@ -38,7 +38,7 @@ var ear_r := 0.0
 var ear_flat := 0.0      # 0..1 both ears lie flat to the sides (sitting only); the triangle stays a triangle
 var hold := 0.0          # 1 = the body keeps its resting outline, only the head moves (being petted)
 var lean := 0.0          # weight to one side: the whole cat tips a very little over its paws, they stay where they are
-var swat := 0.0          # radians the near front leg is lifted around the shoulder (sitting only)
+var swat := 0.0          # 0..1 the near front paw is lifted to bat (sitting only)
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
 var big := 0.0          # eyes wide open
@@ -81,6 +81,9 @@ const BOW_SHIFT := Vector2(-12, -44)     # the weight goes back
 const FLOOR := 862.0
 const HIND_BEND: Array[float] = [1, 1, 1, 1, 1, 1, 1, 0.85, 0.55, 0.25, 0, 0, 0, 0, 0, 0, 0.1, 0.3, 0.5, 0.7]
 const PAW_LIES := 1.08
+# the near front leg lifted to bat, same order as FN_SIT_PTS: underside from the shoulder over the elbow to the heel of the paw, toes, back of the paw, upper side
+const FN_SWAT: Array[Vector2] = [Vector2(340, 632), Vector2(430, 658), Vector2(528, 646), Vector2(590, 602), Vector2(624, 568), Vector2(674, 560), Vector2(722, 524), Vector2(730, 474), Vector2(690, 434), Vector2(624, 436), Vector2(545, 528), Vector2(425, 562)]
+const PADS := [[Vector2(700, 522), Vector2(13, 22), 0.35], [Vector2(716, 484), Vector2(7, 11), 0.05], [Vector2(706, 463), Vector2(7, 11), -0.45], [Vector2(688, 450), Vector2(7, 10), -0.9]]      # seen from the side: the palm looks at the finger
 # a front leg stretched out: even thickness, round end (a standing leg is wide at the top, turned over it looks like a wedge)
 const FN_OUT: Array[Vector2] = [Vector2(558.5, 659), Vector2(556.5, 719), Vector2(554.5, 774), Vector2(555.5, 826), Vector2(572.5, 868), Vector2(614.5, 889), Vector2(656.5, 872), Vector2(675.5, 832), Vector2(673.5, 794), Vector2(670.5, 759), Vector2(669.5, 719), Vector2(669.5, 659)]
 const FF_OUT: Array[Vector2] = [Vector2(719, 617), Vector2(718, 697), Vector2(717, 754), Vector2(718, 806), Vector2(736, 848), Vector2(778, 869), Vector2(820, 852), Vector2(839, 812), Vector2(837, 774), Vector2(834, 739), Vector2(833, 697), Vector2(833, 617)]
@@ -132,6 +135,8 @@ func refresh() -> void:
 		_new.open = new_face.open
 		_new.joy = new_face.get("joy", 0.0)
 		_new.hiss = new_face.get("hiss", 0.0)
+		_new.tense = new_face.get("tense", 0.0)
+		_new.wince = new_face.get("wince", 0.0)
 		_new.worry = new_face.get("worry", 0.0)
 		_new.gape = new_face.gape
 		_new.oh = new_face.oh
@@ -345,7 +350,10 @@ func _flat(p: Vector2) -> Vector2:
 		var h: float = d.cross(p - e[0]) / d.cross(e[2] - e[0])
 		var along: float = (p - e[0]).dot(d) / d.length_squared()
 		if h > 0.0 and along > -0.6 and along < 1.35:
-			return p + (e[3] - e[2]) * h * ear_flat * smoothstep(1.35, 1.0, along) - Vector2(0, 40.0 * h * maxf(1.0 - h, 0.0) * ear_flat * ear_flat) * smoothstep(1.35, 1.0, along)      # the upper edge stays a little round
+			var k: float = along - h * (e[2] - e[0]).dot(d) / d.length_squared()      # 0..1 along the base, without the height
+			var off_edge := maxf(1.0 - h - k, 0.0) if e[0].x < 600.0 else maxf(k, 0.0)      # how far below the upper edge
+			var edge := 1.0 - smoothstep(0.0, 0.30, off_edge)
+			return p + (e[3] - e[2]) * h * ear_flat * smoothstep(1.35, 1.0, along) + Vector2(0, 13.0 * sin(PI * clampf(h / 0.42, 0.0, 1.0)) - 13.0 * sin(PI * clampf((h - 0.36) / 0.64, 0.0, 1.0))) * edge * ear_flat * ear_flat * smoothstep(1.35, 1.0, along)      # a small fold at the foot, then the edge stays a little round
 	return p
 
 ## the head is the drawing itself: one for sitting / standing, one for the stretch. In between a grid moves ears, cheeks and
@@ -400,10 +408,9 @@ func _head() -> void:
 	if ear_flat > 0.0:         # lying flat the upper edge gets thin: draw it again as thick as the other lines
 		for e in [[Vector2(661, 101), Vector2(612, 61), Vector2(558, 32), Vector2(541, 42)], [Vector2(780, 85), Vector2(824, 40), Vector2(872, 4), Vector2(884, 12)]]:
 			var l := PackedVector2Array()
-			for i in 15:
-				var u := i / 14.0
-				l.append(_flat(e[0].lerp(e[1], u).lerp(e[1].lerp(e[2], u), u)) + Vector2(0, 1.6 * sin(i * 2.1)))
-			l.append(_flat(e[3]))
+			for i in 41:
+				var u := i / 40.0
+				l.append(_flat(e[0].lerp(e[1], u).lerp(e[1].lerp(e[2], u), u)) + Vector2(0, 0.9 * sin(i * 0.8) * sin(i * 0.23)))
 			draw_polyline(l, Color(Color("d3a078"), 0.9 * ear_flat), 7.5, true)
 	report["head"] = CurveArt.HEAD_POLY if m < 0.5 else (CurveArt.HEAD_POLY_SIT if sit else CurveArt.HEAD_POLY_BOW)
 
@@ -416,15 +423,30 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 		if on > 0.0 or lo > 0.0:             # sitting and stretched out the leg is part of the body: fill only the paw end, the shadows of the body stay
 			var cut := Vector2(2.9, 9.6) if rise < 1.0 else Vector2(2.0, 9.2)
 			skin = _smooth_part(p, lerpf(lo, cut.x, on), lerpf(11.0, cut.y, on))
-		if on < 1.0:             # the top of the leg melts into the body: no edge on the belly's shadow
-			var up := Vector2(0, -90).rotated(-swat if id == "FN" else 0.0)
+		if on < 1.0 and swat <= 0.0:             # the top of the leg melts into the body: no edge on the belly's shadow
+			var up := Vector2(0, -90)
 			var a := skin[0]
 			var b := skin[skin.size() - 1]
 			var m := a.lerp(b, 0.4)
 			for q in [PackedVector2Array([a, m, m + up]), PackedVector2Array([m, b, m + up])]:
 				if not Geometry2D.triangulate_polygon(q).is_empty():
 					draw_polygon(q, PackedColorArray([Color(fill, 0.0 if q[0] == a else 1.0 - on), Color(fill, 1.0 - on if q[0] == a else 0.0), Color(fill, 0.0)]))
-	_fill(skin, fill * FAR if far else fill)
+	if id == "FN" and swat > 0.0:          # the arm melts into the shoulder: no edge on the shadows of the chest
+		var n := 28
+		var pts := PackedVector2Array()
+		var col := PackedColorArray()
+		var idx := PackedInt32Array()
+		for i in n + 1:
+			var u := 5.8 * i / n
+			for v in [u, 11.0 - u * 5.2 / 5.8]:
+				var k := mini(int(v), 10)
+				pts.append(p[k].cubic_interpolate(p[k + 1], p[maxi(k - 1, 0)], p[mini(k + 2, 11)], v - k))
+				col.append(Color(fill, smoothstep(0.0, 1.0, u)))
+			if i < n:
+				idx.append_array([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2])
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col)
+	else:
+		_fill(skin, fill * FAR if far else fill)
 	if far:          # in the shadow of the body, darkest at the top
 		var cols := PackedColorArray()
 		for q in c:
@@ -435,6 +457,20 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 		"FN": _pose_strip(p, [CurveArt.FN, CurveArt.FN_U, CurveArt.FN_IN], [CurveArt.FN_SIT, CurveArt.FN_SIT_U, CurveArt.FN_SIT_IN], [CurveArt.FN_BOW, CurveArt.FN_BOW_U, CurveArt.FN_BOW_IN], _w_sit_fn(), _w_low(), lerpf(0.1, 0.05, smoothstep(0.0, 0.2, bow)), 0.08)
 		"FF": _pose_strip(p, [CurveArt.FF, CurveArt.FF_U, CurveArt.FF_IN], [CurveArt.FF_SIT, CurveArt.FF_SIT_U, CurveArt.FF_SIT_IN], [CurveArt.FF_BOW, CurveArt.FF_BOW_U, CurveArt.FF_BOW_IN], _w_sit(), _w_low())
 		"HF": _strip(p, CurveArt.HF, CurveArt.HF_U, CurveArt.HF_IN)
+	if id == "FN" and swat > 0.5:
+		var l := PackedVector2Array()          # the drawing's line stops at the top of the leg: carry the upper side on into the shoulder
+		var lc := PackedColorArray()
+		for i in 31:
+			var v := lerpf(11.0, 9.3, i / 30.0)
+			var k := mini(int(v), 10)
+			l.append(p[k].cubic_interpolate(p[k + 1], p[k - 1], p[mini(k + 2, 11)], v - k))
+			lc.append(Color(Color("cf9a72"), smoothstep(0.0, 0.45, i / 30.0) * (1.0 - smoothstep(0.75, 1.0, i / 30.0))))
+		draw_polyline_colors(l, lc, 8.0, true)
+		for q in PADS:
+			var e := PackedVector2Array()
+			for i in 24:
+				e.append(q[0] + (Vector2.from_angle(TAU * i / 24.0) * q[1]).rotated(q[2]))
+			draw_colored_polygon(e, Color("f3b5a6"))
 	# where the paw stands = the middle of the paw, its lowest point (the outline itself may roll)
 	var x := 0.0
 	var y := -INF
@@ -448,7 +484,7 @@ func _w_sit() -> float:
 
 ## the near front leg has no line of its own on the haunch's side while it stands against it; that ends with its first step
 func _w_sit_fn() -> float:
-	return _w_sit() * (1.0 - smoothstep(0.1, 0.5, swat)) * (1.0 - smoothstep(8.0, 60.0, paws.FN.off.x - (CurveArt.FN_SIT_PTS[5] - CurveArt.FN_PTS[5]).x))
+	return _w_sit() * (1.0 - smoothstep(0.0, 0.3, swat)) * (1.0 - smoothstep(8.0, 60.0, paws.FN.off.x - (CurveArt.FN_SIT_PTS[5] - CurveArt.FN_PTS[5]).x))
 
 func _w_low() -> float:
 	return smoothstep(0.35, 0.85, bow)
@@ -495,12 +531,11 @@ func _lines() -> Dictionary:
 		_place(l, LEG_PAW, q[1], (l[3] + l[8]) / 2.0)
 	if swat > 0.0:
 		for i in bel.size():       # nothing stands in front of the belly any more: it lifts off the floor
-			var free := lerpf(820.0, 700.0, clampf((bel[i].x - 225.0) / 140.0, 0.0, 1.0)) + 30.0 * sin(PI * clampf((bel[i].x - 225.0) / 140.0, 0.0, 1.0))
+			var free := lerpf(824.0, 700.0, clampf((bel[i].x - 225.0) / 140.0, 0.0, 1.0)) + 26.0 * sin(PI * clampf((bel[i].x - 225.0) / 140.0, 0.0, 1.0))
 			bel[i].y = lerpf(bel[i].y, minf(bel[i].y, free), smoothstep(0.0, 0.8, swat))
-	if swat > 0.0:             # the whole leg turns around the shoulder, so its shape stays
-		var s := (fn[0] + fn[11]) / 2.0 + Vector2(0, 45)
+	if swat > 0.0:             # a lifted paw is its own shape: elbow, wrist, palm to the front
 		for i in fn.size():
-			fn[i] = s + Vector2(85, -85) * smoothstep(0.0, 1.6, swat) + ((fn[i] - s) * Vector2(0.95, 1.0 + 0.16 * smoothstep(0.0, 1.6, swat))).rotated(-swat)
+			fn[i] = fn[i].lerp(FN_SWAT[i], swat)
 	var o := {"back": back, "belly": bel, "chest": chest, "HF": hf, "FF": ff, "FN": fn}
 	if bow > 0.0:
 		for n in _res:

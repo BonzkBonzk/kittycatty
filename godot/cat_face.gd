@@ -26,6 +26,8 @@ const LIDS := [
 	[1.0, -0.130, 0.5, 0.0, 0.262, 0.262, 0.160, 0.42, 5.4, 5.0],          # 醒着：圆圆的
 	[1.3, -0.165, 0.5, 0.0, 0.280, 0.280, 0.180, 0.42, 5.0, 5.0]]          # 惊醒：更大
 const JOY := [-0.080, 0.80, 0.0, 0.285, 0.262, -0.078, 0.40, 7.4, 3.0]      # 开心眯眼，栏目跟 LIDS 一样（少了第一栏）
+## 用力眯眼：下缘被脸颊推上来，上缘往鼻子那边低一点。第一行 = 眯一半，第二行 = 完全闭紧
+const TENSE := [[-0.068, 0.72, 0.0, 0.296, 0.280, 0.104, 0.30, 5.4, 15.0], [0.030, 0.90, 0.0, 0.285, 0.250, 0.030, 0.60, 7.6, 21.0]]
 const EYE_Y := -38.0
 
 var open := 1.0                        # 眼睛
@@ -40,6 +42,8 @@ var roll := -0.095                     # 头图本身的倾斜
 var turn := 1.0                        # 头朝右多少：远侧的眼和脸颊会窄一点，鼻子偏过去一点
 var worry := 0.0                       # 怕生：小嘴抿住，嘴角往下一点
 var hiss := 0.0                        # 哈气：嘴往两边张开，露两颗小尖牙
+var tense := 0.0                       # 用力眯眼：0 没有，1 眯一半，2 完全闭紧
+var wince := 0.0                       # 鼻子两边皱起来，胡须往后翘
 var _far := 0.9
 
 func _process(_d: float) -> void:
@@ -51,11 +55,16 @@ func _draw() -> void:
 	draw_set_transform_matrix(face)
 	for q in [-1.0, _far]:
 		_blush(Vector2(q * 0.63 * D, 0.17 * D), Vector2(0.15 * D * absf(q), 0.09 * D))
-		var up := 0.035 * gape          # 打哈欠时胡须往上翘一点
+		var up := 0.035 * gape + 0.075 * wince          # 打哈欠时胡须往上翘一点
 		for r in [[Vector2(0.70, 0.12), Vector2(0.80, 0.09 - up * 0.5), Vector2(0.90, 0.085 - up)], [Vector2(0.70, 0.215), Vector2(0.80, 0.245 - up * 0.5), Vector2(0.89, 0.285 - up)]]:
 			var k := Vector2(q * D, D)
 			_stroke(_curve(r[0] * k, r[1] * k, r[2] * k), SOFT, 7.0, 0.9)
 	_muzzle(Vector2(0.03 * turn * D, (0.14 - 0.015 * gape) * D))
+	if wince > 0.0:
+		for q in [-1.0, _far]:         # 鼻梁两边的皱纹，两小笔
+			for r in [[Vector2(0.075, 0.035), Vector2(0.115, 0.015), Vector2(0.150, 0.025)], [Vector2(0.060, -0.020), Vector2(0.095, -0.045), Vector2(0.130, -0.040)]]:
+				var at := Vector2(0.03 * turn, 0.02)
+				_stroke(_curve((Vector2(q * r[0].x, r[0].y) + at) * D, (Vector2(q * r[1].x, r[1].y) + at) * D, (Vector2(q * r[2].x, r[2].y) + at) * D), SOFT, 5.0, 0.85 * wince)
 	_eye(face, Vector2(-0.5 * D, 0), -1.0, 1.0)
 	_eye(face, Vector2(0.5 * D * (1.0 - 0.04 * turn), 0), 1.0, _far)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -67,6 +76,8 @@ func _lids() -> Array:
 			var l := range(1, 10).map(func(n): return lerpf(LIDS[i - 1][n], LIDS[i][n], u))
 			for n in l.size() if joy > 0.0 else 0:
 				l[n] = lerpf(l[n], JOY[n], joy)
+			for n in l.size() if tense > 0.0 else 0:
+				l[n] = lerpf(lerpf(l[n], TENSE[0][n], minf(tense, 1.0)), TENSE[1][n], maxf(tense - 1.0, 0.0))
 			return l
 	return []
 
@@ -113,7 +124,7 @@ func _eye(face: Transform2D, c: Vector2, out: float, squeeze: float) -> void:
 				if q.size() > 2 and not Geometry2D.triangulate_polygon(q).is_empty():
 					draw_colored_polygon(q, Color(PUPIL, 0.22 * heavy))
 		# 高光：醒着时亮亮的在上面，累了缩小变暗、沉到下面
-		_inside(shape, Vector2(-out * 0.30 * ball + out * look.x * 0.3, lerpf(maxf(top, seen) + tall * 0.52, -0.06 * D, awake)), Vector2(lerpf(0.013, 0.027, awake), lerpf(0.012, 0.031, awake)) * D, Color(1, 0.96, 0.90, lerpf(0.6 * smoothstep(0.15, 0.4, open), 0.95, awake)))
+		_inside(shape, Vector2(-out * 0.30 * ball + out * look.x * 0.3, lerpf(lerpf(maxf(top, seen) + tall * 0.52, -0.06 * D, awake), top + tall * 0.36, minf(tense, 1.0))), Vector2(lerpf(0.013, 0.027, awake), lerpf(0.012, 0.031, awake)) * D, Color(1, 0.96, 0.90, lerpf(0.6 * smoothstep(0.15, 0.4, open), 0.95, awake)))
 		_stroke(under, INK, 3.0, 0.55)
 	_stroke(lid, INK, l[7], 1.0, 2.8)
 
