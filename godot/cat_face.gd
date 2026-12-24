@@ -19,18 +19,19 @@ const BLUSH := Color("f6b3a2")
 const MOUTH := Color("b8705f")
 const TONGUE := Color("f4b0a4")
 
-## 眼睛睁多大 → [上眼皮的弧（负 = 往上拱，正 = 往下弯）, 下缘, 宽, 上缘多圆, 眼皮线多粗]，单位 D。
-## 表情之间全部是连续变化，所以不会突然跳成另一张脸。0.3 和 0.5 中间（眼皮刚好是平的）会像不高兴，动作里要快快过去。
+## 眼睛睁多大 → [上眼皮的弧（负 = 往上拱，正 = 往下弯）, 上缘多圆, 外侧眼皮往下垂多少, 眼皮线宽, 眼珠宽, 下缘, 下缘多圆, 眼线多粗, 斜几度]，单位 D。
+## 表情之间全部是连续变化，所以不会突然跳成另一张脸。
 const LIDS := [
-	[0.0, 0.056, 0.056, 0.275, 0.95, 7.0],              # 闭眼
-	[0.3, 0.050, 0.100, 0.265, 0.9, 6.2],              # 很困：下弯的眼皮下面露一小截眼珠
-	[0.5, -0.062, 0.140, 0.245, 0.62, 6.4],            # 眼皮重
-	[1.0, -0.130, 0.150, 0.225, 0.5, 5.4],             # 醒着：圆圆的
-	[1.3, -0.165, 0.175, 0.255, 0.5, 5.0]]             # 惊醒：更大
+	[0.0, 0.056, 0.95, 0.0, 0.275, 0.250, 0.056, 0.80, 7.0, 5.0],          # 闭眼
+	[0.3, 0.030, 1.0, 0.034, 0.300, 0.280, 0.128, 0.36, 5.0, 0.5],         # 半闭再低一点
+	[0.5, 0.004, 1.0, 0.036, 0.312, 0.290, 0.165, 0.31, 4.4, 0.5],         # 累、硬撑着：眼皮盖住一半。我选的（12-24）。斜度要放平，外眼角一往上就像瞪人。不画眼皮褶、下眼睑，上缘的线要细要软
+	[1.0, -0.130, 0.5, 0.0, 0.262, 0.262, 0.160, 0.42, 5.4, 5.0],          # 醒着：圆圆的
+	[1.3, -0.165, 0.5, 0.0, 0.280, 0.280, 0.180, 0.42, 5.0, 5.0]]          # 惊醒：更大
 const EYE_Y := -38.0
 
 var open := 1.0                        # 眼睛
 var gape := 0.0                        # 嘴张多大，1 = 打哈欠最大
+var slack := 0.0                       # 累得嘴合不上：0 端正的小嘴，1 松开、下唇垂下来
 var oh := 0.0                          # 吓一跳，嘴变成小小的圆 o
 var blush := 0.6
 var look := Vector2.ZERO               # 眼珠往哪看
@@ -56,44 +57,55 @@ func _lids() -> Array:
 	for i in range(1, LIDS.size()):
 		if open <= LIDS[i][0] or i == LIDS.size() - 1:
 			var u := clampf(inverse_lerp(LIDS[i - 1][0], LIDS[i][0], open), 0.0, 1.0)
-			return range(1, 6).map(func(n): return lerpf(LIDS[i - 1][n], LIDS[i][n], u))
+			return range(1, 10).map(func(n): return lerpf(LIDS[i - 1][n], LIDS[i][n], u))
 	return []
 
-## out = 外眼角在哪边（-1 左、1 右），外眼角比内眼角高 5 度
+## out = 外眼角在哪边（-1 左、1 右）
 func _eye(face: Transform2D, c: Vector2, out: float, squeeze: float) -> void:
-	draw_set_transform_matrix(face * Transform2D(Vector2(out, 0), Vector2(0, 1), c) * Transform2D(-deg_to_rad(5.0), Vector2.ZERO))
 	var l := _lids()
+	draw_set_transform_matrix(face * Transform2D(Vector2(out, 0), Vector2(0, 1), c) * Transform2D(-deg_to_rad(l[8]), Vector2.ZERO))
 	var top: float = l[0] * D
-	var low: float = l[1] * D
-	var w: float = l[2] * D * squeeze
-	var ball := lerpf(0.46, 0.5, smoothstep(0.2, 0.6, open)) * w      # 眼珠半宽
+	var tip: float = l[2] * D
+	var wide: float = l[3] * D * squeeze * 0.5
+	var ball: float = l[4] * D * squeeze * 0.5
+	var low: float = l[5] * D
+	var edge := func(x: float) -> float:
+		var u := clampf(x / wide, -1.0, 1.0)
+		return top * pow(maxf(0.0, 1.0 - u * u), l[1]) + tip * pow(maxf(u, 0.0), 2.0)
 	const N := 32
 	var lid := PackedVector2Array()
 	var upper := PackedVector2Array()
 	var under := PackedVector2Array()
 	for i in N + 1:
 		var u := -cos(PI * i / N)
-		var v := u * ball / (0.5 * w)
-		lid.append(Vector2(u * w * 0.5, top * pow(maxf(0.0, 1.0 - u * u), l[3])))
-		upper.append(Vector2(u * ball, top * pow(maxf(0.0, 1.0 - v * v), l[3])))
-	for i in N + 1:
-		var u := -cos(PI * i / N)
-		under.append(Vector2(u * ball, lerpf(upper[i].y, maxf(low, upper[i].y), pow(maxf(0.0, 1.0 - u * u), lerpf(0.8, 0.42, smoothstep(0.3, 0.5, open))))))
+		lid.append(Vector2(u * wide, edge.call(u * wide)))
+		var y: float = edge.call(u * ball)
+		upper.append(Vector2(u * ball, y))
+		under.append(Vector2(u * ball, lerpf(y, maxf(low, y), pow(maxf(0.0, 1.0 - u * u), l[6]))))
 	if low - top > 0.02 * D:
 		var shape := upper.duplicate()
 		for i in range(N - 1, 0, -1):
 			shape.append(under[i])
+		var awake := smoothstep(0.5, 0.95, open)
+		var seen := minf(top, 0.0)                          # 看得到的眼珠从哪里开始
+		var tall := low - maxf(top, seen)
 		draw_colored_polygon(shape, EYE_LOW)
-		var mid := Vector2(out * look.x, look.y) * 0.5 + Vector2(0, (maxf(top, 0.0) + low) * 0.5 if top > 0.0 else 0.0)
-		var tall := (low - minf(top, 0.0)) * 0.5
+		var mid := Vector2(out * look.x * 0.5, look.y * 0.5 * awake + maxf(top, seen) + tall * lerpf(0.42, 0.47, awake))
 		for i in 7:
 			var k := i / 6.0
-			_inside(shape, mid + Vector2(0, -0.10 * tall), Vector2(lerpf(0.98, 0.60, k) * ball, lerpf(0.98, 0.66, k) * tall), Color(EYE.lerp(PUPIL, k), 0.38))
-		# 高光：醒着时在左上，困了缩小、沉到露出来的那一截
-		var s := smoothstep(0.3, 0.9, open)
-		_inside(shape, Vector2(-out * lerpf(0.13, 0.16, s) * w, lerpf(lerpf(top, low, 0.6), -0.06 * D, s)) + Vector2(out * look.x, look.y) * 0.3, Vector2(lerpf(0.011, 0.026, s), lerpf(0.009, 0.030, s)) * D, Color(1, 0.96, 0.90, lerpf(0.7, 0.95, s)))
+			_inside(shape, mid, Vector2(lerpf(0.98, 0.60, k) * ball, lerpf(0.54, 0.36, k) * tall), Color(EYE.lerp(PUPIL, k), 0.37))
+		var heavy := smoothstep(0.1, 0.4, open) * (1.0 - awake)      # 眼皮落在眼珠上的影子
+		if heavy > 0.02:
+			var shade := upper.duplicate()
+			for i in range(N, -1, -1):
+				shade.append(upper[i] + Vector2(0, 0.022 * D))
+			for q in Geometry2D.intersect_polygons(shape, shade):
+				if q.size() > 2 and not Geometry2D.triangulate_polygon(q).is_empty():
+					draw_colored_polygon(q, Color(PUPIL, 0.22 * heavy))
+		# 高光：醒着时亮亮的在上面，累了缩小变暗、沉到下面
+		_inside(shape, Vector2(-out * 0.30 * ball + out * look.x * 0.3, lerpf(maxf(top, seen) + tall * 0.52, -0.06 * D, awake)), Vector2(lerpf(0.013, 0.027, awake), lerpf(0.012, 0.031, awake)) * D, Color(1, 0.96, 0.90, lerpf(0.6 * smoothstep(0.15, 0.4, open), 0.95, awake)))
 		_stroke(under, INK, 3.0, 0.55)
-	_stroke(lid, INK, l[4])
+	_stroke(lid, INK, l[7], 1.0, 2.8)
 
 func _blush(c: Vector2, r: Vector2) -> void:
 	for i in 14:
@@ -139,22 +151,16 @@ func _curve(a: Vector2, b: Vector2, c: Vector2, n := 18) -> PackedVector2Array:
 		p.append(a.lerp(b, u).lerp(b.lerp(c, u), u))
 	return p
 
-## 小圆鼻子、人中、小小的放松的嘴。打哈欠时嘴从人中下面张开，软软的椭圆，里面有舌头
+## 小圆鼻子、人中、小嘴。累的时候嘴慢慢松开（slack），打哈欠再从那里张大（gape），所以两个之间也是连续的
 func _muzzle(c: Vector2) -> void:
 	var line := SOFT.darkened(0.1)
 	var m := c + Vector2(0, 0.115 * D)
 	var g := clampf(gape, 0.0, 1.0)
-	if g > 0.02 or oh > 0.02:
-		var r := (Vector2(lerpf(0.030, 0.112, g), 0.155 * g) if oh <= 0.02 else Vector2(0.042, 0.050) * oh) * D
-		var at := m + Vector2(0, r.y + 0.012 * D)
-		var hole := PackedVector2Array()
-		for i in 48:
-			var a := TAU * i / 48.0 - PI / 2.0
-			hole.append(at + Vector2(cos(a) * r.x * (1.0 + 0.12 * sin(a)), sin(a) * r.y))
-		draw_colored_polygon(hole, MOUTH)
-		_inside(hole, at + Vector2(0, r.y * 0.75), Vector2(r.x * 0.78, r.y * 0.70), TONGUE)
-		hole.append(hole[0])
-		draw_polyline(hole, Color(line, minf(1.0, maxf(g, oh) * 8.0)), 4.6, true)
+	var s := maxf(slack, smoothstep(0.0, 0.25, g))
+	if oh > 0.02:
+		_hole(m + Vector2(0, 0.012 * D), 0.042 * oh, 0.100 * oh, 0.0, 0.6, line, oh)
+	elif s > 0.02:
+		_hole(m - Vector2(0, 0.024 * g * D), lerpf(lerpf(0.030, 0.078, s), 0.152, g), lerpf(0.112 * s, 0.405, g), -0.010 * s * (1.0 - g), g, line, smoothstep(0.0, 0.3, s))
 	var nose := PackedVector2Array()
 	for i in 40:
 		var a := TAU * i / 40.0
@@ -162,8 +168,21 @@ func _muzzle(c: Vector2) -> void:
 	draw_colored_polygon(nose, PINK)
 	nose.append(nose[0])
 	draw_polyline(nose, PINK, 2.0, true)
-	_stroke(PackedVector2Array([c + Vector2(0, 0.05 * D), c.lerp(m, 0.6), c.lerp(m, 0.8), m]), line, 5.6)
-	for q in [-1.0 * (1.0 - oh), FAR_W * (1.0 - oh)]:
-		if oh > 0.9:
-			break
-		_stroke(_curve(m, m + Vector2(q * 0.045, 0.070) * D, m + Vector2(q * 0.10, 0.018 + 0.05 * g) * D), line, 6.0)
+	var lip := m - Vector2(0, 0.035 * g * D)
+	_stroke(PackedVector2Array([c + Vector2(0, 0.05 * D), c.lerp(lip, 0.6), c.lerp(lip, 0.8), lip]), line, 5.6)
+	var side := 1.0 - maxf(smoothstep(0.0, 0.45, s), oh)       # 端正小嘴的两撇，嘴松开时收回去
+	if side > 0.08:
+		for q in [-side, FAR_W * side]:
+			_stroke(_curve(m, m + Vector2(q * 0.045, 0.070) * D, m + Vector2(q * 0.10, 0.018) * D), line, 6.0)
+
+## 张开的嘴：上面窄、下面宽，没有往上翘的嘴角，所以不会像在笑。big 0 = 松开的小嘴，1 = 大哈欠
+func _hole(o: Vector2, half: float, deep: float, lean: float, big: float, line: Color, alpha: float) -> void:
+	var p := PackedVector2Array()
+	for i in 49:
+		var a := TAU * i / 48.0
+		var v := 0.5 - 0.5 * cos(a)
+		p.append(o + Vector2(signf(sin(a)) * half * pow(absf(sin(a)), lerpf(0.8, 1.0, big)) * lerpf(lerpf(0.45, 0.84, big), lerpf(1.12, 1.16, big), v) + lean * v, deep * v) * D)
+	var body := p.slice(0, 48)
+	draw_colored_polygon(body, Color(MOUTH, alpha))
+	_inside(body, o + Vector2(lean, deep * lerpf(0.98, 0.86, big)) * D, Vector2(half * 0.80, deep * lerpf(0.36, 0.31, big)) * D, Color(TONGUE, alpha))
+	draw_polyline(p, Color(line, alpha), 5.0, true)

@@ -41,7 +41,7 @@ var big := 0.0          # eyes wide open
 var eyes := []          # drawn expressions from FaceArt.FACES: eyes [left, right], mouth [name, open 0..1]; empty = the plain face
 var mouth := []
 var blush := 0.0        # rosy cheeks
-var new_face := {}      # cat_face.gd: {open, gape, blush}; empty = the old face
+var new_face := {}      # cat_face.gd: {open, slack, gape, oh, blush}; empty = the old face
 var deep := 0.0         # breathing of a sleeping cat: bigger
 
 var _belly := PackedVector2Array()
@@ -126,6 +126,7 @@ func refresh() -> void:
 		_new.open = new_face.open
 		_new.gape = new_face.gape
 		_new.oh = new_face.oh
+		_new.slack = new_face.slack
 		_fx.bubble_at = Vector2(25, 6)               # 从新鼻子的右下边冒出来，不挡嘴和眼睛
 		_fx.bubble_to = Vector2(0.84, 0.54)
 		_fx.bubble_r = 31.0
