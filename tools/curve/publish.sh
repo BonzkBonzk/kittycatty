@@ -9,12 +9,12 @@ godot4 --headless --path godot --script res://tools/check_actions.gd 2>&1 | tee 
 # 每个动作单独录、单独检查，最后才是连起来的整段（动作 秒数 几秒后叫停）
 J=(); while read -r a s x; do (tools/curve/shots.sh "$T/$a" $s 390x844 $a $x >/dev/null; python3 tools/curve/check.py "$T/$a" > "$T/$a.txt" 2>&1 || touch "$T/fail"; ) & J+=($!); done <<'L'
 sit 4
-doze 6
+doze 21
 stand_up 4
 idle 4
 stretch 7
 walk 6 3
-all 17
+all 36
 L
 wait "${J[@]}"
 for a in sit doze stand_up idle stretch walk all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done

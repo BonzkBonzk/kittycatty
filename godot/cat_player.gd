@@ -35,6 +35,7 @@ const LOOKS := [
 	[11.9, Vector2.ZERO, 0.0, Vector2.ZERO]]
 const BLINKS: Array[float] = [1.0, 2.8, 5.4, 5.85, 8.2, 11.8]          # with the looks, once twice in a row
 const EARS := [[2.0, -1], [4.75, 1], [4.98, 1], [7.4, -1], [7.62, -1], [9.6, 1]]      # -1 = left, 1 = right
+var lively := 1.0           # 0 = no looking round, breathing or tail: exactly the resting pose (to hand over to another cat, main.gd)
 var clock := 0.0            # breathing, tail, blinking: run on through every action
 
 func _init(c: CurveCat) -> void:
@@ -81,7 +82,7 @@ func _next() -> void:
 	_begin(name)
 
 func _show(o: Dictionary) -> void:
-	var still: float = 1.0 - o.amp
+	var still: float = (1.0 - o.amp) * lively
 	cat.fwd = o.fwd
 	cat.rise = o.rise
 	cat.tail_p = o.tail
@@ -98,7 +99,7 @@ func _show(o: Dictionary) -> void:
 	cat.breath = still * (0.5 - 0.5 * cos(TAU * clock / 2.8))
 	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15))
 	cat.blink = false
-	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn)) * (1.0 - o.sleepy)      # a sleepy cat does not look around
+	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn)) * (1.0 - o.sleepy) * lively      # a sleepy cat does not look around
 	var calm: float = awake * (1.0 - o.bow) * lerpf(1.0, 0.5, o.amp)
 	var c := fmod(clock, LOOK_ROUND)
 	cat.look = _look(c, 1, 0.16) * lerpf(awake, calm, 0.5) + o.look
