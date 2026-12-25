@@ -42,6 +42,8 @@ var worry := 0.0                       # 怕生：小嘴抿住，嘴角往下一
 var hiss := 0.0                        # 奶凶奶凶地哈气：嘴小小一个，露两颗小小的尖牙。不皱鼻、不压眼睛（我说太凶，12-24）
 var puff := 0.0                        # 脸颊鼓起来
 var brave := 0.0                       # 逞强：眼睛还是圆的，只有靠鼻子那边的上缘低一点点（超过 1 就变凶）
+var grin := 0.0                        # 嘴比较宽（老猫）
+var whiskers := []                     # 自己的胡须 [[起点, 控制点, 尾端], …]，单位 D、原点在两眼中间；空的 = 平常那四根短的（老猫是长的）
 var _far := 0.9
 
 func _process(_d: float) -> void:
@@ -54,9 +56,11 @@ func _draw() -> void:
 	for q in [-1.0, _far]:
 		_blush(Vector2(q * (0.63 - 0.07 * puff) * D, (0.17 + 0.03 * puff) * D), Vector2(0.15 * D * absf(q), 0.09 * D) * (1.0 + 0.25 * puff))
 		var up := 0.035 * gape + 0.02 * puff          # 打哈欠时胡须往上翘一点
-		for r in [[Vector2(0.70, 0.12), Vector2(0.80, 0.09 - up * 0.5), Vector2(0.90, 0.085 - up)], [Vector2(0.70, 0.215), Vector2(0.80, 0.245 - up * 0.5), Vector2(0.89, 0.285 - up)]]:
+		for r in [[Vector2(0.70, 0.12), Vector2(0.80, 0.09 - up * 0.5), Vector2(0.90, 0.085 - up)], [Vector2(0.70, 0.215), Vector2(0.80, 0.245 - up * 0.5), Vector2(0.89, 0.285 - up)]] if whiskers.is_empty() else []:
 			var k := Vector2(q * D, D)
 			_stroke(_curve(r[0] * k, r[1] * k, r[2] * k), SOFT, 7.0, 0.9)
+	for r in whiskers:
+		_stroke(_curve(r[0] * D, r[1] * D, r[2] * D, 26), Color("cdb491"), 6.0, 0.95)
 	_muzzle(Vector2(0.03 * turn * D, (0.14 - 0.015 * gape) * D))
 	_eye(face, Vector2(-0.5 * D, 0), -1.0, 1.0)
 	_eye(face, Vector2(0.5 * D * (1.0 - 0.04 * turn), 0), 1.0, _far)
@@ -187,7 +191,7 @@ func _muzzle(c: Vector2) -> void:
 	var side := 1.0 - maxf(smoothstep(0.0, 0.45, s), maxf(oh, smoothstep(0.0, 0.3, hiss)))       # 端正小嘴的两撇，嘴松开时收回去
 	if side > 0.08:
 		for q in [-side, _far * side]:
-			_stroke(_curve(m, m + Vector2(q * (0.045 + 0.012 * joy), 0.070 + 0.010 * joy - 0.072 * worry) * D, m + Vector2(q * (0.10 + 0.030 * joy - 0.025 * worry), 0.018 - 0.014 * joy + 0.022 * worry) * D), line, 6.0)
+			_stroke(_curve(m, m + Vector2(q * (0.045 + 0.012 * joy + 0.040 * grin), 0.070 + 0.010 * joy - 0.072 * worry) * D, m + Vector2(q * (0.10 + 0.030 * joy - 0.025 * worry + 0.075 * grin), 0.018 - 0.014 * joy + 0.022 * worry) * D), line, 6.0)
 
 ## 哈气的嘴：小小的圆角三角形，嘴角往下（往上就变成在笑），两颗小小的尖牙
 func _hiss(o: Vector2, line: Color) -> void:
