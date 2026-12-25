@@ -20,6 +20,7 @@ const ACTIONS := {
 	"sleep_flat": preload("res://cat_actions/sleep_flat.gd"),
 	"sleep_side": preload("res://cat_actions/sleep_side.gd"),
 	"sleep_belly": preload("res://cat_actions/sleep_belly.gd"),
+	"meow": preload("res://cat_actions/meow.gd"),
 	"pet": preload("res://cat_actions/pet.gd"),
 	"refuse": preload("res://cat_actions/refuse.gd"),
 }

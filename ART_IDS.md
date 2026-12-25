@@ -190,3 +190,8 @@
 - 小猫（我说可以；做法在 PR 11 分支 tools/age/README.md）：Drive soft_kitten_v1.png 1nXo9by_TtwAQQNO2kYl0rVOgZ-r2JXZb；修好的 soft_kitten_final_v1.png 15lWKkp-QlBm-R0ejfjVxRuJjDdktkNL9。
 - 老猫第 7 版（我 12-25 说「画小猫和老猫的图片可以」）= Canva MAHeq7FgoHU 的身体 + 代码改过的脸。Drive：原图 soft_old_v6.png 1iUGIEms8H8GfmGxgphrml6phjV2uMLRT；完成 soft_old_final_v7.png 1kQ2K9iijr6QhrW4loHIdm_mRD0fLENrx。第 6 版 soft_old_final_v6.png 1dfGJTd3-DTUvKciX-29oQUqI3LFC9m1t 不用。
 - 老猫旧版，不用：第 2 版 soft_old_final_v2.png 1zc3LDPQ7nYviXaRgrUTQFUMebd3rCk59（看不出老）；第 4 版 轻 MAHeqw9wrsg 195_TGteeg2MdAYclYkuA5z8_A0-5_fmv、重 MAHeq0GbMxE 1T8IL6w-1FZvqSlz6v1Pj4LB3yu2Y_U5Y（灰嘴像口罩）；第 5 版 MAHeq5kvyIQ（耳朵太平，头太宽）；第 6 版另一张 MAHeq_9FT3U（没用）。
+
+## 躺下、翻身的过渡姿势（2026-12-25，切图 tools/curve/prep_mid.py）
+- 趴着、头还抬着 MAHeuYcJCgY → `art/soft/lie_down.png`。
+- 翻身翻到一半 MAHeu3NikFU → `art/soft/lie_roll.png`。
+- 参考图：坐着 MAHeuaoHUrI、三种睡姿 MAHeuRHSmVg。导出用的设计 DAHeuZNFvaE（宽 3200）。Drive：art_masters/soft_lie_down_v1.png、soft_lie_roll_v1.png。
