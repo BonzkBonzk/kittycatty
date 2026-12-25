@@ -35,6 +35,12 @@ var look := Vector2.ZERO # eyes
 var shut := 0.0         # blink, 0..1
 var ear_l := 0.0        # flick
 var ear_r := 0.0
+var ear_flat := 0.0      # the ears turn outward (sitting only), three drawings: up, half way, outward
+var hold := 0.0          # 1 = the body keeps its resting outline, only the head moves (being petted)
+var lean := 0.0          # weight to one side: the whole cat tips a very little over its paws, they stay where they are
+var fluff := 0.0         # 0..1 the tail puffs up
+var swat := 0.0          # > 0.5: the far front paw is lifted to bat (sitting only); the near one stays on the floor, so the body keeps its outline
+var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.65)
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
 var big := 0.0          # eyes wide open
@@ -77,6 +83,11 @@ const BOW_SHIFT := Vector2(-12, -44)     # the weight goes back
 const FLOOR := 862.0
 const HIND_BEND: Array[float] = [1, 1, 1, 1, 1, 1, 1, 0.85, 0.55, 0.25, 0, 0, 0, 0, 0, 0, 0.1, 0.3, 0.5, 0.7]
 const PAW_LIES := 1.08
+# the far front leg lifted to bat, palm to the front: a drawing without the cat (tools/curve/prep_paw.py), it lies exactly on the sitting body
+const PAW_UP: Texture2D = preload("res://art/curve/paw_up.png")
+const PAW_UP_AT := Rect2(420, 380, 310, 290)
+const ARM_FOOT := Vector2(478, 580)     # it turns around the shoulder
+const ARM_DIR := Vector2(0.89, -0.455)
 # a front leg stretched out: even thickness, round end (a standing leg is wide at the top, turned over it looks like a wedge)
 const FN_OUT: Array[Vector2] = [Vector2(558.5, 659), Vector2(556.5, 719), Vector2(554.5, 774), Vector2(555.5, 826), Vector2(572.5, 868), Vector2(614.5, 889), Vector2(656.5, 872), Vector2(675.5, 832), Vector2(673.5, 794), Vector2(670.5, 759), Vector2(669.5, 719), Vector2(669.5, 659)]
 const FF_OUT: Array[Vector2] = [Vector2(719, 617), Vector2(718, 697), Vector2(717, 754), Vector2(718, 806), Vector2(736, 848), Vector2(778, 869), Vector2(820, 852), Vector2(839, 812), Vector2(837, 774), Vector2(834, 739), Vector2(833, 697), Vector2(833, 617)]
@@ -122,9 +133,14 @@ func refresh() -> void:
 	_face.sit = rise < 0.5
 	_face.visible = new_face.is_empty()
 	_new.visible = not _face.visible
-	_new.transform = _face.transform * Transform2D(0.0, Vector2(new_face.get("side", 0.0), 0.0))      # side：脸在头上往左右挪一点，看起来就是转头
+	_new.transform = _face.transform * Transform2D(0.0, Vector2(new_face.get("side", 0.0), 0.0) + new_face.get("at", Vector2.ZERO))      # 脸在头上移一点 = 转头（side 只左右，at 两个方向）
 	if _new.visible:
 		_new.open = new_face.open
+		_new.joy = new_face.get("joy", 0.0)
+		_new.hiss = new_face.get("hiss", 0.0)
+		_new.puff = new_face.get("puff", 0.0)
+		_new.brave = new_face.get("brave", 0.0)
+		_new.worry = new_face.get("worry", 0.0)
 		_new.gape = new_face.gape
 		_new.oh = new_face.oh
 		_new.slack = new_face.slack
@@ -151,7 +167,7 @@ func hit(p: Vector2, room := 40.0) -> bool:
 
 func _head_xf() -> Transform2D:
 	var sit := CurveArt.HEAD_SIT_AT
-	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off
+	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off + Vector2(lean * (FLOOR - 430.0), 0)
 	return Transform2D(head_rot + CurveArt.HEAD_SIT_ROT * (1.0 - rise), NECK + base) * Transform2D(0.0, -NECK)
 
 # ---- the lowest point of the stretch is the drawing too ----
@@ -342,9 +358,18 @@ func _ear(a: Vector2, p: Vector2) -> Vector2:
 	var foot := Vector2(590, 150) if a.x < 660.0 else Vector2(845, 120)
 	return foot + (p - foot).rotated(-0.17 * v * up)
 
+## the sitting head with its ears turned to the sides. Redrawn as a whole (tools/curve/prep_react.py), cheeks and chin are the same as HEAD_SIT
+const EARS: Texture2D = preload("res://art/curve/c_head_ears.png")
+const EARS_MID: Texture2D = preload("res://art/curve/c_head_ears_mid.png")
+const EARS_AT := Rect2(325, -40, 800, 610)
+
 ## the head is the drawing itself: one for sitting / standing, one for the stretch. In between a grid moves ears, cheeks and
 ## whiskers of both to the same places. Eyes and mouth are drawn on top by sit_face.gd
 func _head() -> void:
+	if ear_flat >= 0.3 and rise <= 0.0:
+		draw_texture_rect(EARS if ear_flat >= 0.7 else EARS_MID, EARS_AT, false)
+		report["head"] = CurveArt.HEAD_POLY_SIT
+		return
 	var sit := rise < 1.0           # never sitting and bowed at once
 	var m := 1.0 - smoothstep(0.0, 1.0, rise) if sit else smoothstep(0.1, 1.0, bow)
 	var other := CurveArt.HEAD_GRID_SIT if sit else CurveArt.HEAD_GRID_BOW
@@ -360,8 +385,8 @@ func _head() -> void:
 		uvb.append((b - r.position) / r.size)
 	var idx := PackedInt32Array()
 	var n := CurveArt.GRID + 1
-	for y in CurveArt.GRID:
-		for x in CurveArt.GRID:
+	for y in n - 1:
+		for x in n - 1:
 			var k := y * n + x
 			idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
 	var w := smoothstep(0.35, 0.65, m)
@@ -490,6 +515,12 @@ func _lines() -> Dictionary:
 					f[i].y = minf(f[i].y, bl[j].y + 4.0 * i)
 					break
 		o.FN = f
+	if lean != 0.0:
+		for n in o:
+			var l: PackedVector2Array = o[n]
+			for i in l.size():
+				l[i].x += lean * maxf(FLOOR - l[i].y, 0.0)
+			o[n] = l
 	# the head may move by itself: back and chest line stay under it
 	if _nape.size() == 3:
 		var h := _head_xf()
@@ -497,9 +528,9 @@ func _lines() -> Dictionary:
 		var nape: Vector2 = h * _nape[1].lerp(_nape[0], rise).lerp(_nape[2], k) - o.back[0]
 		var chin: Vector2 = h * _chin[1].lerp(_chin[0], rise).lerp(_chin[2], k) - o.chest[4]
 		o.back[0] += nape
-		o.back[1] += nape * 0.45
+		o.back[1] += nape * 0.45 * (1.0 - hold)
 		o.chest[4] += chin
-		o.chest[3] += chin * 0.4
+		o.chest[3] += chin * 0.4 * (1.0 - hold)
 		if bow <= 0.0:           # head hanging low: the line stops under the head instead of curling back (the fill would break)
 			o.chest[3].y = minf(o.chest[3].y, o.chest[2].y - 14.0)
 			o.chest[4].y = minf(o.chest[4].y, o.chest[3].y - 12.0)
@@ -521,13 +552,18 @@ func _draw() -> void:
 		var p := (CurveArt.TAIL_SIT_PTS[i] - CurveArt.BACK_SIT_PTS[TAIL_I]).lerp(CurveArt.TAIL_PTS[i] - CurveArt.BACK_PTS[TAIL_I], tail_p).lerp(CurveArt.TAIL_BOW_PTS[i] - CurveArt.BACK_BOW_PTS[TAIL_I], tail_bow)
 		var tip := sin(PI * i / (CurveArt.TAIL_PTS.size() - 1.0))
 		tl.append(hang + p.rotated(tail_wag * tip * tip))
+	if fluff > 0.0:
+		var thin := tl.duplicate()
+		for i in tl.size():
+			tl[i] += (thin[i] - thin[tl.size() - 1 - i]) * 0.17 * fluff * sin(PI * i / (tl.size() - 1.0))
 	var tc := _smooth(tl)
 	_fill(tc, fill)
 	_pose_strip(tl, [CurveArt.TAIL, CurveArt.TAIL_U, CurveArt.TAIL_IN], [CurveArt.TAIL_SIT, CurveArt.TAIL_SIT_U, CurveArt.TAIL_SIT_IN], [CurveArt.TAIL_BOW, CurveArt.TAIL_BOW_U, CurveArt.TAIL_BOW_IN], 1.0 - smoothstep(0.15, 0.85, tail_p), smoothstep(0.15, 0.85, tail_bow), 0.03, 0.02)
 
 	# ---- far legs ----
 	_leg(ln.HF, "HF", true)
-	_leg(ln.FF, "FF", true)
+	if swat <= 0.5:
+		_leg(ln.FF, "FF", true)
 
 	# ---- trunk ----
 	var bc := _smooth(back)
@@ -544,9 +580,34 @@ func _draw() -> void:
 
 	# ---- near front leg, head ----
 	_leg(ln.FN, "FN", false)
+	if swat > 0.5:
+		_arm()
 	draw_set_transform_matrix(_head_xf())
 	_head()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## the lifted front leg: its drawing bends at the shoulder, the root stays in the body.
+## It tears if it hangs lower than about 0.65: below that show the real leg (FF)
+func _arm() -> void:
+	const N := 14
+	var pts := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for y in N + 1:
+		for x in N + 1:
+			var u := Vector2(x, y) / N
+			var q := PAW_UP_AT.position + u * PAW_UP_AT.size - ARM_FOOT
+			var far := smoothstep(-20.0, 95.0, q.dot(ARM_DIR))
+			q -= ARM_DIR * maxf(q.dot(ARM_DIR), 0.0) * 0.16 * smoothstep(0.3, 0.6, arm)      # still short when it takes over from the real leg
+			pts.append(ARM_FOOT + q.rotated(arm * far) + Vector2(0, bob + chest_y))
+			uv.append(u)
+			if x < N and y < N:
+				var k := y * (N + 1) + x
+				idx.append_array([k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1])
+	var col := PackedColorArray()
+	col.resize(pts.size())
+	col.fill(Color.WHITE)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), PAW_UP.get_rid())
 
 ## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)
 func _front(sit: Array[Vector2], st: Array[Vector2], id: String) -> PackedVector2Array:
