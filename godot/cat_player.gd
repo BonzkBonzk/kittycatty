@@ -14,6 +14,7 @@ const ACTIONS := {
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
 	"pet": preload("res://cat_actions/pet.gd"),
+	"refuse": preload("res://cat_actions/refuse.gd"),
 }
 const REST := {"sit": "sit", "stand": "idle"}
 
@@ -109,6 +110,7 @@ func _show(o: Dictionary) -> void:
 	cat.ear_r = _ear(c, 1) - (o.ears - o.droop) / 0.17
 	cat.ear_flat = o.get("flat", 0.0)
 	cat.swat = o.get("swat", 0.0)
+	cat.arm = o.get("arm", 0.0)
 	cat.fluff = o.get("fluff", 0.0)
 	cat.lean = o.get("lean", 0.0)
 	cat.hold = o.get("hold", 0.0)

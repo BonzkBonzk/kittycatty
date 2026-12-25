@@ -80,7 +80,7 @@ func _ready() -> void:
 		if hand != Vector2.INF:
 			_hand(box, hand)
 		if p.has("breath"):   # 小小一口气
-			_puff(box, Vector2(668, 356))
+			_puff(box, Vector2(516, 352))
 		if p.has("swat"):     # 拍的那一下
 			_mark(box, Vector2(672, 402), Vector2(716, 392), Vector2(752, 428))
 			_mark(box, Vector2(694, 372), Vector2(748, 362), Vector2(790, 408))

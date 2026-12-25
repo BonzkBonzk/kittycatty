@@ -1,6 +1,7 @@
 """从 Canva 重画的坐姿（没有脸，导出宽 3200）只取要换的部分，毛色、线色对到曲线猫；身体照旧由曲线画。
-python3 -I tools/curve/prep_react.py paw  <Canva 图.png> <平常坐姿.png>   → godot/art/curve/paw_up.png（举起的前脚）
-python3 -I tools/curve/prep_react.py ears <Canva 图.png> <平常坐姿.png> c_head_ears.png 14   → godot/art/curve/c_head_ears.png（耳朵往外张的头；14 = 两只耳朵各往中间挪几格，回到平常的距离）
+python3 -I tools/curve/prep_react.py paw  <Canva 图.png> <平常坐姿.png>   → godot/art/curve/paw_up.png（举起的前脚）、paw_lift.png（没有肉垫，抬起来的路上用）
+python3 -I tools/curve/prep_react.py ears <Canva 图.png> <平常坐姿.png> c_head_ears.png 14 26   → godot/art/curve/c_head_ears.png（耳朵往外张的头；14 26 = 耳根、耳尖各往中间挪几格）
+同一行换成 c_head_ears_mid.png 14 44 24 = 直立和张开中间的那一格（24 = 耳尖高几格）
 平常坐姿 = 给 Canva 的参考图：1600 x 1200，猫的原点在 (560, 200)，没有脸。之后 Godot 要 --import。
 """
 import sys, cv2, numpy as np
@@ -42,7 +43,19 @@ if what == "paw":
     # 左边接身体：在胸口线里面淡掉，两边都是毛色；第二块 = 下巴的线，不要
     a = a * poly([[2178, 1354], [2130, 1385], [2085, 1440], [2045, 1520], [2005, 1640], [2030, 1700], [2100, 1760], [2620, 1760], [2620, 1190], [2380, 1190], [2220, 1290]], 7,
         [[2215, 1270], [2215, 1325], [2300, 1270], [2350, 1235], [2350, 1160], [2215, 1160]])
+    # 肩膀：手臂上缘伸进身体里的那一截线拿掉，手臂的毛直接接到胸口，不会像一颗椭圆贴上去；腋下只留一点点
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); xx -= X; yy -= Y
+    up = np.clip((250 - xx) / 50, 0, 1) * np.clip((400 - yy) / 40, 0, 1)
+    pit = 0.6 * np.clip((100 - xx) / 20, 0, 1) * np.clip((500 - yy) / 25, 0, 1)
+    k = np.maximum(up, pit)[..., None]
+    col = col * (1 - k) + FUR * k
+    a = a * (1 - up * np.clip((300 - (xx * 0.62 + yy)) / 60 + 0.9, 0, 1))
     save("paw_up.png", np.dstack([col * a[..., None], a * 255])[Y:Y + H, X:X + W])
+    # 刚抬起来时看不到肉垫：同一张图，肉垫换成毛
+    pad = cv2.dilate(((col[..., 2] - col[..., 0] > 48) & (col[..., 1] < 205) & (col[..., 2] > 235)).astype(np.uint8), np.ones((15, 15), np.uint8)).astype(np.float32)
+    pad *= (xx > 340) & (xx < 530) & (yy > 125) & (yy < 325)
+    pad = cv2.GaussianBlur(pad, (0, 0), 4)[..., None]
+    save("paw_lift.png", np.dstack([(col * (1 - pad) + FUR * pad) * a[..., None], a * 255])[Y:Y + H, X:X + W])
     print("curve_cat.gd 的 PAW_UP_AT =", (X / 2 - 560, Y / 2 - 200, W / 2, H / 2))
 else:
     # Canva 画的头稍微移了位：用脸颊和下巴的线对回平常的头
@@ -69,8 +82,11 @@ else:
     if len(sys.argv) > 5:                       # Canva 把两只耳朵画开了一点：整块往中间挪回平常的距离，头顶的毛收窄，脸颊不动
         X, Y = (go[i, 0] * xx + go[i, 1] * yy + go[i, 2] for i in (0, 1))
         ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-        near = float(sys.argv[5]) * (1 - 2 * ease((X - 860) / 170)) * ease((400 - Y) / 110)
-        new = cv2.remap(new, (xx - near * 1.5).astype(np.float32), yy, cv2.INTER_LINEAR)
+        mid = 1 - 2 * ease((X - 880) / 150)
+        near = float(sys.argv[5]) * mid * ease((400 - Y) / 110)
+        near += float(sys.argv[6]) * mid * np.clip((350 - Y) / 130, 0, 1.2) if len(sys.argv) > 6 else 0      # 越高挪越多：外侧那条边往里斜，不会直直接到脸颊
+        lift = float(sys.argv[7]) * np.clip((330 - Y) / 110, 0, 1.2) * np.abs(mid) if len(sys.argv) > 7 else 0      # 拉高一点 = 耳朵还没压下来的中间那格
+        new = cv2.remap(new, (xx - near * 1.5).astype(np.float32), (yy + lift * 1.5).astype(np.float32), cv2.INTER_LINEAR)
     y = go[1, 0] * xx + go[1, 1] * yy + go[1, 2]          # 在参考图上的高度：耳朵下面、脸颊的线重叠的地方换回旧图
     k = np.clip((470 - y) / 14 + 0.5, 0, 1)[..., None]
     was = np.dstack([old[..., :3] * old[..., 3:] / 255, old[..., 3]])

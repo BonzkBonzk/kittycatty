@@ -6,6 +6,8 @@ extends Node2D
 ##   ["pop", 秒]                 泡泡破掉
 ##   ["z", 秒, 浓淡, 第几个]      头后面慢慢飘上去的 Z
 ##   ["star", 秒, 第几颗]         头顶跳出来的小星星
+##   ["puff", 秒, 大小]           哈气的一小口气，从嘴边飘出去
+##   ["swipe", 秒]               拍手的两道弧
 ## 位置只用空的地方：泡泡在嘴的右下边（不碰眼睛），Z 在头的左上方，星星在两只耳朵中间的上面。
 
 static var off := {}                   # 例如 CatFx.off["z"] = true 就不画 Z
@@ -47,6 +49,8 @@ func _draw() -> void:
 			"pop": _pop(f[1])
 			"z": _z(f[1], f[2], f[3])
 			"star": _star(f[1], f[2])
+			"puff": _puff(f[1], f[2])
+			"swipe": _swipe(f[1])
 
 ## 彩铅线：两层，粗细和浓淡有一点不均匀
 func _pencil(pts: PackedVector2Array, col: Color, w: float, seed_ := 0.0) -> void:
@@ -116,6 +120,35 @@ func _z(t: float, strong: float, n: int) -> void:
 			z.append(seg[0].lerp(seg[1], i / 5.0) * s)
 	_pencil(z, Color(INK, a), 5.5, n)
 	draw_set_transform(Vector2.ZERO)
+
+func _puff(t: float, big: float) -> void:
+	var k := t / 0.9
+	if k < 0.0 or k > 1.0:
+		return
+	var a := smoothstep(0.0, 0.08, k) * (1.0 - smoothstep(0.55, 1.0, k))
+	var out := 1.0 - pow(1.0 - k, 2.5)
+	draw_set_transform(nose + Vector2(lerpf(52.0, 215.0, out), lerpf(42.0, 58.0, out)), 0.0, Vector2.ONE * lerpf(0.45, 1.25, out) * lerpf(0.8, 1.1, big))
+	var shape := PackedVector2Array()       # 合成一片再画，淡出时才不会看到里面的圆
+	for q in [[Vector2(2, -5), 17.0], [Vector2(-17, 4), 12.0], [Vector2(21, 3), 14.0], [Vector2(4, 9), 12.0]]:
+		var ring := PackedVector2Array()
+		for i in 28:
+			ring.append(q[0] + Vector2.from_angle(TAU * i / 28.0) * q[1])
+		shape = ring if shape.is_empty() else Geometry2D.merge_polygons(shape, ring)[0]
+	draw_colored_polygon(shape, Color(CREAM, a))
+	shape.append(shape[0])
+	draw_polyline(shape, Color(INK, a), 3.5, true)
+	draw_set_transform(Vector2.ZERO)
+
+func _swipe(t: float) -> void:
+	var k := t / 0.27
+	if k < 0.0 or k > 1.0:
+		return
+	for q in [[Vector2(672, 402), Vector2(716, 392), Vector2(752, 428)], [Vector2(694, 372), Vector2(748, 362), Vector2(790, 408)]]:
+		var p := PackedVector2Array()
+		for i in 13:
+			var u := smoothstep(0.0, 0.35, k) * i / 12.0
+			p.append(q[0].lerp(q[1], u).lerp(q[1].lerp(q[2], u), u))
+		_pencil(p, Color(INK, 1.0 - smoothstep(0.45, 1.0, k)), 5.5)
 
 func _star(t: float, n: int) -> void:
 	if t < 0.0 or t > STAR_LIFE:

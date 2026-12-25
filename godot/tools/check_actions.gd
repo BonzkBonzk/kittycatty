@@ -6,7 +6,7 @@ func diff(a: Variant, b: Variant) -> float:
 		var m := 0.0
 		for k in a:
 			if not k in ["cyc", "speed", "hold"]:
-				m = maxf(m, diff(a[k], b[k]))
+				m = maxf(m, diff(a[k], b.get(k, 0.0)))
 		return m
 	if a is Array:              # 小效果：开头和结尾都不能有东西还在画
 		return absf(a.size() - b.size())
