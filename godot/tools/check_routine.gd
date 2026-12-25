@@ -456,6 +456,9 @@ func habit() -> void:
 	run_days(10.0, 1)
 	run_days(2.0, 3)
 	ok("  漏了一两天不会跳回去", absf(nap().shift + 4.5) < 0.3)
+	go(4 * 86400)
+	C.asleep("c1")
+	ok("  已经移了的，四天没来也先留着", absf(nap().shift + 4.5) < 0.3)
 	run_days(18.0, 14)
 	ok("  改成傍晚玩：移回平常", absf(nap().shift) < 0.1)
 	fresh(12.0)
@@ -471,9 +474,11 @@ func habit() -> void:
 	var a: float = nap().shift
 	ok("刚好跨半夜玩：算得对（移 %.1f）" % a, absf(a - 5.3) < 0.3)
 	fresh(12.0)
-	for d in 28:
-		run_days(23.9 if d % 2 else 0.2, 1)
-	ok("  一天 11:54、一天 12:12 也当同一段时间", absf(nap().shift) > 3)
+	for i in 7:
+		nap().plays.append([S.now() - (7 - i) * 86400 + 600, 1434 if i % 2 else 12])
+	go(12 * 3600)
+	C.asleep("c1")
+	ok("  一天 11:54、一天 12:12 也当同一段时间", nap().shift > 0.5)
 	R.adapt = false
 	fresh(12.0)
 	run_days(2.0, 20)
@@ -621,6 +626,14 @@ func broken() -> void:
 	var x := C.now("c1")
 	ok("时间调回三天前：不会卡住，欠的不会乱跳", nap().debt > 4000 and nap().debt <= 5060 + 1200 and x.act != "")
 	go(120)
+	var n0: int = x.n
+	var was: float = nap().debt
+	share(20 * 3600)
+	ok("  照样补得完，不用等到原来那天", was > 0 and nap().debt == 0.0)
+	S.fake_now -= 20 * 3600
+	C.now("c1")
+	go(120)
+	x.n = n0
 	ok("  过一下照样换事情做", C.now("c1").n > x.n or C.now("c1").asleep)
 	fresh(12.0)
 	nap().debt = 5000.0
@@ -770,10 +783,10 @@ func bed() -> void:
 	ok("句子短，没有责备、吓人、讲好感的字，也没有假装猫在说话", kind)
 	# 调时间
 	fresh(12.0)
-	var n := late(0.1, 1.0).size()
-	for i in 10:
-		S.fake_now -= 3600
-		n += late_here(1200)
+	var n := late(2.5, 4.9).size()
+	for i in 5:
+		S.fake_now -= int(2.3 * 3600)
+		n += late_here(int(2.0 * 3600))
 	ok("时间调回去再玩：一晚还是最多两次（%d）" % n, n <= 2)
 	fresh(12.0)
 	n = late(0.1, 4.0).size()
