@@ -1,4 +1,5 @@
 #!/bin/bash
+# CAT_BODY=thin/fat/kitten/old：换身形
 # 录曲线猫（真游戏画面，逐帧 PNG）：shots.sh <输出文件夹> <秒数> <宽x高> [动作名，默认 all] [几秒后叫停] [几秒后碰一下猫]
 set -e
 mkdir -p "$1"; O=$(realpath "$1"); cd "$(dirname "$0")/../.."; rm -f "$O"/f*.png

@@ -20,14 +20,17 @@ def poly(*q):
     for a in q: cv2.fillPoly(m, [np.int32(a + O)], 1)
     return m
 area = np.array([poly(np.vstack([P(f['cat']['rump']), P(f['cat']['belly']), P(f['cat']['chest'])]), P(f['cat']['back'])).sum() for f in fr], float)
-STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand.json'))); area /= STAND['area']; t = np.array([f['t'] for f in fr])
-PO = np.array([[1.] * 6] + STAND['pose']); top_ = lambda i, lim: max(lim, PO[:, i].max() * 1.03); low_ = lambda i, lim: min(lim, PO[:, i].min() * .97)      # 上下限 = 原本的，或用户图里坐 / 趴低本身的样子再放 3%
+STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand' + ('_' + os.environ['CAT_BODY'] if os.environ.get('CAT_BODY') else '') + '.json'))); area /= STAND['area']; t = np.array([f['t'] for f in fr])
+PO = np.array([[1.] * 6] + STAND['pose']); MID = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand.json')))['pose'][0]
+# 别的身形：坐着的图本来就比站着小（小猫小很多），下限照它自己坐姿跟中猫坐姿的比例放；中猫的比例是 1，上下限不变
+EASE = np.minimum(1, np.array(STAND['pose'][0]) / MID); LONG = STAND.get('long', {}); TUCK = STAND.get('tuck', 0)
+top_ = lambda i, lim: max(lim, PO[:, i].max() * 1.03); low_ = lambda i, lim: min(lim, PO[:, i].min() * .97)      # 上下限 = 原本的，或用户图里坐 / 趴低本身的样子再放 3%
 # 打瞌睡另外算：我看过说可以的那版，睡着时肩和背会软下来，体型本来就小一点（79%）
 dz = np.array([f['act'] == 'doze' for f in fr])
 # 躺下、起来那一两秒：身体本来就要趴低，跟坐、站的上下限不是同一回事（下限是暂定的，用户说可以才算定）
 lie = np.array([f['act'].startswith('sleep_') for f in fr]); LIE_LOW = .60
 seen = np.array([f.get('seen', True) for f in fr])      # 吃饭时换成趴着的图，骨架那只没画出来，不量它的身形
-for n, a, lo in (('体型', area[~dz & ~lie & seen], low_(0, .82)), ('体型（躺下、起来，暂定）', area[lie & seen], LIE_LOW), ('体型（打瞌睡）', area[dz & seen], .78)):
+for n, a, lo in (('体型', area[~dz & ~lie & seen], low_(0, .82)), ('体型（躺下、起来，暂定）', area[lie & seen], LIE_LOW), ('体型（打瞌睡）', area[dz & seen], .78 * EASE[0])):
     if len(a): say(a.min() > lo and a.max() < top_(0, 1.08), n, f'站着算 100%，整段在 {a.min()*100:.0f}%–{a.max()*100:.0f}%（要在 {lo*100:.0f}–{top_(0, 1.08)*100:.0f}）')
 # 总面积会骗人（变长 + 变细 = 面积不变）：背的长度、三处身体粗细要分开量
 def shape(f):
@@ -38,14 +41,14 @@ for i, n in enumerate(('背长', '肩膀粗细', '身体中段粗细', '屁股�
     if n == '肩膀粗细' and lie.any(): say(q[lie, i].min() > LIE_LOW, '肩膀粗细（躺下、起来，暂定）', f'最细 {q[lie, i].min()*100:.0f}%（下限 {LIE_LOW*100:.0f}）')
     if n == '肩膀粗细' and not (~lie).any(): continue
     w_ = q if n != '肩膀粗细' else np.where(lie[:, None], 1, q); q_, q = q, w_
-    k = np.abs(q[:, i] - 1).argmax()
-    say(q[:, i].min() > low_(i + 1, .85) and q[:, i].max() < top_(i + 1, 1.15), n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={ts[k]:.2f}，要在 {low_(i + 1, .85)*100:.0f}–{top_(i + 1, 1.15)*100:.0f}）'); q = q_
+    k = np.abs(q[:, i] - 1).argmax(); lo = min(low_(i + 1, .85), .85 * EASE[i + 1])
+    say(q[:, i].min() > lo and q[:, i].max() < top_(i + 1, 1.15), n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={ts[k]:.2f}，要在 {lo*100:.0f}–{top_(i + 1, 1.15)*100:.0f}）'); q = q_
 rc = [max(f['reach'].values(), default=1) for f in fr if f.get('reach')]
 if rc: say(max(rc) < top_(5, 1.15), '前腿被拉长', f'肩到脚最长 {max(rc)*100:.0f}%（上限 {top_(5, 1.15)*100:.0f}）')
 LIM = 1.32
 for id, n in (('FN', '近侧前腿'), ('FF', '远侧前腿'), ('HF', '远侧后腿')):
     q = [P(f['cat'][id]) for f in fr]; L = np.array([np.hypot(*(a[2] - (a[0] + a[1]) / 2)) for a in q]); L /= STAND[id]; k = L.argmax()
-    say(L.max() < LIM, n + '长度', f'最长 {L.max()*100:.0f}%（t={t[k]:.2f}，上限 {LIM*100:.0f}）')
+    lim = max(LIM, LONG.get(id, 0) * (1.25 if id == 'FF' else 1.05)); say(L.max() < lim, n + '长度', f'最长 {L.max()*100:.0f}%（t={t[k]:.2f}，上限 {lim*100:.0f}）')
 for id in ('HN', 'HF', 'FN', 'FF'):
     paw = np.array([P(f['cat'][id])[-1] for f in fr]); fl = np.array([f['floor'] for f in fr])
     ground = STAND['ground'][id]; w = paw[:, 0] + fl; worst = 0; start = None
@@ -71,7 +74,7 @@ for id in ('HN', 'HF', 'FN', 'FF') if RUN else ():
 gap = 0; gapb = 0
 for f in fr:
     for k in ('nape', 'chin'):
-        gap += cv2.pointPolygonTest(np.float32(P(f['cat']['head'])), tuple(map(float, P([f['cat'][k]])[0])), True) < 0
+        gap += cv2.pointPolygonTest(np.float32(P(f['cat']['head'])), tuple(map(float, P([f['cat'][k]])[0])), True) < -TUCK
     b = P(f['cat']['belly'])[0]; gapb += cv2.pointPolygonTest(np.float32(P(f['cat']['back'])), tuple(map(float, b)), True) < -4
 say(gap == 0, '后颈、下巴线头', f'{gap} 帧露出来'); say(gapb == 0, '肚子线头', f'{gapb} 帧露出来')
 im = [cv2.imread(p).astype(np.int16) for p in sorted(glob.glob(D + '/f*.png'))]
@@ -105,14 +108,16 @@ if any(f.get('bowl') for f in fr):
     k = max(far, key=lambda k: abs(far[k])); say(abs(far[k]) < 25, '头离身体', f'最多离开 {far[k]:.0f}（第 {k} 帧，上限 25）')
     k = max(lng, key=lng.get); say(lng[k] < 30, '屁股到头被拉长', f'最多长出 {lng[k]:.0f}（第 {k} 帧，上限 30）')
 # 屁股外框线（用户看出来的毛病：累累走时尾巴垂下来，尾巴根那段空的线露出来）：沿着背到脚跟一点一点看，没被尾巴、头盖住的地方都要有线
+INK_ = 165 if os.environ.get('CAT_BODY') else 142      # 多深才算有线；小猫的线在手机大小本来就细、淡一点
 def broken(f, i):
     z, cx, cy = f['cam']; ox, oy, s = f['at']; r = P(f['cat']['rump']); tail = np.float32(P(f['cat']['tail']))
+    hx, hy, ha = f['cat'].get('head_at', (0, 0, 0)); c, s_ = np.cos(ha), np.sin(ha); head = np.float32(P(f['cat']['head']) @ np.array([[c, s_], [-s_, c]]) + (hx, hy))
     r = r[int(len(r) * .12):]; run = worst = 0
     for a, b in zip(r, r[1:]):
         x, y = int((b[0] * s + ox - cx) * z + i.shape[1] / 2), int((b[1] * s + oy - cy) * z + i.shape[0] / 2); w = max(2, round(9 * z))
-        hid = cv2.pointPolygonTest(tail, tuple(map(float, b)), True) > -10
+        hid = cv2.pointPolygonTest(tail, tuple(map(float, b)), True) > -10 or cv2.pointPolygonTest(head, tuple(map(float, b)), True) > -4
         v = i[max(y - w, 0):y + w + 1, max(x - w, 0):x + w + 1, 0]
-        run = 0 if hid or v.size == 0 or v.min() < 142 else run + np.hypot(*(b - a)); worst = max(worst, run)
+        run = 0 if hid or v.size == 0 or v.min() < INK_ else run + np.hypot(*(b - a)); worst = max(worst, run)
     return worst
 br = [(broken(f, im[k - 1]), k - 1) for k, f in enumerate(ALLF) if 0 < k <= len(im) and f.get('by', 'cat') == 'cat' and f.get('seen', True) and 'cam' in f and 'tail' in f['cat']]
 m_ = max(br, default=(0, 0)); say(m_[0] < 12, '屁股外框线', f'最长断 {m_[0]:.0f}（第 {m_[1]} 格，上限 12）')

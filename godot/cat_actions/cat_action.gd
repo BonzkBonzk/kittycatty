@@ -11,9 +11,10 @@ var from := "stand"
 var to := "stand"
 var length := 1.0
 var loop := false
+var body := {}              # CurveCat.mine of the cat that plays it (the player sets it): where its own paws are when it sits, how far it reaches
 
 ## what the cat looks like at rest in each pose; paws = offset from the standing spot
-static func rest(pose: String) -> Dictionary:
+static func rest(pose: String, own := {}) -> Dictionary:
 	var sit := pose == "sit"
 	var k := 0.0 if sit else 1.0
 	var o := {"fwd": k, "rise": k, "tail": k, "bob": 0.0, "belly": 0.0, "hip_y": 0.0, "chest_y": 0.0,
@@ -24,6 +25,9 @@ static func rest(pose: String) -> Dictionary:
 			"HF": {"off": Vector2(-190, 0) if sit else Vector2.ZERO, "turn": 0.0},
 			"FN": {"off": CurveArt.FN_SIT_PTS[5] - CurveArt.FN_PTS[5] if sit else Vector2.ZERO, "turn": 0.0},
 			"FF": {"off": CurveArt.FF_SIT_PTS[5] - CurveArt.FF_PTS[5] if sit else Vector2.ZERO, "turn": 0.0}}}
+	if sit:
+		for id in own.get("sit_paws", {}):
+			o.paws[id].off = own.sit_paws[id]
 	if pose == "tired":
 		tire(o, 1.0)
 	return o

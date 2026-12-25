@@ -1,9 +1,10 @@
 """瘦、胖、小猫、老猫：照 bodies.py 描的线，把各自的原图剥成跟庭院中猫（peel.py）一样的部件，写 godot/curve_art_<名字>.gd 和 art/curve_<名字>/。
-   两眼距离对齐中猫，所以脸、表情、动作全部共用；没画的姿势（坐、趴低）先借中猫的，不能拿来用。
+   两眼距离对齐中猫，所以脸、表情、动作全部共用；坐、趴低的描线在 poses.py。
    用法：python3 tools/curve/peel_body.py <thin|fat|kitten|old> [描线预览.jpg]，再 --import。"""
 import sys, re, os, shutil, tempfile, cv2, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bodies import BODIES
+from poses import POSES
 n = sys.argv[1]; B = BODIES[n]; H = os.path.dirname(os.path.abspath(__file__)); G = H + '/../../godot/'
 src = open(H + '/peel.py').read()
 exec(src[:src.index('SET = {}')])                             # peel()、smooth()、sample()… 用同一份，不另写
@@ -52,10 +53,29 @@ for k, a, b, side in B.get('tidy', []):
         w = np.linspace(0, 1, i1 - i0)[None, :, None]; j = kk < -9; q[j, i0:i1] = q[j, i0:i0+1] * (1 - w) + q[j, min(i1, q.shape[1] - 1)][:, None] * w
     cv2.imwrite(OUTDIR + f'p_{k}.png', q)
     cv2.imwrite(A + f'p_{k}.png', q)
-im = keep
+im = keep; STAND = {k: q[0] for k, q in SET.items()}; ST = (im, K)
+
+# ---- 坐、趴低（poses.py）：近侧后脚的位置和地面对齐站姿 ----
+def ear(c, r, at):                                             # 站着的两眼中间 → 头要移多少（绕脖子转 r 以后）
+    N = np.array([690, 480.]); return at - N - np.array([[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]]) @ (c - N)
+own = {}
+for POSE, Q in POSES[n].items():
+    im = cv2.imread(H + f"/../../godot/art/curve/src/{Q['pic']}.jpg").astype(np.float32); x0, x1, y0, y1 = Q['fur']; im = (im * (fur / np.median(im[y0:y1, x0:x1].reshape(-1, 3), 0))).clip(0, 255)
+    if Q.get('bold'): im = cv2.erode(im.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (Q['bold'],) * 2)).astype(np.float32)
+    KH, turn, eye = Q['fit']; K = KH * Q.get('body', 1); low = lambda q: max(y for _, y in q); base = np.array([Q['parts']['back'][0][12][0], low(Q['parts']['fn'][0])], float)
+    ORG[POSE] = tuple(base - (np.array([STAND['back'][12][0], STAND['fn'][:, 1].max()]) + CAT) / K)
+    for k, (pts, depth, kw) in Q['parts'].items():
+        SET[f'{k}_{POSE}'] = peel(k, ' '.join('%g,%g' % q for q in pts), -1, depth, **kw); shutil.copy(A + f'p_{k}_{POSE}.png', OUTDIR)
+    if 'hf' in Q: HFB = CX(np.array(Q['hf'], float))
+    own[POSE] = (ear(np.array([795.9, 308.7]), turn, CX((eye[0], base[1])) + (0, (eye[1] - base[1]) * KH + Q.get('drop', 0))), turn)
+    if len(sys.argv) > 2:
+        b = im.astype(np.uint8).copy()
+        for k in Q['parts']: cv2.polylines(b, [np.int32(PX(smooth(SET[f'{k}_{POSE}'][0])[0]) * 8)], False, (255, 0, 0), 3, cv2.LINE_AA, 3)
+        cv2.imwrite(sys.argv[2].replace('.jpg', f'_{POSE}.jpg'), b)
+POSE = 'st'; im, K = ST
 if len(sys.argv) > 2:
     b = im.astype(np.uint8).copy()
-    for p, _, _ in SET.values():
+    for p in STAND.values():
         cv2.polylines(b, [np.int32(PX(smooth(p)[0]) * 8)], False, (255, 0, 0), 2, cv2.LINE_AA, 3)
         for i, q in enumerate(PX(p)): cv2.circle(b, tuple(int(v) for v in q), 6, (0, 0, 255), -1); cv2.putText(b, str(i), tuple(int(v) + 8 for v in q), 0, .8, (0, 120, 0), 2)
     cv2.imwrite(sys.argv[2], b)
@@ -72,6 +92,8 @@ px = sample(np.dstack([gx, gy])); red = px[..., 2] - px[..., 0]; soft = cv2.Gaus
 h[..., :3] = np.where((tm > .02)[..., None], px.clip(0, 255), h[..., :3])
 h[..., 3] = np.where(tm > .02, np.maximum(h[..., 3] * (1 - tm), np.maximum(soft * 255 * tm, np.where(red < 38, h[..., 3], 0))), h[..., 3]) * warp(al) * area([B['headbox']], 2)
 cv2.imwrite(OUTDIR + 'head.png', h)
+if 'low_cut' in B:
+    x0, y0, x1, y1 = B['low_cut']; h[..., 3] = h[..., 3] * (1 - area([[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]], 4)); cv2.imwrite(OUTDIR + 'head_low.png', h)
 
 # ---- 写给 Godot ----
 v = lambda p: ', '.join('Vector2(%.1f, %.1f)' % tuple(q) for q in p); new = {}
@@ -79,13 +101,20 @@ for k, (p, u, d) in SET.items():
     k = k.upper(); new[k] = f': Texture2D = preload("res://art/curve_{n}/p_{k.lower()}.png")'; new[k + '_PTS'] = f': Array[Vector2] = [{v(p)}]'; new[k + '_U'] = f': Array[float] = [{", ".join("%.4f" % q for q in u)}]'; new[k + '_IN'] = f' := {d}.0'
 new['HEAD'] = f': Texture2D = preload("res://art/curve_{n}/head.png")'; new['HEAD_POLY'] = f': Array[Vector2] = [{v(poly)}]'; new['HEAD_RECT'] = ' := Rect2(%d, %d, %d, %d)' % HR
 new['HEAD_GRID'] = f': Array[Vector2] = [{v([(HR[0] + HR[2] * x / 16, HR[1] + HR[3] * y / 16) for y in range(17) for x in range(17)])}]'
-P = SET['back'][0]; fmt = lambda x: 'Vector2(%.1f, %.1f)' % tuple(x) if isinstance(x, (tuple, np.ndarray)) else repr(x)
-body = dict(B['body'], ankle=(P[10] + P[15]) / 2, foot=round(float(SET['fn'][0][5][1]), 1)); face = {}
+for q, Q in (('SIT', 'sit'), ('BOW', 'bow')):                      # 头跟站着是同一颗
+    new[f'HEAD_{q}'] = new['HEAD']; new[f'HEAD_GRID_{q}'] = new['HEAD_GRID']; new[f'HEAD_POLY_{q}'] = new['HEAD_POLY']; new[f'HEAD_{q}_AT'] = ' := Vector2(%.1f, %.1f)' % tuple(own[Q][0])
+if 'low_cut' in B: new['HEAD_BOW'] = new['HEAD'].replace('head.png', 'head_low.png')
+new['HEAD_SIT_ROT'] = ' := %.3f' % own['sit'][1]; x5 = lambda k: SET[k][0][5]
+paw = {'FN': (x5('fn_sit') - x5('fn')) * (1, 0), 'FF': (x5('ff_sit') - x5('ff')) * (1, 0), 'HF': np.array([SET['back'][0][12][0] - 23 - x5('hf')[0], 0])}      # 坐着时脚在哪（跟站着比，地面同一条线）；远侧后脚藏在身体后面
+g = (x5('fn_bow') - x5('fn'))[0] / 274                             # 前脚伸出去多远（中猫 1）
+new['HF_BOW_PTS'] = f': Array[Vector2] = [{v(HFB)}]'
+P = SET['back'][0]; fmt = lambda x: 'Vector2(%.1f, %.1f)' % tuple(x) if isinstance(x, (tuple, np.ndarray)) else '{' + ', '.join(f'"{a}": {fmt(b)}' for a, b in x.items()) + '}' if isinstance(x, dict) else str(x).lower() if isinstance(x, bool) else repr(x)
+body = dict(B['body'], ankle=(P[10] + P[15]) / 2, foot=round(float(SET['fn'][0][5][1]), 1), reach=round(float(g), 3), hind=round(float((HFB - SET['hf'][0])[5, 0]), 1), bow_turn=own['bow'][1], sit_paws={k: tuple(q) for k, q in paw.items()}); face = {}
 if B.get('wipe'):                                               # 胡须改由 cat_face.gd 画：单位 D = 208，原点两眼中间，头的倾斜先转正
     r = .095; R2 = np.array([[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]]); f = lambda p: R2 @ ((full(p) - (e0 + e1) / 2) * K / 208)
-    face = dict(grin=1.0, whiskers=[[f(a), 2 * f(c) - (f(a) + f(b)) / 2, f(b)] for a, c, b in B['wipe']])
+    face = dict(grin=1.0, calm=1.0, whiskers=[[f(a), 2 * f(c) - (f(a) + f(b)) / 2, f(b)] for a, c, b in B['wipe']])
     fw = '[' + ', '.join('[' + ', '.join('Vector2(%.3f, %.3f)' % tuple(p) for p in w_) + ']' for w_ in face['whiskers']) + ']'
-o = [f'class_name CurveArt{n.capitalize()}', 'extends RefCounted', '## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。没有自己画的姿势借中猫的。']
-o += ['const BODY := {' + ', '.join(f'"{k}": {fmt(x)}' for k, x in body.items()) + (f', "face": {{"grin": 1.0, "whiskers": {fw}}}' if face else '') + '}']
+o = [f'class_name CurveArt{n.capitalize()}', 'extends RefCounted', '## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。眼睛、嘴那些旧的零件借中猫的。']
+o += ['const BODY := {' + ', '.join(f'"{k}": {fmt(x)}' for k, x in body.items()) + (', "gap": preload("res://art/curve_old/p_back_gap.png")' if n == 'old' else '') + (f', "face": {{"grin": 1.0, "calm": 1.0, "whiskers": {fw}}}' if face else '') + '}']
 for k in re.findall(r'^const (\w+)', open(G + 'curve_art.gd').read(), re.M): o.append(f'const {k}{new[k]}' if k in new else f'const {k} = CurveArt.{k}')
 open(G + f'curve_art_{n}.gd', 'w').write('\n'.join(o) + '\n'); print(n, 'K %.3f' % K, body)

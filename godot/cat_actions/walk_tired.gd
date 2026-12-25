@@ -39,7 +39,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 			o.face.open = lerpf(o.face.open, lerpf(OPEN[i - 1][1], OPEN[i][1], ss(OPEN[i - 1][0], OPEN[i][0], u)), on)
 			break
 	var nod := ss(0.8, 2.3, u) * (1.0 - ss(2.45, 3.0, u)) * on      # 睡着那几步，头越垂越低
-	o.head_off += Vector2(5, 30) * nod
+	o.head_off += Vector2(5, 30) * nod * lerpf(0.4, 1.0, body.get("sink", 1.0))      # a small body cannot let its head hang that far
 	o.head_rot += 0.05 * nod + 0.012 * sin(TAU * cyc) * on
 	o.chest_y += 8.0 * nod
 	o.droop += 0.06 * nod

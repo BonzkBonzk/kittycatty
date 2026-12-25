@@ -191,6 +191,23 @@
 - 老猫第 7 版（我 12-25 说「画小猫和老猫的图片可以」）= Canva MAHeq7FgoHU 的身体 + 代码改过的脸。Drive：原图 soft_old_v6.png 1iUGIEms8H8GfmGxgphrml6phjV2uMLRT；完成 soft_old_final_v7.png 1kQ2K9iijr6QhrW4loHIdm_mRD0fLENrx。第 6 版 soft_old_final_v6.png 1dfGJTd3-DTUvKciX-29oQUqI3LFC9m1t 不用。
 - 老猫旧版，不用：第 2 版 soft_old_final_v2.png 1zc3LDPQ7nYviXaRgrUTQFUMebd3rCk59（看不出老）；第 4 版 轻 MAHeqw9wrsg 195_TGteeg2MdAYclYkuA5z8_A0-5_fmv、重 MAHeq0GbMxE 1T8IL6w-1FZvqSlz6v1Pj4LB3yu2Y_U5Y（灰嘴像口罩）；第 5 版 MAHeq5kvyIQ（耳朵太平，头太宽）；第 6 版另一张 MAHeq_9FT3U（没用）。
 
+## 四只坐着的图（2026-12-25，老猫「可以了」；瘦、胖、小猫我没有单独说，跟老猫趴低一起问时回「可以」）
+- 做法：参考图 = 坐着的中猫 MAHeufreNOI + 各自站着的图 → generate-image，导出用设计 DAHepiE2Dys 第 2 页。瘦和老画得太高，头以下用程序压矮，脸没动。
+- 瘦 MAHeuUNpSwk（压矮后没有 Canva 编号）。Drive：soft_thin_sit_v2.png 14wF2sJr8TH7mNqXrgUjsggrPfdFsSlQp。
+- 胖 MAHeuyUnd34。Drive：soft_fat_sit_v1.png 1mwjSHaWR-f5kcaoq1fGrt2JuiUCwBXiF。
+- 小猫 MAHevA_rMvQ。Drive：soft_kitten_sit_v2.png 1iNQud9B3ynsuK16QcUuPevJM_olgy2VN。
+- 老猫 MAHevAEcXIk 右边那只（压矮后没有 Canva 编号）。Drive：soft_old_sit_v2.png 1Ek28nAvPphiP6vWXV14nuYpYc49evuj-。同一张左边的小猫画成半蹲，不用。
+- 老猫 v4（**我 12-25 说「可以了」**）：背和胸口的松毛从站着的老猫搬过来。Drive：soft_old_sit_v4.png 1_eYwCPu8ZJQLFQ2Mb_VjXFckvdTPWVE4。v2（肩膀毛太高）、v3（太整齐）1ff2RVTxQdDN2JQfqXmbGupxv7R-s90Q7 不用。
+
+## 趴低（伸懒腰）的图（2026-12-25）
+老猫：姿势「可以，只是趴着 表情很奇怪啊」，改嘴后「先暂定吧 到时候打磨」。瘦、胖、小猫：「Okay 待定」（12-26）。
+- 参考图 = 趴低的中猫 MAHevdGgcPI + 各自站着的图。画完把脸擦掉，再用 `cat_face.gd` 画脸，跟中猫一样闭眼打哈欠（老猫的嘴另外做）。`*_blank.png` 是没有脸的，接进骨架用这张。
+- 老猫 MAHevfxk3DM，尾巴用程序缩小。Drive：**暂定** soft_old_bow_d.png 1trf69YmNw2uE0dBerSDJ1vr3gpbmpSf9（闭着、松松的嘴）；没有脸 soft_old_bow_blank.png 1aX-bcu1hYmSBUtB4tnvHMRmJ0iVqHog-。以后打磨可用：嘴边淡淡变白 soft_old_bow_f.png 1KYIiSzDOg_Q2jM5MeQNY-fFB2qMQ2JDJ。旧：soft_old_bow_v2.png 1Rns4C82QYdbT7TcZPFOho8iumqOhWxBZ。
+- 胖 MAHevg_1O2U，身体后半缩到 88%、毛色对齐坐姿。Drive：soft_fat_bow_v4.png 1JsN7-T5Go0ILLgSO_nEoydeeAgwjnMzs；没有脸 soft_fat_bow_v3_blank.png 1CuE8B1RDmPj3_mUQ9sBOV75tFEVCbWi1；原图 soft_fat_bow_v1.png 1AoMWteC5TTwjTXj2G-DIENbYfy4uawjj。
+- 瘦 MAHevvnc-Wk。Drive：soft_thin_bow_v3.png 1Le5C7O7yeC3LifboZKk7_UZ20BGOuQCa；没有脸 soft_thin_bow_blank.png 1pItDKeHlFRpJ8HMX7eh_YPnTAT-HlV5v；原图 soft_thin_bow_v1.png 1ZMEIrgzhbSVvJlnRW09srGJgM9O3vqjD。
+- 小猫 MAHewJekkMg，多画的一条尾巴擦掉、身体和尾巴缩小。Drive：soft_kitten_bow_v3.png 1pIUyrO15tsBRVtKjsVkIl6TkmiLphHJv；没有脸 soft_kitten_bow_v3_blank.png 1HwaY6S697b9H21JmwT2a7A3SgbTgvaN3；原图 soft_kitten_bow_v1.png 1HoNJdFuuU9GYuRN2WSV8KTVB2wY2H5Tc。
+- 没选用的旧版本、做图脚本、五种身形／吃饭／庭院的源文件：Drive「art_masters/补传 2026-12-25（旧版本和做图脚本）」1OIWZaSzF7ua7PNxCOBJcNFPMyzhXSwzc，里面有 README。
+
 ## 躺下、翻身的过渡姿势（2026-12-25，切图 tools/curve/prep_mid.py）
 - **不再用**（12-25，我说到了直接换睡姿）：下面两张过渡图搬到 `old/godot/soft/`。
 - 趴着、头还抬着 MAHeuYcJCgY → `art/soft/lie_down.png`。

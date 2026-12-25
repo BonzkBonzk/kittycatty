@@ -22,16 +22,17 @@ func start() -> void:
 func apply(o: Dictionary, t: float, d: float) -> void:
 	# the body goes back over the hind paws exactly as fast as the floor comes forward: seen from the floor it only sinks
 	var back := ss(0.30, 2.05, t)
-	var root := TUCK * back
+	var goal: Dictionary = rest("sit", body).paws
+	var tuck: float = TUCK * goal.FN.off.x / rest("sit").paws.FN.off.x          # a shorter cat tucks its paws in less far
+	var root := tuck * back
 	o.speed = (root - _root) / d if d > 0.0 else 0.0
 	_root = root
 	o.fwd = 1.0 - back
 	o.rise = 1.0 - ss(0.55, 2.05, t)
 	o.tail = 1.0 - ss(1.05, 2.65, t)
-	var goal: Dictionary = rest("sit").paws
 	for id in STEPS:
 		var S: Dictionary = STEPS[id]
-		var way: Vector2 = goal[id].off + Vector2(TUCK, 0)       # over the floor
+		var way: Vector2 = goal[id].off + Vector2(tuck, 0)       # over the floor
 		var p: Dictionary = o.paws[id]
 		p.off.x -= root
 		for s in S.t:

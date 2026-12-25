@@ -45,6 +45,7 @@ var hiss := 0.0                        # 奶凶奶凶地哈气：嘴小小一个
 var puff := 0.0                        # 脸颊鼓起来
 var brave := 0.0                       # 逞强：眼睛还是圆的，只有靠鼻子那边的上缘低一点点（超过 1 就变凶）
 var grin := 0.0                        # 嘴比较宽（老猫）
+var calm := 0.0                        # 老猫：打哈欠不张大嘴，闭着眼、嘴宽宽地松下来
 var whiskers := []                     # 自己的胡须 [[起点, 控制点, 尾端], …]，单位 D、原点在两眼中间；空的 = 平常那四根短的（老猫是长的）
 var _far := 0.9
 
@@ -77,6 +78,9 @@ func _lids() -> Array:
 			var l := range(1, 10).map(func(n): return lerpf(LIDS[i - 1][n], LIDS[i][n], u))
 			for n in l.size() if joy > 0.0 else 0:
 				l[n] = lerpf(l[n], JOY[n], joy)
+			var rest := calm * smoothstep(0.0, 0.5, gape) * (1.0 - smoothstep(0.0, 0.2, open))
+			for q in [[0, 0.060], [2, 0.022], [3, 0.30], [8, 1.0]] if rest > 0.0 else []:
+				l[q[0]] = lerpf(l[q[0]], q[1], rest)
 			return l
 	return []
 
@@ -175,8 +179,9 @@ func _curve(a: Vector2, b: Vector2, c: Vector2, n := 18) -> PackedVector2Array:
 func _muzzle(c: Vector2) -> void:
 	var line := SOFT.darkened(0.1)
 	var m := c + Vector2(0, 0.115 * D)
-	var g := clampf(gape, 0.0, 1.0)
-	var s := maxf(slack, smoothstep(0.0, 0.25, g))
+	var loose := calm * smoothstep(0.0, 1.0, gape)
+	var g := clampf(gape, 0.0, 1.0) * (1.0 - calm)
+	var s := maxf(slack, smoothstep(0.0, 0.25, g)) * (1.0 - loose)
 	if hiss > 0.02:
 		_hiss(m - Vector2(0, 0.03 * D), line)
 	elif oh > 0.02:
@@ -197,7 +202,7 @@ func _muzzle(c: Vector2) -> void:
 	var side := 1.0 - maxf(smoothstep(0.0, 0.45, s), maxf(oh, smoothstep(0.0, 0.3, hiss)))       # 端正小嘴的两撇，嘴松开时收回去
 	if side > 0.08:
 		for q in [-side, _far * side]:
-			_stroke(_curve(m, m + Vector2(q * (0.045 + 0.012 * joy + 0.040 * grin), 0.070 + 0.010 * joy - 0.072 * worry) * D, m + Vector2(q * (0.10 + 0.030 * joy - 0.025 * worry + 0.075 * grin), 0.018 - 0.014 * joy + 0.022 * worry) * D), line, 6.0)
+			_stroke(_curve(m, m + Vector2(q * lerpf(0.045 + 0.012 * joy + 0.040 * grin, 0.0945, loose), lerpf(0.070 + 0.010 * joy - 0.072 * worry, 0.115, loose)) * D, m + Vector2(q * lerpf(0.10 + 0.030 * joy - 0.025 * worry + 0.075 * grin, 0.225, loose), lerpf(0.018 - 0.014 * joy + 0.022 * worry, 0.060, loose)) * D), line, 6.0)
 
 ## 哈气的嘴：小小的圆角三角形，嘴角往下（往上就变成在笑），两颗小小的尖牙
 func _hiss(o: Vector2, line: Color) -> void:

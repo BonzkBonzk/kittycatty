@@ -28,8 +28,12 @@
 | 泡泡、Z、「？」 | 跟着打瞌睡认可 | `cat_fx.gd` | 打瞌睡、睡姿、伸懒腰、摸头（共用） |
 | 曲线猫身体 | 「先暂定」12-24 | `curve_cat.gd`、`curve_art.gd`（peel.py 生成） | 走路和睡姿以外的动作、整个庭院（共用） |
 | 瘦、中、胖的样子 | 「可以了」12-25（静态图 three_bodies_v5） | `art/curve/src/soft_thin_walk.png` `soft_fat_walk.png` | 还没接 |
+| 老猫坐着的图 | 先说「老猫坐着的没有其他猫松散的样子啊」，改松毛后「可以了」12-25（静态图 old_sit_v4） | Drive `soft_old_sit_v4.png`，编号在 `ART_IDS.md` | play/curve/ |
 | 体型数目 | 「好，小猫只有一个体型，中猫有三个，老猫也用一个吧」12-25 | 总共 5 只 | 全部（共用） |
-| 瘦、胖、小猫、老猫走路和站 | 「可以，小猫快一点，老猫慢一点」，改好后「好，暂定」12-25 | `curve_art_thin/fat/kitten/old.gd`（`tools/curve/peel_body.py` 生成），快慢 = `BODY` 的 `pace`；用法 `tools/curve/BODIES.md` | 还没接 |
+| 瘦、胖、小猫、老猫走路和站 | 「可以，小猫快一点，老猫慢一点」，改好后「好，暂定」12-25 | `curve_art_thin/fat/kitten/old.gd`（`tools/curve/peel_body.py` 生成），快慢 = `BODY` 的 `pace`；用法 `tools/curve/BODIES.md` | play/curve/ |
+| 瘦、胖、小猫趴低的图 | 「Okay 待定」12-26（静态图 three_bow_v1） | `art/curve/src/soft_*_bow.jpg`，编号在 ART_IDS.md | play/curve/ |
+| 四只的坐下、站起来、打瞌睡、伸懒腰、累累走 | **没有认可**（12-26 刚放上网页） | `tools/curve/poses.py` 描线，`curve_art_*.gd` | play/curve/ |
+| 老猫趴低的图 | 姿势「可以，只是趴着 表情很奇怪啊」；嘴「先暂定吧 到时候打磨」12-25 | `soft_old_bow_d.png`（编号在 ART_IDS.md） | play/curve/ |
 | 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | PR 11：`art/kitten/src/kitten.png`，做法 `tools/age/README.md` | 还没接 |
 | 老猫 | 图：第 7 版，同上那句 12-25。走路：还没做，用庭院那套 | PR 11：`tools/age/old.png`，做法 `tools/age/README.md` | 还没接 |
 
