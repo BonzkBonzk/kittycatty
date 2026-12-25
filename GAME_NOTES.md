@@ -11,10 +11,10 @@
 - https://bonzkbonzk.github.io/kittycatty/play/yard/ ：庭院（第②阶段主画面）。
 - https://bonzkbonzk.github.io/kittycatty/play/scoop/ ：铲屎样片。
 
-**我只是要改画风，动作参考之前的**（12-24）。表情参考 Drive「KittyCatty 素材」。画风 = 四格图（浅棕软线、有光影）。
+**我只是要改画风，动作参考之前的**（12-24）。画风 = 四格图（浅棕软线、有光影）。
 - **所有网页只有一套动作**（我说的，12-25）：`cat_player.gd` 用名字播。睡姿 = `cat_actions/lie.gd` + `cat_sleep.gd`（放图），中间有两张过渡图；跑步 = `run.gd` + `cat_run.gd`。只有中猫有，先问 `player.can(名字)`。
 - 打瞌睡：**一直睡、冒 ZZZ，碰到才惊醒，冒「？」、左右看、再看你**（我说的，12-25）。没人碰睡 20 秒自己醒。
-- 表情：**脸的方向定了（12-24）：照 Drive 的 cream_sleep + 外眼角微微往上，要可爱、不违和，不用还原真猫**。`cat_face.gd` 代码画，`open`（眼）、`slack`（嘴松）、`gape`（哈欠）连续变化；**所有动作都用这张脸**（坐、站、走、伸懒腰、睡姿），头图是擦掉旧五官的 `*_blank.png`（clean_head.py）。累 = 半闭眼（不要眉毛、眼皮褶）+ 嘴松开。**打瞌睡我说可以了，眼睛不再改**；睡着不睁眼、不笑。
+- 表情：**脸的方向定了（12-24）：照 Drive 的 cream_sleep + 外眼角微微往上，要可爱、不违和，不用还原真猫**。`cat_face.gd` 代码画，`open`（眼）、`slack`（嘴松）、`gape`（哈欠）连续变化；**所有动作都用这张脸**，头图是擦掉旧五官的 `*_blank.png`（clean_head.py）。累 = 半闭眼（不要眉毛、眼皮褶）+ 嘴松开。**打瞌睡我说可以了，眼睛不再改**；睡着不睁眼、不笑。
 - 小效果（要可爱、温暖，交给 AI 决定）：`godot/cat_fx.gd` 独立一层，动作用 `o.fx` 开关。打瞌睡有淡蓝泡泡、Z、「？」。
 
 ## 等我看（2026-12-25 15:00，我看过就更新）
@@ -52,7 +52,6 @@
   9. **盲看**：用 cat-animation-review，找没参与的 subagent 挑错，不告诉它答案；三轮还不过就停下来给我看，标明「未通过」。
   10. **身形跟定版量着比：`tools/curve/shape.py`**（坐着的用 `sit`，走跑伸懒腰睡觉用 `like <名字>`），不合格不交；头也量（新体型没标准，要写明没量）；publish.sh 会自动跑。看得出怪的先修再发。美不美它量不出，要跟定版并排盲看。
 - 变体规则（一开始就要照这个设计）：每只猫同一副骨骼和动作；瘦中胖同一副骨架、各有自己的一套图（12-25 我看了三只的静态图说「可以了」）；毛色用着色器 cat_coat.gdshader 换（底色/线色/耳朵粉分开）；表情共用 face_art.gd；尾巴是独立部件，可以换。尾巴不要盖住身体太多。
-- 身材：原本的走路猫算"中"。
 - 部件一定从定版猫本身拆，不用 Canva 重画部件。
 
 ## 动作清单（2026-12-04 我列的，一个一个做）
@@ -74,7 +73,7 @@
 - 不用 Ludo（导出有水印）；see-through 拆件对猫不行；程序拉图（Plump/Lift/Reach）会拉坏线条，不再用。
 
 ## 做法备忘
-- Godot 用 4.7.2（跟 play/ 的引擎一样）。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（换图后先 `--import`）。导出 play/：`--export-release Web`（不用的旧图在 export_presets.cfg 排除）；play/curve/ 用 publish.sh。
+- Godot 用 4.7.2（跟 play/ 的引擎一样）。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（换图后先 `--import`）。导出 play/：`--export-release Web`（不用的旧图在 export_presets.cfg 排除）。
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
 
 ## 下一步
