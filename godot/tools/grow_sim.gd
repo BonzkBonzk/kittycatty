@@ -11,7 +11,7 @@ static var quiet := false
 static var body := "mid"
 static var food := true                                 # 要不要付猫粮
 static var trick := false                              # 买完东西后先补猫粮、再领今天的金币，看能省多少
-## 好感的简单算法，数字照 PR 23 的 care.gd：摸 2、玩 1、喂 0.5，再加盆的；吃饱撑 25 小时，之后每小时掉 0.05。play_too = 逗猫棒做好了
+## 好感的简单算法，数字照 PR 23 的 care.gd：摸 2.2、玩 1.2、喂 0.5，再加盆的；吃饱撑 25 小时，之后每小时掉 0.05。play_too = 逗猫棒做好了
 static var play_too := true
 static var buy_box := "first"                           # first 先存钱升盆、last 装饰买光才升、never 一直不升
 static var many := true
@@ -71,7 +71,7 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 		pile = {"poop": 0, "pee": 0, "lawn": 0}
 		G.tend(good, [{"fed": good, "fit": good and body == "mid"}])
 		for id: String in S.d.cats:
-			S.d.cats[id].love = minf(100.0, S.d.cats[id].love + 2.5 + (1.0 if play_too else 0.0) + ShopItems.BOX[int(S.d.own.box)].love)
+			S.d.cats[id].love = minf(100.0, S.d.cats[id].love + 2.7 + (1.2 if play_too else 0.0) + ShopItems.BOX[int(S.d.own.box)].love)
 		if many and G.can_add_cat():
 			S.d.cats["c%d" % (S.d.cats.size() + 1)] = {"body": body, "love": 10.0, "care": {}}
 			out.cats.append(day)

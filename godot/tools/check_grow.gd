@@ -663,7 +663,7 @@ func bowl() -> void:
 	ok("饭盆：还没养猫就不会空", not B.empty() and not B.fill(B.price()).ok and S.d.coins == 100)
 	fresh(100)
 	S.d.cats = {"c1": {"name": "测试", "body": "mid", "love": 50.0}}
-	ok("饭盆：一开始是满的，不能补", not B.empty() and not B.fill(6).ok and S.d.coins == 100)
+	ok("饭盆：一开始是满的，没有图标", not B.empty() and S.d.coins == 100)
 	S.fake_now = T + GrowTable.BOWL_HOURS * 3600 - 1
 	ok("  差 1 秒还没空", not B.empty())
 	S.fake_now += 1
@@ -671,24 +671,35 @@ func bowl() -> void:
 	reopen()
 	ok("  重开还是空的", B.empty())
 	ok("  价钱跟写的不一样就不扣", not B.fill(5).ok and S.d.coins == 100)
-	# 画面照 ok 才叫照顾规则的喂食，所以连点也只喂一次
 	var fed := 0
+	var asked := 0
 	for i in 5:
-		if B.fill(6).ok:
-			fed += 1
-	ok("  连点 5 下：只扣一次、只喂一次", fed == 1 and S.d.coins == 94 and not B.empty())
+		var r := B.fill(6)
+		fed += 1 if r.ok else 0
+		asked += 1 if r.ask == B.ASK else 0
+	ok("  连点 5 下：只扣一次、只喂一次，之后都是先问", fed == 1 and asked == 4 and S.d.coins == 94 and not B.empty() and B.fed_today())
 	var g: Dictionary = S.d.grow
 	ok("  补猫粮不给金币、经验，也不动猫的资料", g.xp == 0 and g.lv == 1 and S.d.cats.c1 == {"name": "测试", "body": "mid", "love": 50.0})
-	S.fake_now += 60 * D
-	ok("  60 天没来：只空一盆，只扣一次", B.fill(B.price()).ok and S.d.coins == 88 and not B.empty())
-	S.fake_now += D
+	var r2 := B.fill(6, true)
+	ok("  确定了才多加，照收钱；一天最多多加一次", r2.ok and r2.more and S.d.coins == 88 and not B.fill(6, true).ok and S.d.coins == 88)
+	S.fake_now = T + D
+	while S.day_of(S.fake_now) == S.day_of(S.fake_now - 60):
+		S.fake_now += 60
+	ok("  过了半夜就是新的一餐，不用问", not B.fed_today() and B.fill(6).ok and S.d.coins == 82)
+	S.fake_now += 22 * 3600
+	ok("  半夜喂的，同一天晚上不会又空", not B.empty())
+	S.fake_now -= D
+	ok("  日期往回调：不会多一餐", B.fed_today())
+	S.fake_now += 61 * D
+	ok("  60 天没来：只空一盆，只扣一次", B.fill(B.price()).ok and S.d.coins == 76 and not B.empty())
 	for few in [5, 1, 0]:
 		S.d.coins = few
 		S.fake_now += D
-		ok("  只剩 %d 金币：免费补满，不扣、不变负" % few, B.price() == 0 and B.fill(0) == {"ok": true, "coins": 0} and S.d.coins == few and not B.empty())
+		ok("  只剩 %d 金币：正餐免费补满，不扣、不变负；多加的不免费" % few, B.price() == 0 and B.fill(0).ok and S.d.coins == few and not B.empty() and not B.fill(B.price(), true).ok)
 	S.d.coins = 6
 	S.fake_now += D
 	ok("  刚好够就照付", B.fill(6).ok and S.d.coins == 0)
+	S.fake_now += D
 	S.d.coins = 100
 	var bill := []
 	for list in [["thin"], ["fat"], ["mid", "mid", "mid", "mid", "mid"], ["fat", "mid"], ["odd"]]:
@@ -871,14 +882,14 @@ func _piles() -> void:
 
 func _guests() -> void:
 	at(20)
-	S.d.cats = {"a": {"body": "mid", "love": 90.0, "care": {}}}
+	S.d.cats = {"a": {"body": "mid", "love": 79.0, "care": {}}}
 	G.open()
 	for d in 20:
 		S.fake_now += D
 		G.open()
 	ok("新猫：还不够熟就不会来", not G.can_add_cat() and G.box_ahead().id == "box2")
 	S.d.cats.a.love = 97.0
-	for d in 5:
+	for d in 1:
 		S.fake_now += D
 		for i in 3:
 			G.open()
@@ -889,10 +900,10 @@ func _guests() -> void:
 	S.d.cats.a.love = 100.0
 	S.fake_now += D
 	reopen()
-	ok("  最熟的日子累计：中间掉下来只是暂停，一天只算一次，重开还在", not G.can_add_cat() and S.d.grow.close == 6)
+	ok("  最熟的日子累计：中间掉下来只是暂停，一天只算一次，重开还在", not G.can_add_cat() and S.d.grow.close == 2)
 	S.fake_now += D
 	G.open()
-	ok("  满 7 天：可以来第二只，塑料盆同时开放", G.can_add_cat() and G.box_next().id == "box2" and G.box_ahead().id == "box3")
+	ok("  满 3 天：可以来第二只，塑料盆同时开放", G.can_add_cat() and G.box_next().id == "box2" and G.box_ahead().id == "box3")
 	ok("  没升级盆也可以加猫", S.d.own.box == 1 and G.can_add_cat())
 	S.d.cats.b = {"body": "mid", "love": 10.0, "care": {}}
 	for d in 10:
@@ -900,7 +911,11 @@ func _guests() -> void:
 		G.open()
 	ok("  第二只来了：看第二只熟不熟，第一只不算", not G.can_add_cat() and S.d.grow.close == 0)
 	S.d.cats.b.love = 100.0
-	for d in 7:
+	for d in 6:
+		S.fake_now += D
+		G.open()
+	ok("  第三只要久一点：第二只熟了 6 天还不行", not G.can_add_cat())
+	for d in 1:
 		S.fake_now += D
 		reopen()
 	ok("  第二只也熟了：第三只，木边大盆", G.can_add_cat() and G.open_for("box3") and not G.open_for("box4"))

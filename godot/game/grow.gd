@@ -3,7 +3,7 @@ extends RefCounted
 ## 庭院等级和装饰：升级解锁东西，金币只买装饰。只算数，没有画面。数值全部在 grow_table.gd。
 ## 资料放在自己的一格 GameSave.d.grow = {lv, xp, days, upto, day:{date, did:[], ups, jobs:[id], done, last},
 ##   late:[id], login:{date 上次签到, n 签了几格, mends 补了几格, prize 这张卡的礼物, before 上一样, flip 上次换礼物, sum 这张卡赚的}, own:[id], goal, seen:[id],
-##   tend:{日期: 那天照顾得多好 0 到 1}, frac 任务加成的零头, bowl 饭盆上次补满的时间,
+##   tend:{日期: 那天照顾得多好 0 到 1}, frac 任务加成的零头, bowl 饭盆上次补满的时间, meal_day 上次加猫粮是哪一天, meals 那天加了几次,
 ##   cats:[[猫的 id, 来的时候玩了几天]] 照来的先后, room 可以有几只猫, close 最新那只熟了几天, close_day 最后算到哪一天, drops 大便和尿团轮到哪一个}，
 ## 另外只会加 d.coins（赚、花），和把 d.own 的盆、砂换成更好的（不会换回比较差的）。
 ## 摸、喂、玩猫什么都不给，赚的和升级都来自打理庭院，所以也看不出好感。
@@ -506,7 +506,7 @@ static func _new_cat(g: Dictionary) -> void:
 	if _is_close(cats[g.cats[-1][0]], g):
 		g.close_day = _today()
 		g.close += 1
-		if g.close >= GrowTable.CAT_CLOSE:
+		if g.close >= GrowTable.CAT_CLOSE[g.room - 1]:
 			g.close = 0
 			g.room = cats.size() + 1
 
@@ -608,8 +608,11 @@ static func _mend(g: Dictionary) -> void:
 	g.login.mends = _whole(g.login.get("mends"), 0, GrowTable.MEND.size(), 0)
 	g.frac = float(g.get("frac", 0.0)) if g.get("frac") is float and g.frac >= 0.0 and g.frac < 1.0 else 0.0
 	g.drops = _whole(g.get("drops"), 0, GrowTable.DROPS.size() - 1, 0)
+	g.meals = _whole(g.get("meals"), 0, GrowTable.BOWL_DAY, 0)
+	if not g.get("meal_day") is String or not _is_day(g.meal_day) or (g.meal_day != "" and _days_between(_today(), g.meal_day) > 2):
+		g.meal_day = ""
 	g.room = _whole(g.get("room"), 1, GrowTable.CAT_POOP.size(), 1)
-	g.close = _whole(g.get("close"), 0, GrowTable.CAT_CLOSE, 0)
+	g.close = _whole(g.get("close"), 0, GrowTable.CAT_CLOSE.max(), 0)
 	if not g.get("close_day") is String or not _is_day(g.close_day) or (g.close_day != "" and _days_between(_today(), g.close_day) > 2):
 		g.close_day = ""
 	var known: Array = g.cats if g.get("cats") is Array else []

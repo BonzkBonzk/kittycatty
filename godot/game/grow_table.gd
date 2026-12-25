@@ -28,10 +28,11 @@ const GIFT := 10                                                # 升到没有�
 const CARE_DAYS := 3
 const CARE_MORE := 0.3
 
-# ---- 猫粮：饭盆空了点一下补满（game/bowl.gd） ----
+# ---- 猫粮：一天一餐，饭盆空了点一下补满（game/bowl.gd） ----
 const FOOD := {"thin": 6, "mid": 6, "fat": 8}                  # 补一盆多少，照体型；第二只起只收 FOOD_NEXT
 const FOOD_NEXT := 0.5                                          # 大包比较便宜，所以养多几只也付得起
-const BOWL_HOURS := 20                                          # 一盆吃多久。比一天短一点，每天差不多时间来才会刚好空
+const BOWL_HOURS := 20                                          # 一盆吃多久才空。比一天短一点，每天差不多时间来刚好空
+const BOWL_DAY := 2                                             # 一天最多加几次：正餐 1 次，多加 1 次
 
 # ---- 任务：想多玩一下的人，多赚一点金币。不给经验 ----
 const JOB_SHOW := 3                                             # 一次看到几个
@@ -96,11 +97,11 @@ const LAWN: Array[int] = [2, 2, 3, 5]
 ## 跟人不熟的猫有时不去盆，拉在草坪上：[好感, 拉在草坪的机会]，中间的照比例。不知道好感就用 LAWN_ANY
 const LAWN_LOVE := [[0.0, 0.5], [50.0, 0.2], [80.0, 0.03]]
 const LAWN_ANY := 0.2
-## 可以加一只猫：最新来的那只跟人最熟（好感到 CAT_LOVE）的日子，加起来有 CAT_CLOSE 天。中间掉下来只是暂停，不会重算
+## 可以加一只猫：最新来的那只跟人最熟（好感到 CAT_LOVE，肯翻肚子那一档）的日子，加起来有 CAT_CLOSE 天。中间掉下来只是暂停，不会重算
 ## 不能写在画面上，只给「有新猫可以来」
-const CAT_LOVE := 95.0                                          # 满分 100；饿一两天会掉一点，所以留余地
-const CAT_CLOSE := 7
-const CAT_DAYS := 27                                            # 照顾规则还没接上、不知道好感的时候：玩了几天就当作最熟
+const CAT_LOVE := 80.0                                          # 跟 CatCare.STEPS 最后一档一样
+const CAT_CLOSE: Array[int] = [3, 7, 10, 14]                    # 第 2、3、4、5 只各要几天
+const CAT_DAYS := 18                                            # 照顾规则还没接上、不知道好感的时候：玩了几天就当作最熟
 ## 盆跟着猫开放：可以有第几只猫（cats）的时候，就可以升级到这个盆。旧纸箱在下面的 LIST，2 级就有
 static var BOX_MORE: Array[Dictionary] = [
 	{"id": "box2", "name": "塑料盆", "cats": 2, "kind": "box", "ready": true, "when": "第二只猫来的时候"},
