@@ -30,7 +30,7 @@
 
 ## 庭院
 - **我定的**：长条场景左右滑，门外的庭院，看不到房子；简单但有一点点细节，跟猫同画风，不要 AI 生图的感觉；石头少一点、后面的树要不同形状；不显示好感；画面「先占定」；以后玩家能自己移动石头和物品。
-- 摆放改 `yard_layout.json`，每件的图和挡路范围在 `art/yard/kinds.json`，图用 `tools/yard/art.py` 程式画；做法细节在 NOTES_ARCHIVE.md。
+- 摆放改 `yard_layout.json`，每件的图和挡路范围在 `art/yard/kinds.json`，图用 `tools/yard/art.py` 程式画。
 - 导出只用 `tools/yard/publish.sh`；铲屎用 `tools/scoop/publish.sh`，数值只在 `game/items.gd`，存档只有 `game/save.gd`。
 - 还没做：按钮的功能、点猫放大、金币 260 是假数字、移动物品、存档。弱点：转身只是快速翻面；猫走得慢。
 
@@ -76,9 +76,9 @@
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
 
 ## 下一步
-- 先把「等我看」的几样收完，不开新工作；然后把铲屎、摸头接进庭院。
+- 把四只的蜷着睡接进动作；动作都收完再合成一个游戏，先接喂食。
 - **曲线猫标准：跟我的四格图完全一样**（godot/art/curve/src/ref_soft.png：伸懒腰、打瞌睡、站起、走路）——线条、身形弧度、毛边、光影。不准自己重画，不准凹凸不平。可爱风。
-  - 图由 `tools/curve/peel.py` 生成，改图后重跑再 `--import`；走路、睡姿、贴图条的做法细节在 NOTES_ARCHIVE.md（2026-12-25 那条）。
+  - 图由 `tools/curve/peel.py` 生成，改图后重跑再 `--import`；细节在 NOTES_ARCHIVE.md。
   - **眼睛（我说过第 1 版"角度好奇怪好恐怖"）**：闭眼、笑眼的倾斜要跟脸同方向（贴图转半圈，不要上下翻）；不准压扁眼珠。check.py 会量闭眼角度和乱闪。
   - **每个动作独立**：一个动作 = `godot/cat_actions/` 一个文件，写明起始/结束姿势，能单独播、单独改；`cat_player.gd` 接起来，`tools/check_actions.gd` 查头尾。
   - **不准把线从一个姿势硬拉到另一个姿势**：用骨架（`_bend` / `_limb`），只有趴低的关键姿势加"图和骨架的差"（`_res`）。脚着地就不动。
