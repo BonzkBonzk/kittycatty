@@ -6,6 +6,8 @@ import sys, json, glob, os, numpy as np, cv2
 D = sys.argv[1]; bad = []
 log = open(D + '/log.txt', errors='ignore').read().splitlines()
 fr = [json.loads(l[6:]) for l in log if l.startswith('CHECK ')]
+# 画面上是谁：cat = 平常那只；run = 跑步那只；pic = 睡觉的图（后两种身体不是同一套线，身形由 shape.py like 量，这里不量）
+BY = np.array([f.get('by', 'cat') for f in fr]); ALLF = fr; fr = [f for f, b in zip(fr, BY) if b == 'cat']
 P = lambda l: np.array([[float(x) for x in str(p).strip('()').split(',')] for p in l])
 def say(ok, name, info):
     print(('合格  ' if ok else '不合格') + '  ' + name + '：' + info)
@@ -22,7 +24,9 @@ STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 PO = np.array([[1.] * 6] + STAND['pose']); top_ = lambda i, lim: max(lim, PO[:, i].max() * 1.03); low_ = lambda i, lim: min(lim, PO[:, i].min() * .97)      # 上下限 = 原本的，或用户图里坐 / 趴低本身的样子再放 3%
 # 打瞌睡另外算：我看过说可以的那版，睡着时肩和背会软下来，体型本来就小一点（79%）
 dz = np.array([f['act'] == 'doze' for f in fr])
-for n, a, lo in (('体型', area[~dz], low_(0, .82)), ('体型（打瞌睡）', area[dz], .78)):
+# 躺下、起来那一两秒：身体本来就要趴低，跟坐、站的上下限不是同一回事（下限是暂定的，用户说可以才算定）
+lie = np.array([f['act'].startswith('sleep_') for f in fr]); LIE_LOW = .60
+for n, a, lo in (('体型', area[~dz & ~lie], low_(0, .82)), ('体型（躺下、起来，暂定）', area[lie], LIE_LOW), ('体型（打瞌睡）', area[dz], .78)):
     if len(a): say(a.min() > lo and a.max() < top_(0, 1.08), n, f'站着算 100%，整段在 {a.min()*100:.0f}%–{a.max()*100:.0f}%（要在 {lo*100:.0f}–{top_(0, 1.08)*100:.0f}）')
 # 总面积会骗人（变长 + 变细 = 面积不变）：背的长度、三处身体粗细要分开量
 def shape(f):
@@ -30,8 +34,11 @@ def shape(f):
     return np.array([np.hypot(*np.diff(top, axis=0).T).sum()] + [np.hypot(*(u - top[int(len(top) * k)]).T).min() for k in (.15, .4, .65)])
 q = np.array([shape(f) for f in fr]) / STAND['shape']
 for i, n in enumerate(('背长', '肩膀粗细', '身体中段粗细', '屁股粗细')):
+    if n == '肩膀粗细' and lie.any(): say(q[lie, i].min() > LIE_LOW, '肩膀粗细（躺下、起来，暂定）', f'最细 {q[lie, i].min()*100:.0f}%（下限 {LIE_LOW*100:.0f}）')
+    if n == '肩膀粗细' and not (~lie).any(): continue
+    w_ = q if n != '肩膀粗细' else np.where(lie[:, None], 1, q); q_, q = q, w_
     k = np.abs(q[:, i] - 1).argmax()
-    say(q[:, i].min() > low_(i + 1, .85) and q[:, i].max() < top_(i + 1, 1.15), n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={t[k]:.2f}，要在 {low_(i + 1, .85)*100:.0f}–{top_(i + 1, 1.15)*100:.0f}）')
+    say(q[:, i].min() > low_(i + 1, .85) and q[:, i].max() < top_(i + 1, 1.15), n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={t[k]:.2f}，要在 {low_(i + 1, .85)*100:.0f}–{top_(i + 1, 1.15)*100:.0f}）'); q = q_
 rc = [max(f['reach'].values(), default=1) for f in fr if f.get('reach')]
 if rc: say(max(rc) < top_(5, 1.15), '前腿被拉长', f'肩到脚最长 {max(rc)*100:.0f}%（上限 {top_(5, 1.15)*100:.0f}）')
 LIM = 1.32
@@ -43,10 +50,23 @@ for id in ('HN', 'HF', 'FN', 'FF'):
     ground = STAND['ground'][id]; w = paw[:, 0] + fl; worst = 0; start = None
     for i in range(len(w)):                         # 连续踩地的一段里，脚相对地面移动了多少
         down = paw[i, 1] > ground - 0.6 or (i and abs(paw[i, 1] - paw[i-1, 1]) < .25 and abs(w[i] - w[i-1]) < .25)
+        if i and t[i] - t[i-1] > .1: start = None      # 中间换成跑步那只了，从这里重新量
         if not down: start = None; continue
         if start is None: start = w[i]
         worst = max(worst, abs(w[i] - start))
     say(worst < 9, id + ' 脚滑', f'踩地时最多移动 {worst:.1f}（上限 9，等于手机上约 3 像素）')
+# 跑步那只的脚：踩着地的时候也不能滑
+RUN = [f for f in ALLF if f.get('feet')]
+for id in ('HN', 'HF', 'FN', 'FF') if RUN else ():
+    worst = 0; start = None; was = None
+    for f in RUN:
+        x, y = f['feet'][id]; w = x + f['floor']
+        if y > .6 or (was is not None and f['t'] - was > .1): start = None
+        was = f['t']
+        if y > .6: continue
+        if start is None: start = w
+        worst = max(worst, abs(w - start))
+    say(worst < 9, id + ' 脚滑（跑步）', f'踩地时最多移动 {worst:.1f}（上限 9）')
 gap = 0; gapb = 0
 for f in fr:
     for k in ('nape', 'chin'):
@@ -66,12 +86,14 @@ def eyes(i):
     for j in k:
         y, x = np.where(lb == j); o.append(np.degrees(np.arctan(np.polyfit(x, y, 1)[0])) - base if st_[j, 2] > 2.2 * st_[j, 3] or (st_[j, 2] > 1.4 * st_[j, 3] and st_[j, 4] < .62 * st_[j, 2] * st_[j, 3]) else None)
     return o
-ey = [eyes(i) for i in im]; say(sum(e is None for e in ey) == 0, '两只眼都在', f'{sum(e is None for e in ey)} 帧找不到')
+ey = [eyes(i) for i in im]
 # 新脸（cat_face.gd）：睁多大、嘴张多大由动作直接写出来，不用猜。半闭眼不是一条线、张开的嘴会被当成眼，所以只在眼睛真的闭着、嘴没张大时量角度
+BYI = list(BY) + [BY[-1]] * (len(im) - len(BY)); pic = [b == 'pic' for b in BYI]; fr = ALLF      # 从这里起每一帧画面对一行数据
 fc = [f['cat'].get('face') or {} for f in fr]; fc += [fc[-1]] * (len(ey) - len(fc))
-line_ = [not c or (c['open'] < .05 and c['gape'] < .02) for c in fc]
+line_ = [not pic[k] and (not c or (c['open'] < .05 and c['gape'] < .02)) for k, c in enumerate(fc)]
 wr = [(max(abs(a) for a in e if a is not None), k) for k, e in enumerate(ey) if line_[k] and e and any(a is not None for a in e)]
 w_ = max(wr, default=(0, 0)); say(w_[0] < 13, '闭眼的角度', f'跟脸的方向最多差 {w_[0]:.0f}°（第 {w_[1]} 帧，上限 13）')
+no = [k for k, e in enumerate(ey) if e is None and not pic[k]]; say(not no, '两只眼都在', f'{len(no)} 帧找不到 {no[:5] or ""}（睡觉的图不算，靠看）')
 # 画好的表情用名字判断：泪眼的下边是平的，只看形状会一帧算开、一帧算闭；peek = 只睁一只
 SHUT = {'asleep', 'dream', 'content', 'yawn', 'cozy'}; nm = [f['cat'].get('eyes', '') for f in fr]; nm += [''] * (len(ey) - len(nm))
 sh = [c['open'] < .15 if c else (n in SHUT) if n else bool(e and all(a is not None for a in e)) for n, e, c in zip(nm, ey, fc)]; ch = [i for i in range(1, len(sh)) if sh[i] != sh[i-1]]

@@ -2,4 +2,4 @@ extends LieAction
 ## 头搁在爪子上睡
 func _init() -> void:
 	super()
-	path = ["paws"]
+	path = ["down", "paws"]

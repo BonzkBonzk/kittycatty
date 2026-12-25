@@ -10,13 +10,14 @@ const ROLL := 1.7           # 躺下多久后翻身
 const TURN := 0.55          # 翻一次身多久
 const UP := 0.45            # 醒来：先从躺着撑起来，再换回坐着的猫
 const RISE := 1.9
-const CHEST := 84.0        # 趴到最低时，胸口、屁股沉多少，头往前多少
-const HIP := 28.0
+const STAY := 0.55          # 过渡那张（趴着、头还抬着）停多久，再把头放下去
+const CHEST := 60.0        # 趴到最低时，胸口、屁股沉多少，头往前多少
+const HIP := 40.0
 const AHEAD := 30.0
 const SIT_FACE := 568.0     # 坐着时，脸离地多高
 const STRETCH := 1.12       # 换图那一刻，躺着的图最多拉高几倍；不够的就让它继续往下掉
 
-var path: Array[String] = ["curl"]
+var path: Array[String] = ["down", "curl"]
 var nap := 20.0             # 有动作在等的时候，至少睡几秒
 var end := INF
 var _t := 0.0
@@ -32,7 +33,11 @@ func asleep() -> bool:
 
 ## 几秒时已经换到最后那张图、睡稳了
 func _laid() -> float:
-	return LOW + (path.size() - 1) * ROLL + 0.8
+	return _born(path.size() - 1) + 0.8
+
+## 第 i 张图什么时候出现
+func _born(i: int) -> float:
+	return LOW if i == 0 else LOW + STAY + (i - 1) * ROLL
 
 func stop() -> void:
 	if end == INF and _t >= _laid() + nap:
@@ -72,10 +77,10 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.sleepy = ss(0.0, 0.4, t) * (1.0 - ss(1.2, RISE, up)) if up > 0.0 else ss(0.0, 0.4, t)
 	o.look = Vector2(0, 4) * o.sleepy
 	if up < 0.0:
-		o.face.open = lerpf(1.0, 0.45, ss(0.1, 0.55, t)) * (1.0 - ss(0.75, 1.0, t))
+		o.face.open = 1.0 - ss(0.15, 0.95, t)          # 慢慢合上，不停在半闭（停住会像不爽）
 		o.face.slack = 0.8 * ss(0.3, 1.2, t)
 	else:                                                  # 头先抬起来，眼睛最后才睁开，再眨一下
-		o.face.open = 0.45 * ss(0.75, 1.15, up) * (1.0 - ss(1.3, 1.38, up)) + ss(1.45, 1.75, up)
+		o.face.open = ss(0.85, 1.35, up) * (1.0 - hump(1.5, 1.72, up))
 		o.face.slack = 0.8 * (1.0 - ss(0.5, 1.3, up))
 	o.face.blush = 0.55 + 0.25 * low
 	o.deep = 0.0
@@ -85,25 +90,29 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var list := []
 	var many := path.size()
 	for i in many:
-		var born := LOW + i * ROLL
+		var born := _born(i)
 		var gone := end + _up() if i == 0 else end + (many - i) * (TURN + 0.25)      # 这张图什么时候换回前一张
 		if t < born or t >= gone + FADE:
 			continue
-		if i + 1 < many and t > born + ROLL + FADE and t < end + (many - i - 1) * (TURN + 0.25) - 0.02:
+		if i + 1 < many and t > _born(i + 1) + FADE and t < end + (many - i - 1) * (TURN + 0.25) - FADE - 0.04:
 			continue                                       # 被后面那张盖住了
 		var p := _lay(i, t - born, gone - t)
 		if i + 1 < many:
 			p.z = 0.0
+			if t < end:
+				p.show = minf(p.show, 1.0 - ss(_born(i + 1), _born(i + 1) + FADE, t))
 			if t > end:
-				p.t = t - (end + (many - i - 1) * (TURN + 0.25)) + FADE
-			p.tall -= 0.05 * hump(ROLL - 0.5, ROLL + 0.1, t - born)          # 翻身前先缩一下、用力
+				var swap := end + (many - i - 1) * (TURN + 0.25)
+				p.show = minf(p.show, ss(swap - FADE, swap, t))          # 上面那张淡出多少，这张就淡入多少
+				p.t = maxf(0.0, t - (end + (many - i - 1) * (TURN + 0.25)) + FADE)
+			p.tall -= 0.05 * hump(-0.5, 0.1, t - _born(i + 1)) * (0.0 if i == 0 else 1.0)          # 翻身前先缩一下、用力
 		p.fx = 1.0 - ss(0.0, 0.3, w)
 		list.append(p)
 	o.lie = list
 
 ## 趴到最低时头降多少：尽量降到躺着的图那么高
 func _drop() -> float:
-	return minf(SIT_FACE - STRETCH * CatSleep.face_up(path[0]), 255.0)
+	return minf(SIT_FACE - STRETCH * CatSleep.face_up(path[0]), 200.0)
 
 ## 第 i 张图刚出现 a 秒、还有 b 秒就要换走时的样子
 func _lay(i: int, a: float, b: float) -> Dictionary:
@@ -116,9 +125,9 @@ func _lay(i: int, a: float, b: float) -> Dictionary:
 		from_up = CatSleep.face_up(path[i - 1])
 		from_rot = CatSleep.face_rot(path[i - 1])
 	var tall := clampf(from_up / up, 0.88, STRETCH)
-	var lift := clampf(from_up - up * tall, -20.0, 20.0) * near
+	var lift := clampf(from_up - up * tall, -20.0, 20.0) * near * (1.0 if i == 0 else 0.2)          # 头抬太多，耳朵根会裂开一个角
 	tall = lerpf(1.0, tall, near) - 0.04 * hump(0.25, 0.8, a) + 0.012 * hump(0.8, 1.2, a)          # 沉到底，弹一点点
-	return {"id": id, "t": a, "x": FACE_X, "tall": tall, "wide": 1.0 + 0.3 * (1.0 - tall), "nod": (from_rot - CatSleep.face_rot(id)) * near, "lift": lift,
+	return {"id": id, "t": a, "x": FACE_X, "tall": tall, "wide": 1.0 + 0.3 * (1.0 - tall), "nod": (from_rot - CatSleep.face_rot(id)) * near, "turn": 0.06 if i == 0 else 0.02, "lift": lift,
 		"show": minf(ss(0.0, FADE, a), 1.0 - ss(-FADE, 0.0, -b)), "z": ss(1.2, 2.4, a) * ss(0.0, 0.5, b)}
 
 const FACE_X := 478.0

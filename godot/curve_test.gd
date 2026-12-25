@@ -3,7 +3,7 @@ extends Node2D
 ## "all" plays them one after the other. The actions live in cat_actions/, one file each.
 
 const GROUND_Y := 885.0
-const ALL: Array[String] = ["doze", "stand_up", "stretch", "walk"]
+const ALL: Array[String] = ["doze", "stand_up", "stretch", "walk", "run", "sit_down", "sleep_curl"]
 
 @onready var cat: CurveCat = $Cat
 @onready var cam: Camera2D = $Camera
@@ -60,8 +60,8 @@ func _process(delta: float) -> void:
 	if cat.bad_fill > 0:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
-	if OS.get_environment("CAT_CHECK") == "1" and cat.visible and not cat.report.is_empty():
-		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
+	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
+		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "feet": player.run_feet(), "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
 	_step(minf(delta, 0.05))
 	_fit()
 	queue_redraw()

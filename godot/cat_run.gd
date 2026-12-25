@@ -196,7 +196,7 @@ func run(c: float) -> void:
 	var air := smoothstep(5.0, 50.0, key(LIFT, cyc - 0.03)) * amp
 	var joy: float = lerpf(JOY[step], JOY[(step + 1) % 6], smoothstep(0.7, 1.0, fposmod(c, 1.0)))
 	_new.smile = lerpf(0.12 + 0.2 * joy, 0.55 + 0.6 * joy, air) * amp
-	new_face.open = lerpf(1.0, 1.0 + 0.25 * joy, air) * lid_up
+	new_face.open = lerpf(1.0, 1.0 + 0.25 * joy, air) * lerpf(1.0, lid_up, smoothstep(0.5, 0.9, amp))      # 快停下时不眨眼，免得换回平常那只时眼睛一下子睁开
 	new_face.blush = lerpf(0.55, lerpf(0.7, 1.0, air * joy), amp)
 	_new.sniff = 0.8 * air * (1.0 - joy)
 	var glance := smoothstep(2.1, 2.3, bt) * (1.0 - smoothstep(3.7, 3.9, bt))      # 跑几步看你一眼，再看前面

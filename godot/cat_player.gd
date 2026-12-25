@@ -154,7 +154,7 @@ func hurry() -> void:
 func view() -> Vector2:
 	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 1290.0 + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(215, 1560) if act.path.back() == "belly" else Vector2(245, 1330), act.laid())
+		v = v.lerp(Vector2(215, 1560) if act.path.back() == "belly" else Vector2(170, 1420), act.laid())
 	return v
 
 ## the shadow on the floor: [middle, half width], and how far the cat is above the floor
@@ -197,7 +197,7 @@ func _run(r: Dictionary) -> void:
 ## lying down = the pictures of cat_sleep.gd in the place of the drawn cat; both show for a moment while one becomes the other
 var _bed: CatSleep
 func _lay_down(list: Array) -> void:
-	var full := list.any(func(p): return p.show >= 0.999)
+	var full: bool = list.reduce(func(sum, p): return sum + p.show, 0.0) > 0.97
 	cat.visible = not full
 	if _bed == null:
 		if list.is_empty():
@@ -208,6 +208,16 @@ func _lay_down(list: Array) -> void:
 	_bed.transform = cat.transform
 	if _bed.visible:
 		_bed.show_list(list)
+
+## who is on the screen now, for the automatic check: the drawn cat, the running one, or a sleeping picture
+func shown() -> String:
+	if _runner and _runner.visible:
+		return "run"
+	return "pic" if _bed and _bed.visible else "cat"
+
+## where the running paws are: {leg: [x, how high]}
+func run_feet() -> Dictionary:
+	return _runner.step_x if shown() == "run" else {}
 
 ## where the look is at second c; col = column of LOOKS, take = how long a change takes
 func _look(c: float, col: int, take: float) -> Variant:

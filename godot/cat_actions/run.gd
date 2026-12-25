@@ -8,6 +8,7 @@ const BRAKE := 0.65
 var cyc := 0.30             # 从后脚蹬地开始
 var amp := 0.0
 var stopping := false
+var calm := 0.0             # 停好多久了：换回平常那只后，呼吸、东张西望慢慢回来
 var legs := {}
 
 func _init() -> void:
@@ -22,6 +23,9 @@ func stop() -> void:
 	stopping = true
 
 func at_rest() -> bool:
+	return calm >= 0.3
+
+func _still() -> bool:
 	return amp <= 0.0 and legs.values().all(func(l): return absf(l.x) < 0.5 and l.y < 0.5)
 
 func apply(o: Dictionary, t: float, d: float) -> void:
@@ -55,8 +59,9 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 			y = maxf(y, minf(absf(L.from), 60.0) * 0.4 * sin(PI * L.gone))
 		L.y = y
 		feet[id] = [L.x, y]
-	if stopping and at_rest():            # 停好了，换回平常那只
-		o.busy = 0.0
+	if calm > 0.0 or stopping and _still():            # 停好了，换回平常那只
+		calm += d
+		o.busy = 1.0 - ss(0.0, 0.3, calm)
 		return
 	o.run = {"cyc": cyc, "amp": a, "feet": feet}
 	o.busy = 1.0
