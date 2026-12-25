@@ -44,9 +44,10 @@ func show_action(name: String) -> void:
 
 func _fit() -> void:
 	var vs := get_viewport_rect().size
-	var z: float = min(vs.x / (1290.0 + 120.0 * cat.bow), vs.y / 1500.0)
+	var v := player.view()
+	var z: float = min(vs.x / v.y, vs.y / 1500.0)
 	cam.zoom = Vector2(z, z)
-	cam.position = Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 560)
+	cam.position = Vector2(v.x, 560)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
@@ -59,7 +60,7 @@ func _process(delta: float) -> void:
 	if cat.bad_fill > 0:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
-	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
+	if OS.get_environment("CAT_CHECK") == "1" and cat.visible and not cat.report.is_empty():
 		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
 	_step(minf(delta, 0.05))
 	_fit()
@@ -69,7 +70,8 @@ func _step(d: float) -> void:
 	t += d
 	if t >= stop_at:
 		stop_at = INF
-		player.play("idle")
+		player.hurry()
+		player.play("sit" if player.act.to == "sit" else "idle")
 	if t >= poke_at:
 		poke_at = INF
 		player.poke()
@@ -82,11 +84,4 @@ func _draw() -> void:
 	for i in range(-20, 22):
 		var x := i * 160.0 - scroll
 		draw_line(Vector2(x, GROUND_Y + 40), Vector2(x + 50, GROUND_Y + 40), Color("f0dfc8"), 6.0, true)
-	var c := lerpf(100.0, 470.0, cat.fwd) + 95.0 * cat.bow
-	var rx := lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow
-	for k in 8:                         # soft edge
-		var pts := PackedVector2Array()
-		for i in 48:
-			var a := TAU * i / 48.0
-			pts.append(Vector2(c - 25.0, GROUND_Y - 26) + Vector2(cos(a) * (rx + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0)))
-		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
+	player.draw_shadow(self, GROUND_Y)

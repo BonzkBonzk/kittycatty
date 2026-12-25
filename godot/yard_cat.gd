@@ -59,8 +59,9 @@ func live(d: float) -> void:
 		_think(d)
 	visible = yard.sees(position.x, 130.0)
 	shade.visible = visible
-	shade.position = position + Vector2(face * lerpf(-370.0, 0.0, body.fwd) * SCALE, 0)
-	shade.scale.x = lerpf(0.86, 1.0, body.fwd)
+	var on := player.shadow()
+	shade.position = position + Vector2(face * (on.x - 445.0) * SCALE, 0)
+	shade.scale.x = on.y / 430.0
 
 # --- what next ------------------------------------------------------------------
 
@@ -89,7 +90,7 @@ func _think(d: float) -> void:
 			player.play("stand_up")
 		"stretch": player.play("stretch")
 		"doze":
-			player.play("doze")
+			player.play(todo.get_slice(" ", 1) if " " in todo else "doze")
 			player.play("sit")                  # 打瞌睡会一直睡，后面有动作在等才会自己醒
 		"sit":
 			var x := position.x + face * 60.0        # sitting down takes a step forward
@@ -109,7 +110,7 @@ func _think(d: float) -> void:
 func _new_plan() -> void:
 	plan = ["wait %.1f" % rng.randf_range(3, 8)]
 	if hide_in.is_empty() and rng.randf() < 0.45:
-		plan.append_array(["doze", "wait 2"] as Array[String])
+		plan.append_array([_nap(), "wait 2"] as Array[String])
 	plan.append("stand")
 	if rng.randf() < 0.4:
 		plan.append("stretch")
@@ -118,6 +119,12 @@ func _new_plan() -> void:
 	if rng.randf() < 0.4:
 		plan.append("hide")
 	plan.append("sit")
+
+## 坐着打瞌睡最多，其他睡姿轮着来；肚子朝天是很信任才会睡的，所以少一点（以后照好感度）
+func _nap() -> String:
+	if rng.randf() < 0.4:
+		return "doze"
+	return "doze sleep_" + ["curl", "curl", "paws", "paws", "flat", "side", "side", "belly"][rng.randi() % 8]
 
 func _spot() -> Vector2:
 	for i in 40:

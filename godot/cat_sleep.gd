@@ -1,0 +1,66 @@
+class_name CatSleep
+extends Node2D
+## 躺着的猫：5 种睡姿的图（soft_sleep*.tscn，图和动作都没改），放在跟曲线猫（curve_cat.gd）同一个坐标里，由动作决定播哪一张。
+## 接得上靠两件事：换图那一刻，两只猫的脸在同一个地方、同一个角度；整只的高度一样，再一起沉下去。
+## 三张头朝左的图翻过来用，这样躺下前后猫都朝同一边。
+
+const FLOOR := 885.0
+const SIZE := 0.9                       # 睡姿的图比坐着的猫大一点，缩到两边的头一样大
+## 每张：场景、要不要翻、脸在图里哪里、脸歪几度（弧度，照图里没翻的）
+const POSES := {
+	"curl": {"scene": preload("res://soft_sleep.tscn"), "flip": false, "face": Vector2(771, 422), "rot": 0.09},
+	"paws": {"scene": preload("res://soft_sleep_paws.tscn"), "flip": false, "face": Vector2(927, 429), "rot": 0.09},
+	"flat": {"scene": preload("res://soft_sleep_flat.tscn"), "flip": true, "face": Vector2(318, 469), "rot": -0.33},
+	"side": {"scene": preload("res://soft_sleep_side.tscn"), "flip": true, "face": Vector2(428, 501), "rot": -0.57},
+	"belly": {"scene": preload("res://soft_sleep_belly.tscn"), "flip": true, "face": Vector2(522, 421), "rot": -1.48}}
+
+var _made := {}                         # 用到才做，留着下次用
+
+func _get_pose(id: String) -> Node2D:
+	if not _made.has(id):
+		var n: Node2D = POSES[id].scene.instantiate()
+		var ap: AnimationPlayer = n.get_node("Anim")
+		ap.autoplay = ""
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		add_child(n)
+		n.move_child(n.get_node("Body"), 0)               # 脸画在身体后面那一步，不用 z_index：在庭院里才会被前面的草丛盖住
+		n.get_node("Skeleton/Base/Head/Face").z_index = 0
+		ap.play(n.get_meta("anim"))
+		_made[id] = n
+	return _made[id]
+
+## 脸离地多高、歪多少（翻过以后、睡稳时）
+static func face_up(id: String) -> float:
+	return (_ground(id) - POSES[id].face.y) * SIZE
+
+static func face_rot(id: String) -> float:
+	return -POSES[id].rot if POSES[id].flip else POSES[id].rot
+
+static func _ground(id: String) -> float:
+	return {"curl": 759.0, "paws": 634.0, "flat": 642.0, "side": 776.0, "belly": 757.0}[id]
+
+## list = 这一格要画的图，后面的盖在前面上：
+##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓}
+func show_list(list: Array) -> void:
+	for id in _made:
+		_made[id].visible = false
+	for i in list.size():
+		var p: Dictionary = list[i]
+		var P: Dictionary = POSES[p.id]
+		var n := _get_pose(p.id)
+		var ap: AnimationPlayer = n.get_node("Anim")
+		n.visible = p.show > 0.01
+		n.modulate.a = p.show
+		move_child(n, i)
+		ap.seek(fposmod(p.t, ap.current_animation_length), true)
+		var side := -1.0 if P.flip else 1.0
+		n.scale = Vector2(side * SIZE * p.wide, SIZE * p.tall)
+		n.position = Vector2(p.x - P.face.x * n.scale.x, FLOOR - _ground(p.id) * n.scale.y)
+		var head: Bone2D = n.get_node("Skeleton/Base/Head")
+		head.position.y -= p.lift / n.scale.y
+		head.rotation += side * clampf(p.nod, -0.06, 0.06)         # 头再多转，耳朵根会折，其余的角度只转五官
+		var face: Node2D = head.get_node("Face")
+		face.rotation = P.rot + side * (p.nod - clampf(p.nod, -0.06, 0.06))
+		face._fx.modulate.a = p.fx
+		n.get_node("Zzz").modulate.a = p.z
+		n.get_node("Zzz").scale.x = signf(n.global_transform.determinant())          # 图翻了（或猫朝左），Z 不能翻

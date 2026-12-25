@@ -14,6 +14,12 @@ const ACTIONS := {
 	"idle": preload("res://cat_actions/idle.gd"),
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
+	"run": preload("res://cat_actions/run.gd"),
+	"sleep_curl": preload("res://cat_actions/sleep_curl.gd"),
+	"sleep_paws": preload("res://cat_actions/sleep_paws.gd"),
+	"sleep_flat": preload("res://cat_actions/sleep_flat.gd"),
+	"sleep_side": preload("res://cat_actions/sleep_side.gd"),
+	"sleep_belly": preload("res://cat_actions/sleep_belly.gd"),
 	"pet": preload("res://cat_actions/pet.gd"),
 	"refuse": preload("res://cat_actions/refuse.gd"),
 }
@@ -91,7 +97,8 @@ func _next() -> void:
 	_begin(name)
 
 func _show(o: Dictionary) -> void:
-	var still: float = (1.0 - o.amp) * lively
+	var quiet: float = lively * (1.0 - o.get("busy", 0.0))      # an action can ask for quiet
+	var still: float = (1.0 - o.amp) * quiet
 	cat.fwd = o.fwd
 	cat.rise = o.rise
 	cat.tail_p = o.tail
@@ -108,7 +115,7 @@ func _show(o: Dictionary) -> void:
 	cat.breath = still * (0.5 - 0.5 * cos(TAU * clock / 2.8))
 	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15)) + o.get("wag", 0.0)
 	cat.blink = false
-	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn)) * (1.0 - o.sleepy) * lively      # a sleepy cat does not look around
+	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn)) * (1.0 - o.sleepy) * quiet      # a sleepy cat does not look around
 	var calm: float = awake * (1.0 - o.bow) * lerpf(1.0, 0.5, o.amp)
 	var c := fmod(clock, LOOK_ROUND)
 	cat.look = _look(c, 1, 0.16) * lerpf(awake, calm, 0.5) + o.look
@@ -134,7 +141,73 @@ func _show(o: Dictionary) -> void:
 	cat.head_rot = o.head_rot + _look(c - 0.12, 2, 0.5) * calm
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
 	speed = o.speed
+	_lay_down(o.get("lie", []))
 	cat.refresh()
+	_run(o.get("run", {}))
+
+## the next action is wanted now: a sleeping cat does not finish its nap first
+func hurry() -> void:
+	if act is LieAction:
+		act.hurry()
+
+## for the camera: [middle, how much must fit] of the cat as it is now, in the cat's own coordinates
+func view() -> Vector2:
+	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 1290.0 + 120.0 * cat.bow)
+	if act is LieAction:
+		v = v.lerp(Vector2(215, 1560) if act.path.back() == "belly" else Vector2(245, 1330), act.laid())
+	return v
+
+## the shadow on the floor: [middle, half width], and how far the cat is above the floor
+func shadow() -> Vector3:
+	var s := Vector3(lerpf(75.0, 445.0, cat.fwd) + 95.0 * cat.bow, lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow, 0.0)
+	if act is LieAction:
+		s = s.lerp(Vector3(200, 660, 0) if act.path.back() == "belly" else Vector3(240, 500, 0), act.laid())
+	if _runner and _runner.visible:
+		s.z = clampf(_runner.up / 50.0, 0.0, 1.0)
+	return s
+
+func draw_shadow(on: CanvasItem, ground: float) -> void:
+	var s := shadow()
+	s.y -= 110.0 * s.z
+	for k in 8:                         # soft edge
+		var pts := PackedVector2Array()
+		for i in 48:
+			var a := TAU * i / 48.0
+			pts.append(Vector2(s.x, ground - 26) + Vector2(cos(a) * (s.y + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0) * (1.0 - 0.3 * s.z)))
+		on.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028 - 0.009 * s.z))
+	if now == "run" and act.amp >= 1.0:
+		CatRun.dust(on, act.cyc, ground)
+
+## the running cat is drawn by cat_run.gd; at amp 0 it looks exactly like the standing one
+var _runner: CatRun
+func _run(r: Dictionary) -> void:
+	if _runner == null:
+		if r.is_empty():
+			return
+		_runner = CatRun.new()
+		cat.add_sibling(_runner)
+	_runner.visible = not r.is_empty()
+	_runner.transform = cat.transform
+	if _runner.visible:
+		cat.visible = false
+		_runner.amp = r.amp
+		_runner.step_x = r.feet
+		_runner.run(r.cyc)
+
+## lying down = the pictures of cat_sleep.gd in the place of the drawn cat; both show for a moment while one becomes the other
+var _bed: CatSleep
+func _lay_down(list: Array) -> void:
+	var full := list.any(func(p): return p.show >= 0.999)
+	cat.visible = not full
+	if _bed == null:
+		if list.is_empty():
+			return
+		_bed = CatSleep.new()
+		cat.add_sibling(_bed)
+	_bed.visible = not list.is_empty()
+	_bed.transform = cat.transform
+	if _bed.visible:
+		_bed.show_list(list)
 
 ## where the look is at second c; col = column of LOOKS, take = how long a change takes
 func _look(c: float, col: int, take: float) -> Variant:

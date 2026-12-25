@@ -54,6 +54,10 @@ func _draw() -> void:
 			"puff": _puff(f[1], f[2])
 			"swipe": _swipe(f[1])
 
+## 猫朝左时整只翻过来，字不能跟着翻
+func _upright() -> Vector2:
+	return Vector2(signf(global_transform.determinant()), 1.0)
+
 ## 彩铅线：两层，粗细和浓淡有一点不均匀
 func _pencil(pts: PackedVector2Array, col: Color, w: float, seed_ := 0.0) -> void:
 	draw_polyline(pts, Color(col, col.a * 0.35), w * 1.7, true)
@@ -115,7 +119,7 @@ func _z(t: float, strong: float, n: int) -> void:
 		return
 	var s := lerpf(17.0, 33.0, k)
 	var at := head + Vector2(-425.0 - 75.0 * k + 9.0 * sin(k * 5.0 + n), 5.0 - 280.0 * k)
-	draw_set_transform(at, -0.18 + 0.12 * sin(k * 4.0 + n))
+	draw_set_transform(at, -0.18 + 0.12 * sin(k * 4.0 + n), _upright())
 	var z := PackedVector2Array()
 	for seg in [[Vector2(-1, -1), Vector2(1, -1)], [Vector2(1, -1), Vector2(-1, 1)], [Vector2(-1, 1), Vector2(1.05, 1)]]:
 		for i in 6:
@@ -158,7 +162,7 @@ func _ask(t: float, left: float) -> void:
 	if a <= 0.01:
 		return
 	var s := 62.0 * (smoothstep(0.0, 0.16, t) + 0.22 * sin(PI * clampf((t - 0.06) / 0.26, 0.0, 1.0)))
-	draw_set_transform(head + Vector2(-6.0, -172.0 - 14.0 * (1.0 - smoothstep(0.0, 0.35, left))), 0.1 + 0.09 * sin(t * 3.6))
+	draw_set_transform(head + Vector2(-6.0, -172.0 - 14.0 * (1.0 - smoothstep(0.0, 0.35, left))), 0.1 + 0.09 * sin(t * 3.6), _upright())
 	var p := PackedVector2Array()
 	for i in 19:                       # 上面的弯钩
 		p.append((Vector2(0, -0.62) + Vector2.from_angle(lerpf(-PI * 1.02, PI * 0.36, i / 18.0)) * Vector2(0.56, 0.52)) * s)
