@@ -134,4 +134,4 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.face = {"open": lerpf(1.0, 1.32, maxf(_fear, 0.35 * _want)) * (1.0 - maxf(_blink * (1.0 - _squint), jump)),
 		"joy": _squint, "worry": 0.65 * _fear, "slack": mew, "gape": 0.30 * mew, "oh": 0.0,
 		"blush": 0.55 + 0.4 * joy - 0.2 * _fear,
-		"at": Vector2(_to.x * 20.0, _to.y * 24.0) * look + Vector2(_to.x * 12.0, lerpf(-12.0, 0.0, low)) * joy + Vector2(-20, 16) * _fear + Vector2(4, -8) * _want}
+		"at": Vector2(_to.x * 8.0, _to.y * 7.0) * look * (1.0 - _fear) + Vector2(_to.x * 5.0, lerpf(0.0, 4.0, low)) * joy + Vector2(-10, 8) * _fear + Vector2(2, -4) * _want}

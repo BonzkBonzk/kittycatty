@@ -1,0 +1,12 @@
+#!/bin/bash
+# 庭院导出到 play/yard/。先快转 4 个小时检查猫有没有卡住、穿过东西，合格才导出。引擎跟 play/ 共用，不另放一份。
+set -e
+cd "$(dirname "$0")/../.."; T=$(mktemp -d)
+godot4 --headless --path godot --import >/dev/null 2>&1 || true
+for s in 1 2 3 4; do (YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done; wait
+grep -hE "合格|躲过|ERROR" "$T"/*.log; [ ! -e "$T/fail" ] && ! grep -q ERROR "$T"/*.log || { echo '没有导出。先修好再来。'; exit 1; }
+mkdir -p "$T/web" play/yard; godot4 --headless --path godot --export-release Yard "$T/web/index.html" >"$T/export.log" 2>&1
+cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }
+cp "$T/web/index.pck" play/yard/index.pck
+sed -i -E "s/\"index.pck\":[0-9]+/\"index.pck\":$(stat -c %s play/yard/index.pck)/" play/yard/index.html
+ls -la play/yard

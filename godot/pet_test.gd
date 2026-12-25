@@ -92,7 +92,7 @@ func _draw_top() -> void:
 		var k: float = (t - h[0]) / HEART_LIFE
 		if k < 1.0:
 			_heart(Vector2(60.0 - 45.0 * k + 12.0 * sin(k * 5.0 + h[1]), 70.0 - 200.0 * k), [25.0, 18.0][h[1] % 2] * smoothstep(0.0, 0.2, k), 0.85 * smoothstep(0.0, 0.15, k) * (1.0 - smoothstep(0.55, 1.0, k)), 0.16 * sin(k * 4.0 + h[1]))
-	if pet.seen and mode != "":        # 录影才画：圆点 = 玩家的手指
+	if pet.seen and mode != "" and OS.get_environment("DOT") != "0":        # 录影才画：圆点 = 玩家的手指
 		var r := 44.0 if pet.down else 50.0
 		_top.draw_circle(pet.finger, r, Color(0.45, 0.62, 0.80, 0.42 if pet.down else 0.22), true, -1.0, true)
 		_top.draw_arc(pet.finger, r, 0, TAU, 48, Color(0.36, 0.53, 0.72, 0.8), 5.0, true)

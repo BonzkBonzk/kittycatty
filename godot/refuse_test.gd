@@ -69,7 +69,7 @@ func _draw() -> void:
 		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
 
 func _dot() -> void:
-	if no.seen and film:        # 圆点 = 玩家的手指
+	if no.seen and film and OS.get_environment("DOT") != "0":        # 圆点 = 玩家的手指
 		var at := no.finger + Vector2(80, 40) * sin(PI * minf(_knock / 0.22, 1.0))
 		var r := 44.0 if no.down else 50.0
 		_top.draw_circle(at, r, Color(0.45, 0.62, 0.80, 0.42 if no.down else 0.22), true, -1.0, true)

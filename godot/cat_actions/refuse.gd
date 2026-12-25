@@ -22,7 +22,7 @@ const POSE := {
 	"hiss1": [Vector2(-10, 12), -0.07, 0.10, 0.5, Vector2(4, 0)],
 	"hiss2": [Vector2(-10, 12), -0.07, 0.12, 1.0, Vector2(4, 0)],
 	"swat": [Vector2(-6, 8), -0.07, 0.14, 0.8, Vector2(6, 2)],
-	"huff": [Vector2(-9, 10), -0.05, -0.08, 0.2, Vector2(-26, 2)]}
+	"huff": [Vector2(-9, 10), -0.05, -0.08, 0.2, Vector2(-20, 2)]}
 const NEXT := {"calm": "duck", "duck": "hiss1", "hiss1": "hiss2", "hiss2": "swat", "huff": "hiss1"}
 const LEAST := {"calm": 0.0, "duck": 0.8, "hiss1": 1.15, "hiss2": 1.3, "swat": 1.45, "huff": 2.4}      # 每一级至少演完
 const STRIKES: Array[float] = [0.42, 0.68]                                      # 拍两下

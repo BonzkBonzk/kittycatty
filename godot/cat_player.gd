@@ -10,6 +10,7 @@ const ACTIONS := {
 	"sit": preload("res://cat_actions/sit.gd"),
 	"doze": preload("res://cat_actions/doze.gd"),
 	"stand_up": preload("res://cat_actions/stand_up.gd"),
+	"sit_down": preload("res://cat_actions/sit_down.gd"),
 	"idle": preload("res://cat_actions/idle.gd"),
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
