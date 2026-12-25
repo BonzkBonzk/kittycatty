@@ -28,8 +28,8 @@
 | 曲线猫身体 | 「先暂定」12-24 | `curve_cat.gd`、`curve_art.gd`（peel.py 生成） | 走路和睡姿以外的动作、整个庭院（共用） |
 | 瘦、中、胖的样子 | 「可以了」12-25（静态图 three_bodies_v5） | PR 8：`art/soft_thin/` `art/soft_fat/` | 还没接 |
 | 瘦、胖走路 | **没有认可**；「拉到很奇怪啊」12-25，在改 | PR 8：`cat_soft_thin.tscn` `cat_soft_fat.tscn` | 还没接 |
-| 小猫 | 样子：「小猫可以」12-24。走路：没有认可 | PR 11：`cat_kitten.tscn` | 暂停 |
-| 老猫 | **没有认可** | PR 11，只有图 | 暂停 |
+| 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | PR 11：`art/kitten/src/kitten.png`，做法 `tools/age/README.md` | 还没接 |
+| 老猫 | 图：第 7 版，同上那句 12-25。走路：还没做，用庭院那套 | PR 11：`tools/age/old.png`，做法 `tools/age/README.md` | 还没接 |
 
 ## 物件和玩法
 | 东西 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |

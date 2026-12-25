@@ -169,6 +169,12 @@
 - 趴平 MAHel17Vch8（prep_pose.py 要加 even）。Drive：soft_sleep_flat_v1.png 1GkG0vIl3FM6V8GhVX7ssdhMQSHbd8lOk。
 - 其他睡姿的参考图（旧图）：肚子朝天 MAHel9ohBO8、侧躺 MAHel_yvAU4、趴平 MAHel8xk9PE、头搁爪上 MAHel3M-MKg。
 
+## 小猫和老猫（2026-12-24～25）
+- Canva 设计 DAHepiE2Dys 第 4、5 页；参考 = 成年猫 MAHepqOMWqo。
+- 小猫（我说可以；做法和尺寸在 tools/age/README.md）：Drive soft_kitten_v1.png 1nXo9by_TtwAQQNO2kYl0rVOgZ-r2JXZb；修好的 soft_kitten_final_v1.png 15lWKkp-QlBm-R0ejfjVxRuJjDdktkNL9。
+- 老猫第 7 版（我 12-25 说「画小猫和老猫的图片可以」）= Canva MAHeq7FgoHU 的身体 + 代码改过的脸。Drive：原图 soft_old_v6.png 1iUGIEms8H8GfmGxgphrml6phjV2uMLRT；完成 soft_old_final_v7.png 1kQ2K9iijr6QhrW4loHIdm_mRD0fLENrx。第 6 版 soft_old_final_v6.png 1dfGJTd3-DTUvKciX-29oQUqI3LFC9m1t 不用。
+- 老猫旧版，不用：第 2 版 soft_old_final_v2.png 1zc3LDPQ7nYviXaRgrUTQFUMebd3rCk59（看不出老）；第 4 版 轻 MAHeqw9wrsg 195_TGteeg2MdAYclYkuA5z8_A0-5_fmv、重 MAHeq0GbMxE 1T8IL6w-1FZvqSlz6v1Pj4LB3yu2Y_U5Y（灰嘴像口罩）；第 5 版 MAHeq5kvyIQ（耳朵太平，头太宽）；第 6 版另一张 MAHeq_9FT3U（没用）。
+
 ## 抗拒的反应：举起的前脚、往两边的耳朵（2026-12-24）
 - 做法：平常坐姿（没有脸，1600x1200）当参考 MAHepqRR2cU → 重画整个姿势 → `tools/curve/prep_react.py` 只取要换的部分。导出用的设计 DAHepnoknBA。
 - 举起前脚 MAHepxS14Ik。Drive：art_masters/cream_sit_paw_up_v1.png 1ImYlq0aodeevAknqcuDciiUjT-Yhbr6R。

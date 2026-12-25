@@ -29,24 +29,28 @@ var LEGS := [
 	{"id": "FF", "cx": 754.0, "hw": 84.0, "foot": 873.0, "far": true, "phase": 0.25, "front": true,
 		"p": Vector2(752, 560), "j1": Vector2(709, 673), "j2": Vector2(756, 790), "edge": [665, 718, 790, 668], "split": true, "zone": [672, 845], "leg_x0": 679, "curl": 0.5, "heel": 0.1, "lift": 12.0},
 ]
-const HIP_P := Vector2(233, 475)
-const SPINE_P := Vector2(400, 521)
-const CHEST_P := Vector2(568, 540)
-const NECK_P := Vector2(735, 525)
-const HEAD_P := Vector2(768, 365)
-const EARL_P := Vector2(615, 160)
-const EARL_TIP := Vector2(578, 40)
-const EARR_P := Vector2(870, 140)
-const EARR_TIP := Vector2(897, 22)
-const T1_P := Vector2(165, 360)
-const T2_P := Vector2(108, 300)
-const T3_P := Vector2(88, 215)   # tail tip (end of Tail2)
+# joints and step of the grown cat; other ages (build_kitten.gd) set their own in _init, same skeleton
+var HIP_P := Vector2(233, 475)
+var SPINE_P := Vector2(400, 521)
+var CHEST_P := Vector2(568, 540)
+var NECK_P := Vector2(735, 525)
+var HEAD_P := Vector2(768, 365)
+var EARL_P := Vector2(615, 160)
+var EARL_TIP := Vector2(578, 40)
+var EARR_P := Vector2(870, 140)
+var EARR_TIP := Vector2(897, 22)
+var T1_P := Vector2(165, 360)
+var T2_P := Vector2(108, 300)
+var T3_P := Vector2(88, 215)   # tail tip (end of Tail2)
 const FACE_OFF := Vector2(28, 36)   # code face moved to where the approved drawing has its face (new medium cat, 2026-12-08)
-const CROUCH_P := Vector2(700, 555)   # the body turns around the front shoulders when the rump goes down
-const STRIDE := 56.0
-const DUTY := 0.6
-const PERIOD := 0.9
+var CROUCH_P := Vector2(700, 555)   # the body turns around the front shoulders when the rump goes down
+var STRIDE := 56.0
+var DUTY := 0.6
+var PERIOD := 0.9
 const KEYS := 36
+var BOB := 5.0         # body up and down over a step
+var SWAY := 1.0        # how much ears and tail trail behind the step
+var HEAD_HOLD := 0.2   # part of the body's bob the head does not follow
 const IDLE_LEN := 5.2
 
 var TAIL_POLY := PackedVector2Array([Vector2(-20, 170), Vector2(215, 170), Vector2(215, 310), Vector2(180, 345), Vector2(70, 345), Vector2(-20, 325)])
@@ -295,8 +299,11 @@ func weights(p: Vector2) -> Dictionary:
 		var dx: float = abs(p.x - L.cx) - L.hw
 		var col: float = 1.0 if dx <= 0.0 else clamp(1.0 - dx / 28.0, 0.0, 1.0)
 		# junction line: jyl at the leg's left edge -> jy at its right edge (hind: the rear outline has no junction, so it can bend higher up)
-		var jx: float = lerp(float(L.jyl), float(L.jy), clamp((p.x - (L.cx - L.hw)) / (2.0 * L.hw), 0.0, 1.0))
-		var r: float = col * sstep(jx, jx + float(L.get("band", 45.0)), p.y)
+		var side: float = clamp((p.x - (L.cx - L.hw)) / (2.0 * L.hw), 0.0, 1.0)
+		var jx: float = lerp(float(L.jyl), float(L.jy), side)
+		# bandl (optional): a longer bend on the left edge only
+		var band: float = L.get("band", 45.0)
+		var r: float = col * sstep(jx, jx + lerp(float(L.get("bandl", band)), band, side), p.y)
 		# skin around the leg top: full over the leg, fading out over 110px sideways and up to the hip / shoulder
 		var colw: float = 1.0 - sstep(0.0, 110.0, dx)
 		if L.has("skin_x1"):
@@ -378,7 +385,7 @@ var ik_miss := 0.0   # worst distance a paw could not reach (px), printed after 
 ## crouch (radians, < 0 = rump down): the whole body turns around the shoulder, legs stay planted (IK), head stays level
 func pose(cyc: float, t: float, walk: float, crouch: float = 0.0) -> Dictionary:
 	var it := 1.0 - walk
-	var bob := -5.0 * walk * cos(4.0 * PI * (cyc - 0.1)) - it * 2.5 * sin(TAU * t / 2.6)
+	var bob := -BOB * walk * cos(4.0 * PI * (cyc - 0.1)) - it * 2.5 * sin(TAU * t / 2.6)
 	var pitch := walk * 0.012 * sin(TAU * (cyc - 0.3))
 	var chest_rot := walk * -0.018 * sin(TAU * (cyc - 0.05)) + it * 0.006 * sin(TAU * t / 2.6)
 	var hip_p := CROUCH_P + (HIP_P - CROUCH_P).rotated(crouch) + Vector2(0, bob)
@@ -433,18 +440,18 @@ func pose(cyc: float, t: float, walk: float, crouch: float = 0.0) -> Dictionary:
 		o[seg_path(L, 2) + ":rotation"] = (rest[2] - rest[1]) + wrapf(a3 - a2 - (rest[2] - rest[1]), -PI, PI)
 	var lag := TAU * cyc * 2.0
 	var tt := TAU * t / IDLE_LEN
-	o["Hip/Tail1:rotation"] = walk * 0.06 * sin(lag) + it * 0.04 * sin(tt)
-	o["Hip/Tail1/Tail2:rotation"] = walk * 0.08 * sin(lag - 0.9) + it * 0.05 * sin(tt - 0.7)
+	o["Hip/Tail1:rotation"] = walk * 0.06 * SWAY * sin(lag) + it * 0.04 * sin(tt)
+	o["Hip/Tail1/Tail2:rotation"] = walk * 0.08 * SWAY * sin(lag - 0.9) + it * 0.05 * sin(tt - 0.7)
 	o["Hip/Spine/Chest/Neck:rotation"] = walk * 0.005 * sin(TAU * (cyc * 2.0 - 0.25)) - chest_rot * 0.3 - crouch
 	o["Hip/Spine/Chest/Neck/Head:rotation"] = walk * 0.006 * sin(TAU * (cyc * 2.0 - 0.15)) + it * 0.02 * sin(tt + 1.0)
-	o["Hip/Spine/Chest/Neck/Head:position"] = HEAD_P - NECK_P + Vector2(0, -bob * 0.2)
+	o["Hip/Spine/Chest/Neck/Head:position"] = HEAD_P - NECK_P + Vector2(0, -bob * HEAD_HOLD)
 	# ears: lag a little behind the head bob; idle = a quick twitch now and then
 	var tw := 0.0
 	var ph := fmod(t, IDLE_LEN)
 	if ph > 3.4 and ph < 3.8:
 		tw = sin(PI * (ph - 3.4) / 0.4)
-	o["Hip/Spine/Chest/Neck/Head/EarL:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.35)) - it * 0.12 * tw
-	o["Hip/Spine/Chest/Neck/Head/EarR:rotation"] = walk * 0.03 * sin(TAU * (cyc * 2.0 - 0.45)) + it * 0.04 * tw
+	o["Hip/Spine/Chest/Neck/Head/EarL:rotation"] = walk * 0.03 * SWAY * sin(TAU * (cyc * 2.0 - 0.35)) - it * 0.12 * tw
+	o["Hip/Spine/Chest/Neck/Head/EarR:rotation"] = walk * 0.03 * SWAY * sin(TAU * (cyc * 2.0 - 0.45)) + it * 0.04 * tw
 	return o
 
 func bone(name: String, pos: Vector2, rot: float, length: float, angle: float) -> Bone2D:
