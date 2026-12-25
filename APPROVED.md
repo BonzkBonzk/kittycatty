@@ -8,8 +8,8 @@
 ## 猫的动作
 | 动作 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |
 |---|---|---|---|
-| 走路（中等猫） | 动作：tag walk-v1，「可以了，定版」12-04。换新画风后：「先暂定」12-24 | `cat_soft.tscn`（`tools/build_cat_soft.gd` 生成），骨架 `tools/build_cat.gd` | play/；瘦、胖、小猫走路照它做（共用） |
-| 走路（曲线猫） | **没有认可**。步子数字抄 walk-v1，但画法是另一套 | `cat_actions/walk.gd` | **play/yard/**、play/curve/ |
+| **走路（以这套为准）** | 「用庭院的动作」12-25 | `cat_actions/walk.gd`，猫是 `curve_cat.gd`；庭院播快 1.6 倍（`yard_cat.gd` 的 TEMPO） | play/yard/、play/curve/（共用） |
+| 走路（play/ 旧的一套） | 以前定版：tag walk-v1，「可以了，定版」12-04；换新画风后「先暂定」12-24。**12-25 我改选上面那套**，还没换 | `cat_soft.tscn`（`tools/build_cat_soft.gd` 生成），骨架 `tools/build_cat.gd` | play/；PR 8 瘦胖、PR 11 小猫目前照它做 |
 | 5 种睡姿 | 动作：tag sleep-v1，「好，不错」12-04。换新画风后：「先暂定」12-24 | `soft_sleep*.tscn`、`soft_sleep_face.gd` | play/ |
 | 打瞌睡、碰到惊醒冒「？」 | 样子：「新的可以了」12-24。惊醒：「ok 不错」12-25 | `cat_actions/doze.gd` | play/、play/curve/、play/yard/ |
 | 坐、站起、站着、伸懒腰 | 「先暂定」12-24（看整套录影说的） | `cat_actions/` 的 `sit` `stand_up` `idle` `stretch` | 三个网页；坐姿也是摸头、喵的底（共用） |
