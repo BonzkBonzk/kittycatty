@@ -3,7 +3,7 @@ extends Node2D
 ## "all" plays them one after the other. The actions live in cat_actions/, one file each.
 
 const GROUND_Y := 885.0
-const ALL: Array[String] = ["doze", "stand_up", "stretch", "walk", "run", "sit_down", "sleep_curl"]
+const ALL: Array[String] = ["doze", "stand_up", "stretch", "walk", "run", "walk_tired", "sleep_curl"]
 
 @onready var cat: CurveCat = $Cat
 @onready var cam: Camera2D = $Camera
@@ -38,6 +38,8 @@ func show_action(name: String) -> void:
 		return
 	last = name
 	var list: Array[String] = ALL if name == "all" else ([name] as Array[String])
+	if name.begins_with("sleep_"):
+		list.push_front("walk_tired")          # 睡觉以前先累累地走过去
 	player.play(list[0], true)
 	for a in list.slice(1):
 		player.play(a)

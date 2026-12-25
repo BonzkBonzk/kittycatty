@@ -1,34 +1,41 @@
 class_name LieAction
 extends CatAction
-## 躺着睡，5 种睡姿共用：坐着越来越困 → 身体趴低 → 躺平（换图）→ 有的再翻个身 → 一直睡 → 叫醒就倒着回来，坐好。
-## 每种睡姿一个小档案（sleep_*.gd），只写要经过哪几张图。坐着开始，坐着结束。
-## 换图那一刻：脸对着脸，高度一样，而且正在往下沉，所以看起来是同一只猫躺下去。
+## 躺着睡，5 种睡姿共用。跟打瞌睡（坐着，doze.gd）是两件事：先累累地走到要睡的地方（walk_tired.gd），站着接过来。
+## 前脚往前伸、胸口趴下 → 屁股一软，啪嗒坐倒（换图）→ 有的再翻个身 → 一直睡 → 叫醒：屁股先起来，顺势伸懒腰、打哈欠 → 站好。
+## 趴下和起来都是伸懒腰（stretch.gd）那套已经定案的身体，没有另外变形。每种睡姿一个小档案（sleep_*.gd），只写要经过哪几张图。
+## 换图那一刻：两边的脸、前脚、屁股在同一个地方，而且正掉得最快，所以直接换。
 
-const LOW := 1.5            # 几秒后趴到最低、换成躺着的图
-const FADE := 0.10
+const BOW := 1.9            # 伸懒腰的第几秒 = 前脚伸出去、胸口贴地
+const WAKE := 1.75          # 醒来从伸懒腰的第几秒接下去 = 快要打哈欠
+const SINK := 1.75          # 几秒后胸口贴地、屁股开始掉
+const LOW := 2.05           # 几秒后换成躺着的图
+const HIP := 34.0           # 换图前屁股掉多少
 const ROLL := 1.7           # 躺下多久后翻身
 const TURN := 0.8           # 起来时，每翻一次身多久
-const UP := 0.45            # 醒来：先从躺着撑起来，再换回坐着的猫
-const RISE := 1.9
-## 每张图停多久才换下一张：躺下时、起来时。没写的 = 照 ROLL、TURN。down、roll 是过渡，只露一下
-const STAY := {"down": 0.55, "roll": 0.3}
+const UP := 0.6             # 醒来：先动一动，再换回站得起来的猫
+const RISE := 0.25          # 屁股抬起来多久
+## 每张图停多久才换下一张：躺下时、起来时。没写的 = 照 ROLL、TURN。down、roll 是过渡
+const STAY := {"down": 0.9, "roll": 0.3}
 const STAY_UP := {"down": UP, "roll": 0.3}
-const CHEST := 60.0        # 趴到最低时，胸口、屁股沉多少，头往前多少
-const HIP := 40.0
-const AHEAD := 30.0
-const SIT_FACE := 568.0     # 坐着时，脸离地多高
-const STRETCH := 1.12       # 换图那一刻，躺着的图最多拉高几倍；不够的就让它继续往下掉
+const FACE_X := 757.0       # 趴着时脸在哪里
+const FACE_UP := 265.0      # 离地多高
+const FADE := 0.13          # 躺着的图换下一张
+const DROOL := 0.6
+const TAIL := 0.62         # 趴下时尾巴抬起一点点，再低，尾巴根的线会断
 
 var path: Array[String] = ["down", "curl"]
 var nap := 20.0             # 有动作在等的时候，至少睡几秒
 var end := INF
 var _t := 0.0
+var _body := StretchAction.new()
 
 func _init() -> void:
-	from = "sit"
-	to = "sit"
+	from = "tired"
 	length = LOW
 	loop = true
+
+func start() -> void:
+	_body.start()
 
 func asleep() -> bool:
 	return end == INF and _t >= _laid()
@@ -53,9 +60,9 @@ func stop() -> void:
 func hurry() -> void:
 	nap = 0.0
 
-## 躺了多少：0 = 坐着的样子，1 = 躺平。给镜头和影子用
+## 躺了多少：0 = 站着，1 = 躺平。给镜头和影子用
 func laid() -> float:
-	return ss(LOW - 0.5, LOW + 0.2, _t) * (1.0 - ss(_up() - 0.2, _up() + 0.6, _t - end))
+	return ss(0.6, LOW + 0.3, _t) * (1.0 - ss(0.0, 2.6, _t - _gone(0)))
 
 ## 肚子朝天最长：快翻身时镜头才慢慢拉宽，翻回来再收
 func wide() -> float:
@@ -63,86 +70,97 @@ func wide() -> float:
 	return 0.0 if i < 0 else ss(_born(i) - 1.3, _born(i), _t) * (1.0 - ss(_gone(i), _gone(i) + 1.0, _t))
 
 func at_rest() -> bool:
-	return _t >= end + _up() + RISE
+	return _t >= _gone(0) + _body.length - WAKE
 
 func over() -> bool:
 	return at_rest()
 
-func _up() -> float:
-	return path.reduce(func(sum, id): return sum + STAY_UP.get(id, TURN), 0.0)
-
-func apply(o: Dictionary, t: float, _d: float) -> void:
+func apply(o: Dictionary, t: float, d: float) -> void:
 	_t = t
-	var w := t - end                                       # 开始醒几秒了
-	var up := w - _up()                                    # 换回坐着的猫几秒了
-	# 越趴越快，换图后才慢下来（起来时相反）：换图的那一下动得最快，眼睛看不出是两张图
-	var low := pow(clampf((t - 0.35) / (LOW - 0.35), 0.0, 1.0), 2.2) if up < 0.0 else 1.0 - _ease_out(up / 1.25)
-	var ends: String = path[0]
-	# ---- 坐着的猫：困、趴低 ----
-	var face := CatSleep.face_rot(ends)
-	o.chest_y = CHEST * low
-	o.hip_y = HIP * low
-	o.head_rot = minf(face, 0.2) * low - 0.03 * hump(0.0, 0.5, t)
-	o.head_off = Vector2(AHEAD * low, _drop() * low - 8.0 * hump(0.0, 0.5, t))
-	o.droop = 0.10 * low
-	o.sleepy = ss(0.0, 0.4, t) * (1.0 - ss(1.2, RISE, up)) if up > 0.0 else ss(0.0, 0.4, t)
-	o.look = Vector2(0, 4) * o.sleepy
-	if up < 0.0:
-		o.face.open = 1.0 - ss(0.15, 0.95, t)          # 慢慢合上，不停在半闭（停住会像不爽）
-		o.face.slack = 0.8 * ss(0.3, 1.2, t)
-	else:                                                  # 头先抬起来，眼睛最后才睁开，再眨一下
-		o.face.open = ss(0.85, 1.35, up) * (1.0 - hump(1.5, 1.72, up))
-		o.face.slack = 0.8 * (1.0 - ss(0.5, 1.3, up))
-	o.face.blush = 0.55 + 0.25 * low
-	o.deep = 0.0
-	if t < LOW or up >= FADE:
+	var lie := _pictures(t)
+	if not lie.is_empty():
+		o.lie = lie
+	if t >= LOW and t < _gone(0):
+		o.sleepy = 1.0
 		return
-	# ---- 躺着的图 ----
+	var up := t - _gone(0)                                 # 换回画的猫几秒了
+	var calm := CatAction.rest("stand")
+	var hip := 0.0
+	if up < 0.0:
+		var k := 1.0 - ss(0.2, 1.3, t)                     # 还带着多少累的站姿
+		_body.apply(calm, BOW * minf(t / SINK, 1.0), 0.0)
+		calm.happy = 0.0
+		calm.look = Vector2.ZERO
+		calm.lid = 0.0
+		tire(calm, 1.0)
+		calm.tail = lerpf(TAIL, calm.tail, k)
+		calm.head_off *= k
+		calm.head_rot *= k
+		calm.chest_y *= k
+		calm.hip_y *= k
+		calm.face.open *= 1.0 - ss(0.1, 0.7, t)            # 前脚一伸出去眼睛就合上了
+		calm.face.drool = DROOL
+		calm.tail_bow = 0.0                                # 伸懒腰是翘尾巴，累了是垂着
+		hip = pow(clampf((t - SINK + 0.25) / (LOW - SINK + 0.25), 0.0, 1.0), 2.0)
+	else:
+		_body.apply(calm, minf(WAKE + up, _body.length), d)
+		var low := 1.0 - ss(0.0, RISE, up)
+		hip = 1.0 - _ease_out(up / RISE)
+		calm.tail = lerpf(1.0, TAIL, low)
+		calm.tail_bow *= 1.0 - low
+		calm.sleepy = 1.0 - ss(3.0, 3.6, up)
+		calm.face.slack = 0.8 * low
+		calm.lid = maxf(calm.lid, 0.95 * low)
+		calm.face.open = 1.0 - minf(maxf(calm.lid / 0.95, calm.happy), 1.0)
+	calm.hip_y += HIP * hip
+	o.merge(calm, true)
+
+func _pictures(t: float) -> Array:
 	var list := []
-	var many := path.size()
-	for i in many:
+	for i in path.size():
+		var late := i + 1 == path.size()
 		var born := _born(i)
 		var gone := _gone(i)
-		if t < born or t >= gone + FADE:
+		var next := INF if late else _born(i + 1)
+		var back := INF if late else _gone(i + 1)
+		var p := {}
+		if t < end and t >= born and t < next + FADE:
+			p = _lay(i, t - born, next - t)
+			p.show = 1.0 - ss(FADE * 0.5, FADE, t - next)                  # 上面那张先淡进来，下面这张才淡走，中间不会透明
+		elif t >= end and t < gone + (FADE if i > 0 else 0.0) and (late or t >= back):
+			p = _lay(i, t - (born if late else back), gone - t)
+			p.show = 1.0 - ss(0.0, FADE * 0.5, t - gone)
+			if not late and t < back + FADE:
+				p.show = 1.0
+		if p.is_empty():
 			continue
-		if i + 1 < many and t > _born(i + 1) + FADE and t < _gone(i + 1) - FADE - 0.04:
-			continue                                       # 被后面那张盖住了
-		var p := _lay(i, t - born, gone - t)
-		if i + 1 < many:
-			p.z = 0.0
-			if t < end:
-				p.show = minf(p.show, 1.0 - ss(_born(i + 1), _born(i + 1) + FADE, t))
-			if t > end:
-				var swap := _gone(i + 1)
-				p.show = minf(p.show, ss(swap - FADE, swap, t))          # 上面那张淡出多少，这张就淡入多少
-				p.t = maxf(0.0, t - swap + FADE)
-			p.tall -= 0.05 * hump(-0.5, 0.1, t - _born(i + 1)) * (0.0 if path[i] in STAY else 1.0)          # 翻身前先缩一下、用力
-		p.fx = 1.0 - ss(0.0, 0.3, w)
+		if i > 0 and t < end:
+			p.show = minf(p.show, ss(0.0, FADE * 0.5, t - born))
+		p.fx = 1.0 - ss(0.0, 0.3, t - end)
+		p.drool = DROOL * (1.0 - ss(_laid() + 0.5, _laid() + 2.5, t))
 		list.append(p)
-	o.lie = list
-
-## 趴到最低时头降多少：尽量降到躺着的图那么高
-func _drop() -> float:
-	return minf(SIT_FACE - STRETCH * CatSleep.face_up(path[0]), 200.0)
+	return list
 
 ## 第 i 张图刚出现 a 秒、还有 b 秒就要换走时的样子
 func _lay(i: int, a: float, b: float) -> Dictionary:
 	var id: String = path[i]
-	var up := CatSleep.face_up(id)
-	var near := maxf(1.0 - ss(0.0, 0.42, a), 1.0 - ss(0.0, UP, b))        # 1 = 还跟前一个姿势一样
-	var from_up := SIT_FACE - _drop()
-	var from_rot := minf(CatSleep.face_rot(id), 0.2) + CurveArt.HEAD_SIT_ROT - 0.095
-	if i > 0:
-		from_up = CatSleep.face_up(path[i - 1])
-		from_rot = CatSleep.face_rot(path[i - 1])
-	var tall := clampf(from_up / up, 0.88, STRETCH)
-	var lift := clampf(from_up - up * tall, -20.0, 20.0) * near * (1.0 if i == 0 else 0.2)          # 头抬太多，耳朵根会裂开一个角
-	tall = lerpf(1.0, tall, near) - 0.04 * hump(0.25, 0.8, a) + 0.012 * hump(0.8, 1.2, a)          # 沉到底，弹一点点
-	return {"id": id, "t": a, "x": FACE_X, "tall": tall, "wide": 1.0 + 0.3 * (1.0 - tall), "nod": (from_rot - CatSleep.face_rot(id)) * near, "turn": 0.06 if i == 0 else 0.02, "lift": lift,
-		"show": minf(ss(0.0, FADE, a), 1.0 - ss(-FADE, 0.0, -b)), "z": ss(1.2, 2.4, a) * ss(0.0, 0.5, b)}
-
-const FACE_X := 478.0
+	var waking := _t >= end
+	var fall := 1.0 if i == 0 and not waking else 0.45      # 第一下掉得最重，翻身轻一点
+	# 换过来时还比较高 → 压扁一下 → 弹回来；换走以前先缩一下、用力
+	var tall := 1.0 + fall * (0.09 * (1.0 - ss(0.0, 0.1, a)) - 0.08 * hump(0.04, 0.42, a) + 0.018 * hump(0.4, 0.75, a))
+	tall -= (0.03 if i == 0 and waking else 0.06) * ss(-0.35, -0.08, -b) - 0.03 * ss(-0.08, 0.0, -b)
+	# 屁股比前脚后落地、先离地：整张图绕着前脚歪一点点
+	var tilt := 0.0
+	if i == 0:
+		var go := pow(clampf(1.0 - b / 0.2, 0.0, 1.0), 2.0) if waking else 0.0          # 胸口压低、屁股抬高，越来越快，换图时最快
+		tall -= 0.08 * go
+		tilt = 0.11 * go if waking else 0.05 * (1.0 - ss(0.0, 0.1, a))
+	var nod := 0.0
+	if i > 0 and not waking:
+		nod = (CatSleep.face_rot(path[i - 1]) - CatSleep.face_rot(id)) * (1.0 - ss(0.0, 0.4, a))
+	return {"id": id, "t": a, "x": FACE_X, "tall": tall, "wide": 1.0 + 0.5 * (1.0 - tall), "tilt": tilt, "nod": nod - tilt, "turn": 0.02, "lift": 0.0,
+		"show": 1.0, "z": ss(1.2, 2.4, a) * ss(0.0, 0.5, b) if i + 1 == path.size() else 0.0}
 
 func _ease_out(u: float) -> float:
 	u = clampf(u, 0.0, 1.0)
-	return u * (2.0 - u) * (1.0 - 0.35 * sin(PI * u) * (1.0 - u))
+	return u * (2.0 - u)

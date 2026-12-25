@@ -1,7 +1,7 @@
 class_name CatAction
 extends RefCounted
 ## One action of the cat = one file in this folder. An action knows nothing about the other actions:
-##   from / to = the pose it starts and ends in ("sit" / "stand"); the player only uses these to link actions
+##   from / to = the pose it starts and ends in ("sit" / "stand" / "tired" = standing, about to fall asleep); the player only uses these to link actions
 ##   length    = seconds (loops: one round)
 ##   apply()   = fills in the state `o` for its own time t (o arrives as the resting pose `from`)
 ## At t = 0 the state must be exactly the pose `from`, at t = length exactly the pose `to`
@@ -16,14 +16,32 @@ var loop := false
 static func rest(pose: String) -> Dictionary:
 	var sit := pose == "sit"
 	var k := 0.0 if sit else 1.0
-	return {"fwd": k, "rise": k, "tail": k, "bob": 0.0, "belly": 0.0, "hip_y": 0.0, "chest_y": 0.0,
-		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "happy": 0.0, "smile": 0.0, "big": 0.0, "ears": 0.0, "droop": 0.0, "face": {"open": 1.0, "slack": 0.0, "gape": 0.0, "oh": 0.0, "blush": 0.55, "joy": 0.0, "side": 0.0, "worry": 0.0, "at": Vector2.ZERO}, "wag": 0.0, "hold": 0.0, "lean": 0.0, "flat": 0.0, "sleepy": 0.0, "deep": 0.0, "eyes": [], "mouth": [], "blush": 0.0, "look": Vector2.ZERO, "bow": 0.0, "tail_bow": 0.0,
+	var o := {"fwd": k, "rise": k, "tail": k, "bob": 0.0, "belly": 0.0, "hip_y": 0.0, "chest_y": 0.0,
+		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "happy": 0.0, "smile": 0.0, "big": 0.0, "ears": 0.0, "droop": 0.0, "face": {"open": 1.0, "slack": 0.0, "gape": 0.0, "oh": 0.0, "blush": 0.55, "joy": 0.0, "side": 0.0, "worry": 0.0, "drool": 0.0, "at": Vector2.ZERO}, "wag": 0.0, "hold": 0.0, "lean": 0.0, "flat": 0.0, "sleepy": 0.0, "deep": 0.0, "eyes": [], "mouth": [], "blush": 0.0, "look": Vector2.ZERO, "bow": 0.0, "tail_bow": 0.0,
 		"fx": [], "amp": 0.0, "cyc": 0.0, "speed": 0.0,
 		"paws": {
 			"HN": {"off": Vector2.ZERO, "turn": 0.0},
 			"HF": {"off": Vector2(-190, 0) if sit else Vector2.ZERO, "turn": 0.0},
 			"FN": {"off": CurveArt.FN_SIT_PTS[5] - CurveArt.FN_PTS[5] if sit else Vector2.ZERO, "turn": 0.0},
 			"FF": {"off": CurveArt.FF_SIT_PTS[5] - CurveArt.FF_PTS[5] if sit else Vector2.ZERO, "turn": 0.0}}}
+	if pose == "tired":
+		tire(o, 1.0)
+	return o
+
+## 累：头和肩沉下来、尾巴和耳朵垂着、眼睛半闭、嘴松开流口水。k = 多累，0 = 平常
+static func tire(o: Dictionary, k: float) -> void:
+	o.tail = lerpf(o.tail, 0.12, k)
+	o.head_off += Vector2(20, 84) * k
+	o.head_rot += 0.13 * k
+	o.chest_y += 20.0 * k
+	o.hip_y += 8.0 * k
+	o.droop += 0.12 * k
+	o.sleepy = maxf(o.sleepy, k)
+	o.look += Vector2(0, 4) * k
+	o.face.open = lerpf(o.face.open, 0.38, k)
+	o.face.slack = lerpf(o.face.slack, 0.8, k)
+	o.face.blush = lerpf(o.face.blush, 0.75, k)
+	o.face.drool = lerpf(o.face.drool, 0.6, k)
 
 func start() -> void:
 	pass

@@ -3,7 +3,7 @@ extends Node2D
 ## 点一下：走 → 跑 → 站 → 5 种睡姿 → 打瞌睡（碰到猫 = 惊醒）→ 站起来、伸懒腰 → 又走路。没人点就停在那个动作。
 
 const GROUND_Y := 885.0
-## 每按一下要做的事；接不上的（例如站着要去睡）会自己先坐下或站起来
+## 每按一下要做的事；接不上的会自己先坐下或站起来；要睡觉就先累累地走过去
 const ORDER := ["walk", "run", "idle", "sleep_curl", "sleep_belly", "sleep_side", "sleep_flat", "sleep_paws", "doze"]
 
 @onready var cat: CurveCat = $wake
@@ -34,11 +34,18 @@ func _after() -> void:
 			player.play(a)
 
 func _next() -> void:
+	if player.now == "walk_tired":           # 正走去睡：再点一下就当场趴下
+		player.act.least = 0.0
+		return
 	at = (at + 1) % ORDER.size() if player.now != "walk" else 1          # 打瞌睡后自己走开了，就当作在走路
 	player.queue.clear()
 	player.hurry()
 	var goes: String = CatPlayer.ACTIONS[ORDER[at]].new().from
-	if player.act.to != goes:
+	if goes == "tired":
+		if player.act.to == "sit":
+			player.play("stand_up")
+		player.play("walk_tired")
+	elif player.act.to != goes:
 		player.play("sit_down" if goes == "sit" else "stand_up")
 	player.play(ORDER[at])
 	_after()

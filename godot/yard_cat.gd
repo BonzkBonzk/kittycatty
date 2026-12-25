@@ -11,6 +11,9 @@ const TEMPO := 1.6               # walking only
 const ROOM := Rect2(100, 335, 1760, 460)     # where it strolls; the front strip (y 755-795) is always free
 const STEP := Vector2(40, 24)    # way-finding grid; one step sideways may go one row up or down
 const STEEP := 0.7              # it is drawn from the side, so it never walks straight up or down
+const LIE_AHEAD := 40.0          # 睡觉时身体中间比站着的位置往前多少
+## 走去睡的几种睡姿。肚子朝天先不放：翻过去那一下还像换图
+const BEDS := ["curl", "curl", "paws", "paws", "flat", "side", "side"]
 const HALF := 56.0               # the cat needs this much floor to each side
 
 var yard: Node2D
@@ -23,6 +26,7 @@ var plan: Array[String] = ["wait 5", "stand", "stroll", "wait 2", "stroll", "sit
 var wait := 0.0
 var arrived := false             # this walk is over, the last step is still being finished
 var turning := 0.0
+var bed := ""                     # 正累累地走去睡觉：到了以后用哪种睡姿
 var hide_in := {}                 # the thing it sits behind
 var rng := RandomNumberGenerator.new()
 var blocks: Array[Rect2] = []    # the patches of floor the things stand on
@@ -47,9 +51,9 @@ func _ready() -> void:
 	player = CatPlayer.new(body)
 
 func live(d: float) -> void:
-	player.step(d * (TEMPO if player.now == "walk" else 1.0))
-	var go := player.speed * SCALE * (TEMPO if player.now == "walk" else 1.0) * d
-	if player.now == "walk" and not way.is_empty() and not arrived:
+	player.step(d * (TEMPO if player.walking() else 1.0))
+	var go := player.speed * SCALE * (TEMPO if player.walking() else 1.0) * d
+	if player.walking() and not way.is_empty() and not arrived:
 		_walk(go)
 	else:
 		position.x += face * go
@@ -67,12 +71,12 @@ func live(d: float) -> void:
 
 func _think(d: float) -> void:
 	if not way.is_empty():
-		if player.now != "walk" and player.queue.is_empty():
+		if not player.walking() and player.queue.is_empty():
 			var dir := signf(way[0].x - position.x)
 			if dir != 0.0 and dir != face:
 				turning = 0.001
 			else:
-				player.play("walk")
+				player.play("walk_tired" if bed != "" else "walk")
 				arrived = false
 		return
 	if not player.now in ["sit", "idle"] or not player.queue.is_empty():
@@ -88,9 +92,19 @@ func _think(d: float) -> void:
 		"stand":
 			hide_in = {}
 			player.play("stand_up")
-		"stretch": player.play("stretch")
+		"stretch":
+			if _free(position + Vector2(LIE_AHEAD * face, 0)):          # 伸完会往前一步
+				player.play("stretch")
+		"bed":
+			bed = todo.get_slice(" ", 1)
+			for i in 12:                  # 累了走不远，也不绕路
+				_go(_spot(60.0, 130.0))
+				if _turns() == 0 and not way.is_empty() and _room_to_lie():
+					return
+			way = []
+			bed = ""
 		"doze":
-			player.play(todo.get_slice(" ", 1) if " " in todo else "doze")
+			player.play("doze")
 			player.play("sit")                  # 打瞌睡会一直睡，后面有动作在等才会自己醒
 		"sit":
 			var x := position.x + face * 60.0        # sitting down takes a step forward
@@ -110,26 +124,28 @@ func _think(d: float) -> void:
 func _new_plan() -> void:
 	plan = ["wait %.1f" % rng.randf_range(3, 8)]
 	if hide_in.is_empty() and rng.randf() < 0.45:
-		plan.append_array([_nap(), "wait 2"] as Array[String])
+		plan.append_array(["doze", "wait 2"] as Array[String])
 	plan.append("stand")
 	if rng.randf() < 0.4:
 		plan.append("stretch")
 	for i in rng.randi_range(1, 3):
 		plan.append_array(["stroll", "wait %.1f" % rng.randf_range(0.6, 2.5)] as Array[String])
+	if player.can("sleep_curl") and rng.randf() < 0.4:
+		plan.append_array(["bed sleep_" + BEDS[rng.randi() % BEDS.size()], "wait 1.5"] as Array[String])
 	if rng.randf() < 0.4:
 		plan.append("hide")
 	plan.append("sit")
 
-## 坐着打瞌睡最多，其他睡姿轮着来；肚子朝天是很信任才会睡的，所以少一点（以后照好感度）
-func _nap() -> String:
-	if not player.can("sleep_curl") or rng.randf() < 0.4:
-		return "doze"
-	return "doze sleep_" + ["curl", "curl", "paws", "paws", "flat", "side", "side", "belly"][rng.randi() % 8]
+## 躺下来身体会往前伸，前面也要有空位
+func _room_to_lie() -> bool:
+	var end := way[way.size() - 1]
+	var front := end + Vector2(LIE_AHEAD * signf(end.x - (position.x if way.size() == 1 else way[way.size() - 2].x)), 0)
+	return ROOM.has_point(front) and _free(front) and not _covered(front)
 
-func _spot() -> Vector2:
+func _spot(near := 140.0, far := 460.0) -> Vector2:
 	for i in 40:
-		var p := Vector2(clampf(position.x + rng.randf_range(140, 460) * (1 if rng.randf() < 0.5 else -1), ROOM.position.x, ROOM.end.x), rng.randf_range(ROOM.position.y, ROOM.end.y))
-		if absf(p.x - position.x) > 100.0 and _free(p) and not _covered(p):
+		var p := Vector2(clampf(position.x + rng.randf_range(near, far) * (1 if rng.randf() < 0.5 else -1), ROOM.position.x, ROOM.end.x), rng.randf_range(ROOM.position.y, ROOM.end.y))
+		if absf(p.x - position.x) > minf(near, 100.0) and _free(p) and not _covered(p):
 			return p
 	return position
 
@@ -167,7 +183,11 @@ func _walk(go: float) -> void:
 	var left := (way[0].x - position.x) * face
 	var stops: bool = player.act.stopping or not player.queue.is_empty()
 	if ends:
-		if left < 7.0 and not stops:
+		if left < (3.0 if bed != "" else 7.0) and not stops:
+			if bed != "":
+				player.act.least = 0.0
+				player.play(bed)               # 走到了：站住，就地趴下睡
+				bed = ""
 			player.play("idle")                # finishes its step, then stands
 		if stops and player.act.amp < 0.02:
 			way.remove_at(0)

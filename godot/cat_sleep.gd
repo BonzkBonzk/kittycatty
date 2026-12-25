@@ -64,7 +64,7 @@ static func _ground(id: String) -> float:
 	return {"down": 742.0, "roll": 734.0, "curl": 759.0, "paws": 634.0, "flat": 642.0, "side": 776.0, "belly": 757.0}[id]
 
 ## list = 这一格要画的图，后面的盖在前面上：
-##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓}
+##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓, drool 口水, tilt 歪多少（只有没骨骼的图）}
 func show_list(list: Array) -> void:
 	for id in _made:
 		_made[id].visible = false
@@ -79,7 +79,11 @@ func show_list(list: Array) -> void:
 		n.scale = Vector2(side * SIZE * p.wide, SIZE * p.tall)
 		n.position = Vector2(p.x - P.face.x * n.scale.x, FLOOR - _ground(p.id) * n.scale.y)
 		if P.has("tex"):
+			var paw := Vector2(p.x + 230.0, FLOOR)                   # tilt：绕着前脚歪，屁股抬高
+			n.rotation = p.tilt
+			n.position = paw + (n.position - paw).rotated(p.tilt)
 			n.get_child(1).rotation = P.rot + p.nod
+			n.get_child(1).drool = p.drool
 			continue
 		var ap: AnimationPlayer = n.get_node("Anim")
 		ap.seek(fposmod(p.t, ap.current_animation_length), true)
@@ -89,5 +93,6 @@ func show_list(list: Array) -> void:
 		var face: Node2D = head.get_node("Face")
 		face.rotation = P.rot + side * (p.nod - clampf(p.nod, -p.turn, p.turn))
 		face._fx.modulate.a = p.fx
+		face.drool = p.drool
 		n.get_node("Zzz").modulate.a = p.z
 		n.get_node("Zzz").scale.x = signf(n.global_transform.determinant())          # 图翻了（或猫朝左），Z 不能翻

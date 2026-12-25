@@ -30,7 +30,7 @@ func _initialize() -> void:
 		var gap := cat.position - last
 		if gap.length() > 3.0 or absf(gap.y) > absf(gap.x) + 0.01:
 			bad["瞬移或直直往上走"] = bad.get("瞬移或直直往上走", 0) + 1
-		if now == "walk" and cat.hide_in.is_empty():
+		if cat.player.walking() and cat.hide_in.is_empty():
 			for it in yard.items:
 				if it.data.has("block") and absf(cat.position.x - it.foot.x) < it.data.block[0] and cat.position.y > it.foot.y - it.data.block[1] * 0.5 and cat.position.y < it.foot.y + (it.data.block[2] if it.data.block.size() > 2 else 0) * 0.8:
 					bad["穿过 " + it.kind] = bad.get("穿过 " + it.kind, 0) + 1

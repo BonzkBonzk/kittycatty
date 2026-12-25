@@ -14,6 +14,7 @@ const ACTIONS := {
 	"idle": preload("res://cat_actions/idle.gd"),
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
+	"walk_tired": preload("res://cat_actions/walk_tired.gd"),
 	"run": preload("res://cat_actions/run.gd"),
 	"sleep_curl": preload("res://cat_actions/sleep_curl.gd"),
 	"sleep_paws": preload("res://cat_actions/sleep_paws.gd"),
@@ -24,7 +25,7 @@ const ACTIONS := {
 	"pet": preload("res://cat_actions/pet.gd"),
 	"refuse": preload("res://cat_actions/refuse.gd"),
 }
-const REST := {"sit": "sit", "stand": "idle"}
+const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
 var cat: CurveCat
 var now := ""
@@ -71,6 +72,10 @@ func can(name: String) -> bool:
 func poke() -> bool:
 	return act.poke()
 
+## on its feet and going somewhere (also half asleep)
+func walking() -> bool:
+	return act is WalkAction
+
 func _begin(name: String) -> void:
 	now = name
 	act = ACTIONS[name].new()
@@ -79,7 +84,7 @@ func _begin(name: String) -> void:
 
 func step(d: float) -> void:
 	clock += d
-	if now == "walk":
+	if act is WalkAction:
 		d *= cat.mine.pace         # a kitten trots, an old cat takes its time; the paws still move exactly with the floor
 	t += d
 	if act.loop:
@@ -147,7 +152,7 @@ func _show(o: Dictionary) -> void:
 	cat.fx = o.fx
 	cat.head_rot = o.head_rot + _look(c - 0.12, 2, 0.5) * calm
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
-	speed = o.speed * (cat.mine.pace if now == "walk" else 1.0)
+	speed = o.speed * (cat.mine.pace if act is WalkAction else 1.0)
 	_lay_down(o.get("lie", []))
 	cat.refresh()
 	_run(o.get("run", {}))
@@ -161,7 +166,7 @@ func hurry() -> void:
 func view() -> Vector2:
 	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 1290.0 + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(170, 1420), act.laid()).lerp(Vector2(160, 1660), act.wide())
+		v = v.lerp(Vector2(455, 1500), act.laid()).lerp(Vector2(450, 1740), act.wide())
 	return v
 
 ## where the camera must be: [x, y, zoom]. The floor stays where it is on the screen when more of the cat has to fit
@@ -174,7 +179,7 @@ func camera(screen: Vector2, ground: float) -> Vector3:
 func shadow() -> Vector3:
 	var s := Vector3(lerpf(75.0, 445.0, cat.fwd) + 95.0 * cat.bow, lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow, 0.0)
 	if act is LieAction:
-		s = s.lerp(Vector3(200, 660, 0) if act.path.back() == "belly" else Vector3(240, 500, 0), act.laid())
+		s = s.lerp(Vector3(480, 660, 0) if act.path.back() == "belly" else Vector3(520, 500, 0), act.laid())
 	if _runner and _runner.visible:
 		s.z = clampf(_runner.up / 50.0, 0.0, 1.0)
 	return s

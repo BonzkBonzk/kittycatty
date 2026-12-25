@@ -10,7 +10,7 @@ godot4 --headless --path godot --script res://tools/check_actions.gd 2>&1 | tee 
 shape() { case $1 in sit|doze|poke|meow) m=sit;; stand_up|idle|stretch|walk) m="like stretch";;
   # 跑步和睡姿：只量已经跑起来、已经睡着的那段（起步、躺下、起来没有定版可以比，靠看）
   run) python3 tools/curve/shape.py like run $(ls "$T/run"/*.png | sed -n '45,95p;') --out "$T/run_shape.png"; return;;
-  sleep_*) mkdir -p "$T/$1_as"; python3 tools/curve/pick.py "$T/$1" 200 290 "$T/$1_as" $1; python3 tools/curve/shape.py like $1 "$T/$1_as"/*.png --out "$T/$1_shape.png"; return;;
+  sleep_*) mkdir -p "$T/$1_as"; python3 tools/curve/pick.py "$T/$1" 380 440 "$T/$1_as" $1; python3 tools/curve/shape.py like $1 "$T/$1_as"/*.png --out "$T/$1_shape.png"; return;;
   *) return 0;; esac; python3 tools/curve/shape.py $m "$T/$1" --out "$T/$1_shape.png"; }
 # 每个动作单独录、单独检查，最后才是连起来的整段（动作 秒数 几秒后叫停 几秒后碰一下猫）。poke = 打瞌睡时碰它
 J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$a" > "$T/$a.txt" 2>&1 || touch "$T/fail"; shape $a >> "$T/$a.txt" 2>&1 || touch "$T/fail"; ) & J+=($!); sleep .4; done <<'L'
@@ -24,15 +24,16 @@ idle 4
 stretch 7
 walk 6 3
 run 6 3.5
-sleep_curl 16 10
-sleep_paws 16 10
-sleep_flat 16 10
-sleep_side 16 10
-sleep_belly 18 10
-all 90
+walk_tired 14
+sleep_curl 26 15
+sleep_paws 26 15
+sleep_flat 26 15
+sleep_side 26 15
+sleep_belly 26 15
+all 100
 L
 wait "${J[@]}"
-for a in sit doze poke meow stand_up sit_down idle stretch walk run sleep_curl sleep_paws sleep_flat sleep_side sleep_belly all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
+for a in sit doze poke meow stand_up sit_down idle stretch walk run walk_tired sleep_curl sleep_paws sleep_flat sleep_side sleep_belly all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
 [ ! -e "$T/fail" ] || stop
 mkdir -p "$T/web"; godot4 --headless --path godot --export-release Curve "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }
