@@ -3,7 +3,8 @@ extends RefCounted
 ## 庭院等级和装饰：升级解锁东西，金币只买装饰。只算数，没有画面。数值全部在 grow_table.gd。
 ## 资料放在自己的一格 GameSave.d.grow = {lv, xp, days, upto, day:{date, did:[], ups, jobs:[id], done, last},
 ##   late:[id], login:{date 上次签到, n 签了几格, mends 补了几格, prize 这张卡的礼物, before 上一样, flip 上次换礼物, sum 这张卡赚的}, own:[id], goal, seen:[id],
-##   tend:{日期: 那天照顾得多好 0 到 1}, frac 任务加成的零头, bowl 饭盆上次补满的时间}，
+##   tend:{日期: 那天照顾得多好 0 到 1}, frac 任务加成的零头, bowl 饭盆上次补满的时间,
+##   cats:[[猫的 id, 来的时候玩了几天]] 照来的先后, room 可以有几只猫, close 最新那只熟了几天, close_day 最后算到哪一天, drops 大便和尿团轮到哪一个}，
 ## 另外只会加 d.coins（赚、花），和把 d.own 的盆、砂换成更好的（不会换回比较差的）。
 ## 摸、喂、玩猫什么都不给，赚的和升级都来自打理庭院，所以也看不出好感。
 ##
@@ -60,9 +61,9 @@ static func care_more() -> float:
 			sum += g.tend[day]
 	return minf(1.0, sum / GrowTable.CARE_DAYS) * GrowTable.CARE_MORE
 
-## 铲一坨几个金币，全部算好了：盆、几只猫、体型、照顾加成。有小数，零头由 GameSave.d.frac 存着
-static func poop_worth() -> float:
-	return GrowTable.POOP[int(GameSave.d.own.box)] * GrowTable.CAT_COIN[_cats() - 1] / _body() * (1.0 + care_more())
+## 铲一坨几个金币，全部算好了：盆、几只猫、体型、照顾加成。kind = "poop" 或 "pee"。有小数，零头由 GameSave.d.frac 存着
+static func poop_worth(kind: String) -> float:
+	return GrowTable.POOP[int(GameSave.d.own.box)] * GrowTable.DROP_COIN.get(kind, 0.0) * GrowTable.CAT_COIN[_cats() - 1] / _body() * (1.0 + care_more())
 
 ## 全部猫加起来一天几坨。胖猫多、每坨少，一天的总数一样
 static func poop_day() -> float:
@@ -72,30 +73,52 @@ static func poop_day() -> float:
 static func box_hold() -> int:
 	return GrowTable.BOX_HOLD[int(GameSave.d.own.box)]
 
-## 盆加草坪最多积几坨，满了就不再出现
-static func poop_most() -> int:
-	var lawn: int = 0 if int(GameSave.d.own.box) == 0 else GrowTable.LAWN
-	return mini(box_hold() + lawn, ceili(poop_day() * GrowTable.POOP_DAYS))
+## 猫又上了一次厕所，叫一次。回传 {kind: "poop" / "pee", where: "box" 盆里 / "lawn" 草坪 / "" 放不下，不出现}
+## total、lawn = 现在全部几坨、其中草坪几坨；days = 上次清理完到那时候几天；love = 那只猫的好感，不知道就 -1
+## 盆没满：都算在盆的份里，不熟的猫的大便有时会放草坪。盆满了：只剩大便，会放到草坪，满了就不再出现
+## 好感只改变放在哪里，不改变有几坨、多少金币。画面不要说明为什么在草坪
+static func drop(total: int, lawn: int, days: float, love := -1.0) -> Dictionary:
+	var g := _open()
+	var kind: String = GrowTable.DROPS[int(g.drops) % GrowTable.DROPS.size()]
+	g.drops = (int(g.drops) + 1) % GrowTable.DROPS.size()
+	var most := lawn_most(days)
+	var where := "box"
+	if total >= box_hold():
+		if kind == "pee" or total - box_hold() >= most:
+			where = ""
+		elif lawn < most or box_hold() == 0:
+			where = "lawn"
+	elif kind == "poop" and lawn < most and randf() < _stray(love):
+		where = "lawn"
+	return {"kind": kind, "where": where}
 
-## 新的一坨放哪里：true = 草坪，false = 盆里。lawn、box = 现在草坪和盆里各有几坨；love = 那只猫的好感，不知道就 -1
-## 草坪最多 LAWN 坨。每坨的金币跟放哪里没有关系。画面不要说明为什么拉在草坪
-static func to_lawn(lawn: int, box: int, love := -1.0) -> bool:
-	if int(GameSave.d.own.box) == 0 or box >= box_hold():
-		return true
-	return lawn < GrowTable.LAWN and randf() < _stray(love)
+## 草坪最多露出几坨。days = 几天没清理
+static func lawn_most(days: float) -> int:
+	var missed := clampf(days, 1.0, 99.0) - 1.0
+	return GrowTable.LAWN[mini(roundi(missed), GrowTable.LAWN.size() - 1)]
 
 ## 盆对现在的猫够不够：false 就可以提示「盆有点小了」
 static func box_fits() -> bool:
 	return box_hold() >= poop_day()
 
-## 下一个可以花金币升级的盆 {id, name, price}；没解锁、已经最好就是 {}。只能一级一级升，升了不能退
-static func box_next() -> Dictionary:
+## 现在可不可以加一只猫。画面只说有新猫来了，不要说明为什么
+static func can_add_cat() -> bool:
 	var g := _open()
-	var n := int(GameSave.d.own.box) + 1
-	var it := item("box%d" % n)
-	if not GrowTable.BOX_BUY or it.is_empty() or g.lv < it.at:
+	return GameSave.d.cats.size() < g.room
+
+## 下一个可以花金币升级的盆 {id, name, price}；还没开放、已经最好就是 {}。只能一级一级升，升了不能退
+static func box_next() -> Dictionary:
+	var it := _box_after()
+	if not GrowTable.BOX_BUY or it.is_empty() or not open_for(it.id):
 		return {}
 	return {"id": it.id, "name": it.name, "price": GrowTable.price(it)}
+
+## 预告用：下一个还没开放的盆 {id, name, price, when: "第二只猫来的时候"}；没有就是 {}
+static func box_ahead() -> Dictionary:
+	for it in GrowTable.BOX_MORE:
+		if not open_for(it.id):
+			return {"id": it.id, "name": it.name, "price": GrowTable.price(it), "when": it.when}
+	return {}
 
 ## 花金币换下一个盆，砂会跟着等级一起换。钱不够、还没解锁就是 false
 static func buy_box() -> bool:
@@ -285,7 +308,7 @@ static func ahead(n := 5) -> Array:
 ## 已经解锁、但还没给玩家看过的。包括升过那一级之后才做好的东西
 static func news() -> Array:
 	var g := _open()
-	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return open_for(it.id) and not g.seen.has(it.id))
+	return (GrowTable.LIST + GrowTable.BOX_MORE).filter(func(it: Dictionary) -> bool: return open_for(it.id) and not g.seen.has(it.id))
 
 static func saw(id: String) -> void:
 	var g := _open()
@@ -296,11 +319,11 @@ static func saw(id: String) -> void:
 ## 这样东西（或玩法）解锁了没有
 static func open_for(id: String) -> bool:
 	var it := item(id)
-	return not it.is_empty() and _ready(it) and level() >= it.at
+	return not it.is_empty() and _ready(it) and _opened(it, _open())
 
 # ---- 小店 ----
 static func item(id: String) -> Dictionary:
-	for it in GrowTable.LIST:
+	for it: Dictionary in GrowTable.LIST + GrowTable.BOX_MORE:
 		if it.id == id:
 			return it
 	return {}
@@ -462,6 +485,39 @@ static func _earn(g: Dictionary, got: Dictionary) -> Dictionary:
 	GameSave.save()
 	return got
 
+static func _box_after() -> Dictionary:
+	return item("box%d" % (int(GameSave.d.own.box) + 1))
+
+## 盆看可以有几只猫，其他看等级
+static func _opened(it: Dictionary, g: Dictionary) -> bool:
+	return g.room >= it.cats if it.has("cats") else g.lv >= it.at
+
+## 新猫什么时候可以来：看最新来的那只，跟人最熟的日子一天算一次
+static func _new_cat(g: Dictionary) -> void:
+	var cats: Dictionary = GameSave.d.cats
+	g.cats = g.cats.filter(func(c: Array) -> bool: return cats.has(c[0]))
+	for id: Variant in cats:
+		if not g.cats.any(func(c: Array) -> bool: return c[0] == str(id)):
+			g.cats.append([str(id), g.days])
+			g.close = 0
+	g.room = clampi(maxi(g.room, cats.size()), 1, GrowTable.CAT_POOP.size())
+	if g.cats.is_empty() or cats.size() < g.room or g.room >= GrowTable.CAT_POOP.size() or _today() <= g.close_day:
+		return
+	if _is_close(cats[g.cats[-1][0]], g):
+		g.close_day = _today()
+		g.close += 1
+		if g.close >= GrowTable.CAT_CLOSE:
+			g.close = 0
+			g.room = cats.size() + 1
+
+static func _is_close(c: Variant, g: Dictionary) -> bool:
+	if not c is Dictionary:
+		return false
+	var love: Variant = c.get("love")
+	if c.get("care") is Dictionary and (love is float or love is int) and is_finite(love):
+		return love >= GrowTable.CAT_LOVE
+	return g.days - int(g.cats[-1][1]) >= GrowTable.CAT_DAYS
+
 static func _cats() -> int:
 	return clampi(GameSave.d.cats.size(), 1, GrowTable.CAT_POOP.size())
 
@@ -520,6 +576,7 @@ static func _open() -> Dictionary:
 	var g: Dictionary = GameSave.d.grow
 	_mend(g)
 	_new_day(g)
+	_new_cat(g)
 	_wear(g)
 	_draw_jobs(g)
 	_far_date(g.login)
@@ -550,6 +607,13 @@ static func _mend(g: Dictionary) -> void:
 	g.login.sum = sum
 	g.login.mends = _whole(g.login.get("mends"), 0, GrowTable.MEND.size(), 0)
 	g.frac = float(g.get("frac", 0.0)) if g.get("frac") is float and g.frac >= 0.0 and g.frac < 1.0 else 0.0
+	g.drops = _whole(g.get("drops"), 0, GrowTable.DROPS.size() - 1, 0)
+	g.room = _whole(g.get("room"), 1, GrowTable.CAT_POOP.size(), 1)
+	g.close = _whole(g.get("close"), 0, GrowTable.CAT_CLOSE, 0)
+	if not g.get("close_day") is String or not _is_day(g.close_day) or (g.close_day != "" and _days_between(_today(), g.close_day) > 2):
+		g.close_day = ""
+	var known: Array = g.cats if g.get("cats") is Array else []
+	g.cats = known.filter(func(c: Variant) -> bool: return c is Array and c.size() == 2 and c[0] is String and (c[1] is int or c[1] is float) and is_finite(c[1]))
 	g.bowl = _whole(g.get("bowl"), 0, 1000000000000, 0)
 	var tended := {}
 	if g.get("tend") is Dictionary:
@@ -618,7 +682,7 @@ static func _wear(g: Dictionary) -> void:
 	var own: Dictionary = GameSave.d.own
 	for kind: String in ["box", "litter"]:
 		var best := 0
-		for it in GrowTable.LIST:
-			if it.kind == kind and it.at <= g.lv and not (kind == "box" and GrowTable.BOX_BUY and GrowTable.BOX_PRICE[int(str(it.id).trim_prefix(kind))] > 0):
+		for it: Dictionary in GrowTable.LIST + GrowTable.BOX_MORE:
+			if it.kind == kind and _opened(it, g) and not (kind == "box" and GrowTable.BOX_BUY and GrowTable.price(it) > 0):
 				best = maxi(best, int(str(it.id).trim_prefix(kind)))
 		own[kind] = maxi(int(own[kind]), mini(best, int(own.box) if kind == "litter" else best))

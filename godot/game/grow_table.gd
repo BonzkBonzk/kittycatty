@@ -14,7 +14,7 @@ const UPS_A_DAY := 1                                            # 第一天不�
 # ---- 金币 ----
 ## 签到卡：7 格，每格的金币，要一天比一天多。最后一格不看这里，看下面的礼物
 const LOGIN: Array[int] = [5, 10, 15, 20, 25, 30, 0]
-const POOP: Array[float] = [1.5, 1.75, 2.0, 2.25, 2.5]       # 每坨（中等体型），照猫砂盆 0 到 4 级。合并时放进 ShopItems.BOX 的 coins
+const POOP: Array[float] = [1.5, 1.75, 2.0, 2.25, 2.5]       # 平均一坨（大便和尿团一起算），照猫砂盆 0 到 4 级。看 YardGrow.poop_worth()
 ## 连续签满 7 格就送一样小店里的装饰，隔天换新卡、换一样。从这几档里随机抽（解锁了、还没有的），要连猫会用的也送就加 "act"
 static var LOGIN_GIFT: Array[String] = ["first", "plain"]
 const LOGIN_NONE := 50                                          # 没有可以送的，签满就给这么多金币
@@ -72,7 +72,7 @@ const PRICE := {
 }
 
 ## 猫会用的东西：几级（含）以上解锁的卖多少。猫多了赚得也多，所以慢慢涨，存一样都差不多久
-const ACT_UP := {24: 600, 38: 700, 52: 800, 68: 900}
+const ACT_UP := {20: 600, 28: 700, 36: 800, 42: 900}
 
 # ---- 铲子：跟盆和砂一样，升到就自动换。只省力气，不会多给金币 ----
 ## carry = 比猫砂的 carry 多装几坨；wide = 左右多远碰得到便便（点）；dig = 要划的距离乘以多少
@@ -83,21 +83,35 @@ const SHOVEL: Array[Dictionary] = [
 ]
 
 # ---- 几只猫、大便和猫砂盆 ----
-## 第 1 到 5 只猫：全部加起来一天几坨、每坨的金币乘多少。再多就照 5 只算
+## 第 1 到 5 只猫：全部加起来一天几坨（大便加尿团）、每坨的金币乘多少。再多就照 5 只算
 const CAT_POOP: Array[float] = [6.0, 8.5, 11.0, 13.5, 16.0]
 const CAT_COIN: Array[float] = [1.0, 1.2, 1.3, 1.4, 1.4]
-## 盆放得下几坨，照 0 到 4 级：草坪、旧纸箱（1 只猫刚好）、塑料盆（2 只）、木边大盆（3 只）、猫厕所（5 只）
-const BOX_HOLD: Array[int] = [5, 6, 9, 12, 16]
-const LAWN := 3                                                 # 盆满了，草坪上最多再露出几坨。再多的不会出现，也就赚不到
-const POOP_DAYS := 1.5                                          # 最多积几天的份，不然隔几天才来反而赚更多
+## 照这个顺序轮流：3 坨里 1 坨大便、2 团尿，所以一只猫一天约 2 坨大便、4 团尿。尿团只在盆里
+const DROPS: Array[String] = ["pee", "poop", "pee"]
+const DROP_COIN := {"poop": 1.5, "pee": 0.75}                    # 乘在 POOP 上；一天加起来跟全部同价一样
+## 盆放得下几坨（大便加尿团），照 0 到 4 级：没有盆、旧纸箱（1 只猫刚好）、塑料盆（2 只）、木边大盆（3 只）、猫厕所（5 只）
+const BOX_HOLD: Array[int] = [0, 6, 9, 12, 16]
+## 盆满了，大便会拉到草坪，尿就不出现。草坪最多几坨，照几天没来清理：每天来、漏 1 天、漏 2 天、漏 3 天以上
+const LAWN: Array[int] = [2, 2, 3, 5]
 ## 跟人不熟的猫有时不去盆，拉在草坪上：[好感, 拉在草坪的机会]，中间的照比例。不知道好感就用 LAWN_ANY
 const LAWN_LOVE := [[0.0, 0.5], [50.0, 0.2], [80.0, 0.03]]
 const LAWN_ANY := 0.2
-## 盆怎么升级：true = 等级到了可以升级，付金币（BOX_PRICE）才换上，0 的自动换；false = 全部自动换
+## 可以加一只猫：最新来的那只跟人最熟（好感到 CAT_LOVE）的日子，加起来有 CAT_CLOSE 天。中间掉下来只是暂停，不会重算
+## 不能写在画面上，只给「有新猫可以来」
+const CAT_LOVE := 95.0                                          # 满分 100；饿一两天会掉一点，所以留余地
+const CAT_CLOSE := 7
+const CAT_DAYS := 27                                            # 照顾规则还没接上、不知道好感的时候：玩了几天就当作最熟
+## 盆跟着猫开放：可以有第几只猫（cats）的时候，就可以升级到这个盆。旧纸箱在下面的 LIST，2 级就有
+static var BOX_MORE: Array[Dictionary] = [
+	{"id": "box2", "name": "塑料盆", "cats": 2, "kind": "box", "ready": true, "when": "第二只猫来的时候"},
+	{"id": "box3", "name": "木边大盆", "cats": 3, "kind": "box", "ready": true, "when": "第三只猫来的时候"},
+	{"id": "box4", "name": "猫厕所", "cats": 4, "kind": "box", "ready": true, "when": "第四只猫来的时候"},
+]
+## 盆怎么升级：true = 开放了还要付金币（BOX_PRICE）才换上，0 的自动换；false = 开放了就自动换
 static var BOX_BUY := true
 const BOX_PRICE: Array[int] = [0, 0, 300, 600, 1000]
 
-## 每样东西。at = 几级；kind：litter / shovel 升到就自动换上，box 升到就可以花金币升级，way = 新玩法，deco = 装饰、place = 庭院（这两种用金币买）
+## 每样东西。at = 几级；kind：litter / shovel 升到就自动换上，box 只有旧纸箱在这里，其他在 BOX_MORE，way = 新玩法，deco = 装饰、place = 庭院（这两种用金币买）
 ## 要加新的，照样子写一行，放在同等级附近就好；写错了 check_grow 会说哪一行。on = 戴在猫的哪里（neck / head / face / body），没有就是摆在庭院
 ## tier = 上面哪一档；要单独定价就多写 "price"。ready = 图、动作、画面都接好了；false 的不会显示，也不能买
 static var LIST: Array[Dictionary] = [
@@ -109,7 +123,6 @@ static var LIST: Array[Dictionary] = [
 	{"id": "cushion", "name": "软坐垫", "at": 6, "kind": "deco", "tier": "act", "ready": false, "say": "猫会在上面打瞌睡"},
 	{"id": "arrange", "name": "布置庭院", "at": 8, "kind": "way", "ready": false},
 	{"id": "pinwheel", "name": "小风车", "at": 8, "kind": "deco", "tier": "plain", "ready": false, "say": "点一下就会转"},
-	{"id": "box2", "name": "塑料盆", "at": 10, "kind": "box", "ready": true},
 	{"id": "scratcher", "name": "猫抓板", "at": 10, "kind": "deco", "tier": "act", "ready": false, "say": "猫会在上面伸懒腰"},
 	{"id": "album", "name": "收集册", "at": 12, "kind": "way", "ready": false},
 	{"id": "blanket", "name": "野餐垫", "at": 12, "kind": "deco", "tier": "act", "ready": false, "say": "猫会躺在上面睡"},
@@ -121,7 +134,6 @@ static var LIST: Array[Dictionary] = [
 	{"id": "crab_cactus", "name": "蟹爪兰", "at": 18, "kind": "deco", "tier": "plain", "ready": false, "say": "粉红的花，一串一串垂下来"},
 	{"id": "watering", "name": "浇花", "at": 20, "kind": "way", "ready": false},
 	{"id": "collar", "name": "铃铛项圈", "at": 20, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "走路会叮铃响"},
-	{"id": "box3", "name": "木边大盆", "at": 22, "kind": "box", "ready": true},
 	{"id": "tent", "name": "小帐篷", "at": 22, "kind": "deco", "tier": "act", "ready": false, "say": "猫会钻进去，只露出头"},
 	{"id": "bandana", "name": "小领巾", "at": 24, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "绑在脖子上"},
 	{"id": "shovel1", "name": "宽口铲", "at": 24, "kind": "shovel", "ready": false},
@@ -133,7 +145,6 @@ static var LIST: Array[Dictionary] = [
 	{"id": "cat_tree", "name": "猫爬架", "at": 30, "kind": "deco", "tier": "act", "ready": false, "say": "猫会爬上去坐着看庭院"},
 	{"id": "bench", "name": "长椅", "at": 32, "kind": "deco", "tier": "plain", "ready": false, "say": "猫会趴在椅子下面"},
 	{"id": "sakura", "name": "樱花树", "at": 32, "kind": "deco", "tier": "plain", "ready": false, "say": "花瓣慢慢飘下来"},
-	{"id": "box4", "name": "猫厕所", "at": 35, "kind": "box", "ready": true},
 	{"id": "bow", "name": "蝴蝶结", "at": 35, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "戴在脖子上"},
 	{"id": "wood_fence", "name": "木栅栏", "at": 37, "kind": "deco", "tier": "plain", "ready": false, "say": "猫会躲在后面露出半只"},
 	{"id": "stripes", "name": "条纹上衣", "at": 37, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "蓝白一条一条"},

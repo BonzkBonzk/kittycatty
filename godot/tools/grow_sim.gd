@@ -11,8 +11,8 @@ static var quiet := false
 static var body := "mid"
 static var food := true                                 # 要不要付猫粮
 static var trick := false                              # 买完东西后先补猫粮、再领今天的金币，看能省多少
-## 假设第几级有几只猫（设计没写什么时候来第几只，只说能专心照顾 1 到 3 只）
-const CATS := {20: 2, 35: 3, 50: 4, 65: 5}
+## 好感的简单算法，数字照 PR 23 的 care.gd：摸 2、玩 1、喂 0.5，再加盆的；吃饱撑 25 小时，之后每小时掉 0.05。play_too = 逗猫棒做好了
+static var play_too := true
 static var buy_box := "first"                           # first 先存钱升盆、last 装饰买光才升、never 一直不升
 static var many := true
 static var good := true                                 # 猫照顾得好不好（吃饱、干净、体型适中）
@@ -26,30 +26,25 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 	while S.day_of(S.fake_now) == S.day_of(S.fake_now + 3 * 3600):
 		S.fake_now += 60
 	S.d = S.fresh()
-	S.d.cats = {"c1": {"body": body}}
+	S.d.cats = {"c1": {"body": body, "love": 10.0, "care": {}}}
 	CatBowl.empty()
-	var out := {"lv": {}, "new": [], "buy": {}, "idle": 0, "most": 0, "earn": 0, "acts": 0, "visits": 0, "last": 1, "at30": [], "weeks": [], "free": 0, "mend": 0, "worth": 0, "food": 0, "gratis": 0, "lost": 0, "box": {}, "net": [0]}
-	var pile := 1
-	var left_over := 0.0
+	var out := {"lv": {}, "new": [], "buy": {}, "idle": 0, "most": 0, "earn": 0, "acts": 0, "visits": 0, "last": 1, "at30": [], "weeks": [], "free": 0, "mend": 0, "worth": 0, "food": 0, "gratis": 0, "lost": 0, "box": {}, "cats": [], "cat_lv": [], "net": [0]}
+	var pile := {"poop": 1, "pee": 0, "lawn": 1}
+	var last := 1
 	var frac := 0.0
 	var spent := 0
 	for day in range(1, days):
 		if day > 1:
-			left_over += G.poop_day()
-			var more := int(left_over)
-			left_over -= more
-			out.lost += maxi(0, pile + more - G.poop_most())
-			pile = mini(G.poop_most(), pile + more)
+			_fill(pile, day - 1, day, last, out)
 			S.fake_now += 86400
 		if (every is Array and (day - 1) % 7 + 1 in every) or (every is int and (day - 1) % every != 0):
 			continue
 		out.visits += 1
-		if many:
-			for from: int in CATS:
-				if G.level() >= from:
-					for i in range(S.d.cats.size(), CATS[from]):
-						S.d.cats["c%d" % (i + 1)] = {"body": body}
-		out.acts += pile + 4                              # 摸、喂、玩、铲完
+		for id: String in S.d.cats:
+			var c: Dictionary = S.d.cats[id]
+			c.love = maxf(0.0, c.love - 0.05 * maxf(0.0, (day - last) * 24.0 - 25.0))
+		last = day
+		out.acts += pile.poop + pile.pee + 4                              # 摸、喂、玩、铲完
 		var fresh := false
 		if trick:
 			spent += _feed(out)
@@ -67,14 +62,20 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 			out.free += 1
 			out.worth += GrowTable.price(sign.item)
 			fresh = true
-		frac += pile * G.poop_worth() + (10 if day == 1 else 0)
-		for i in pile:
+		frac += pile.poop * G.poop_worth("poop") + pile.pee * G.poop_worth("pee") + (10 if day == 1 else 0)
+		for i in pile.poop + pile.pee:
 			if randf() < 0.05:
 				frac += [5, 10, 20].pick_random()
 		S.d.coins += int(frac)
 		frac -= int(frac)
-		pile = 0
+		pile = {"poop": 0, "pee": 0, "lawn": 0}
 		G.tend(good, [{"fed": good, "fit": good and body == "mid"}])
+		for id: String in S.d.cats:
+			S.d.cats[id].love = minf(100.0, S.d.cats[id].love + 2.5 + (1.0 if play_too else 0.0) + ShopItems.BOX[int(S.d.own.box)].love)
+		if many and G.can_add_cat():
+			S.d.cats["c%d" % (S.d.cats.size() + 1)] = {"body": body, "love": 10.0, "care": {}}
+			out.cats.append(day)
+			out.cat_lv.append(G.level())
 		var got := []
 		for w in G.DOES:
 			got.append(G.did(w))
@@ -120,6 +121,44 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 	out.last = G.level()
 	return out
 
+## 从第 from 天到第 to 天，猫上的厕所一坨一坨放进去；last = 上次哪一天清理完
+func _fill(pile: Dictionary, from: int, to: int, last: int, out := {}) -> void:
+	var rate := YardGrow.poop_day()
+	for i in range(int(from * rate), int(to * rate)):
+		var love: float = GameSave.d.cats.values()[-1].love
+		var got := YardGrow.drop(pile.poop + pile.pee, pile.lawn, (i + 1) / rate - last, love)
+		if got.where == "":
+			if not out.is_empty():
+				out.lost += 1
+			continue
+		pile[got.kind] += 1
+		pile.lawn += 1 if got.where == "lawn" else 0
+
+## 没来几天，草坪上几坨
+func lawns() -> void:
+	GameSave.key = "kittycatty_grow_sim"
+	GameSave.d = GameSave.fresh()
+	YardGrow.open()
+	print("草坪上几坨（全部几坨）。猫很熟，所以只有盆满了才会拉到草坪")
+	for one in [true, false]:
+		for box in range(1, 5):
+			GameSave.d.own.box = box
+			var n: int = 1 if one else [0, 1, 2, 3, 5][box]
+			GameSave.d.cats = {}
+			for i in n:
+				GameSave.d.cats["c%d" % i] = {"body": "mid", "love": 100.0, "care": {}}
+			var row := []
+			for missed in [0, 1, 2, 3, 7]:
+				var lawn := 0.0
+				var all := 0.0
+				for start in 30:                                       # 从不同的日子开始，取平均
+					var pile := {"poop": 0, "pee": 0, "lawn": 0}
+					_fill(pile, start, start + missed + 1, start)
+					lawn += pile.lawn / 30.0
+					all += (pile.poop + pile.pee) / 30.0
+				row.append("漏 %d 天 %.1f（%.0f）" % [missed, lawn, all])
+			print("  ", ["", "旧纸箱", "塑料盆", "木边大盆", "猫厕所"][box], "，", n, " 只猫：", "，".join(row))
+
 func _feed(out: Dictionary) -> int:
 	if not food or not CatBowl.empty():
 		return 0
@@ -154,6 +193,7 @@ func show(title: String, every: Variant, jobs: int) -> void:
 	print("  猫粮共 %d，一个月 %.0f，占赚的 %.0f%%；免费补了 %d 次；扣掉之后存 300 要 %.1f 天，存 500 要 %.1f 天" % [all[0].food, 30.0 * all[0].food / (days - 1), 100.0 * all[0].food / coin, all[0].gratis, 300 / (a - float(all[0].food) / (days - 1)), 500 / (a - float(all[0].food) / (days - 1))])
 	print("  每次来约 %.0f 个操作，全部共 %d 个" % [float(all[0].acts) / visits, all[0].acts])
 	print("  头 7 天有新东西 %d 天；最久几天没新东西：头 30 天 %d，30 到 90 天 %d，90 天以后 %d" % [m.call(func(o: Dictionary) -> int: return o.new.filter(func(d: int) -> bool: return d <= 7).size()), m.call(func(o: Dictionary) -> int: return gap(o.new, 1, 29)), m.call(func(o: Dictionary) -> int: return gap(o.new, 30, 89)), m.call(func(o: Dictionary) -> int: return gap(o.new, 90, 169))])
+	print("  第 2 只起第几天来：%s，那时几级：%s" % [all[0].cats, all[0].cat_lv])
 	print("  大便放不下、没出现的共 %d 坨；换盆第几天：%s" % [all[0].lost, all[0].box])
 	print("  来了却没东西可买 %d 次，那时最多存着 %d" % [m.call(func(o: Dictionary) -> int: return o.idle), m.call(func(o: Dictionary) -> int: return o.most)])
 	var small := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.kind == "deco" and it.at <= 50)
@@ -172,7 +212,7 @@ func show(title: String, every: Variant, jobs: int) -> void:
 		print("  第几天买到：", ", ".join(GrowTable.LIST.filter(YardGrow.sells).map(func(it: Dictionary) -> String: return "%s %s" % [it.name, str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0))).replace("0", "还没") if m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)) == 0 else str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)))])))
 
 ## 参数：--long 看 450 天  --act 第 7 天送连互动档  --all 也看隔几天来的
-##       --bad 猫照顾不好  --one 一直只有 1 只猫  --boxlast 先买装饰后升盆  --boxnever 一直不升盆  --boxauto 盆自动换  --fat 胖猫  --nofood 不付猫粮  --trick 先补猫粮再领金币  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
+##       --bad 猫照顾不好  --one 一直只有 1 只猫  --noplay 逗猫棒还没做好  --boxlast 先买装饰后升盆  --boxnever 一直不升盆  --boxauto 盆自动换  --lawn 没来几天草坪上几坨  --three 只看做 3 个任务的  --fat 胖猫  --nofood 不付猫粮  --trick 先补猫粮再领金币  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
 ## 补签划不划算：平均一个月（头 5 个月）
 func compare() -> void:
 	quiet = true
@@ -196,11 +236,21 @@ func _init() -> void:
 	body = "fat" if "--fat" in arg else "mid"
 	GrowTable.BOX_BUY = not "--boxauto" in arg
 	buy_box = "last" if "--boxlast" in arg else ("never" if "--boxnever" in arg else "first")
+	play_too = not "--noplay" in arg
 	many = not "--one" in arg
 	food = not "--nofood" in arg
 	trick = "--trick" in arg
+	if "--lawn" in arg:
+		lawns()
+		quit()
+		return
 	if "--mend" in arg:
 		compare()
+		quit()
+		return
+	if "--three" in arg:
+		show("每天来，做 3 个任务", 1, 3)
+		show("两天来一次，做 3 个任务", 2, 3)
 		quit()
 		return
 	if not "--only6" in arg:
