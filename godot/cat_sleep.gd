@@ -46,7 +46,7 @@ func _haunch(pic: MeshInstance2D, id: String, up: float) -> void:
 	if pic.get_meta("up", -1.0) == up:
 		return
 	pic.set_meta("up", up)
-	const NX := 32
+	const NX := 48
 	const NY := 4
 	var size: Vector2 = pic.texture.get_size()
 	var at := PackedVector2Array()
@@ -59,6 +59,7 @@ func _haunch(pic: MeshInstance2D, id: String, up: float) -> void:
 			var over := _ground(id) - p.y
 			if over > 0.0:
 				p.y = _ground(id) - over * (1.0 + up * (1.0 - smoothstep(0.22, 0.56, u.x)))
+			p.y -= 400.0 * up * (1.0 - smoothstep(0.12, 0.25, u.x)) * smoothstep(0.0, 160.0, over)          # 尾巴跟着屁股高起来，不会一下子从背上跳到地上
 			uv.append(u)
 			at.append(p)
 			if i < NX and j < NY:

@@ -98,14 +98,14 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 		calm.face.drool = DROOL
 		calm.tail_bow = 0.0                                # 伸懒腰是翘尾巴，累了是垂着
 		hip = pow(clampf((t - LOW + 0.3) / 0.3, 0.0, 1.0), 2.5)
-		calm.tail = lerpf(calm.tail, 0.2, hip)
+		calm.tail = lerpf(calm.tail, 0.5, hip)
 		calm.head_off.y -= 14.0 * hip                      # 屁股一掉，头跟着往上弹一点
 	else:
 		_body.apply(calm, minf(WAKE + up, _body.length), d)
 		var low := 1.0 - ss(0.0, RISE, up)
 		hip = 1.0 - _ease_out(up / RISE)
-		calm.tail = lerpf(1.0, 0.2, low)
-		calm.tail_bow *= 1.0 - low
+		calm.tail = lerpf(TAIL, 1.0, ss(0.0, 0.9, up))          # 尾巴慢慢翘起来
+		calm.tail_bow *= ss(0.0, 1.1, up)
 		calm.sleepy = 1.0 - ss(3.0, 3.6, up)
 		calm.face.slack = 0.8 * low
 		calm.lid = maxf(calm.lid, 0.95 * low)
@@ -124,7 +124,7 @@ func _pictures(t: float) -> Array:
 		if t >= since and t < till:
 			var p := _lay(i, t - since, till - t)
 			p.fx = 1.0 - ss(0.0, 0.3, t - end)
-			p.drool = DROOL * (1.0 - ss(_laid() + 0.5, _laid() + 2.5, t))
+			p.drool = 0.0 if path[i] in ["roll", "belly"] else DROOL * (1.0 - ss(_laid() + 0.5, _laid() + 2.5, t))
 			return [p]
 	return []
 
