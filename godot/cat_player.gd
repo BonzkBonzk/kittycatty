@@ -14,6 +14,7 @@ const ACTIONS := {
 	"idle": preload("res://cat_actions/idle.gd"),
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
+	"meow": preload("res://cat_actions/meow.gd"),
 	"pet": preload("res://cat_actions/pet.gd"),
 	"refuse": preload("res://cat_actions/refuse.gd"),
 }

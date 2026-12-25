@@ -162,6 +162,7 @@ func refresh() -> void:
 		_new.worry = new_face.get("worry", 0.0)
 		_new.gape = new_face.gape
 		_new.oh = new_face.oh
+		_new.meow = new_face.get("meow", 0.0)
 		_new.slack = new_face.slack
 		_fx.bubble_at = Vector2(25, 6)               # 从新鼻子的右下边冒出来，不挡嘴和眼睛
 		_fx.bubble_to = Vector2(0.84, 0.54)

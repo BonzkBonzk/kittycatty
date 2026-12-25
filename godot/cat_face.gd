@@ -32,6 +32,7 @@ var open := 1.0                        # 眼睛
 var gape := 0.0                        # 嘴张多大，1 = 打哈欠最大
 var slack := 0.0                       # 累得嘴合不上：0 端正的小嘴，1 松开、下唇垂下来
 var oh := 0.0                          # 吓一跳，嘴变成小小的圆 o
+var meow := 0.0                        # 喵：两撇小嘴留着，下面张开一个圆圆的 U，比打哈欠宽、短、软
 var blush := 0.6
 var joy := 0.0                         # 醒着、舒服得眯起来：脸颊往上推，眼睛从下面合成 ⌒（睡着不要用）
 var look := Vector2.ZERO               # 眼珠往哪看
@@ -179,6 +180,8 @@ func _muzzle(c: Vector2) -> void:
 		_hole(m + Vector2(0, 0.012 * D), 0.042 * oh, 0.100 * oh, 0.0, 0.6, line, oh)
 	elif s > 0.02:
 		_hole(m - Vector2(0, 0.024 * g * D), lerpf(lerpf(0.030, 0.078, s), 0.152, g), lerpf(0.112 * s, 0.405, g), -0.010 * s * (1.0 - g), g, line, smoothstep(0.0, 0.3, s))
+	if meow > 0.02:
+		_meow_mouth(m, line)
 	var nose := PackedVector2Array()
 	for i in 40:
 		var a := TAU * i / 40.0
@@ -211,6 +214,22 @@ func _hiss(o: Vector2, line: Color) -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-0.026 * D, -0.008 * D * q), at + Vector2(0.026 * D, 0.008 * D * q), at + Vector2(0.003 * D, 0.066 * D * hiss), at + Vector2(-0.003 * D, 0.066 * D * hiss)]), Color("fffaf0"))
 	p.append(p[0])
 	draw_polyline(p, line, 4.5, true)
+
+func _meow_mouth(m: Vector2, line: Color) -> void:
+	var half := lerpf(0.055, 0.088, meow)
+	var deep := 0.150 * meow
+	var p := PackedVector2Array()
+	for i in 25:                                              # 上缘贴着两撇小嘴：中间高、两边垂下来
+		var u := i / 24.0 * 2.0 - 1.0
+		p.append(m + Vector2(u * half * (_far if u > 0.0 else 1.0), 0.038 * minf(1.0, meow * 2.0) * sin(PI * absf(u)) + 0.022 * absf(u)) * D)
+	for i in range(1, 24):                                    # 下缘：圆圆的 U
+		var a := PI * i / 24.0
+		p.append(m + Vector2(cos(a) * half * (_far if a < PI / 2.0 else 1.0), 0.022 + deep * pow(sin(a), 0.8)) * D)
+	draw_colored_polygon(p, MOUTH)
+	_inside(p, m + Vector2(0, 0.022 + deep * 0.95) * D, Vector2(half * 0.72, deep * 0.48) * D, TONGUE)
+	var edge := p.slice(24)
+	edge.append(p[0])
+	draw_polyline(edge, line, 5.0, true)
 
 ## 张开的嘴：上面窄、下面宽，没有往上翘的嘴角，所以不会像在笑。big 0 = 松开的小嘴，1 = 大哈欠
 func _hole(o: Vector2, half: float, deep: float, lean: float, big: float, line: Color, alpha: float) -> void:
