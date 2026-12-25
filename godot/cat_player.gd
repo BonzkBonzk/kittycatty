@@ -13,6 +13,7 @@ const ACTIONS := {
 	"idle": preload("res://cat_actions/idle.gd"),
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
+	"meow": preload("res://cat_actions/meow.gd"),
 }
 const REST := {"sit": "sit", "stand": "idle"}
 

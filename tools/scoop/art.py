@@ -144,6 +144,11 @@ def bloom():return flower3(0,-18,5.4,'cream',18)+tuft(-7,1,1)+tuft(8,1,.9)
 def drop():return shape(smooth([(0,-7),(3.4,0),(2.4,4),(0,5.4),(-2.4,4),(-3.4,0)]),'#d9f0ee','#a9d6d6',(-1,-1),1,.6,.1).replace(C['line'],'#8dbcbc')
 
 # ---------- 牌子和按钮（字由程式写） ----------
+def say():
+    """猫叫的泡泡，原点 = 尾巴尖（靠近嘴）"""
+    t=np.linspace(0,2*np.pi,60,endpoint=False);P=[(62+54*np.sign(np.cos(a))*abs(np.cos(a))**.8,-46+27*np.sign(np.sin(a))*abs(np.sin(a))**.8) for a in t if not 2.05<a<2.62]
+    k=sum(1 for a in t if a<=2.05);P[k:k]=[(24,-13),(10,-5),(0,0),(6,-14)]
+    return shape(smooth(P),'#fffaf0','#f6e6d2',(-4,-5),2.1,2,.5)
 def pill(w,h,r=None,fill='#fff8ec',tail=False,edge='#cf9f78'):
     r=r or h/2;P=wob(poly([(0,0),(w,0),(w,h),(0,h)],r*1.72),.9,26);d=soft(P+[0,3.5],'#a07850',.2,3.5)
     s=f'<polygon points="{f(P)}" fill="{fill}"/>'+line(P,2.9,col=edge)
@@ -216,7 +221,7 @@ def hint():return ''.join(f'<path d="M{x} {y-r}Q{x} {y} {x+r} {y}Q{x} {y} {x} {y
 # 名字：(画法, 原点以左、以上、以右、以下各留多少)
 FULL=(0,0,430,932);WIDE=(60,40,490,972)
 S=dict(bg=(bg,WIDE),shade=(shade,WIDE),lawn=(spots,FULL),bald=(bald,FULL),box1=(box1,FULL),box2=(box2,FULL),box3=(box3,FULL),box4=(box4,FULL),roof_b=(roof_b,(112,120,112,24)),roof_f=(roof_f,(128,186,128,24)),stain_g=(lambda:stain(-1),(50,26,50,26)),can=(can,(20,130,170,70)),rake=(rake,(52,18,52,138)),bag=(bag,(90,130,60,50)),bloom=(bloom,(16,30,18,8)),drop=(drop,(6,10,6,8)),
- card=(lambda:pill(236,112,26,tail=True),(8,8,244,134)),go=(lambda:pill(206,44,fill='#f0c3a6',edge='#c8936a'),(8,8,214,58)),note=(lambda:pill(214,40,tail=True),(8,8,222,62)),coins=(lambda:pill(112,44),(8,8,120,58)),hintbar=(lambda:pill(210,38),(8,8,218,52)),chip=(lambda:pill(92,40),(8,8,100,54)),chip_on=(lambda:pill(92,40,fill='#f0c3a6',edge='#c8936a'),(8,8,100,54)),sheet=(lambda:pill(390,440,30),(8,8,398,456)),row=(lambda:pill(354,132,22,fill='#fdf0df'),(8,8,362,146)),
+ say=(lambda:say(),(10,86,136,96)),card=(lambda:pill(236,112,26,tail=True),(8,8,244,134)),go=(lambda:pill(206,44,fill='#f0c3a6',edge='#c8936a'),(8,8,214,58)),note=(lambda:pill(214,40,tail=True),(8,8,222,62)),coins=(lambda:pill(112,44),(8,8,120,58)),hintbar=(lambda:pill(210,38),(8,8,218,52)),chip=(lambda:pill(92,40),(8,8,100,54)),chip_on=(lambda:pill(92,40,fill='#f0c3a6',edge='#c8936a'),(8,8,100,54)),sheet=(lambda:pill(390,440,30),(8,8,398,456)),row=(lambda:pill(354,132,22,fill='#fdf0df'),(8,8,362,146)),
  poop0=(lambda:poop(0),(34,62,34,8)),poop1=(lambda:poop(1),(36,56,36,8)),poop2=(lambda:poop(2),(36,46,36,8)),poop3=(lambda:poop(3),(42,80,42,8)),
  grassy=(lambda:mound(-1),(50,38,50,16)),grassy2=(lambda:mound(-2),(50,38,50,16)),grassy3=(lambda:mound(-3),(50,38,50,16)),scoop=(scoop,(42,36,42,120)),pail_b=(lambda:pail_b()+pail_lid(),(56,136,62,16)),pail_f=(pail_f,(50,80,50,12)),
  coin=(coin,(17,17,17,17)),find_sock=(find_sock,(17,42,30,12)),find_yarn=(find_yarn,(20,34,50,8)),find_fish=(find_fish,(26,28,32,6)),find_bell=(find_bell,(18,38,18,6)),hint=(hint,(12,18,22,12)))

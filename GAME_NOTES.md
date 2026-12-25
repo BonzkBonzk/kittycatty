@@ -6,7 +6,7 @@
 最后更新 2026-12-25（马来西亚时间）：**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版，之后可能再调。**
 - https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走路 → 跑 → 站 → 5 种睡姿 → 打瞌睡、站起、伸懒腰 → 自己走路（`main.gd`）。
 - https://bonzkbonzk.github.io/kittycatty/play/curve/ ：同一只猫，有按钮，可以单独看每个动作。
-- https://bonzkbonzk.github.io/kittycatty/play/scoop/ ：**铲屎样片（等我看）**：草坪、塑料盆、猫厕所。数值只在 `godot/game/items.gd`，存档 `game/save.gd`，玩法 `scoop/scoop.gd`，图 `tools/scoop/art.py`（程式画），导出 `tools/scoop/publish.sh`。
+- https://bonzkbonzk.github.io/kittycatty/play/scoop/ ：**铲屎样片（我 12-25 说「好先暂定」）**；等我看：清理完猫看着你「喵」（`cat_actions/meow.gd`，PR 16）。数值只在 `godot/game/items.gd`，存档 `game/save.gd`，玩法 `scoop/scoop.gd`，图 `tools/scoop/art.py`（程式画），导出 `tools/scoop/publish.sh`。
 - 旧画风的定版（walk-v1、sleep-v1）场景和图还在仓库，只是不放进网页。
 
 **2026-12-24 方向更正（我说的）：我只是要改画风，动作参考之前的**（play/ 的 Godot 版：走路 + 5 种睡姿已定版，加旧的打瞌睡）。表情参考 Drive「KittyCatty 素材」。不要再给曲线猫重新设计动作。**画风我选了四格图（浅棕软线、有光影）**。
@@ -76,5 +76,5 @@
   - **导出只用 tools/curve/publish.sh**：录真游戏 → check.py 自动量 → 不合格不导出。我指出过的每种毛病都要加进 check.py；量不出的（像不像真猫、表情）给我看之前自己整段先挑一遍。
   - 没测：iPhone 流畅度（云端用手机尺寸点过，正常）。没试：大动作（翻肚）、胖瘦、换毛色（现在是贴图，换色要用着色器）。
   - 之后：胖瘦和毛色变体。
-- 铲屎：我说可以 → 接进庭院、细修小店和其他等级的图；之后加猫捣乱、收集册。
+- 铲屎：接进庭院、细修小店和其他等级的图；之后加猫捣乱、收集册。
 - 还欠：ART_IDS.md 补 12-09 的 Canva 编号。

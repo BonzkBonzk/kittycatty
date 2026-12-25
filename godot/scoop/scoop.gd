@@ -64,6 +64,8 @@ var _door := Polygon2D.new()             # 猫厕所的门洞：猫坐在里面�
 var _cat := CurveCat.new()
 var _player: CatPlayer
 var _watch := Watch.new()
+var _meow: MeowAction
+var _said := 0                            # 叫到第几声
 var _snd := {}
 
 ## 猫坐着看铲子：眼睛跟着走，头轻轻跟一点
@@ -91,7 +93,7 @@ func _ready() -> void:
 	_ui.draw.connect(_draw_ui)
 	_player = CatPlayer.new(_cat)
 	_player.act = _watch
-	for n in ["dig0", "dig1", "dig2", "pop", "whoosh", "plop", "coin", "find", "done", "water0", "water1", "water2", "tap", "sprinkle"]:
+	for n in ["dig0", "dig1", "dig2", "pop", "whoosh", "plop", "coin", "find", "done", "water0", "water1", "water2", "tap", "sprinkle", "meow0", "meow1", "meow2"]:
 		var a := AudioStreamPlayer.new()
 		a.stream = load("res://art/scoop/snd/%s.wav" % n)
 		a.max_polyphony = 3
@@ -141,6 +143,7 @@ func open(at: Vector2, k: float) -> void:
 	tool_in = 0.0
 	hint = ""
 	_go("in")
+	_player.act = _watch
 	_step_cat(0.0)
 
 static func where(e: Dictionary) -> Vector2:
@@ -250,7 +253,8 @@ func _process(dt: float) -> void:
 			stats.clean += dt
 			_new_sand(dt)
 		"end":
-			if since > 2.3:
+			_talk()
+			if since > _meow.length + 0.15:
 				_go("out")
 		"out":
 			zoom = maxf(0.0, zoom - dt / 0.6)
@@ -293,7 +297,7 @@ func _step_cat(dt: float) -> void:
 	var c := _cat.position + Vector2(400, 340) * _cat.scale.x
 	var to := (tool - c).limit_length(300.0) / 300.0
 	if state in ["in", "end", "out"]:
-		to = Vector2(0.3, 0.1)
+		to = Vector2.ZERO if _player.act == _meow else Vector2(0.3, 0.1)
 	_watch.eye = _watch.eye.lerp(Vector2(to.x * 7.0, to.y * 6.0), 1.0 - exp(-dt * 7.0))
 	_watch.perk = maxf(0.0, _watch.perk - dt * 2.0)
 	_player.step(dt)
@@ -529,9 +533,27 @@ func _bag() -> Vector2:
 func _finish() -> void:
 	GameSave.cleaned()
 	play("done")
-	_watch.perk = 1.0
+	_said = 0
+	_meow = MeowAction.new(kind_of_meow(), _watch.eye, _watch.perk)
+	_player.act = _meow
+	_player.t = 0.0
+	_player.clock = CatPlayer.LOOK_ROUND * 2.0 - _meow.length          # 叫完刚好从「安静看着你」接下去，不会马上又眨眼
 	for i in 16:
 		bits.append({"k": "star", "p": Vector2(randf_range(70, 360), randf_range(480, 720)), "v": Vector2(0, -26), "t": -randf_range(0.0, 0.7), "life": randf_range(0.6, 1.1), "s": randf_range(0.5, 1.1)})
+
+## 每次清理完叫法不一样，不连续两次一样
+static var _last := -1
+static func kind_of_meow() -> int:
+	var e := OS.get_environment("SCOOP_MEOW")                # 录影检查用
+	_last = int(e) if e != "" else (_last + randi_range(1, 2)) % 3 if _last >= 0 else randi() % 3
+	return _last
+
+## 嘴一张开就出声，手机静音也看得到泡泡
+func _talk() -> void:
+	if _said < _meow.mews.size() and _player.act == _meow and _player.t >= _meow.mews[_said].at:
+		play(_meow.mews[_said].snd)
+		_said += 1
+		Input.vibrate_handheld(15)
 
 func _in_sand(p: Vector2) -> bool:
 	return Geometry2D.is_point_in_polygon(p, PackedVector2Array(SAND_EDGE))
@@ -643,6 +665,7 @@ func _draw_over() -> void:
 		if b.t >= 0.0:
 			_draw_bit(ci, b)
 	_draw_tool(ci)
+	_draw_say(ci)
 
 func _draw_ground(ci: CanvasItem, q: Dictionary) -> void:
 	var sway: float = sin(clock * 34.0) * 0.12 * q.wob
@@ -712,6 +735,21 @@ func _draw_tool(ci: CanvasItem) -> void:
 	if state == "sand":
 		var a := smoothstep(0.0, 0.12, since) * (1.0 - smoothstep(0.9, 1.0, since / _pour()))
 		ScoopKit.put(ci, "bag", _bag(), Vector2.ONE, 0.06 * sin(clock * 22.0), Color(1, 1, 1, a))
+
+func _draw_say(ci: CanvasItem) -> void:
+	if state != "end" or _player.act != _meow:
+		return
+	var t: float = _player.t - _meow.mews[0].at
+	var a := smoothstep(0.0, 0.10, t) * (1.0 - smoothstep(1.15, 1.35, t))
+	if a <= 0.0:
+		return
+	var k := (0.88 if box != 4 else 0.84) * smoothstep(0.0, 0.10, t) * (1.0 + 0.14 * sin(PI * clampf(t / 0.28, 0.0, 1.0)))
+	var p: Vector2 = _cat.transform * (_cat._head_xf() * CurveCat.NOSE) + (Vector2(58, 2) if box != 4 else Vector2(38, -20))
+	ScoopKit.put(ci, "say", p, Vector2(k, k), 0.0, Color(1, 1, 1, a))
+	ci.draw_set_transform(p, -0.05, Vector2(k, k))
+	var s: String = _meow.says
+	ci.draw_string(ScoopKit.font(), Vector2(62.0 - ScoopKit.text_w(s, 28) / 2.0, -36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(ScoopKit.INK, a))
+	ci.draw_set_transform(Vector2.ZERO)
 
 func _draw_ui() -> void:
 	var ci := _ui
