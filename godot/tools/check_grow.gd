@@ -1,0 +1,262 @@
+extends SceneTree
+## 庭院等级和装饰的检查：godot4 --headless --path godot --script res://tools/check_grow.gd
+var bad := 0
+var S := GameSave
+var G := YardGrow
+var T := 0
+const D := 86400
+
+func ok(name: String, yes: bool) -> void:
+	if not yes:
+		bad += 1
+	print("合格  " if yes else "不合格  ", name)
+
+func fresh(coins := 0) -> Dictionary:
+	S.fake_now = T
+	S.d = S.fresh()
+	S.d.coins = coins
+	G.open()
+	return S.d.grow
+
+func at(lv: int, coins := 0) -> Dictionary:
+	var g := fresh(coins)
+	g.lv = lv
+	g.days = 30
+	G.open()
+	return g
+
+func day_all() -> Array:
+	return G.DOES.map(func(w: String) -> Dictionary: return G.did(w))
+
+func reopen() -> void:
+	S.save()
+	S.load_all()
+	G.open()
+
+func ids(list: Array) -> Array:
+	return list.map(func(it: Dictionary) -> String: return it.id)
+
+func _init() -> void:
+	S.key = "kittycatty_grow_test"
+	for k in ["", "_bak", "_bad"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://kittycatty_grow_test%s.json" % k))
+	T = 1798000000
+	while S.day_of(T) == S.day_of(T - 60):
+		T += 60 - T % 60 if T % 60 else 60
+	T += 9 * 3600                                        # 当地早上 9 点
+	G.all_ready = true
+	table()
+	doing()
+	clock()
+	shop()
+	preview()
+	broken()
+	G.all_ready = false
+	print("全部合格" if bad == 0 else "%d 项不合格" % bad)
+	quit(1 if bad else 0)
+
+func table() -> void:
+	var seen := {}
+	var last := 0
+	var fine := true
+	var per := {}
+	for it in GrowTable.LIST:
+		fine = fine and not seen.has(it.id) and it.at >= last and it.at > 1 and it.name != "" and it.kind in ["box", "litter", "way", "deco", "place"]
+		seen[it.id] = true
+		last = it.at
+		per[it.at] = per.get(it.at, 0) + 1
+	ok("表：没有重复、照等级排、种类都认识", fine)
+	ok("表：每次解锁 1 到 2 样", per.values().all(func(n: int) -> bool: return n <= 2))
+	ok("表：要卖的都有价钱，其他没有", GrowTable.LIST.all(func(it: Dictionary) -> bool: return (GrowTable.price(it) > 0) == G.sells(it)))
+	ok("表：要卖的都有一句说明，而且没写到好感", GrowTable.LIST.all(func(it: Dictionary) -> bool: return not G.sells(it) or (it.get("say", "") != "" and not "好感" in it.say)))
+	var fine2 := true
+	for kind in ["box", "litter"]:
+		var own := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.kind == kind)
+		var real: Array = ShopItems.LIST[kind]
+		fine2 = fine2 and own.size() == real.size() - 1
+		for i in own.size():
+			fine2 = fine2 and own[i].id == kind + str(i + 1) and own[i].name == real[i + 1].name
+	ok("表：盆和砂的名字、数目跟铲屎的一样", fine2)
+	fine = true
+	for lv in range(1, 60):
+		at(lv)
+		fine = fine and S.d.own.litter <= S.d.own.box
+	ok("每一级：砂都不会比盆高级", fine)
+	fine = true
+	for i in range(3, GrowTable.NEED.size()):
+		fine = fine and GrowTable.need(i + 1) >= GrowTable.need(i)
+	ok("升级越后面越慢，之后一样", fine and GrowTable.need(500) == GrowTable.NEED_LAST)
+
+func doing() -> void:
+	var g := fresh()
+	var r := day_all()
+	ok("第 1 天：全部做完到 3 级", G.level() == 3)
+	ok("第 1 天：升 2 级那次有旧纸箱和木箱", r.any(func(x: Dictionary) -> bool: return x.ups.any(func(u: Dictionary) -> bool: return u.level == 2 and ids(u.items) == ["box1", "crate"] and u.gift == 0)))
+	ok("第 1 天：旧纸箱自动换上", S.d.own.box == 1 and S.d.own.litter == 0)
+	ok("没有解锁的等级送金币", r.any(func(x: Dictionary) -> bool: return x.ups.any(func(u: Dictionary) -> bool: return u.level == 3 and u.items.is_empty() and u.gift == GrowTable.GIFT)))
+	var total: int = GrowTable.COINS.values().reduce(func(a: int, b: int) -> int: return a + b)
+	ok("第 1 天：金币 = 互动加礼物", S.d.coins == total + GrowTable.GIFT)
+	var was := JSON.stringify(S.d)
+	for i in 50:
+		S.fake_now = T + i * 600
+		day_all()
+	ok("同一天再做 50 次：什么都不会多", JSON.stringify(S.d) == was)
+	ok("不认识的事：不算", G.did("fly").xp == 0 and G.did("").coins == 0)
+	var days := {1: G.level()}
+	for d in range(2, 171):
+		S.fake_now = T + (d - 1) * D
+		var before := G.level()
+		day_all()
+		if G.level() - before > 1:
+			ok("第 %d 天一天升超过 1 级" % d, false)
+		days[d] = G.level()
+	ok("第 7 天 7 级、第 14 天 10 级", days[7] == 7 and days[14] == 10)
+	ok("20 级在第 47 到 48 天，50 级在第 167 到 168 天", days[46] < 20 and days[48] >= 20 and days[166] < 50 and days[168] >= 50)
+	ok("50 级：盆和砂都最好", S.d.own.box == 4 and S.d.own.litter == 4)
+	g = at(300)
+	g.xp = 39
+	G.did("clean")
+	ok("300 级照样能升，没有上限", G.level() == 301)
+	g = at(20)
+	g.xp = 200
+	G.did("clean")
+	ok("经验存很多：第一天以后一天只升 1 级", G.level() == 21)
+	G.did("feed")
+	ok("  同一天再做也不升", G.level() == 21 and G.part() == 1.0)
+	S.fake_now = T + D
+	G.did("feed")
+	ok("  隔天接着升", G.level() == 22)
+	var sums := []
+	for ready in [false, true]:
+		GrowTable.play_ready = ready
+		fresh()
+		var x := 0
+		var c := 0
+		for w in ["clean", "pet", "feed", "play"]:
+			var o := G.did(w)
+			x += o.xp
+			c += o.coins
+		sums.append([x, c])
+	GrowTable.play_ready = false
+	ok("逗猫棒有没有接好，每天总数一样", sums[0] == sums[1])
+	# 好感和体型不影响
+	var out := []
+	for cat in [{"love": 0.0, "body": "thin"}, {"love": 100.0, "body": "fat"}]:
+		fresh()
+		S.d.cats = {"c1": {"name": "测试", "body": cat.body, "love": cat.love}}
+		day_all()
+		out.append([S.d.grow.lv, S.d.grow.xp, S.d.coins, S.d.cats.c1.love == cat.love])
+	ok("好感 0 的瘦猫和好感 100 的胖猫：等级金币一样，好感没被改", out[0] == out[1] and out[0][3])
+
+func clock() -> void:
+	var g := fresh()
+	day_all()
+	var was := [g.lv, g.xp, S.d.coins]
+	S.fake_now = T - 3 * D
+	day_all()
+	ok("时间调回 3 天前：不会多，也不会少", [S.d.grow.lv, S.d.grow.xp, S.d.coins] == was)
+	S.fake_now = T - 2 * D
+	G.did("pet")
+	ok("调回去之后隔天照样算，不会卡住", S.d.grow.days == 2)
+	fresh()
+	day_all()
+	S.fake_now = T + 400 * D
+	G.open()
+	was = [S.d.grow.lv, S.d.grow.xp, S.d.coins]
+	ok("离线 400 天：等级和金币都不变", was[0] == 3 and S.d.grow.day.did.is_empty())
+	var r := G.did("clean")
+	ok("  回来只算一天", r.xp == GrowTable.XP.clean + GrowTable.EXTRA[1] and S.d.grow.lv <= 4)
+	fresh()
+	S.fake_now = T + 14 * 3600 + 3540                    # 23:59
+	day_all()
+	var d1: int = S.d.grow.days
+	S.fake_now += 120                                     # 00:01
+	day_all()
+	ok("过了半夜算新的一天", d1 == 1 and S.d.grow.days == 2)
+	ok("相差天数算对（跨年）", G._days_between("2026-12-30", "2027-01-02") == 3)
+
+func shop() -> void:
+	at(5, 1000)
+	ok("5 级：小店只有木箱和金鱼", ids(G.shop()) == ["crate", "goldfish"])
+	ok("没解锁的买不到", G.why_not("cushion") == "locked" and not G.buy("cushion"))
+	ok("盆、玩法、没有的东西买不到", ["box2", "fish_feed", "xx", ""].all(func(i: String) -> bool: return G.why_not(i) == "none" and not G.buy(i)))
+	ok("买木箱：扣对钱", G.buy("crate") and S.d.coins == 1000 - GrowTable.PRICE.first and G.has("crate"))
+	ok("买第二次：不行，不扣钱", G.why_not("crate") == "have" and not G.buy("crate") and S.d.coins == 1000 - GrowTable.PRICE.first)
+	at(5, GrowTable.PRICE.first - 1)
+	ok("差 1 金币：买不到，说得出差多少", G.why_not("crate") == "coins" and G.short("crate") == 1 and not G.buy("crate") and S.d.coins == GrowTable.PRICE.first - 1)
+	var was := JSON.stringify(S.d)
+	ok("钱不够也能试摆，试摆不动存档", G.can_try("crate") and not G.can_try("cushion") and JSON.stringify(S.d) == was)
+	at(6, 100)
+	ok("目标：没解锁的不能选", not G.aim("tent") and G.goal().is_empty())
+	ok("目标：显示还差多少", G.aim("cushion") and G.goal().short == GrowTable.PRICE.act - 100 and G.goal().name == "软坐垫")
+	reopen()
+	ok("目标：重开还在", G.goal().get("id") == "cushion")
+	S.d.coins = 600
+	ok("目标：买了就自动拿掉", G.buy("cushion") and G.goal().is_empty())
+	reopen()
+	ok("买的东西重开还在，金币对", G.has("cushion") and S.d.coins == 600 - GrowTable.PRICE.act)
+	at(80, 1000000)
+	for it in GrowTable.LIST:
+		if G.sells(it):
+			G.buy(it.id)
+	var all: int = GrowTable.LIST.filter(G.sells).map(GrowTable.price).reduce(func(a: int, b: int) -> int: return a + b)
+	ok("全部都买得完", G.shop().all(func(it: Dictionary) -> bool: return G.has(it.id)) and S.d.coins == 1000000 - all)
+
+func preview() -> void:
+	at(5)
+	var a := G.ahead(3)
+	ok("预告：接下来三次解锁", a.map(func(x: Dictionary) -> int: return x.level) == [6, 8, 10] and a[0].away == 1 and ids(a[0].items) == ["litter1", "cushion"])
+	at(75)
+	ok("预告：表走完就是空的，不会坏", G.ahead().is_empty())
+	at(6)
+	ok("新东西：解锁了还没看的", ids(G.news()) == ["box1", "crate", "fish_feed", "goldfish", "litter1", "cushion"])
+	G.saw("crate")
+	G.saw("tent")
+	reopen()
+	ok("新东西：看过的不再出现，没解锁的不能当看过", not "crate" in ids(G.news()) and not S.d.grow.seen.has("tent"))
+	G.all_ready = false
+	at(75, 99999)
+	var named := G.shop() + G.news()
+	ok("没做好的：小店和新东西都不显示", named.all(func(it: Dictionary) -> bool: return it.ready))
+	at(1)
+	ok("没做好的：预告不显示", G.ahead(99).all(func(x: Dictionary) -> bool: return x.items.all(func(it: Dictionary) -> bool: return it.ready)))
+	at(20, 99999)
+	var draft: Array = GrowTable.LIST.filter(func(it: Dictionary) -> bool: return G.sells(it) and not it.ready)
+	ok("没做好的：买不到", draft.all(func(it: Dictionary) -> bool: return not G.buy(it.id)) and S.d.coins == 99999)
+	G.all_ready = true
+	ok("后来才做好：已经过了那一级的人马上看得到", G.open_for("cushion") and "cushion" in ids(G.news()))
+
+func broken() -> void:
+	# 旧存档：铲屎那版的，没有这一格，盆是买的
+	S.fake_now = T
+	S._write(S.key, JSON.stringify({"v": 1, "coins": 260, "own": {"litter": 2, "box": 3}, "cats": {"c1": {"name": "奶油", "body": "mid", "love": 44.0}}, "found": {"sock": 2}, "yard": {"x": 1}, "later": [1, 2]}))
+	S.load_all()
+	G.open()
+	ok("旧存档：从 1 级开始，买过的盆和砂、金币都不收回", G.level() == 1 and S.d.own.box == 3 and S.d.own.litter == 2 and S.d.coins == 260)
+	day_all()
+	reopen()
+	ok("旧存档：别人的格子没动", S.d.cats.c1.love == 44.0 and S.d.found.sock == 2 and S.d.yard.x == 1 and S.d.later.size() == 2)
+	ok("旧存档：玩一天再重开，等级还在", G.level() == 3)
+	S.d.grow.merge({"new_thing": 7, "own": ["from_future"]}, true)
+	reopen()
+	ok("以后版本加的格子和东西：留着", S.d.grow.new_thing == 7 and G.has("from_future"))
+	var junk: Array = [null, 5, "abc", [], {"lv": "x"}, {"lv": -5, "xp": -1}, {"lv": NAN, "xp": INF}, {"own": {"a": 1}, "seen": 3, "goal": 8}, {"day": 4}, {"day": {"date": 9, "did": "pet", "ups": -2}}, {"own": [1, null, "crate", "crate"], "goal": "nope"}]
+	var fine := true
+	for j: Variant in junk:
+		S.d = S.fresh()
+		S.d.grow = j
+		G.open()
+		day_all()
+		var g: Dictionary = S.d.grow
+		fine = fine and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 4 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
+	ok("坏掉的格子 %d 种：都不会卡死" % junk.size(), fine)
+	S.d = S.fresh()
+	S.d.grow = {"lv": 1e30, "xp": 1e30}
+	G.open()
+	ok("大到离谱的数字：换回 1 级", G.level() == 1 and S.d.grow.xp == 0)
+	at(10)
+	reopen()
+	S._write(S.key, "{坏掉了")
+	S.load_all()
+	G.open()
+	ok("整个存档坏掉：用上一次的，等级还在", S.broken and G.level() == 10)
