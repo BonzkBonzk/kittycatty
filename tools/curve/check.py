@@ -55,6 +55,16 @@ for f in fr:
 say(gap == 0, '后颈、下巴线头', f'{gap} 帧露出来'); say(gapb == 0, '肚子线头', f'{gapb} 帧露出来')
 im = [cv2.imread(p).astype(np.int16) for p in sorted(glob.glob(D + '/f*.png'))]
 d = np.array([np.abs(b - a).mean() for a, b in zip(im, im[1:])])
+# 吃饭（用户看出来的两个毛病）：1. 换成趴着的图那一格，胸口的线不能往前冲；2. 盆在的时候，远的前脚要藏在近的后面，不能只露一条边夹在猫和盆中间
+if any(f.get('bowl') for f in fr):
+    z = min(im[0].shape[1] / 1480, im[0].shape[0] / 1500); Y = lambda y: int((y - 560) * z + im[0].shape[0] / 2)
+    def chest(i):                                   # 下巴和猫粮中间那一段，最右边的线在哪
+        m = (i[Y(589):Y(603)][..., 2] - i[Y(589):Y(603)][..., 0]) > 50; return np.median([np.where(q)[0].max() for q in m if q.any()]) / z
+    j = [abs(chest(im[q]) - chest(im[q - 1])) for k in range(2, min(len(fr), len(im)) - 1) if fr[k].get('seen') != fr[k - 1].get('seen') for q in (k - 1, k)]      # 录影比数据慢一格
+    say(max(j, default=0) < 40, '换图时胸口的线', f'最多跳 {max(j, default=0):.0f}（上限 40）')
+    right = lambda f, id: P(f['cat'][id])[-1, 0]
+    e = max([right(f, 'FF') - right(f, 'FN') for f in fr if f.get('seen') and f.get('bowl', 0) > .5], default=0)
+    say(e < 12, '猫和盆中间', f'远的前脚最多露出 {e:.0f}（上限 12）')
 sp = [i for i in range(1, len(d) - 1) if d[i] > 1.7 * max(d[i-1], d[i+1]) + .6]
 say(not sp, '跳帧', f'{sp or "没有"}')
 # 眼睛：闭着的眼（一条线）要跟两只眼的连线同方向，两只眼不能各歪各的；也不能一闭一开地乱闪
