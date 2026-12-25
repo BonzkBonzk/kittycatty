@@ -20,6 +20,9 @@ var hud := CanvasLayer.new()
 var talk: YardTalk               # coins, name, bubbles, cards: everything written on top
 var cat: YardCat
 var food := CatBowlView.new()
+var litter := YardLitter.new()
+var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
+var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
 var goal := 0.0
 var aim := Vector2.ZERO
@@ -58,6 +61,9 @@ func _ready() -> void:
 		if kinds.has(it.get("kind", "")):          # an unknown thing is skipped, it must not break the yard
 			if it.kind == "food":
 				_place_bowl(it)
+			elif it.kind == "litter":
+				litter.setup(Vector2(it.x, it.y), ground)
+				stand.add_child(litter)
 			else:
 				_place(it)
 	cat = YardCat.new()
@@ -65,6 +71,9 @@ func _ready() -> void:
 	stand.add_child(cat)
 	if food.waiting():                               # 上次加了还没吃完就关掉
 		cat.plan = ["wait 1.5"]
+	cat.keep_off(litter.blocks())
+	add_child(scoop)
+	scoop.done.connect(_scooped)
 	add_child(hud)
 	talk = YardTalk.new()
 	talk.yard = self
@@ -86,10 +95,14 @@ func _open_save() -> void:
 	if GameSave.d.cats.is_empty():
 		GameSave.d.cats = {"c1": {"name": "奶油", "body": "mid", "love": CatCare.START_LOVE}}
 		GameSave.d.poop.last = GameSave.now()
+	if int(YardGrow._open().get("bowl", 0)) <= 0:         # new, or a save from before there was a bowl: it starts empty
 		YardGrow._open().bowl = GameSave.now() - (GrowTable.BOWL_HOURS + 1) * 3600
 	YardGrow.open()
 	CatCare.open_all()
 	food.id = str(GameSave.d.cats.keys()[0])
+	for q: Dictionary in GameSave.d.poop.list:           # the yard has one cat for now: the first poop is its own
+		if q.cat == "":
+			q.cat = food.id
 	_saved = GameSave.save()
 
 var _saved := true
@@ -138,6 +151,9 @@ func _fit() -> void:
 	zoom = maxf(vs.y / SIZE.y, vs.x / SIZE.x)
 	_look(look_x)
 	talk.fit(vs)
+	var k := maxf(minf(vs.x / 430.0, vs.y / 800.0), vs.y / 932.0)
+	scoop.base = Transform2D(0.0, Vector2(k, k), 0.0, Vector2((vs.x - 430.0 * k) / 2.0, (vs.y - 932.0 * k) * 0.78))
+	scoop.top = ((talk.top + 22.0) * talk.unit - scoop.base.origin.y) / k - 22.0
 
 func _look(x: float) -> void:
 	var vs := get_viewport_rect().size / zoom
@@ -221,8 +237,15 @@ func _tap(p: Vector2) -> void:
 		if near >= 1.0:
 			go_close("")                          # beside everything: back
 		return
+	var at := (p - world.position) / world.scale.x
 	if food_rect().has_point(p):
 		open_bowl()
+		return
+	var q := litter.hit(at, 26.0)
+	if q.is_empty() and litter.on_box(at) and not litter.list("box").is_empty():
+		q = litter.hit(at, 200.0)
+	litter.picked = q
+	talk.pick(q)
 
 func food_rect() -> Rect2:
 	var c := screen(food.spot)
@@ -232,6 +255,32 @@ func open_bowl() -> void:
 	talk.play("tap")
 	talk.card = "" if cat.busy_eating() else "bowl"          # 正在来吃、正在吃：只推近看，不挡住它
 	go_close("food", food.spot + Vector2(50, -56), 2.0)
+
+## the scooping game at the box or on the lawn. One zoom only: it starts from the camera as it is now
+func open_scoop(place: String) -> void:
+	if scoop.state != "" or near > 0.0 or litter.list(place).is_empty():
+		return
+	talk.play("tap")
+	talk.pick({})
+	litter.picked = {}
+	speed = 0.0
+	_drag = false
+	_rest = scoop.base.affine_inverse() * world.transform
+	scoop.open(_rest * (litter.spot[place] as Vector2), _rest.get_scale().x * float(YardLitter.SIZE[place]), place)
+
+func _scooped() -> void:
+	cat.modulate.a = 1.0
+	litter.green = 1.0 if litter.list("lawn").is_empty() else 0.0
+	_frame()
+	var had := litter.box()
+	if GameSave.d.poop.list.is_empty():
+		YardGrow.did("clean")
+		YardGrow.tend(true, GameSave.d.cats.values().map(func(x: Dictionary) -> Dictionary: return {"fed": not CatBowl.empty(), "fit": x.get("body", "mid") == "mid"}))
+	if litter.box() > had:
+		talk.play("find")
+		talk.say("有一个旧纸箱了，以后它有地方上厕所" if litter.box() == 1 else "换了一个更大的猫砂盆")
+	talk.refresh()
+	cat.keep_off(litter.blocks())
 
 ## the yard keeps the speed the finger had in its last tenth of a second; a finger that rested first gives none
 func _let_go() -> void:
@@ -253,6 +302,13 @@ func _process(delta: float) -> void:
 			speed = 0.0
 	for s in _sway:
 		s.node.rotation = deg_to_rad(s.by) * sin(clock * 1.5) * (0.7 + 0.3 * sin(clock * 0.37))
+	litter.live(delta)
+	if scoop.state != "":
+		world.transform = scoop.view * _rest
+		cat.modulate.a = 1.0 - smoothstep(0.0, 0.4, scoop.zoom)          # it sits beside the box in the close picture: never two cats
+		if scoop.state in ["clean", "sand", "end"] and scoop.box == 0:
+			litter.green = 1.0
+		return
 	cat.live(minf(delta, 0.05))
 	food.live(delta, cat)
 	if near != goal:
@@ -265,6 +321,7 @@ func _process(delta: float) -> void:
 		_tick = 0.0
 		GameSave.settle()
 		CatCare.open_all()
+		cat.keep_off(litter.blocks())
 		food.refresh()
 		talk.refresh()
 
