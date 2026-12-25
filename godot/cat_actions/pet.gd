@@ -116,9 +116,11 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.hip_y = 3.0 * _fear + 1.5 * sin(t * 2.7 - 0.6) * joy
 	o.belly = 2.0 * joy * sin(t * 2.7)
 	o.deep = 0.7 * joy
-	o.droop = 0.30 * joy - 0.05 * _want
-	_ears = move_toward(_ears, 1.0 if _fear > (0.35 if _ears < 0.5 else 0.22) else 0.0, d / 0.2)      # 一下子压下去；停在一半头顶会变平平的
-	o.flat = smoothstep(0.0, 1.0, _ears)
+	o.droop = -0.05 * _want
+	# 怕 = 耳朵全压（1），舒服 = 半压（0.5，重画过的中间那张）。不要用 droop 拉：耳朵外侧会变直，头变方
+	var scared := _fear > (0.35 if _ears < 0.75 else 0.22)
+	_ears = move_toward(_ears, 1.0 if scared else (0.5 if joy > (0.5 if _ears < 0.3 else 0.35) else 0.0), d / 0.2)
+	o.flat = _ears
 	o.tail = 0.0
 	o.wag = 0.20 * joy * sin(t * 2.9) + 0.13 * _want * sin(t * 5.0) - 0.16 * _fear
 	# ---- 表情 ----

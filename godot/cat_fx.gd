@@ -146,9 +146,9 @@ func _swipe(t: float) -> void:
 	for q in [[Vector2(672, 402), Vector2(716, 392), Vector2(752, 428)], [Vector2(694, 372), Vector2(748, 362), Vector2(790, 408)]]:
 		var p := PackedVector2Array()
 		for i in 13:
-			var u := smoothstep(0.0, 0.35, k) * i / 12.0
+			var u := lerpf(0.35, 1.0, smoothstep(0.0, 0.3, k)) * i / 12.0
 			p.append(q[0].lerp(q[1], u).lerp(q[1].lerp(q[2], u), u))
-		_pencil(p, Color(INK, 1.0 - smoothstep(0.45, 1.0, k)), 5.5)
+		_pencil(p, Color(INK, 1.0 - smoothstep(0.55, 1.0, k)), 7.5)
 
 func _star(t: float, n: int) -> void:
 	if t < 0.0 or t > STAR_LIFE:

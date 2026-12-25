@@ -1,7 +1,7 @@
 """从 Canva 重画的坐姿（没有脸，导出宽 3200）只取要换的部分，毛色、线色对到曲线猫；身体照旧由曲线画。
-python3 -I tools/curve/prep_react.py paw  <Canva 图.png> <平常坐姿.png>   → godot/art/curve/paw_up.png（举起的前脚）、paw_lift.png（没有肉垫，抬起来的路上用）
-python3 -I tools/curve/prep_react.py ears <Canva 图.png> <平常坐姿.png> c_head_ears.png 14 26   → godot/art/curve/c_head_ears.png（耳朵往外张的头；14 26 = 耳根、耳尖各往中间挪几格）
-同一行换成 c_head_ears_mid.png 14 44 24 = 直立和张开中间的那一格（24 = 耳尖高几格）
+python3 -I tools/curve/prep_react.py paw  <Canva 图.png> <平常坐姿.png>   → godot/art/curve/paw_up.png（举起的前脚）
+python3 -I tools/curve/prep_react.py ears <Canva 图.png> <平常坐姿.png> c_head_ears.png 14 36   → godot/art/curve/c_head_ears.png（耳朵往外张的头；14 36 = 耳根、耳尖各往中间挪几格）
+同一行换成 c_head_ears_mid.png 10 36 24 = 直立和张开中间的那一格（24 = 耳尖高几格）
 平常坐姿 = 给 Canva 的参考图：1600 x 1200，猫的原点在 (560, 200)，没有脸。之后 Godot 要 --import。
 """
 import sys, cv2, numpy as np
@@ -51,11 +51,6 @@ if what == "paw":
     col = col * (1 - k) + FUR * k
     a = a * (1 - up * np.clip((300 - (xx * 0.62 + yy)) / 60 + 0.9, 0, 1))
     save("paw_up.png", np.dstack([col * a[..., None], a * 255])[Y:Y + H, X:X + W])
-    # 刚抬起来时看不到肉垫：同一张图，肉垫换成毛
-    pad = cv2.dilate(((col[..., 2] - col[..., 0] > 48) & (col[..., 1] < 205) & (col[..., 2] > 235)).astype(np.uint8), np.ones((15, 15), np.uint8)).astype(np.float32)
-    pad *= (xx > 340) & (xx < 530) & (yy > 125) & (yy < 325)
-    pad = cv2.GaussianBlur(pad, (0, 0), 4)[..., None]
-    save("paw_lift.png", np.dstack([(col * (1 - pad) + FUR * pad) * a[..., None], a * 255])[Y:Y + H, X:X + W])
     print("curve_cat.gd 的 PAW_UP_AT =", (X / 2 - 560, Y / 2 - 200, W / 2, H / 2))
 else:
     # Canva 画的头稍微移了位：用脸颊和下巴的线对回平常的头

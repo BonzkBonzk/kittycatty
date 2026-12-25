@@ -24,9 +24,9 @@ const POSE := {
 	"swat": [Vector2(-6, 8), -0.07, 0.14, 0.8, Vector2(6, 2)],
 	"huff": [Vector2(-9, 10), -0.05, -0.08, 0.2, Vector2(-26, 2)]}
 const NEXT := {"calm": "duck", "duck": "hiss1", "hiss1": "hiss2", "hiss2": "swat", "huff": "hiss1"}
-const LEAST := {"calm": 0.0, "duck": 0.8, "hiss1": 1.15, "hiss2": 1.3, "swat": 1.9, "huff": 2.4}      # 每一级至少演完
+const LEAST := {"calm": 0.0, "duck": 0.8, "hiss1": 1.15, "hiss2": 1.3, "swat": 1.45, "huff": 2.4}      # 每一级至少演完
 const STRIKES: Array[float] = [0.42, 0.68]                                      # 拍两下
-const LOW := 0.85                                                               # 脚换成手臂那一刻的角度
+const LOW := 0.60                                                               # 脚换成手臂那一刻的角度
 
 var finger := Vector2(900, -200)
 var seen := false
@@ -109,20 +109,25 @@ func apply(o: Dictionary, _time: float, d: float) -> void:
 		o.fx = [["puff", _t - 0.18, big]] if _t > 0.18 and _t < 1.1 else []
 	# ---- 拍手：脚先离地，手臂抬起来，拍两下，放回去 ----
 	if mood == "swat":
-		var up := ss(0.0, 0.12, _t) * (1.0 - ss(1.32, 1.46, _t))
+		var up := ss(0.0, 0.12, _t) * (1.0 - ss(1.03, 1.17, _t))
 		o.paws.FF.off += Vector2(120, -135) * up
 		o.paws.FF.turn = -0.5 * up
-		o.swat = 1.0 if _t > 0.11 and _t < 1.33 else 0.0
+		o.swat = 1.0 if _t > 0.11 and _t < 1.02 else 0.0
+		var chest := -4.0 * up
 		var a := lerpf(LOW, -0.12, ss(0.09, 0.28, _t))
 		for s in STRIKES:
-			a += 0.7 * ss(s, s + 0.07, _t) - 0.7 * ss(s + 0.10, s + 0.22, _t)
-			goal += Vector2(9, 4) * hump(s - 0.02, s + 0.22, _t)
+			var last: bool = s == STRIKES[-1]       # 拍完最后一下直接放下，手举着不动会像打招呼
+			a += -0.16 * hump(s - 0.12, s + 0.01, _t) + 0.68 * ss(s, s + 0.06, _t) - (0.0 if last else 0.68 * ss(s + 0.10, s + 0.20, _t))
+			var hit := hump(s - 0.03, s + 0.24, _t)
+			goal += Vector2(26, 14) * hit - Vector2(8, 5) * hump(s - 0.16, s, _t)
+			turn += 0.07 * hit
+			chest += 7.0 * hit
 			if d > 0.0 and _t >= s + 0.05 and _t - d < s + 0.05:
 				hits += 1
 			if _t > s + 0.03 and _t < s + 0.30:
 				o.fx = [["swipe", _t - s - 0.03]]
-		o.arm = lerpf(a, LOW, ss(1.12, 1.34, _t))
-		o.chest_y = -4.0 * up
+		o.arm = lerpf(a, LOW, ss(0.88, 1.03, _t))
+		o.chest_y = chest
 	# ---- 哼：闭着眼转开，再偷偷看你一眼 ----
 	var sulk := 0.0
 	if mood == "huff":

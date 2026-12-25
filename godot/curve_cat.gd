@@ -40,7 +40,7 @@ var hold := 0.0          # 1 = the body keeps its resting outline, only the head
 var lean := 0.0          # weight to one side: the whole cat tips a very little over its paws, they stay where they are
 var fluff := 0.0         # 0..1 the tail puffs up
 var swat := 0.0          # > 0.5: the far front paw is lifted to bat (sitting only); the near one stays on the floor, so the body keeps its outline
-var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.9)
+var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.65)
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
 var big := 0.0          # eyes wide open
@@ -85,7 +85,6 @@ const HIND_BEND: Array[float] = [1, 1, 1, 1, 1, 1, 1, 0.85, 0.55, 0.25, 0, 0, 0,
 const PAW_LIES := 1.08
 # the far front leg lifted to bat, palm to the front: a drawing without the cat (tools/curve/prep_paw.py), it lies exactly on the sitting body
 const PAW_UP: Texture2D = preload("res://art/curve/paw_up.png")
-const PAW_LIFT: Texture2D = preload("res://art/curve/paw_lift.png")      # the same without pads: on its way up
 const PAW_UP_AT := Rect2(420, 380, 310, 290)
 const ARM_FOOT := Vector2(478, 580)     # it turns around the shoulder
 const ARM_DIR := Vector2(0.89, -0.455)
@@ -576,7 +575,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## the lifted front leg: its drawing bends at the shoulder, the root stays in the body.
-## It tears if it hangs lower than about 0.9: below that show the real leg (FF)
+## It tears if it hangs lower than about 0.65: below that show the real leg (FF)
 func _arm() -> void:
 	const N := 14
 	var pts := PackedVector2Array()
@@ -586,18 +585,17 @@ func _arm() -> void:
 		for x in N + 1:
 			var u := Vector2(x, y) / N
 			var q := PAW_UP_AT.position + u * PAW_UP_AT.size - ARM_FOOT
-			pts.append(ARM_FOOT + q.rotated(arm * smoothstep(-20.0, 95.0, q.dot(ARM_DIR))) + Vector2(0, bob + chest_y))
+			var far := smoothstep(-20.0, 95.0, q.dot(ARM_DIR))
+			q -= ARM_DIR * maxf(q.dot(ARM_DIR), 0.0) * 0.16 * smoothstep(0.3, 0.6, arm)      # still short when it takes over from the real leg
+			pts.append(ARM_FOOT + q.rotated(arm * far) + Vector2(0, bob + chest_y))
 			uv.append(u)
 			if x < N and y < N:
 				var k := y * (N + 1) + x
 				idx.append_array([k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1])
-	var pads := 1.0 - smoothstep(0.55, 0.85, arm)
-	for t in [[PAW_LIFT, 1.0], [PAW_UP, pads]]:
-		if t[1] > 0.0:
-			var col := PackedColorArray()
-			col.resize(pts.size())
-			col.fill(Color(1, 1, 1, t[1]))
-			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), t[0].get_rid())
+	var col := PackedColorArray()
+	col.resize(pts.size())
+	col.fill(Color.WHITE)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), PAW_UP.get_rid())
 
 ## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)
 func _front(sit: Array[Vector2], st: Array[Vector2], id: String) -> PackedVector2Array:
