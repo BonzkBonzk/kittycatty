@@ -48,6 +48,7 @@ const DUTY := 0.6
 const PERIOD := 0.9
 const KEYS := 36
 var period := PERIOD                # 一轮多久；其他体型可以改快改慢
+var skin_follows := true             # 近侧腿顶的皮跟着腿滑；false = 皮留在身体上，肚子线不会被扯
 var bob_amp := 5.0                  # 走路时身体上下多少
 const IDLE_LEN := 5.2
 
@@ -304,7 +305,7 @@ func weights(p: Vector2) -> Dictionary:
 		if L.has("skin_x1"):
 			# the skin slide stops before the far leg next to it: its corner with the belly line must move with the body, or the line breaks there
 			colw *= 1.0 - sstep(L.skin_x1 - 45.0, L.skin_x1, p.x)
-		var up: float = max(r, colw * sstep(L.p.y, jx + 10.0, p.y))
+		var up: float = max(r, colw * sstep(L.p.y, jx + 10.0, p.y)) if skin_follows else r
 		leg_split(w, L, p.y, r, up)
 		near += up
 		if r > 0.5:
