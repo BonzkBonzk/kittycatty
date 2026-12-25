@@ -34,6 +34,9 @@ python3 tools/curve/shape.py like run <mp4> --out check.png                     
   so breathing, weight shift and soft bounce pass.
 - No standard for a new pose or body size (fat, kitten)? Then nothing was checked: say so, and compare side by side with the
   approved picture. Run `shape.py learn <name> <clip>` only after the user approved that clip.
+- **New pose or new picture: measure head width against body length and height**, and compare with the same cat's approved sitting / standing
+  picture (also head width against the mid cat). Far off = do not hand in. Put the numbers in the reply. Match cats by head width, not ear-tip
+  distance: the kitten's ears spread wider. Curled up, the head hides the body, so it needs to be a little smaller than the sitting ratio.
 - It cannot see ugly, lifeless or a wrong mood. That needs the blind review, always with the approved cat next to it (`--out` puts it on the left).
 
 ## 1. Record the real game

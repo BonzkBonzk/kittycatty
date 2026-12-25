@@ -1,0 +1,20 @@
+extends SceneTree
+# 每只猫的闭眼脸，跟游戏里蜷着睡一样的参数（open 0、turn 0、slack、blush .8），画在 1600x1600 透明底、D=416
+func _init(): go.call_deferred()
+func go():
+	RenderingServer.set_default_clear_color(Color(0,0,0,0))
+	for k in ["cat", "old"]:
+		var vp := SubViewport.new(); vp.size = Vector2i(1600, 1600); vp.transparent_bg = true; vp.msaa_2d = Viewport.MSAA_8X; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; root.add_child(vp)
+		var f
+		if k == "old":
+			f = load("res://oldf.gd").new(); f.P = {"slope": 1.0, "wide": 0.30, "sag": 0.060, "tip": 0.022, "lip": 0.225, "puff": 0.115, "end": 0.060, "w": 0.0, "deep": 0.0, "jaw": 0.0}
+			var a = load("res://old_art.gd").BODY.face.whiskers
+			var left = a.slice(0, 4).map(func(w): return w.map(func(p): return w[0] + (p - w[0]) * Vector2(0.72, 0.55)))
+			f.whiskers = left + left.slice(0, 3).map(func(w): return w.map(func(p): return Vector2(-w[0].x + (w[0].x - p.x) * 0.72, p.y)))
+		else: f = load("res://cat_face.gd").new(); f.slack = 0.9
+		f.open = 0.0; f.blush = 0.35 if k == "old" else 0.8; f.roll = 0.0; f.turn = 0.0
+		f.scale = Vector2.ONE * 2; f.position = Vector2(800, 876); vp.add_child(f)
+		for i in 4: await process_frame
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png("/home/user/w/face_%s.png" % k)
+	quit()

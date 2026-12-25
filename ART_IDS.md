@@ -208,6 +208,12 @@
 - 小猫 MAHewJekkMg，多画的一条尾巴擦掉、身体和尾巴缩小。Drive：soft_kitten_bow_v3.png 1pIUyrO15tsBRVtKjsVkIl6TkmiLphHJv；没有脸 soft_kitten_bow_v3_blank.png 1HwaY6S697b9H21JmwT2a7A3SgbTgvaN3；原图 soft_kitten_bow_v1.png 1HoNJdFuuU9GYuRN2WSV8KTVB2wY2H5Tc。
 - 没选用的旧版本、做图脚本、五种身形／吃饭／庭院的源文件：Drive「art_masters/补传 2026-12-25（旧版本和做图脚本）」1OIWZaSzF7ua7PNxCOBJcNFPMyzhXSwzc，里面有 README。
 
+## 四只蜷着睡（2026-12-26，「好，没事。暂定吧 这些最后最后再打磨 细节」；胖、老之前说「好，都可以」）
+- 参考图 = 蜷着睡的中猫 MAHew65VJDU（旧编号 MAHelhUklHk 打不开）+ 各自坐着的图（瘦 MAHexOIgLvI、胖 MAHew2Ptt9E、小 MAHexEd1Ouk、老 MAHexI2yJh8）。导出用设计 DAHepiE2Dys 第 10 页（宽 3200；两只一张的宽 6400 再拆）。画完用程序修，脸用 `cat_face.gd` 画。做法和对位数字：`tools/curve/sleep_bodies/`。
+- 胖 MAHew2pzZS8。Drive：**现在用** soft_fat_sleep_v6.png 1Ca1sQa7vIHdjgg8rh6FcP695jTKg1_N3；原图 soft_fat_sleep_v5.png 1NU5n4q3P2W_yWqG-ev_9MhrTwuEhRLjl。不用：第一次画的 MAHewyeE4GU（v1 1bSXARpwELrY96pUX0EnstVZZfLnZwLnA、v2、v3，只是变长不是胖）。
+- 老 MAHexDauADc。Drive：**现在用** soft_old_sleep_v2.png 17QZxfcvAz4kmQD27sgXdkew2KMsezLvc；原图 soft_old_sleep_v1.png 1ezxgp1sJwuKLM9dyRL5IC1vtjaYpwip7。
+- 瘦和小猫是同一张 MAHexIChAOA（左小猫、右瘦猫）。Drive：瘦 **现在用** soft_thin_sleep_v3.png 1EsWXBEHWBaXwYReSAFCN-7fVlaD_wV58，原图 soft_thin_sleep_v1.png 1y_if3aDpxZU8loNgGlUb7gj3vk9nXWhw；小猫 **现在用** soft_kitten_sleep_v4.png 17LhK8mWYku6ON0AwK1FOl2XiLZ12cjsW，原图 soft_kitten_sleep_v1.png 1pz6En2ERsyUVdYnDPoT4oiBNjeriOSH9。中间版本 v2 头太大，不用。
+
 ## 躺下、翻身的过渡姿势（2026-12-25，切图 tools/curve/prep_mid.py）
 - **不再用**（12-25，我说到了直接换睡姿）：下面两张过渡图搬到 `old/godot/soft/`。
 - 趴着、头还抬着 MAHeuYcJCgY → `art/soft/lie_down.png`。
