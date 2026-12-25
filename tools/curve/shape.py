@@ -3,12 +3,14 @@
 
   shape.py sit  <录影或图…> [--crop x0:x1] [--out 图.png] [--paw]     坐着的动作（摸头、打瞌睡、哈气…）：头可以动，头以外的身形、脖子要跟定版坐姿一样
   shape.py like <名字> <录影或图…> [--crop …] [--out …]      会变形的动作：每一格都要像 refs/<名字>.npz 里的某一格（walk run stretch sleep_*）
+  shape.py head <名字> <录影或图…> [--crop …] [--out …]      只量头：耳根位置、两耳距离、头宽、头高、鼻子位置（sit stand bow；sit 和 like walk/run/stretch 会自动一起量，睡姿没有）
+  shape.py learnhead <名字> <录影或图…>                      只有我说「可以」之后才用：存一种新的头（胖、瘦、小猫、老猫…）的标准
   shape.py learn <名字> <录影…> [--crop …]                   只有我说「可以」之后才用：把这段存成标准
 
 录影 = mp4、一个放逐帧 PNG 的文件夹、或单张图。并排的对比片用 --crop 只留猫那一边。
 呼吸、重心移动、一点弹性会放行；上限 = 我说可以的打瞌睡、走路、跑步实际量到的 + 一点余地。
 量不出来的：美不美、可不可爱、表情对不对。那些照 skill cat-animation-review 盲看，要附 --out 那张图（左边是定版）。"""
-import sys, os, glob, argparse, cv2, numpy as np
+import sys, os, glob, json, argparse, cv2, numpy as np
 REFS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'refs')
 FPS = 10
 # ---- 坐姿：坐标 = refs/sit.png 的像素 ----
@@ -120,6 +122,58 @@ class Sit:
             v[(sl == 0) & (s.rs == 1)] = (v[(sl == 0) & (s.rs == 1)] * .5 + np.array([255, 150, 60]) * .5).astype(np.uint8)
         return v
 
+# ---------------- head ----------------
+# 单位 = 两眼距离，坐标摆正成两眼连线是水平的，所以头歪、猫大猫小都不影响。标准 = 我说可以的录影量到的最小和最大，再放一点余地
+HEADREF = REFS + '/heads.json'
+#         名字                余地（两眼距离的几倍）
+PARTS = {'elx': ('左耳左右位置', .15), 'ely': ('左耳上下位置', .15), 'erx': ('右耳左右位置', .15), 'ery': ('右耳上下位置', .15), 'gap': ('两耳距离', .12),
+         'w': ('头宽', .07), 'cl': ('眼睛到左脸边', .12), 'cr': ('眼睛到右脸边', .14), 'top': ('眼睛到头顶', .18), 'ny': ('鼻子高低', .08), 'nx': ('鼻子左右', .06)}
+ALSO = {'walk': ['stand'], 'run': ['stand'], 'stretch': ['stand', 'sit', 'bow']}         # 动作用哪几种头；没写的就用同名
+def head(im):
+    """找眼（深色两块）、鼻和耳朵里面（粉红），量它们的位置。找不到就回 None。"""
+    s, _ = sil(im)
+    if s is None: return None
+    a = im.astype(np.int16); b, g, r = a[..., 0], a[..., 1], a[..., 2]; H = np.ptp(np.where(s.any(1))[0])
+    def blobs(m, lo):
+        n, _, st, ct = cv2.connectedComponentsWithStats(m.astype(np.uint8)); return [(ct[i], st[i, 4]) for i in range(1, n) if st[i, 4] >= lo * H * H]
+    eyes = [c for c, _ in blobs((r < 150) & (b < 110) & (s > 0), 1.2e-4)]
+    pink = blobs(cv2.morphologyEx(((r > 225) & (r - g > 32) & (abs(b - g) < 22) & (s > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), 2e-4)
+    for l in sorted(eyes, key=lambda c: c[1]):
+        for q in eyes:
+            d = q - l; u = np.hypot(*d)
+            if not .12 * H < d[0] < .4 * H or abs(d[1]) > .6 * d[0]: continue
+            e, m = d / u, (l + q) / 2; n = np.array([-e[1], e[0]]); P = [((c - m) @ e / u, (c - m) @ n / u, z / u / u) for c, z in pink]
+            nose = [p for p in P if abs(p[0]) < .35 and .03 < p[1] < .45 and p[2] < .05]; ear = [p for p in P if p[1] < -.15 and p[2] > .02]
+            L, R = [p for p in ear if p[0] < -.4], [p for p in ear if p[0] > .1]
+            if not (nose and L and R): continue
+            nose, L, R = min(nose, key=lambda p: p[1]), max(L, key=lambda p: p[2]), max(R, key=lambda p: p[2]); k = 60 / u; A = np.array([e * k, n * k])
+            M = np.float32(np.hstack([A, (180 - A @ m)[:, None]])); w = lambda x: cv2.warpAffine(x * 255, M, (360, 360), flags=cv2.INTER_AREA) > 127; body, ln = w(s), w(lines(im))
+            le, ri = [], []
+            for y in range(144, 168):                                        # 眼睛上面一点的几行：左边找第一条毛边的线（身体可能接在后面），右边找轮廓
+                x = np.where(ln[y, :108])[0]; z = np.where(~body[y, 180:])[0]
+                le.append(180 - x[-1] if len(x) else np.nan); ri.append(z[0] if len(z) else np.nan)
+            if np.isnan(le).all() or np.isnan(ri).all(): return None
+            cl, cr = np.nanmedian(le) / 60, np.nanmedian(ri) / 60
+            return {'elx': L[0], 'ely': L[1], 'erx': R[0], 'ery': R[1], 'gap': R[0] - L[0], 'w': cl + cr, 'cl': cl, 'cr': cr, 'top': (180 - np.where(body[:, 180])[0].min()) / 60, 'ny': nose[1], 'nx': nose[0], 'u': u}
+    return None
+def do_head(names, fr, out=None):
+    ref = json.load(open(HEADREF)); no = [n for n in names if n not in ref]
+    if no: return say(False, '头', f'没有「{no[0]}」的头部标准（有：{" ".join(ref)}）。新体型要等我说可以才 learnhead，之前只能写「头没量过」')
+    F = [head(im) for _, im in fr]; ok = [i for i, f in enumerate(F) if f]
+    good = say(len(fr) - len(ok) <= len(fr) * .1, '认得出头', f'{len(fr) - len(ok)}/{len(fr)} 格找不到眼、鼻、耳朵')
+    if not ok: return False
+    def over(f, n): return {k: max(ref[n][k][0] - PARTS[k][1] - f[k], f[k] - ref[n][k][1] - PARTS[k][1]) for k in PARTS}
+    V = []; N_ = []
+    for i in ok: n = min(names, key=lambda n: max(v / PARTS[k][1] for k, v in over(F[i], n).items())); N_.append(n); V.append(over(F[i], n))
+    worst = []
+    for k, (name, tol) in PARTS.items():
+        v = np.array([x[k] for x in V]); j = int(v.argmax()); bad = v > 0; f = F[ok[j]]; lo, hi = ref[N_[j]][k]
+        if runs(bad): good = say(False, name, f'量到 {f[k]:.2f}，要在 {lo - tol:.2f} 到 {hi + tol:.2f}（单位：两眼距离），{bad.sum()}/{len(v)} 格超过，最离谱 {fr[ok[j]][0]}'); worst.append(ok[j])
+    if good: say(True, '头', f'耳朵、头宽、头高、五官位置都在标准内（{"、".join(sorted(set(N_)))}）')
+    if out:
+        H = REFS + f'/head_{names[0]}.png'; sheet(out, cv2.imread(H if os.path.exists(H) else REFS + '/sit.png'), [fr[i][1] for i in (list(dict.fromkeys(worst)) or ok[::max(1, len(ok) // 3)])[:4]])
+    return good
+
 def runs(bad):                    # 有没有连着 DIFF 格不合格（图只有一两张时，一格就算）
     need = DIFF if len(bad) >= 5 else 1; c = m = 0
     for b in bad: c = c + 1 if b else 0; m = max(m, c)
@@ -139,6 +193,7 @@ def do_sit(fr, out, paw=False):
         if not len(v): break
         over = np.maximum(v - hi, lo - v); j = int(over.argmax()); bad = over > 0
         if not say(not runs(bad), name, f'{v.min():.0f} 到 {v.max():.0f}（要在 {"" if lo == -99 else f"{lo:g} 到 "}{hi:g} 以内），{bad.sum()}/{len(v)} 格超过' + (f'，最离谱 {fr[ok[j]][0]}' if bad.any() else '')): good = False; worst[ok[j]] = 1
+    good = do_head(['sit'], fr) and good
     if out: sheet(out, S.ref, [S.overlay(R[i][1])[150:760] for i in (list(worst) or ok[::max(1, len(ok) // 4)])[:5]] if ok else [im for _, im in fr[:3]])
     return good
 
@@ -158,6 +213,9 @@ def do_like(name, fr, out):
     v = np.array(v); ng = int(np.isnan(v).sum()); w = np.nan_to_num(v)
     good = say(ng <= len(v) * .1, '找得到猫的轮廓', f'{ng}/{len(v)} 格找不到'); bad = w > LIKE; j = int(w.argmax())
     good &= say(not runs(bad), f'每一格都像定版「{name}」', f'中位 {np.median(w):.1f}%，最大 {w.max():.1f}%（上限 {LIKE:g}），{bad.sum()}/{len(v)} 格超过' + (f'，最离谱 {fr[j][0]}' if bad.any() else ''))
+    hs = ALSO.get(name, [name])
+    if all(n in json.load(open(HEADREF)) for n in hs): good = do_head(hs, fr) and good
+    else: print('没量  头：没有这种头的标准，耳朵和五官要放大跟定版并排看')
     if out:
         top = sorted(range(len(v)), key=lambda i: -w[i])[:1] if len(v) < 5 else [int(x) for x in np.argsort(-w)[[0, len(v) // 10, len(v) // 4]]]
         g = lambda m: cv2.cvtColor(cv2.resize((255 - m * 90).astype(np.uint8), (420, 420)), cv2.COLOR_GRAY2BGR); it = []
@@ -169,17 +227,22 @@ def do_like(name, fr, out):
     return good
 
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('mode', choices=['sit', 'like', 'learn']); a.add_argument('paths', nargs='+'); a.add_argument('--crop'); a.add_argument('--out'); a.add_argument('--paw', action='store_true', help='sit：会举前爪的动作，胸口以下的前腿不量')
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); a.add_argument('mode', choices=['sit', 'like', 'head', 'learn', 'learnhead']); a.add_argument('paths', nargs='+'); a.add_argument('--crop'); a.add_argument('--out'); a.add_argument('--paw', action='store_true', help='sit：会举前爪的动作，胸口以下的前腿不量')
     o = a.parse_args(); crop = tuple(map(int, o.crop.split(':'))) if o.crop else None; P = o.paths
     if o.mode == 'sit': ok = do_sit(load(P, crop), o.out, o.paw)
     else:
         if len(P) < 2: sys.exit('要写标准的名字，再写录影')
         FPSS[0] = 30 if P[0] == 'run' and o.mode == 'learn' else FPS          # 跑很快，标准要存密一点
         fr = load(P[1:], crop)
+        if o.mode == 'learnhead':
+            F = [f for f in (head(im) for _, im in fr) if f]; ref = json.load(open(HEADREF)) if os.path.exists(HEADREF) else {}
+            if not F: sys.exit('找不到眼、鼻、耳朵，没有存')
+            ref[P[0]] = {k: [round(float(np.percentile([f[k] for f in F], q)), 3) for q in (2, 98)] for k in PARTS}
+            json.dump(ref, open(HEADREF, 'w'), indent=1); print(f'存了头部标准「{P[0]}」（{len(F)}/{len(fr)} 格）'); sys.exit()
         if o.mode == 'learn':
             s = [x for x in (sil(im)[0] for _, im in fr) if x is not None]; u = []
             for q in (norm(x) > 127 for x in s):                              # 几乎一样的格不重复存
                 if not u or min(np.abs(q ^ r).sum() for r in u) > 54: u.append(q)
             np.savez_compressed(f'{REFS}/{P[0]}.npz', s=np.packbits(np.array(u), axis=-1)); print(f'存了 {len(u)} 格 → refs/{P[0]}.npz（{len(fr) - len(s)} 格找不到轮廓）'); sys.exit()
-        ok = do_like(P[0], fr, o.out)
+        ok = do_like(P[0], fr, o.out) if o.mode == 'like' else do_head([P[0]], fr, o.out)
     print('身形检查合格（只代表身形没变，不代表好看）' if ok else '身形检查不合格：不要交'); sys.exit(not ok)
