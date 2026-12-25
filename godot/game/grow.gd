@@ -432,16 +432,22 @@ static func _new_card(g: Dictionary) -> void:
 	g.login.merge({"n": 0, "mends": 0, "before": g.login.prize, "prize": "", "sum": _new_sum()}, true)
 	_draw_prize(g)
 
-## 现在可以当礼物的
+## 现在可以当礼物的：先看 300 的，全部有了才看 500 的
 static func _gifts(g: Dictionary) -> Array:
-	return GrowTable.LIST.filter(func(it: Dictionary) -> bool:
-		return sells(it) and GrowTable.price(it) in GrowTable.LOGIN_GIFT and _ready(it) and g.lv >= it.at and not g.own.has(it.id)).map(func(it: Dictionary) -> String: return it.id)
+	for price: int in GrowTable.LOGIN_GIFT:
+		var pool := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return GrowTable.price(it) == price and _giftable(it, g))
+		if not pool.is_empty():
+			return pool.map(func(it: Dictionary) -> String: return it.id)
+	return []
+
+static func _giftable(it: Dictionary, g: Dictionary) -> bool:
+	return sells(it) and GrowTable.price(it) in GrowTable.LOGIN_GIFT and _ready(it) and g.lv >= it.at and not g.own.has(it.id)
 
 ## 定好这张卡送什么。还有效就不动，马上存档，所以重开、改时间都不能重抽；自己买了那一样才换
 static func _draw_prize(g: Dictionary) -> void:
 	var l: Dictionary = g.login
 	var pool := _gifts(g)
-	if l.n >= GrowTable.LOGIN.size() or l.prize in pool or (pool.is_empty() and l.prize == ""):
+	if l.n >= GrowTable.LOGIN.size() or _giftable(item(l.prize), g) or (pool.is_empty() and l.prize == ""):
 		return
 	if pool.size() > 1:
 		pool.erase(l.before)                             # 连续两张不一样

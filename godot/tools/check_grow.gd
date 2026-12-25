@@ -266,7 +266,7 @@ func login() -> void:
 	ok("签到：离线 400 天，不问，直接新卡第 1 格，当天就有金币", G.login().cell == 1 and S.d.coins == 5 + 10 + 5)
 
 func gifts() -> void:
-	var pool := ids(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.at <= 20 and it.get("price", 0) in GrowTable.LOGIN_GIFT))
+	var pool := ids(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.at <= 20 and it.get("price", 0) == 300))
 	at(20)
 	S.d.grow.own = ["crate"]
 	S.d.grow.login.prize = ""
@@ -321,10 +321,28 @@ func gifts() -> void:
 	prize = G.card().item
 	G.buy(prize.id)
 	ok("中途自己买了那一样：换另一样", G.card().item.id != prize.id and not G.has(G.card().item.id))
+	at(20)
+	var dear := ids(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.at <= 20 and it.get("price", 0) == 500))
+	S.d.grow.own = pool.slice(1)
+	S.d.grow.login.prize = ""
+	ok("300 那档还剩一样：先送那一样", G.card().item.id == pool[0])
+	S.d.grow.own = pool.duplicate()
+	prize = G.card().item
+	ok("300 那档全部有了：改送 500 那档，当天就换", prize.price == 500 and prize.id in dear)
+	reopen()
+	ok("  重开还是同一样；没断就不会变", G.card().item == prize)
+	S.d.grow.lv = 40
+	ok("  定好 500 的，后来又有新的 300 可以送：这张卡不变", G.card().item == prize)
+	S.d.grow.lv = 20
+	r = week()
+	ok("  签满真的送到，不给金币，隔天那张也是 500 那档", r.item == prize and r.coins == 0 and G.has(prize.id))
+	S.fake_now += D
+	G.login()
+	ok("  不会送同一样", G.card().item.price == 500 and G.card().item.id != prize.id)
 	at(300)
 	S.d.grow.own = _cheap()
 	S.d.grow.login.prize = ""
-	ok("300 那档全部有了：不送贵的，预告 50 金币", G.card().item.is_empty() and G.card().coins == 50)
+	ok("500 那档也全部有了：不送更贵的，预告 50 金币", G.card().item.is_empty() and G.card().coins == 50)
 	r = week()
 	ok("  签满给 50 金币", r.item.is_empty() and r.coins == 50)
 	fresh()
@@ -337,7 +355,7 @@ func gifts() -> void:
 	GrowTable.LOGIN_GIFT = [80]
 	at(10)
 	ok("改表里的设定就能送别的价钱", G.card().item.id in ["crate", "pinwheel"])
-	GrowTable.LOGIN_GIFT = [300]
+	GrowTable.LOGIN_GIFT = [300, 500]
 	at(20)
 	S.d.grow.login.prize = "autumn"
 	ok("存档里写了不能送的东西：换掉", G.card().item.id != "autumn")
@@ -846,7 +864,8 @@ func _piles() -> void:
 	at(40)
 	S.d.own.box = 1
 	_have(1)
-	ok("厕所：一只猫一天 2 坨大便、4 团尿", _drop_days(1.0, 100.0) == {"poop": 2, "pee": 4, "lawn": 0, "box": 6})
+	var one := _drop_days(1.0, 100.0)                     # 很熟的猫也有 3% 会拉在草坪，所以不查放哪里
+	ok("厕所：一只猫一天 2 坨大便、4 团尿", one.poop == 2 and one.pee == 4 and one.lawn + one.box == 6)
 	var lawn := []
 	for days in [2, 3, 4, 8, 400]:
 		lawn.append(_drop_days(days, 100.0).lawn)
