@@ -589,6 +589,15 @@ func _lines() -> Dictionary:
 					f[i].y = minf(f[i].y, bl[j].y + 4.0 * i)
 					break
 		o.FN = f
+	if mine.chest_in > 0.0 and bow > 0.0:      # a round chest: getting up, the top of the far front leg stays behind the chest until the paw reaches out in front of the head
+		var cl := _smooth(o.chest)
+		var f: PackedVector2Array = o.FF
+		for i in [0, 11]:
+			for j in cl.size() - 1:
+				if (f[i].y - cl[j].y) * (f[i].y - cl[j + 1].y) <= 0.0:
+					f[i].x = minf(f[i].x, lerpf(cl[j].x - 14.0, f[i].x, smoothstep(0.45, 0.85, bow)))
+					break
+		o.FF = f
 	if lean != 0.0:
 		for n in o:
 			var l: PackedVector2Array = o[n]
@@ -633,6 +642,13 @@ func _draw() -> void:
 		p = _sweep(p, up, swing.y, tail_bow) if mine.tail_arc else p.lerp(up, tail_bow)
 		var tip := sin(PI * i / (art.TAIL_PTS.size() - 1.0))
 		tl.append(hang + p.rotated(tail_wag * mine.wag * tip * tip))
+	if mine.tail_arc:          # on its way up or down the tail's lower line still ends inside the body
+		var way := minf(1.0, 6.0 * maxf(tail_bow * (1.0 - tail_bow), tail_p * (1.0 - tail_p)))
+		var n := tl.size() - 1
+		var to_root := (hang + Vector2(45, 95) - tl[n]) * way
+		if tl[n].x < hang.x + 45.0:
+			tl[n] += to_root
+			tl[n - 1] += to_root * 0.35
 	if fluff > 0.0:
 		var thin := tl.duplicate()
 		for i in tl.size():
@@ -640,7 +656,7 @@ func _draw() -> void:
 	var tc := _smooth(tl)
 	report["tail"] = Array(tc)
 	_fill(tc, fill)
-	_pose_strip(tl, [art.TAIL, art.TAIL_U, art.TAIL_IN], [art.TAIL_SIT, art.TAIL_SIT_U, art.TAIL_SIT_IN], [art.TAIL_BOW, art.TAIL_BOW_U, art.TAIL_BOW_IN], 1.0 - smoothstep(0.15, 0.85, tail_p), smoothstep(0.15, 0.85, tail_bow), 0.03, 0.02)
+	_pose_strip(tl, [art.TAIL, art.TAIL_U, art.TAIL_IN], [art.TAIL_SIT, art.TAIL_SIT_U, art.TAIL_SIT_IN], [art.TAIL_BOW, art.TAIL_BOW_U, art.TAIL_BOW_IN], 1.0 - (smoothstep(0.8, 1.0, tail_p) if mine.tail_arc else smoothstep(0.15, 0.85, tail_p)), smoothstep(0.0, 0.2, tail_bow) if mine.tail_arc else smoothstep(0.15, 0.85, tail_bow), 0.03, 0.02)      # a hanging tail's line is open at the root: only for when it hangs
 
 	# ---- far legs ----
 	_leg(ln.HF, "HF", true)

@@ -200,7 +200,7 @@
 - 老猫 v4（**我 12-25 说「可以了」**）：背和胸口的松毛从站着的老猫搬过来。Drive：soft_old_sit_v4.png 1_eYwCPu8ZJQLFQ2Mb_VjXFckvdTPWVE4。v2（肩膀毛太高）、v3（太整齐）1ff2RVTxQdDN2JQfqXmbGupxv7R-s90Q7 不用。
 
 ## 趴低（伸懒腰）的图（2026-12-25）
-老猫：姿势「可以，只是趴着 表情很奇怪啊」，改嘴后「先暂定吧 到时候打磨」。瘦、胖、小猫：还没回。
+老猫：姿势「可以，只是趴着 表情很奇怪啊」，改嘴后「先暂定吧 到时候打磨」。瘦、胖、小猫：「Okay 待定」（12-26）。
 - 参考图 = 趴低的中猫 MAHevdGgcPI + 各自站着的图。画完把脸擦掉，再用 `cat_face.gd` 画脸，跟中猫一样闭眼打哈欠（老猫的嘴另外做）。`*_blank.png` 是没有脸的，接进骨架用这张。
 - 老猫 MAHevfxk3DM，尾巴用程序缩小。Drive：**暂定** soft_old_bow_d.png 1trf69YmNw2uE0dBerSDJ1vr3gpbmpSf9（闭着、松松的嘴）；没有脸 soft_old_bow_blank.png 1aX-bcu1hYmSBUtB4tnvHMRmJ0iVqHog-。以后打磨可用：嘴边淡淡变白 soft_old_bow_f.png 1KYIiSzDOg_Q2jM5MeQNY-fFB2qMQ2JDJ。旧：soft_old_bow_v2.png 1Rns4C82QYdbT7TcZPFOho8iumqOhWxBZ。
 - 胖 MAHevg_1O2U，身体后半缩到 88%、毛色对齐坐姿。Drive：soft_fat_bow_v4.png 1JsN7-T5Go0ILLgSO_nEoydeeAgwjnMzs；没有脸 soft_fat_bow_v3_blank.png 1CuE8B1RDmPj3_mUQ9sBOV75tFEVCbWi1；原图 soft_fat_bow_v1.png 1AoMWteC5TTwjTXj2G-DIENbYfy4uawjj。
