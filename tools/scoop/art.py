@@ -188,6 +188,15 @@ def mound(k):
         x,y=R.uniform(-40,40),R.uniform(-26,14);e+=(f'<rect x=-4 y=-1.6 width=8 height=3.2 rx=1.6 transform="translate({x:.1f} {y:.1f}) rotate({R.uniform(0,180):.0f})" fill="{("#f8f9e6",b,c)[i%5%3]}"/>' if k==2 else f'<ellipse cx={x:.1f} cy={y:.1f} rx=2.2 ry=1.5 fill="{("#fffaf0",b,c)[i%5%3]}"/>')
     return shape(P,b,c,(-5,-7),1.0,5,.9,e).replace(C['line'],c)
 
+def clump(k):
+    """结块的尿团：砂湿了黏成一团，圆圆的、颜色比砂深一点。原点 = 底下中间"""
+    a,b,c=SAND[k];wet=('#dccfa6','#cfb27c','#c3c983','#e2ab8c','#c3d8c9')[k];dark=('#c4b382','#b29259','#a3ad5f','#c98a69','#9dbdaa')[k];e=''
+    for i in range(30):
+        x,y=R.uniform(-24,24),R.uniform(-34,2);e+=f'<ellipse cx={x:.1f} cy={y:.1f} rx={R.uniform(1.6,2.6):.1f} ry={R.uniform(1.2,1.8):.1f} fill="{(b,dark,a)[i%3]}" opacity=.85 />'
+    s=shape(cloud(0,-15,25,16.5,7,.10,flat=13),wet,dark,(-4,-5),1.9,3,.6,soft(ell(-9,-23,7,3.4),a,.8,2)+e)
+    for x,y,r in((-27,-3,4.6),(26,-2,5.4),(19,2,3.6)):s+=shape(ell(x,y,r,r*.75),wet,dark,(-1,-1.5),1.4,1,.2)
+    return ink(s,dark)
+
 # ---------- 铲子和桶 ----------
 def scoop():
     """原点 = 铲面中间。柄往右下，手在画面下方"""
@@ -225,7 +234,7 @@ S=dict(bg=(bg,WIDE),shade=(shade,WIDE),lawn=(spots,FULL),bald=(bald,FULL),box1=(
  poop0=(lambda:poop(0),(34,62,34,8)),poop1=(lambda:poop(1),(36,56,36,8)),poop2=(lambda:poop(2),(36,46,36,8)),poop3=(lambda:poop(3),(42,80,42,8)),
  grassy=(lambda:mound(-1),(50,38,50,16)),grassy2=(lambda:mound(-2),(50,38,50,16)),grassy3=(lambda:mound(-3),(50,38,50,16)),scoop=(scoop,(42,36,42,120)),pail_b=(lambda:pail_b()+pail_lid(),(56,136,62,16)),pail_f=(pail_f,(50,80,50,12)),
  coin=(coin,(17,17,17,17)),find_sock=(find_sock,(17,42,30,12)),find_yarn=(find_yarn,(20,34,50,8)),find_fish=(find_fish,(26,28,32,6)),find_bell=(find_bell,(18,38,18,6)),hint=(hint,(12,18,22,12)))
-for i in range(5):S[f'sand{i}']=(lambda i=i:sand(i),FULL);S[f'stain{i}']=(lambda i=i:stain(i),(50,26,50,26));S[f'mound{i}']=(lambda i=i:mound(i),(50,40,52,22))
+for i in range(5):S[f'sand{i}']=(lambda i=i:sand(i),FULL);S[f'clump{i}']=(lambda i=i:clump(i),(38,40,38,10));S[f'stain{i}']=(lambda i=i:stain(i),(50,26,50,26));S[f'mound{i}']=(lambda i=i:mound(i),(50,40,52,22))
 FILT='<filter id=b x=-5% y=-5% width=110% height=110%><feTurbulence type=fractalNoise baseFrequency=.28 numOctaves=2 seed=9 /><feDisplacementMap in=SourceGraphic scale=1.05 /></filter>'
 if __name__=='__main__':
     names=sys.argv[1:] or list(S);d=tempfile.mkdtemp();jobs=[];kp=os.path.join(OUT,'kinds.json')

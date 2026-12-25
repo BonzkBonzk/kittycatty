@@ -54,6 +54,9 @@ func set_level(i: int) -> void:
 	for q: Dictionary in l:
 		q.hide = ""
 		q.kind = randi() % 3
+	if level > 0:                                  # 盆里也有结块的尿团
+		for k in [0, 4]:
+			l[k].what = "pee"
 	l[1].kind = 3
 	l[3].hide = ["coin10", "sock", "yarn", "fish", "bell"].pick_random()
 	GameSave.save()
@@ -133,7 +136,7 @@ func _draw_world() -> void:
 	l.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.v < y.v)
 	for q: Dictionary in l:
 		var hop := absf(sin(clock * 5.0)) * 3.0 if is_same(q, picked) else 0.0
-		ScoopKit.put(ci, "poop%d" % q.kind, at(q) - Vector2(0, hop), Vector2(s, s) * (1.0 if b == 0 else 1.15))
+		ScoopKit.put(ci, ScoopLayer.pic(q), at(q) - Vector2(0, hop), Vector2(s, s) * (1.0 if b == 0 else 1.15))
 		ScoopKit.put(ci, "mound%d" % LEVELS[level][1] if b > 0 else ["grassy", "grassy2", "grassy3"][int(ScoopLayer.where(q).x) % 3], at(q) + Vector2(0, 7 * s), Vector2(s, s))
 	ScoopLayer.shadow(ci, Vector2(262, 652), Vector2(54, 9))
 	ci.draw_texture_rect(ScoopKit.tex("test/cat_small"), Rect2(203, 550, 118, 102), false)

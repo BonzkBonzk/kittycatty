@@ -1,7 +1,7 @@
 extends SceneTree
 ## 每天晚上 9 点上线一次、照常摸和喂，各档第几天到：godot4 --headless --path godot --script res://tools/care_sim.gd
 ## 猫砂盆哪天换，照 grow_sim.gd（PR 24）
-const BOX_DAY := [1, 23, 46, 83]
+const BOX_DAY := [1, 21, 50, 83]
 
 func run(secs: float, play: bool, clean: bool, every := 1) -> Array:
 	var S := GameSave

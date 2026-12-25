@@ -171,6 +171,7 @@ func days() -> void:
 	ok("好感最多 100", cat().love == 100.0)
 	c = fresh()
 	S.d.own.box = 4
+	S.d.poop.list = []                        # 全部清完才算
 	S.cleaned()
 	ok("铲屎加的好感照样算，摸猫的份不受影响", near(c.love, 10.4) and near(C._open("c1").care.day.pet, 0))
 

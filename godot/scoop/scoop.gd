@@ -2,9 +2,10 @@ class_name ScoopLayer
 extends Node2D
 ## 铲屎：盖在庭院上的一层，镜头拉近后玩，玩完拉回去。
 ##   铲：手指带着铲子划过便便 → 便便跳上铲子 → 往上甩进桶（甩歪掉在地上，再捡就好，没有惩罚）
+##   一次只清一个地方：盆里（"box"）或草坪上（"lawn"）；盆里的尿团跟便便一样铲
 ##   清理：全部铲完做一次。草坪用花洒浇干净；猫砂盆用小木耙抹平，再补一点新沙
 ## 用法（见 yard_demo.gd）：
-##   layer.base = 庭院「点 → 萤幕」的转换；layer.open(spot, size)，spot/size = 这个近景（430x932）放在庭院的哪里、多大
+##   layer.base = 庭院「点 → 萤幕」的转换；layer.open(spot, size, 哪里)，spot/size = 这个近景（430x932）放在庭院的哪里、多大
 ##   每一格 layer.view = 庭院镜头该用的转换（跟着它拉近，两边才对得上）；结束时发 done
 ## 铲的时候手指全部由这一层收，庭院不会跟着滑。
 
@@ -26,7 +27,7 @@ var state := ""                       # in, scoop, turn（换工具）, clean, s
 var clock := 0.0
 var real := 0.0                       # 没有截短的时间，算甩的速度用
 var since := 0.0                      # 这个 state 开始多久
-var box := 0
+var box := 0                          # 清草坪时是 0
 var litter := 0
 var poops: Array[Dictionary] = []     # {p, kind, dug, st: ground/hop/held/fly/roll/gone, t, d: 存档那一坨}
 var stains: Array[Dictionary] = []    # {p, a, was}
@@ -46,7 +47,7 @@ var finger := Vector2.ZERO
 var down := false
 var near := false                     # 铲子已经跟上手指
 var trail: Array = []                 # 最近的手指位置，算甩的速度
-var inside: Array[int] = []           # 桶里有什么，越丢越满
+var inside: Array[String] = []           # 桶里有什么，越丢越满
 var pail_hit := 0.0
 var drip := 0.0
 var step_snd := 0.0
@@ -118,10 +119,12 @@ func play(n: String, pitch := 1.0) -> void:
 	_snd[n].pitch_scale = pitch * randf_range(0.95, 1.06)
 	_snd[n].play()
 
-func open(at: Vector2, k: float) -> void:
+func open(at: Vector2, k: float, place := "") -> void:
 	spot = at
 	size = k
-	box = int(GameSave.d.own.box)
+	if place == "":
+		place = "box" if int(GameSave.d.own.box) > 0 else "lawn"
+	box = int(GameSave.d.own.box) if place == "box" else 0
 	litter = int(GameSave.d.own.litter) if box > 0 else 0
 	poops.clear()
 	stains.clear()
@@ -135,7 +138,7 @@ func open(at: Vector2, k: float) -> void:
 	lifted = 0
 	green = 0.0
 	shown = GameSave.d.coins
-	for e: Dictionary in GameSave.d.poop.list:
+	for e: Dictionary in GameSave.d.poop.list.filter(func(q: Dictionary) -> bool: return q.where == place):
 		poops.append({"p": where(e), "kind": int(e.kind), "dug": 0.0, "st": "ground", "t": 0.0, "d": e, "from": Vector2.ZERO, "to": Vector2.ZERO, "wob": 0.0})
 	var s := 0.30 if box != 4 else 0.238
 	_cat.scale = Vector2(s, s)
@@ -155,6 +158,10 @@ func open(at: Vector2, k: float) -> void:
 	_go("in")
 	_player.act = _watch
 	_step_cat(0.0)
+
+## 这一坨是哪张图。湿了结块的尿团跟着猫砂变颜色
+static func pic(e: Dictionary) -> String:
+	return "clump%d" % int(GameSave.d.own.litter) if e.what == "pee" else "poop%d" % int(e.kind)
 
 static func where(e: Dictionary) -> Vector2:
 	return AREA.position + Vector2(e.u, e.v) * AREA.size
@@ -475,13 +482,13 @@ func _coming() -> int:
 
 func _in_pail(q: Dictionary) -> void:
 	q.st = "gone"
-	inside.append(q.kind)
+	inside.append(pic(q.d))
 	pail_hit = 1.0
 	play("plop")
 	_watch.perk = maxf(_watch.perk, 0.6)
 	Input.vibrate_handheld(20)
 	GameSave.d.poop.list.erase(q.d)
-	var n := GameSave.earn_poop()
+	var n := GameSave.earn_poop(q.d.what)
 	gain += n
 	GameSave.save()
 	pops.append({"pic": "coin", "p": MOUTH, "from": MOUTH, "t": 0.0, "n": n, "find": false})
@@ -666,7 +673,7 @@ func _draw_over() -> void:
 	ScoopKit.put(ci, "pail_b", PAIL, ps)
 	for i in inside.size():
 		var up := minf(i, 5) * 4.0
-		ScoopKit.put(ci, "poop%d" % inside[i], MOUTH + Vector2([-12, 13, 1, -17, 16, 3][i % 6], 44.0 - up - (pail_hit * 5.0 if i == inside.size() - 1 else 0.0)), Vector2(0.72, 0.72))
+		ScoopKit.put(ci, inside[i], MOUTH + Vector2([-12, 13, 1, -17, 16, 3][i % 6], 44.0 - up - (pail_hit * 5.0 if i == inside.size() - 1 else 0.0)), Vector2(0.72, 0.72))
 	for q in poops:
 		if q.st == "fly" and q.t > 0.55:
 			_draw_fly(ci, q)
@@ -681,12 +688,12 @@ func _draw_ground(ci: CanvasItem, q: Dictionary) -> void:
 	var sway: float = sin(clock * 34.0) * 0.12 * q.wob
 	if q.has("loose"):
 		shadow(ci, (q.p if q.st == "ground" else Vector2(q.p.x, lerpf(q.from.y, q.to.y, q.t))) + Vector2(2, 1), Vector2(27, 8), 0.8)
-		ScoopKit.put(ci, "poop%d" % q.kind, q.p, Vector2.ONE, sway + (q.t * TAU * signf(q.to.x - q.from.x) if q.st == "roll" else 0.0))
+		ScoopKit.put(ci, pic(q.d), q.p, Vector2.ONE, sway + (q.t * TAU * signf(q.to.x - q.from.x) if q.st == "roll" else 0.0))
 		return
 	var sink := (1.0 - float(q.dug)) * (6.0 if box > 0 else 3.0)
 	if box == 0:
 		shadow(ci, q.p + Vector2(3, 1), Vector2(32, 10), 0.9)
-	ScoopKit.put(ci, "poop%d" % q.kind, q.p + Vector2(0, sink), Vector2(1.0 + 0.05 * q.wob, 1.0 - 0.04 * q.wob), sway)
+	ScoopKit.put(ci, pic(q.d), q.p + Vector2(0, sink), Vector2(1.0 + 0.05 * q.wob, 1.0 - 0.04 * q.wob), sway)
 	var m := 1.0 - 0.6 * float(q.dug)
 	var wide := 1.22 if q.kind == 3 else 1.0
 	ScoopKit.put(ci, "mound%d" % litter if box > 0 else ["grassy", "grassy2", "grassy3"][int(q.p.x) % 3], q.p + Vector2(0, 7), Vector2((0.95 + 0.25 * q.dug) * wide, m * 0.8 if box > 0 else 0.92), sway * 0.4 if box == 0 else 0.0)
@@ -696,7 +703,7 @@ func _draw_ground(ci: CanvasItem, q: Dictionary) -> void:
 
 func _draw_fly(ci: CanvasItem, q: Dictionary) -> void:
 	var k := clampf(q.t, 0.0, 1.0)
-	ScoopKit.put(ci, "poop%d" % q.kind, q.p, Vector2.ONE * lerpf(0.94, 0.74, k), 0.5 * sin(k * 9.0) if q.rim else k * 0.9)
+	ScoopKit.put(ci, pic(q.d), q.p, Vector2.ONE * lerpf(0.94, 0.74, k), 0.5 * sin(k * 9.0) if q.rim else k * 0.9)
 
 func _draw_marks(ci: CanvasItem) -> void:
 	if box == 0:
@@ -735,7 +742,7 @@ func _draw_tool(ci: CanvasItem) -> void:
 		ScoopKit.put(ci, "scoop", tool, Vector2.ONE, lean)
 		for i in range(held.size() - 1, -1, -1):
 			var q := held[i]
-			ScoopKit.put(ci, "poop%d" % q.kind, q.p + Vector2(0, sin(clock * 9.0 + i) * 0.6), Vector2.ONE * (0.94 if ShopItems.LITTER[litter].carry == 1 else 0.72), lean * 0.8 + 0.05 * sin(clock * 7.0 + i))
+			ScoopKit.put(ci, pic(q.d), q.p + Vector2(0, sin(clock * 9.0 + i) * 0.6), Vector2.ONE * (0.94 if ShopItems.LITTER[litter].carry == 1 else 0.72), lean * 0.8 + 0.05 * sin(clock * 7.0 + i))
 	if state in ["clean", "sand", "end"]:
 		if box == 0:
 			var pour := 1.0 if down and state == "clean" else 0.0

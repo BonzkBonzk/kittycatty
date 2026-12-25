@@ -1,7 +1,7 @@
 extends SceneTree
 ## 看节奏：第几天几级、多久买得到一样、会不会没东西可买。改了 grow_table.gd 就跑一次：
 ##   godot4 --headless --path godot --script res://tools/grow_sim.gd -- --all
-## 当作每样东西都做好了；晚上 9 点来，便宜的先买。铲屎的金币用 GrowTable.POOP（合并时才放进 ShopItems）
+## 当作每样东西都做好了；晚上 9 点来，便宜的先买。铲屎的金币用 GrowTable.POOP
 static var days := 171
 static var seeds := 5
 
@@ -72,7 +72,7 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 		pile = {"poop": 0, "pee": 0, "lawn": 0}
 		G.tend(good, [{"fed": good, "fit": good and body == "mid"}])
 		for id: String in S.d.cats:
-			S.d.cats[id].love = minf(100.0, S.d.cats[id].love + 2.7 + (1.2 if play_too else 0.0) + ShopItems.BOX[int(S.d.own.box)].love)
+			S.d.cats[id].love = minf(100.0, S.d.cats[id].love + 2.7 + (1.2 if play_too else 0.0) + ShopItems.BOX_LOVE[int(S.d.own.box)])
 		if many and G.can_add_cat():
 			S.d.cats["c%d" % (S.d.cats.size() + 1)] = {"body": body, "love": 10.0, "care": {}}
 			out.cats.append(day)
