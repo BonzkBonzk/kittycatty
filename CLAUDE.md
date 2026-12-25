@@ -2,17 +2,17 @@
 
 ## 目的
 - 猫主题的养成游戏。主要目的是学技术：学会用 AI 把想法做成东西，并能判断做得好不好。不是为了赚钱。
-- 每次改动用一两句话说明"改了什么、为什么"，让我学到东西。不要长篇教学。
+- 每次交东西用 1–3 句白话讲这次用了什么原理、为什么这样做，让我学到东西。不要长篇教学。
 
 ## 每次开新对话先做
 1. 读 GAME_NOTES.md（现在的状态、我的动画需求、动作清单、有效的决定、下一步）。
-2. 读 GAME_DESIGN.md（玩法和阶段）。
+2. 跟玩法有关的，再读 GAME_DESIGN.md（玩法和阶段）。
 3. 不重复问这两份里已经写了的事。
 4. NOTES_ARCHIVE.md 平时**不读**；要查旧版本记录、旧方案、某个决定的来龙去脉时才读。
 
 ## 仓库里有什么
 - `godot/`：**现在的主力**。Godot 4 工程，猫的动画都在这里做（骨骼、换图、代码脸、毛色着色器）。`godot/tools/build_*.gd` 生成各个场景，`godot/art/` 是游戏用的图。
-- `play/`：Godot 导出的网页版，网址 https://bonzkbonzk.github.io/kittycatty/play/ 。我在 iPhone 看的就是这个。改完动画要重新导出到这里再 push。
+- `play/`：Godot 导出的网页版，网址 https://bonzkbonzk.github.io/kittycatty/play/ 。我在 iPhone 看的就是这个。改完动画先给我看录影，我说可以才重新导出到这里、合并到 main。
 - `index.html` + `assets/cats/`：旧的纯网页版（第②阶段第一版：领养、饱肚、好感、撸猫、喂食，存 localStorage）。网址 https://bonzkbonzk.github.io/kittycatty/ 。动画不再在这里做；Godot 版做好后再决定怎么合并。
 - `tools/art/`：处理图片的小工具（C#，例如 HistMatch、FillMatch、Fit、Legs）。
 - `.claude/skills/`：项目 skill（cat-anim-check 逐帧检查等）；`.claude/settings.json`：给我看图、用 Canva 画图前自动提醒检查清单。
@@ -28,16 +28,18 @@
 
 ## 做法
 - 玩法已定（GAME_DESIGN.md），按阶段做；一个阶段我玩过说可以，才做下一个。
-- 一次只改一两样东西。改完 AI 自己 commit、push 到 main（不用叫我开 PR），然后告诉我网址。
+- 一条 thread 只做一件事，从最新 main 开分支、开 PR，不直接 push 到 main。
+- 画面或玩法有变：先给我看录影或截图，我说可以才合并。纯笔记、检查工具、不影响画面的修正：检查通过后 AI 可以自己合并，再告诉我；改检查标准要先问我。
+- 一次只合并一条；合并前先并入最新 main、重跑检查。合并后确认网页真的更新了，才给我网址。
 - 我的想法有问题（太复杂、手机不好玩、会卡），直接说"我不建议"和原因，再给替代做法。决定由我做。
-- 动画给我看之前，先照 GAME_NOTES.md 的检查清单自己逐帧检查（用 cat-anim-check）。
+- 动画给我看之前，先照 GAME_NOTES.md 的检查清单自己逐帧检查（用 cat-anim-check），跑完自动检查（check.py、shape.py；曲线猫用 publish.sh），再用 cat-animation-review 盲看。缺一项都不能说"完成"。
 
 ## 记录
 - GAME_NOTES.md 是这个项目的记忆，**控制在 10KB 以内**，只放现在有效的东西。每次改完一起更新"现在的状态"和"下一步"。
-- 只是讨论、没改代码也一样：我做了决定或说了新想法，就自动更新 GAME_NOTES.md 并提交。
+- 只是讨论、没改代码也一样：我做了决定，就自动更新 GAME_NOTES.md 并提交；我随口说的新想法先记进 GAME_DESIGN.md，不等于现在做。
 - 版本记录（日期、改了什么）、过时的决定、旧方案写进 NOTES_ARCHIVE.md（加在最上面的版本记录里），不要塞回 GAME_NOTES.md。GAME_NOTES.md 快超过 10KB 时，把过时的内容搬去 NOTES_ARCHIVE.md。
 - GAME_NOTES.md 开头的"现在的状态"写最后更新日期（马来西亚时间）和一段现状。我的另一个 AI 顾问会读这份和 commit 记录。
-- GitHub 就是备份。
+- 代码和笔记的备份就是 GitHub；选用的原图另存 Google Drive「KittyCatty 素材」，编号写进 ART_IDS.md。
 
 ## 交流
 - 中文，轻松，先给结果，简短。
