@@ -88,7 +88,9 @@ func _think(d: float) -> void:
 			hide_in = {}
 			player.play("stand_up")
 		"stretch": player.play("stretch")
-		"doze": player.play("doze")
+		"doze":
+			player.play("doze")
+			player.play("sit")                  # 打瞌睡会一直睡，后面有动作在等才会自己醒
 		"sit":
 			var x := position.x + face * 60.0        # sitting down takes a step forward
 			if x < ROOM.position.x - 40.0 and face < 0.0 or x > ROOM.end.x + 40.0 and face > 0.0:

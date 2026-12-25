@@ -54,6 +54,10 @@ func play(name: String, at_once := false) -> void:
 func fits(name: String) -> bool:
 	return ACTIONS[name].new().from == act.to
 
+## the player touches the cat; false = the running action does not care
+func poke() -> bool:
+	return act.poke()
+
 func _begin(name: String) -> void:
 	now = name
 	act = ACTIONS[name].new()
@@ -64,7 +68,9 @@ func step(d: float) -> void:
 	clock += d
 	t += d
 	if act.loop:
-		if not queue.is_empty():
+		if act.over():
+			_next()
+		elif not queue.is_empty():
 			act.stop()
 			if act.at_rest():
 				_next()

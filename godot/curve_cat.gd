@@ -122,7 +122,7 @@ func refresh() -> void:
 	_face.sit = rise < 0.5
 	_face.visible = new_face.is_empty()
 	_new.visible = not _face.visible
-	_new.transform = _face.transform
+	_new.transform = _face.transform * Transform2D(0.0, Vector2(new_face.get("side", 0.0), 0.0))      # side：脸在头上往左右挪一点，看起来就是转头
 	if _new.visible:
 		_new.open = new_face.open
 		_new.gape = new_face.gape
@@ -135,6 +135,19 @@ func refresh() -> void:
 		_new.look = look
 	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - CurveArt.HEAD_SIT_ROT * 0.5)
 	queue_redraw()
+
+## is this point (in the cat's own coordinates) on the cat? With some room around it for a finger.
+func hit(p: Vector2, room := 40.0) -> bool:
+	if report.is_empty():
+		return false
+	var pts := PackedVector2Array(report.back + report.belly + report.chest)
+	pts.append_array(_head_xf() * PackedVector2Array(report.head))
+	for id in ["HN", "HF", "FN", "FF"]:
+		pts.append_array(PackedVector2Array(report[id]))
+	for big in Geometry2D.offset_polygon(Geometry2D.convex_hull(pts), room):
+		if Geometry2D.is_point_in_polygon(p, big):
+			return true
+	return false
 
 func _head_xf() -> Transform2D:
 	var sit := CurveArt.HEAD_SIT_AT

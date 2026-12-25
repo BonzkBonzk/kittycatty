@@ -17,7 +17,7 @@ static func rest(pose: String) -> Dictionary:
 	var sit := pose == "sit"
 	var k := 0.0 if sit else 1.0
 	return {"fwd": k, "rise": k, "tail": k, "bob": 0.0, "belly": 0.0, "hip_y": 0.0, "chest_y": 0.0,
-		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "happy": 0.0, "smile": 0.0, "big": 0.0, "ears": 0.0, "droop": 0.0, "face": {"open": 1.0, "slack": 0.0, "gape": 0.0, "oh": 0.0, "blush": 0.55}, "sleepy": 0.0, "deep": 0.0, "eyes": [], "mouth": [], "blush": 0.0, "look": Vector2.ZERO, "bow": 0.0, "tail_bow": 0.0,
+		"head_rot": 0.0, "head_off": Vector2.ZERO, "lid": 0.0, "yawn": 0.0, "tear": 0.0, "happy": 0.0, "smile": 0.0, "big": 0.0, "ears": 0.0, "droop": 0.0, "face": {"open": 1.0, "slack": 0.0, "gape": 0.0, "oh": 0.0, "blush": 0.55, "side": 0.0}, "sleepy": 0.0, "deep": 0.0, "eyes": [], "mouth": [], "blush": 0.0, "look": Vector2.ZERO, "bow": 0.0, "tail_bow": 0.0,
 		"fx": [], "amp": 0.0, "cyc": 0.0, "speed": 0.0,
 		"paws": {
 			"HN": {"off": Vector2.ZERO, "turn": 0.0},
@@ -37,6 +37,14 @@ func stop() -> void:
 
 func at_rest() -> bool:
 	return true
+
+## a loop that ends by itself (dozing: woken by a touch), also when nothing is waiting
+func over() -> bool:
+	return false
+
+## the player touches the cat; true = this action answers to it
+func poke() -> bool:
+	return false
 
 static func ss(a: float, b: float, v: float) -> float:
 	return smoothstep(a, b, v)

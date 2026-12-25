@@ -1,6 +1,6 @@
 extends Node2D
 ## Test stage. Tap anywhere: walk -> run (cat_run.gd) -> stop -> each sleeping pose -> wake. "wake" is the curve cat (curve_cat.gd with the
-## actions of cat_actions/): dozes sitting, stands up, stretches, then hands over to the walking cat, which stands in
+## actions of cat_actions/): dozes sitting (touch it: it wakes with a start; left alone it wakes softly after a long nap), stands up, stretches, then hands over to the walking cat, which stands in
 ## exactly the same place. Ground marks scroll while walking.
 ## Each sleeping pose is placed on the same floor line, centred where the walking cat stands;
 ## the camera zooms out a little for the long lying-down poses so the whole cat fits the phone.
@@ -122,6 +122,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	var tap: bool = e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT
 	# CAT_LOCK=1: ignore taps (frame-by-frame recordings, so a stray click can't switch the pose)
 	if tap and OS.get_environment("CAT_LOCK") != "1":
+		if state == "wake" and player.now == "doze" and wake.hit(wake.get_global_mouse_position()):
+			player.poke()          # touching the dozing cat startles it awake, it does not run off
+			get_viewport().set_input_as_handled()
+			return
 		_set_state(ORDER[(ORDER.find(state) + 1) % ORDER.size()], 0.35)
 		get_viewport().set_input_as_handled()
 
