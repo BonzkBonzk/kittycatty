@@ -32,21 +32,3 @@ for i in range(3):
     out(f'water{i}',x+.25*band(R.normal(size=len(x)),1800,6000)*np.hanning(len(x))*.5,.24)
 t=T(.07);out('tap',tone(t,620,.02),.3)
 out('sprinkle',grains(.9,1700,2500,8000,arch),.26)
-
-# 喵：声带（很多泛音，音高先升再降）+ 嘴巴开合（共鸣从 m 的闷，到 i、a，再收成 o）
-def meow(n,s,f0,peak,open_=1.):
-    t=T(s);u=t/s;j=1+.006*np.interp(u,np.linspace(0,1,24),R.normal(size=24))+.010*np.sin(2*np.pi*6.5*t)*np.clip(u*2-.6,0,1)
-    f=np.interp(u,np.linspace(0,1,len(f0)),f0);f=band(np.r_[np.full(4000,f[0]),f,np.full(4000,f[-1])],0,14)[4000:4000+len(t)]*j
-    ph=2*np.pi*np.cumsum(f)/SR;k=(0,.1,.28,.5,.75,1)
-    F=[(np.interp(u,k,v),w) for v,w in (((420,560,900*open_,1350*open_,950,620),170),((1300,2500,2700,2150,1500,1050),260),((3400,3700,3800,3600,3300,3000),420))]
-    x=np.zeros(len(t))
-    for h in range(1,14):
-        g=.05
-        for (c,w),a in zip(F,(1,.55,.2)):g=g+a*np.exp(-((h*f-c)/w)**2)
-        x+=g*np.sin(ph*h+h*.7)/h**.95*(h*f<SR*.45)
-    x+=.012*band(R.normal(size=len(t)),1500,4500)*np.interp(u,k,(0,.3,1,1,.8,.4))
-    x/=np.sqrt(np.convolve(x*x,np.hanning(1800)/900,"same"))+.05*x.std()          # 先拉平，音量只由下面的开合决定
-    out(n,x*np.interp(u,(0,.06,.16,.55,.8,1),(0,.35,1,.9,.45,0)),peak)
-meow('meow0',.68,(520,690,800,770,640,500),.42)
-meow('meow1',.42,(640,820,930,900,780),.38,.9)
-meow('meow2',.60,(560,700,790,740,600),.40)

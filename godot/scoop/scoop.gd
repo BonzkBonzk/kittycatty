@@ -93,18 +93,28 @@ func _ready() -> void:
 	_ui.draw.connect(_draw_ui)
 	_player = CatPlayer.new(_cat)
 	_player.act = _watch
-	for n in ["dig0", "dig1", "dig2", "pop", "whoosh", "plop", "coin", "find", "done", "water0", "water1", "water2", "tap", "sprinkle", "meow0", "meow1", "meow2"]:
+	for n in ["dig0", "dig1", "dig2", "pop", "whoosh", "plop", "coin", "find", "done", "water0", "water1", "water2", "tap", "sprinkle"]:
 		var a := AudioStreamPlayer.new()
 		a.stream = load("res://art/scoop/snd/%s.wav" % n)
 		a.max_polyphony = 3
 		add_child(a)
 		_snd[n] = a
+	# 猫叫还没有声音：把录音放成 art/scoop/snd/meow0（喵～）、meow1（喵！）、meow2（喵喵～的第二声），wav、mp3、ogg 都行，放了就会响
+	for n in ["meow0", "meow1", "meow2"]:
+		for e in ["wav", "mp3", "ogg"]:
+			var f := "res://art/scoop/snd/%s.%s" % [n, e]
+			if ResourceLoader.exists(f):
+				_snd[n] = AudioStreamPlayer.new()
+				_snd[n].stream = load(f)
+				add_child(_snd[n])
 	for n: CanvasItem in [_under, _over, _ui]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	visible = false
 	set_process(false)
 
 func play(n: String, pitch := 1.0) -> void:
+	if not _snd.has(n):
+		return
 	_snd[n].pitch_scale = pitch * randf_range(0.95, 1.06)
 	_snd[n].play()
 
