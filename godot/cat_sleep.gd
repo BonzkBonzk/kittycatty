@@ -8,8 +8,10 @@ const FLOOR := 885.0
 const SIZE := 0.9                       # 睡姿的图比坐着的猫大一点，缩到两边的头一样大
 ## 每张：场景、要不要翻、脸在图里哪里、脸歪几度（弧度，照图里没翻的）
 const POSES := {
-	# 过渡用的一张：趴下了、头还抬着。只露面不到一秒，所以没有骨骼，脸照样用代码画
+	# 过渡：趴下了、头还抬着。只露面不到一秒，所以没有骨骼，脸照样用代码画
 	"down": {"tex": preload("res://art/soft/lie_down.png"), "flip": false, "face": Vector2(1063, 438), "rot": 0.02},
+	# 过渡：从侧躺翻到肚子朝天，翻到一半
+	"roll": {"tex": preload("res://art/soft/lie_roll.png"), "flip": false, "face": Vector2(1252, 447), "rot": 1.08},
 	"curl": {"scene": preload("res://soft_sleep.tscn"), "flip": false, "face": Vector2(771, 422), "rot": 0.09},
 	"paws": {"scene": preload("res://soft_sleep_paws.tscn"), "flip": false, "face": Vector2(927, 429), "rot": 0.09},
 	"flat": {"scene": preload("res://soft_sleep_flat.tscn"), "flip": true, "face": Vector2(318, 469), "rot": -0.33},
@@ -59,7 +61,7 @@ static func face_rot(id: String) -> float:
 	return -POSES[id].rot if POSES[id].flip else POSES[id].rot
 
 static func _ground(id: String) -> float:
-	return {"down": 742.0, "curl": 759.0, "paws": 634.0, "flat": 642.0, "side": 776.0, "belly": 757.0}[id]
+	return {"down": 742.0, "roll": 734.0, "curl": 759.0, "paws": 634.0, "flat": 642.0, "side": 776.0, "belly": 757.0}[id]
 
 ## list = 这一格要画的图，后面的盖在前面上：
 ##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓}

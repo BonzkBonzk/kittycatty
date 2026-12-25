@@ -7,10 +7,12 @@ extends CatAction
 const LOW := 1.5            # 几秒后趴到最低、换成躺着的图
 const FADE := 0.10
 const ROLL := 1.7           # 躺下多久后翻身
-const TURN := 0.55          # 翻一次身多久
+const TURN := 0.8           # 起来时，每翻一次身多久
 const UP := 0.45            # 醒来：先从躺着撑起来，再换回坐着的猫
 const RISE := 1.9
-const STAY := 0.55          # 过渡那张（趴着、头还抬着）停多久，再把头放下去
+## 每张图停多久才换下一张：躺下时、起来时。没写的 = 照 ROLL、TURN。down、roll 是过渡，只露一下
+const STAY := {"down": 0.55, "roll": 0.3}
+const STAY_UP := {"down": UP, "roll": 0.3}
 const CHEST := 60.0        # 趴到最低时，胸口、屁股沉多少，头往前多少
 const HIP := 40.0
 const AHEAD := 30.0
@@ -37,7 +39,11 @@ func _laid() -> float:
 
 ## 第 i 张图什么时候出现
 func _born(i: int) -> float:
-	return LOW if i == 0 else LOW + STAY + (i - 1) * ROLL
+	return path.slice(0, i).reduce(func(sum, id): return sum + STAY.get(id, ROLL), LOW)
+
+## 醒来时，第 i 张图什么时候换回前一张
+func _gone(i: int) -> float:
+	return path.slice(i).reduce(func(sum, id): return sum + STAY_UP.get(id, TURN), end)
 
 func stop() -> void:
 	if end == INF and _t >= _laid() + nap:
@@ -51,6 +57,11 @@ func hurry() -> void:
 func laid() -> float:
 	return ss(LOW - 0.5, LOW + 0.2, _t) * (1.0 - ss(_up() - 0.2, _up() + 0.6, _t - end))
 
+## 肚子朝天最长：快翻身时镜头才慢慢拉宽，翻回来再收
+func wide() -> float:
+	var i := path.find("roll")
+	return 0.0 if i < 0 else ss(_born(i) - 1.3, _born(i), _t) * (1.0 - ss(_gone(i), _gone(i) + 1.0, _t))
+
 func at_rest() -> bool:
 	return _t >= end + _up() + RISE
 
@@ -58,7 +69,7 @@ func over() -> bool:
 	return at_rest()
 
 func _up() -> float:
-	return UP + (path.size() - 1) * (TURN + 0.25)
+	return path.reduce(func(sum, id): return sum + STAY_UP.get(id, TURN), 0.0)
 
 func apply(o: Dictionary, t: float, _d: float) -> void:
 	_t = t
@@ -91,10 +102,10 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var many := path.size()
 	for i in many:
 		var born := _born(i)
-		var gone := end + _up() if i == 0 else end + (many - i) * (TURN + 0.25)      # 这张图什么时候换回前一张
+		var gone := _gone(i)
 		if t < born or t >= gone + FADE:
 			continue
-		if i + 1 < many and t > _born(i + 1) + FADE and t < end + (many - i - 1) * (TURN + 0.25) - FADE - 0.04:
+		if i + 1 < many and t > _born(i + 1) + FADE and t < _gone(i + 1) - FADE - 0.04:
 			continue                                       # 被后面那张盖住了
 		var p := _lay(i, t - born, gone - t)
 		if i + 1 < many:
@@ -102,10 +113,10 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 			if t < end:
 				p.show = minf(p.show, 1.0 - ss(_born(i + 1), _born(i + 1) + FADE, t))
 			if t > end:
-				var swap := end + (many - i - 1) * (TURN + 0.25)
+				var swap := _gone(i + 1)
 				p.show = minf(p.show, ss(swap - FADE, swap, t))          # 上面那张淡出多少，这张就淡入多少
-				p.t = maxf(0.0, t - (end + (many - i - 1) * (TURN + 0.25)) + FADE)
-			p.tall -= 0.05 * hump(-0.5, 0.1, t - _born(i + 1)) * (0.0 if i == 0 else 1.0)          # 翻身前先缩一下、用力
+				p.t = maxf(0.0, t - swap + FADE)
+			p.tall -= 0.05 * hump(-0.5, 0.1, t - _born(i + 1)) * (0.0 if path[i] in STAY else 1.0)          # 翻身前先缩一下、用力
 		p.fx = 1.0 - ss(0.0, 0.3, w)
 		list.append(p)
 	o.lie = list

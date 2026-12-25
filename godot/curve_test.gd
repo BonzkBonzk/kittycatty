@@ -43,11 +43,9 @@ func show_action(name: String) -> void:
 		player.play(a)
 
 func _fit() -> void:
-	var vs := get_viewport_rect().size
-	var v := player.view()
-	var z: float = min(vs.x / v.y, vs.y / 1500.0)
-	cam.zoom = Vector2(z, z)
-	cam.position = Vector2(v.x, 560)
+	var c := player.camera(get_viewport_rect().size, GROUND_Y)
+	cam.zoom = Vector2(c.z, c.z)
+	cam.position = Vector2(c.x, c.y)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":

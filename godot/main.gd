@@ -53,11 +53,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _fit() -> void:
-	var vs := get_viewport_rect().size
-	var v := player.view()
-	var z := minf(vs.x / v.y, vs.y / 1500.0)
-	cam.zoom = Vector2(z, z)
-	cam.position = Vector2(v.x, GROUND_Y - 325.0)
+	var c := player.camera(get_viewport_rect().size, GROUND_Y)
+	cam.zoom = Vector2(c.z, c.z)
+	cam.position = Vector2(c.x, c.y)
 
 func _process(delta: float) -> void:
 	clock += delta
