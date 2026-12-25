@@ -38,5 +38,5 @@
 |---|---|---|---|
 | 庭院画面 | 「好，先占定吧 感觉 太多东西了 很乱啊」12-25。减到约 65 件的这版：没有认可（已合并） | `yard.gd`、`yard_layout.json`、`art/yard/` | play/yard/；铲屎要接进来（共用） |
 | 庭院的饭碗、猫砂盆 | 没有单独说过 | `art/yard/food.png`、`litter.png` | play/yard/ |
-| 铲屎玩法和画面 | 「好先暂定」12-25 | `scoop/scoop.gd`、`art/scoop/` | play/scoop/ 样片，还没接庭院 |
+| 铲屎玩法和画面 | 「好先暂定」12-25；试过网页「可以不错」12-26 | `scoop/scoop.gd`、`art/scoop/` | play/scoop/ 样片，还没接庭院 |
 | 存档、小店 | 没有认可（我还没看过小店） | `game/save.gd` `game/shop.gd` | 铲屎；以后全游戏（共用） |
