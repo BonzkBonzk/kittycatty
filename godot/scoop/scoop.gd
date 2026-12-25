@@ -54,6 +54,7 @@ var top := 66.0                       # 金币牌子的高度：避开刘海，�
 var told := {}                        # 提示教过了没
 var hint := ""
 var hint_a := 0.0
+var lifted := 0                       # 这次铲起几坨，算哪一坨留脏印
 var stats := {"scoop": 0.0, "clean": 0.0}
 
 var _under := Node2D.new()
@@ -119,6 +120,7 @@ func open(at: Vector2, k: float) -> void:
 	inside.clear()
 	tag = {}
 	gain = 0
+	lifted = 0
 	green = 0.0
 	shown = GameSave.d.coins
 	for e: Dictionary in GameSave.d.poop.list:
@@ -216,7 +218,7 @@ func _throw(rim: bool) -> void:
 	for i in held.size():
 		var q := held[i]
 		q.st = "fly"
-		q.t = -0.42 * i                               # 一坨一坨飞，不要黏成一团
+		q.t = -0.7 * i                                # 一坨一坨飞，不要黏成一团
 		q.from = q.p
 		q.rim = rim
 	held.clear()
@@ -237,6 +239,7 @@ func _process(dt: float) -> void:
 			stats.scoop += dt
 			_scoop(dt)
 		"turn":
+			stats.clean += dt
 			if since > 0.45:
 				tool = Vector2(330, 1010)
 				_go("clean")
@@ -244,6 +247,7 @@ func _process(dt: float) -> void:
 			stats.clean += dt
 			_clean(dt)
 		"sand":
+			stats.clean += dt
 			_new_sand(dt)
 		"end":
 			if since > 2.3:
@@ -360,7 +364,10 @@ func _lift(q: Dictionary) -> void:
 	held.append(q)
 	play("pop", 0.8 if q.kind == 3 else 1.0)
 	if not q.has("loose"):
-		stains.append({"p": q.p, "a": ShopItems.LITTER[litter].mess, "was": 1.0})
+		var sand: Dictionary = ShopItems.LITTER[litter]
+		lifted += 1
+		if ceili(lifted * sand.spots) > ceili((lifted - 1) * sand.spots):      # 好的砂只有几坨留脏印，第一坨一定留
+			stains.append({"p": q.p, "a": sand.mess, "was": 1.0})
 		_spray(q.p, Vector2(0, -90), 12)
 		if q.d.hide != "":
 			_find(q)
@@ -411,14 +418,15 @@ func _move_poops(dt: float) -> void:
 				var goal := MOUTH + (Vector2(-46, -10) if q.rim else Vector2.ZERO)
 				if q.t < 0.0:
 					q.from = tool + Vector2(0, -6)
-				# 先从桶后面飞到上方，再掉进去；不从桶前面穿过，也不飞过猫的脸
-				var over := Vector2(lerpf(q.from.x, goal.x, 0.85), minf(q.from.y, goal.y) - 140.0)
-				q.p = (q.from as Vector2).lerp(over, k).lerp(over.lerp(goal, k), k)
+				# 先贴着地往右，再从桶后面升到上方掉进去；不从桶前面穿过，也不飞过猫的脸
+				var high := minf(q.from.y, goal.y) - 120.0
+				var y := lerpf(q.from.y, high, smoothstep(0.12, 0.65, k)) if k < 0.65 else lerpf(high, goal.y, pow((k - 0.65) / 0.35, 2.0))
+				q.p = Vector2(lerpf(q.from.x, goal.x, 1.0 - pow(1.0 - k, 3.0)), y)
 				if q.t >= 1.0:
 					if q.rim:
 						q.rim = false                  # 撞到桶边，弹起来再进去
 						q.from = q.p
-						q.t = 0.25
+						q.t = 0.0
 						pail_hit = 0.6
 						play("tap")
 					else:
@@ -481,7 +489,7 @@ func _clean(dt: float) -> void:
 		for s in stains:
 			var a: Vector2 = tool + (Vector2(0, 0) if box == 0 else Vector2(0, 10)) - s.p
 			if s.a > 0.0 and absf(a.x) < 52.0 and absf(a.y) < 36.0:
-				s.a -= dt * 2.6 if box == 0 else tool_v.length() * dt / 150.0
+				s.a -= dt * 1.5 if box == 0 else tool_v.length() * dt / 150.0
 				if s.a <= 0.04:
 					s.a = 0.0
 					s.at = clock
@@ -502,7 +510,7 @@ func _clean(dt: float) -> void:
 
 ## 补新沙：小袋子从左倒到右
 func _new_sand(dt: float) -> void:
-	if since < 1.15:
+	if since < _pour():
 		for i in 5:
 			bits.append({"k": "grain", "p": _bag() + Vector2(randf_range(-10, 8), 6), "v": Vector2(randf_range(-30, 10), 130), "t": 0.0, "life": randf_range(0.35, 0.8), "c": _grain(), "s": randf_range(1.6, 2.8), "g": 700.0})
 		for m: Dictionary in marks:
@@ -511,8 +519,12 @@ func _new_sand(dt: float) -> void:
 		_go("end")
 		_finish()
 
+## 倒新沙要几秒：脏印越少，补得越少
+func _pour() -> float:
+	return 0.45 + 0.6 * float(ShopItems.LITTER[litter].mess)
+
 func _bag() -> Vector2:
-	return Vector2(lerpf(96, 350, smoothstep(0.1, 1.1, since)), 520 - 30 * sin(since * 7.0))
+	return Vector2(lerpf(96, 350, smoothstep(0.08, 0.95, since / _pour())), 520 - 30 * sin(since * 7.0))
 
 func _finish() -> void:
 	GameSave.cleaned()
@@ -698,7 +710,7 @@ func _draw_tool(ci: CanvasItem) -> void:
 		else:
 			ScoopKit.put(ci, "rake", tool, Vector2.ONE, lean)
 	if state == "sand":
-		var a := smoothstep(0.0, 0.12, since) * (1.0 - smoothstep(1.05, 1.15, since))
+		var a := smoothstep(0.0, 0.12, since) * (1.0 - smoothstep(0.9, 1.0, since / _pour()))
 		ScoopKit.put(ci, "bag", _bag(), Vector2.ONE, 0.06 * sin(clock * 22.0), Color(1, 1, 1, a))
 
 func _draw_ui() -> void:

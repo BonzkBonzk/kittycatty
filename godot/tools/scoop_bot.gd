@@ -89,15 +89,12 @@ func _plan() -> void:
 			var c := 0.0
 			for i in n:
 				var p: Vector2 = todo[i].p + Vector2(0, -10) + f
-				path.append([c, p + Vector2(-48, 26), true])
-				path.append([c + 0.12, p + Vector2(-46, 24), true])
-				path.append([c + 0.5, p + Vector2(44, -14), true])
-				path.append([c + 0.72, p + Vector2(20, 6), true])
-				c += 0.86
-				if todo[i].kind == 3:
-					path.append([c + 0.1, p + Vector2(-46, 10), true])
-					path.append([c + 0.4, p + Vector2(40, -6), true])
-					c += 0.5
+				path.append([c, p + Vector2(-48, 12), true])
+				c += 0.12
+				var far: float = ShopItems.LITTER[l.litter].dig * (2.0 if todo[i].kind == 3 else 1.0) * 1.15 + 14.0
+				c = _rub(p, far, c)
+				c += 0.14
+				path.append([c, path[-1][1], true])
 			var h: Vector2 = path[-1][1]
 			var aim := (ScoopLayer.MOUTH - (h - f)).normalized()
 			if OS.get_environment("SCOOP_BOT") == "miss" and not missed:
@@ -121,15 +118,27 @@ func _plan() -> void:
 			for s: Dictionary in todo:
 				if l.box == 0:
 					path.append([c + 0.22, s.p + f + Vector2(-14, 0), true])
-					path.append([c + 0.62, s.p + f + Vector2(14, 0), true])
-					c += 0.62
+					path.append([c + 0.98, s.p + f + Vector2(14, 0), true])
+					c += 0.98
 				else:
-					path.append([c + 0.15, s.p + f + Vector2(-40, 6), true])
-					path.append([c + 0.4, s.p + f + Vector2(44, 0), true])
-					path.append([c + 0.62, s.p + f + Vector2(-34, 8), true])
-					c += 0.62
+					c += 0.15
+					c = _rub(s.p + f, 150.0 * s.a * 1.15 + 14.0, c)
 		_:
 			_wait(0.1)
+
+## 来回划，直到划够 far 这么远（一秒 300 点，像人慢慢划）
+func _rub(p: Vector2, far: float, c: float) -> float:
+	var x := -44.0
+	path.append([c, p + Vector2(x, 0), true])
+	var way := 1.0
+	while far > 0.0:
+		var n := minf(far, 88.0)
+		x += n * way
+		way = -way
+		far -= n
+		c += n / 300.0
+		path.append([c, p + Vector2(x, 0), true])
+	return c
 
 func _tap(p: Vector2) -> void:
 	path = [[0.0, p, true], [0.08, p, true], [0.1, p, false], [0.25, p, false]]

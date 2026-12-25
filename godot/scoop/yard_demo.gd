@@ -43,6 +43,9 @@ func _ready() -> void:
 func set_level(i: int) -> void:
 	level = i
 	GameSave.d.own = {"box": LEVELS[i][0], "litter": LEVELS[i][1]}
+	if OS.get_environment("SCOOP_OWN") != "":               # 量快慢用：盆,砂
+		var o := OS.get_environment("SCOOP_OWN").split(",")
+		GameSave.d.own = {"box": int(o[0]), "litter": int(o[1])}
 	GameSave.d.poop.list = []
 	var t := GameSave.now()
 	for k in 6:
