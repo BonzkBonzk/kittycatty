@@ -43,6 +43,9 @@ t_fur = np.median(im[585:615, 330:345].reshape(-1, 3), 0); ln = np.median(im[(li
 keep = side[..., None]; tail = tail * keep + t_fur * (1 - keep); tail_a = np.maximum(np.where(root > .5, 1, tail_a), root)
 for a, b in (((386, 578), (425, 600)), ((290, 684), (345, 706))):
     s = np.zeros((H, W), np.uint8); cv2.line(s, a, b, 255, 14, cv2.LINE_AA); s = s.astype(np.float32) / 255 * (1 - side); tail = tail * (1 - s[..., None]) + ln * s[..., None]; tail_a = np.maximum(tail_a, s)
+yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+sol = side * alpha > .97; near = cv2.dilate(sol.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=8) * (body_a > .02) * (cv2.erode(alpha, np.ones((7, 7))) > .9) * (xx < 460) * (yy > 540) > 0          # 接缝底下垫尾巴自己的颜色，摆动时不露白线
+tail[near & ~sol] = bleed(tail, sol, 10)[near & ~sol]; tail_a[near] = 1
 
 # --- 前面远侧那只脚：左边的线、上半截补齐
 x0, x1, top = 1296, 1535, 1190; leg = im.copy(); la = np.zeros((H, W), np.float32)
@@ -61,11 +64,14 @@ la[top:JOIN, x0 + 41:1488] = 1; la[JOIN:1480] = (alpha * poly((1306, 1300), (130
 im_r = leg.copy(); edge(leg, la, x0 - 1, top, JOIN, True); edge(leg, la, 1488, top, JOIN, False)
 b = np.clip((JOIN + 6 - yy) / 12, 0, 1)[..., None]; r = ((xx < 1345))[..., None]; b = b * r + (1 - low) * (1 - r)
 legL = leg * b + np.where(low > 0, im, leg) * (1 - b); leg = np.where(yy[..., None] < JOIN - 6, leg, legL)
-far = leg.copy(); fa = la.copy()
+SH = np.float32([[1, 0, -45], [0, 1, 0]])                  # 往后挪一点：脚往前踏时上角不会从肚子外面露出来
+far = cv2.warpAffine(leg, SH, (W, H), borderMode=cv2.BORDER_REPLICATE); fa = cv2.warpAffine(la, SH, (W, H))
 # 后面远侧那只：同一只缩小一点、暗一点
-k = .95; cx, cy = 1412, 1453; tx, ty = 782, 1434; M = np.float32([[k, 0, tx - k * cx], [0, k, ty - k * cy]])
+k = .95; cx, cy = 1412, 1453; tx, ty = 815, 1436; M = np.float32([[k, 0, tx - k * cx], [0, k, ty - k * cy]])
 l2 = cv2.warpAffine(leg, M, (W, H), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE) * np.array([.93, .955, .98]); a2 = cv2.warpAffine(la, M, (W, H), flags=cv2.INTER_AREA)
 u = a2[..., None] > 0; far = np.where(u, l2, far * np.array([.97, .98, .99])); fa = np.maximum(fa, a2)
+
+lum = np.clip((far[..., 2] - far[..., 0] - 62) / 20, 0, 1)[..., None]; far = far + (np.array([224, 239, 253]) - far) * .45 * (1 - lum)       # 远侧脚不要太深，描边不动
 
 # --- 身体：肚子线下面的远侧脚拿掉；胸前那段原画没有线，用肚子的毛边线补上
 body = im.copy()
