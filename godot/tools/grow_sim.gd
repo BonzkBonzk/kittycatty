@@ -4,7 +4,6 @@ extends SceneTree
 ## 当作每样东西都做好了；晚上 9 点来，便宜的先买。铲屎的金币用 GrowTable.POOP（合并时才放进 ShopItems）
 static var days := 171
 const SEEDS := 5
-const EARLY := {"lamp": 28, "umbrella": 33, "cat_grass": 38, "bowl": 43, "wand": 48}      # 试试看：这 5 件提早
 
 ## every = 几天来一次，或一星期里哪几天不来 [4]、[3, 5]；jobs = 每次做几个任务；补做的事都会做完
 static var mends := false                                # 断了、钱够、有东西送，就补签
@@ -128,7 +127,7 @@ func show(title: String, every: Variant, jobs: int) -> void:
 			print("  签满一张卡平均赚（", part[0], "）：", ", ".join([["共", "total"], ["签到", "login"], ["铲屎", "scoop"], ["任务", "jobs"], ["升级送", "level"]].map(func(k: Array) -> String: return "%s %d" % [k[0], w.reduce(func(x: int, o: Dictionary) -> int: return x + o[k[1]], 0) / maxi(1, w.size())])))
 		print("  第几天买到：", ", ".join(GrowTable.LIST.filter(YardGrow.sells).map(func(it: Dictionary) -> String: return "%s %s" % [it.name, str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0))).replace("0", "还没") if m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)) == 0 else str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)))])))
 
-## 参数：--long 看 400 天  --act 第 7 天送连互动档  --early 5 件提早  --all 也看隔几天来的
+## 参数：--long 看 400 天  --act 第 7 天送连互动档  --all 也看隔几天来的
 ##       --bad 猫照顾不好  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
 ## 补签划不划算：平均一个月（头 5 个月）
 func compare() -> void:
@@ -144,9 +143,6 @@ func compare() -> void:
 func _init() -> void:
 	YardGrow.all_ready = true
 	var arg := OS.get_cmdline_user_args()
-	if "--early" in arg:
-		for it in GrowTable.LIST:
-			it.at = EARLY.get(it.id, it.at)
 	if "--act" in arg:
 		GrowTable.LOGIN_GIFT = ["first", "plain", "act"]
 	if "--long" in arg:

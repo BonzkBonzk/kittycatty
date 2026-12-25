@@ -26,8 +26,12 @@ static func did(what: String) -> Dictionary:
 	var got := _nothing()
 	if not DOES.has(what) or g.day.did.has(what):
 		return got
-	_begin(g, got, what)
-	got.xp += GrowTable.CLEAN_XP + (GrowTable.JOB_XP * GrowTable.JOB_XP_TIMES if _few_jobs(g) else 0)
+	if g.day.did.is_empty():                              # 今天的第一件事
+		g.days += 1
+		if g.days <= GrowTable.EXTRA.size():
+			got.xp += GrowTable.EXTRA[g.days - 1]
+	g.day.did.append(what)
+	got.xp += GrowTable.CLEAN_XP
 	return _earn(g, got)
 
 # ---- 照顾得好，铲屎和任务多赚一点 ----
@@ -181,7 +185,7 @@ static func jobs() -> Array:
 static func jobs_left() -> int:
 	return GrowTable.JOB_MAX - int(_open().day.done)
 
-## 做完一个任务。都给金币，每天头几个也给经验；马上换一个不同种的上来。没有在看得到的里面就不算
+## 做完一个任务。只给金币，不给经验；马上换一个不同种的上来。没有在看得到的里面就不算
 static func job_done(id: String) -> Dictionary:
 	var g := _open()
 	var got := _nothing()
@@ -191,9 +195,6 @@ static func job_done(id: String) -> Dictionary:
 	g.day.done += 1
 	g.day.last = id
 	_draw_jobs(g)
-	_begin(g, got, "job")
-	if g.day.done <= GrowTable.JOB_XP_TIMES and not _few_jobs(g):
-		got.xp += GrowTable.JOB_XP
 	g.frac += GrowTable.JOB_COINS * (1.0 + care_more())
 	got.coins = int(g.frac + 0.0001)
 	g.frac = maxf(0.0, g.frac - got.coins)
@@ -402,19 +403,6 @@ static func _earn(g: Dictionary, got: Dictionary) -> Dictionary:
 	GameSave.save()
 	return got
 
-## 今天的第一件事：算多玩了一天，头几天多送经验
-static func _begin(g: Dictionary, got: Dictionary, what: String) -> void:
-	if g.day.did.is_empty():
-		g.days += 1
-		if g.days <= GrowTable.EXTRA.size():
-			got.xp += GrowTable.EXTRA[g.days - 1]
-	if not g.day.did.has(what):
-		g.day.did.append(what)
-
-## 做得到的任务种类还不够，凑不满一天的经验
-static func _few_jobs(g: Dictionary) -> bool:
-	return GrowTable.JOBS.filter(func(j: Dictionary) -> bool: return j.job and _can_do(j, g)).size() <= GrowTable.JOB_SHOW
-
 static func _job(id: String) -> Dictionary:
 	for j in GrowTable.JOBS:
 		if j.id == id:
@@ -525,7 +513,7 @@ static func _new_day(g: Dictionary) -> void:
 	if today > g.day.date:
 		if g.days > 0 and today > g.upto:
 			var from: String = _later(g.day.date, g.upto)
-			var idle: int = 1 if g.day.did.is_empty() and from == g.day.date else 0       # 那天有打开，但什么都没做
+			var idle: int = 1 if g.day.did.is_empty() and from == g.day.date else 0       # 那天有打开，但没有清理
 			_add_late(g, _days_between(from, today) - 1 + idle)
 		g.day.did = []
 		g.day.ups = 0

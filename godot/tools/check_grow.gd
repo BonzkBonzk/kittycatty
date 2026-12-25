@@ -84,6 +84,9 @@ func table() -> void:
 		per[it.at] = per.get(it.at, 0) + 1
 	ok("表：没有重复、照等级排、种类都认识" + ("" if wrong.is_empty() else " → " + "；".join(wrong)), wrong.is_empty())
 	var fine := true
+	var stops: Array = per.keys()
+	stops.sort()
+	ok("表：最多隔 3 级就有新东西", range(1, stops.size()).all(func(i: int) -> bool: return stops[i] - stops[i - 1] <= 3))
 	ok("表：每次解锁 1 到 2 样", per.values().all(func(n: int) -> bool: return n <= 2))
 	ok("表：要卖的都有价钱，其他没有", GrowTable.LIST.all(func(it: Dictionary) -> bool: return (GrowTable.price(it) > 0) == G.sells(it)))
 	ok("表：要卖的都有一句说明，而且没写到好感", GrowTable.LIST.all(func(it: Dictionary) -> bool: return not G.sells(it) or (it.get("say", "") != "" and not "好感" in it.say)))
@@ -245,7 +248,7 @@ func login() -> void:
 	ok("签到：离线 400 天，不问，直接新卡第 1 格，当天就有金币", G.login().cell == 1 and S.d.coins == 5 + 10 + 5)
 
 func gifts() -> void:
-	var pool := ["goldfish", "pinwheel", "sign", "collar"]
+	var pool := ids(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.at <= 20 and it.get("tier", "") in GrowTable.LOGIN_GIFT and it.id != "crate"))
 	at(20)
 	S.d.grow.own = ["crate"]
 	S.d.grow.login.prize = ""
@@ -261,12 +264,12 @@ func gifts() -> void:
 		fine = fine and G.card().item == prize
 	ok("  重开、改时间 30 次都是同一样", fine)
 	var seen := {}
-	for i in 60:
+	for i in 120:
 		at(20)
 		S.d.grow.own = ["crate"]
 		S.d.grow.login.prize = ""
 		seen[G.card().item.id] = 1
-	ok("  随机抽，每样都有机会，没有别的", seen.size() == 4 and seen.keys().all(func(i: String) -> bool: return i in pool))
+	ok("  随机抽，每样都有机会，没有别的", seen.size() == pool.size() and seen.keys().all(func(i: String) -> bool: return i in pool))
 	at(20)
 	prize = G.card().item
 	G.aim(prize.id)
@@ -287,7 +290,7 @@ func gifts() -> void:
 	fine = true
 	var turns := {}
 	at(20)
-	for i in 60:
+	for i in 100:
 		G.login()
 		var was: String = G.card().item.id
 		turns[was] = turns.get(was, 0) + 1
@@ -295,7 +298,7 @@ func gifts() -> void:
 		G.login()
 		fine = fine and G.card().item.id != was
 	ok("每张卡换不同的一样，连续两张不会一样", fine)
-	ok("  错过的会再轮到", turns.size() == 5 and turns.values().all(func(n: int) -> bool: return n > 1))
+	ok("  错过的会再轮到", turns.size() == pool.size() + 1 and turns.values().all(func(n: int) -> bool: return n > 1))
 	at(20, 5000)
 	prize = G.card().item
 	G.buy(prize.id)
@@ -485,7 +488,7 @@ func swapping() -> void:
 	week()
 	ok("签满那天不能换", not G.can_swap().can and not G.swap() and G.card().full)
 	at(20)
-	S.d.grow.own = ["crate", "goldfish", "sign", "collar"]
+	S.d.grow.own = ids(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("tier", "") in GrowTable.LOGIN_GIFT and it.id != "pinwheel"))
 	S.d.grow.login.prize = ""
 	ok("只剩一样可以送：不给换", G.card().item.id == "pinwheel" and not G.swap())
 	at(1)
@@ -577,10 +580,11 @@ func jobs() -> void:
 			last = now.pick_random()
 			var c: int = S.d.coins
 			var r := G.job_done(last)
-			fine = fine and r.xp == (GrowTable.JOB_XP if n < 3 else 0) + (GrowTable.EXTRA[round_] if n == 0 and round_ < 3 else 0) and r.coins == GrowTable.JOB_COINS + r.ups.reduce(func(a: int, u: Dictionary) -> int: return a + u.gift, 0) and S.d.coins == c + r.coins
+			fine = fine and r.xp == 0 and r.coins == GrowTable.JOB_COINS + r.ups.reduce(func(a: int, u: Dictionary) -> int: return a + u.gift, 0) and S.d.coins == c + r.coins
 			n += 1
 		fine = fine and n == GrowTable.JOB_MAX and G.jobs_left() == 0
-	ok("任务：200 天，每天刚好 6 个，不连续同一种，头 3 个有经验", fine)
+	ok("任务：200 天，每天刚好 6 个，不连续同一种，只给金币", fine)
+	ok("任务：只做任务不会升级，做不做都一样快", G.level() == 1 and S.d.grow.xp == 0 and S.d.grow.days == 0)
 	fresh()
 	G.job_done(G.jobs()[0].id)
 	S.fake_now = T + 5 * D
@@ -776,7 +780,7 @@ func broken() -> void:
 		G.login()
 		day_all()
 		var g: Dictionary = S.d.grow
-		fine = fine and G.jobs().size() == 3 and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 2 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
+		fine = fine and G.jobs().size() == 3 and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 1 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
 	ok("坏掉的格子 %d 种：都不会卡死" % junk.size(), fine)
 	S.d = S.fresh()
 	S.d.grow = {"lv": 1e30, "xp": 1e30}
