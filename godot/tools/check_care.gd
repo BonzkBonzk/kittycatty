@@ -66,10 +66,10 @@ func new_and_old() -> void:
 	ok("存了再开一样", str([c.love, c.care.full, c.care.tier, c.care.open, c.care.met, c.care.day.fed]) == was)
 	ok("不认识的格子原样留着", c.hat == "red" and c.care.future == 7 and S.d.other.x == 1)
 	for junk: Variant in ["坏", null, [], {}, true, INF, -INF, NAN]:
-		c = fresh({"love": junk, "care": {"at": junk, "full": junk, "tier": junk, "lean": junk, "open": junk, "met": junk, "day": junk}}.duplicate(true))
+		c = fresh({"love": junk, "care": {"at": junk, "full": junk, "lost": junk, "tier": junk, "lean": junk, "open": junk, "met": junk, "day": junk}}.duplicate(true))
 		C.pet("c1", "head", 1)
 		C.feed("c1", "more")
-		ok("每格都是 %s：换回预设" % str(junk), c.love > 10 and c.love < 11 and near(c.care.full, 100) and c.care.tier == 0 and c.care.lean == 0 and c.care.at == T)
+		ok("每格都是 %s：换回预设" % str(junk), c.love > 10 and c.love < 11 and near(c.care.full, 100) and c.care.tier == 0 and c.care.lean == 0 and c.care.lost == 0 and c.care.at == T)
 		c = fresh({"care": {"day": {"date": junk, "pet": junk, "swat": junk, "fed": junk}}}.duplicate(true))
 		C.swatted("c1")
 		ok("  今天那几格也是", near(cat().love, 9.7))
@@ -86,7 +86,7 @@ func new_and_old() -> void:
 	ok("  好感没变", near(cat().love, 10))
 
 func away() -> void:
-	for a: Array in [[1, 0.0], [3, 2.35], [30, 34.75]]:
+	for a: Array in [[1, 0.0], [3, 2.35], [30, 10.0], [365, 10.0]]:
 		var c := fresh({"love": 90.0, "care": {"at": T, "full": 100.0}})
 		S.fake_now += a[0] * 86400
 		C.open_all()
@@ -94,13 +94,32 @@ func away() -> void:
 		ok("  体型、金币不变", c.body == "mid" and S.d.coins == 0)
 		var once := [c.love, c.care.full, c.care.tier]
 		fresh({"love": 90.0, "care": {"at": T, "full": 100.0}})
-		for i in a[0] * 48:                      # 每半小时开一次，中间也存档再读
-			S.fake_now += 1800
+		for i in mini(a[0], 30) * 48:            # 开很多次（30 天内是每半小时），中间也存档再读
+			S.fake_now += a[0] * 1800 / mini(a[0], 30)
 			C.open_all()
 			if i % 12 == 0:
 				reopen()
 		c = cat()
-		ok("  每半小时开一次，结果一样", near(c.love, once[0]) and near(c.care.full, once[1]) and c.care.tier == once[2])
+		ok("  中途开很多次但不碰它，结果一样", near(c.love, once[0]) and near(c.care.full, once[1]) and c.care.tier == once[2])
+	var how := {"喂过": func() -> void: C.feed("c1", "right"), "摸过": func() -> void: C.pet("c1", "head", 1), "玩过": func() -> void: C.play("c1", 1)}
+	for what: String in how:
+		var k := fresh({"love": 90.0, "care": {"at": T, "full": 100.0}})
+		S.fake_now += 100 * 86400
+		C.open_all()
+		how[what].call()
+		var back: float = k.love
+		reopen()
+		S.fake_now += 100 * 86400
+		C.open_all()
+		ok("回来%s再离开 100 天：重新算，再掉 10" % what, near(back - cat().love, 10))
+	var no := fresh({"love": 50.0, "care": {"at": T, "full": 0.0}})
+	S.fake_now += 100 * 86400
+	C.pet("c1", "belly", 5)
+	C.swatted("c1")
+	C.pet("c1", "head", 5)
+	S.fake_now += 100 * 86400
+	C.open_all()
+	ok("回来只是硬摸、被拍：不算陪它，不会再扣一轮", near(no.love, 39.7))
 	var c := fresh({"love": 1.0, "care": {"at": T, "full": 0.0}})
 	S.fake_now += 3650 * 86400
 	C.open_all()

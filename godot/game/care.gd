@@ -2,7 +2,7 @@ class_name CatCare
 extends RefCounted
 ## 照顾规则：饱肚、好感、哪里给摸、体型。只算数，没有画面。
 ## 资料放在 GameSave.d.cats[id]：love、body 是本来就有的，其余全部在 care 这一格，别人不用管。
-##   care = {at, full, tier, open:[部位], met:[部位], lean, day:{date, pet, play, feed, fed, swat}}
+##   care = {at, full, lost, tier, open:[部位], met:[部位], lean, day:{date, pet, play, feed, fed, swat}}
 ## 每个函数一开始都会先把不在的时间算进来，所以谁先叫、一天叫几次，结果都一样。
 ## 好感、分档、解锁都只在程式里用，不能写在画面上。
 
@@ -11,6 +11,7 @@ const START_LOVE := 10.0           # 【建议】领养时的好感
 const START_FULL := 70.0           # 【建议】领养时的饱肚（0 到 100）
 const HUNGER := 4.0                # 【建议】饱肚每小时掉多少，吃饱约撑 25 小时
 const HUNGRY_LOVE := 0.05          # 【建议】饿到 0 之后，好感每小时掉多少
+const AWAY_MAX := 10.0             # 【定】离开一次，好感最多掉这么多。摸过、玩过或喂过才算回来，只打开看看不算
 const DAY_MAX := {"pet": 2.0, "play": 1.0, "feed": 0.5}     # 【建议】每天最多加多少好感
 const FILL_SECS := 60.0            # 【暂填】摸满（或玩满）一天的份要几秒
 const STEPS: Array[float] = [20.0, 40.0, 60.0, 80.0]        # 【建议】好感分五档的界线
@@ -97,6 +98,7 @@ static func feed(id: String, portion: String) -> bool:
 	if c.is_empty() or not PORTION.has(portion):
 		return false
 	c.care.full = 100.0
+	c.care.lost = 0.0
 	var first: bool = not c.care.day.fed
 	if first:
 		c.care.day.fed = true
@@ -124,6 +126,7 @@ static func _mend(c: Dictionary) -> void:
 	var k: Dictionary = c.care
 	k.at = int(_within(k.get("at"), OLDEST, INF, GameSave.now()))
 	k.full = _within(k.get("full"), 0.0, 100.0, START_FULL)
+	k.lost = _within(k.get("lost"), 0.0, AWAY_MAX, 0.0)
 	k.tier = int(_within(k.get("tier"), 0.0, STEPS.size(), 0.0))
 	k.lean = int(_within(k.get("lean"), -LEAN_STEP, LEAN_STEP, 0.0))
 	for list: String in ["open", "met"]:
@@ -145,11 +148,13 @@ static func _within(x: Variant, low: float, high: float, other: float) -> float:
 		return other
 	return clampf(x, low, high)
 
-## 不在的时间：先扣饱肚，扣完了剩下的时间才扣好感。分几次算跟一次算一样
+## 不在的时间：先扣饱肚，扣完了剩下的时间才扣好感。lost 记住这次离开已经扣了多少，所以分几次算跟一次算一样
 static func _settle(c: Dictionary) -> void:
 	var t := GameSave.now()
 	var hours := maxf(0.0, t - c.care.at) / 3600.0          # 手机时间调回去：当作没过时间
-	c.love = maxf(0.0, c.love - HUNGRY_LOVE * maxf(0.0, hours - c.care.full / HUNGER))
+	var less := minf(HUNGRY_LOVE * maxf(0.0, hours - c.care.full / HUNGER), AWAY_MAX - c.care.lost)
+	c.care.lost += less
+	c.love = maxf(0.0, c.love - less)
 	c.care.full = maxf(0.0, c.care.full - HUNGER * hours)
 	c.care.at = t
 
@@ -165,6 +170,7 @@ static func _new_day(day: Dictionary) -> void:
 
 static func _gain(c: Dictionary, what: String, secs: float) -> void:
 	if is_finite(secs) and secs > 0.0:
+		c.care.lost = 0.0                                  # 真的陪了它，下次离开重新算
 		_add(c, what, DAY_MAX[what] * secs / FILL_SECS)
 
 static func _add(c: Dictionary, what: String, more: float) -> void:
