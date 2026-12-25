@@ -107,11 +107,11 @@ static var ACTS: Array[Dictionary] = [
 ## 睡姿。tier = 熟到几档才会这样睡；一条都不能用时才用坐着打瞌睡
 static var SLEEPS: Array[Dictionary] = [
 	{"do": "doze", "tier": 0, "ready": true},
-	{"do": "sleep_curl", "tier": 0, "ready": false},      # 这五个等跑步和睡姿那份合并
-	{"do": "sleep_flat", "tier": 1, "ready": false},
-	{"do": "sleep_side", "tier": 2, "ready": false},
-	{"do": "sleep_paws", "tier": 3, "ready": false},
-	{"do": "sleep_belly", "tier": 4, "ready": false},
+	{"do": "sleep_curl", "tier": 0, "ready": true},
+	{"do": "sleep_flat", "tier": 1, "ready": true},
+	{"do": "sleep_side", "tier": 2, "ready": true},
+	{"do": "sleep_paws", "tier": 3, "ready": true},
+	{"do": "sleep_belly", "tier": 4, "ready": true},
 ]
 const SLEEP_AT := [["hide"], ["hide", "far"], ["far", "tree", "flowers"], ["tree", "flowers", "near"], ["near"]]      # 每一档睡在哪里
 

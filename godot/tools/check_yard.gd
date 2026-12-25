@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var cat: YardCat = yard.cat
 	cat.rng.seed = maxi(1, OS.get_environment("YARD_SEED").to_int())
 	seed(cat.rng.seed)
+	cat.by_clock = false
 	var bad := {}
 	var done := {}
 	var spots := {}
@@ -54,6 +55,7 @@ func _initialize() -> void:
 		seen = seen.expand(cat.position)
 	await _meals(yard, bad)
 	_pets(yard, bad)
+	_day(yard, bad)
 	if longest > 60.0:
 		bad["一个动作停了 %.0f 秒" % longest] = 1
 	print("%d 分钟：动作 %s\n躲过 %s\n走过的范围 %s，最长一个动作 %.0f 秒" % [MINUTES, done, spots, seen, longest])
@@ -65,6 +67,57 @@ func _on_litter(l: YardLitter, p: Vector2) -> bool:
 	if l.box() > 0 and absf(p.x - l.position.x) < 54.0 + YardCat.HALF * 0.5 and p.y > l.position.y - 46.0 and p.y < l.position.y + 3.0:
 		return true
 	return l.list("lawn").any(func(q: Dictionary) -> bool: return absf(p.x - l.at(q).x) < 14.0 and absf(p.y - l.at(q).y) < 10.0)
+
+## 照真实时间过一天：每个钟头看 3 分钟（时间跟着快转）。每一档熟不熟都试；中间有时候点它、喂它
+func _day(yard: Node, bad: Dictionary) -> void:
+	var cat: YardCat = yard.cat
+	cat.by_clock = true
+	var acts := {}
+	var asleep := 0
+	var lying := 0
+	var start := GameSave.now() + 7200
+	for h in 24:
+		var love: float = [5.0, 25.0, 50.0, 70.0, 95.0][(h + cat.rng.seed) % 5]
+		GameSave.d.cats[cat.id].love = love
+		GameSave.fake_now = start + h * 3600 + cat.rng.randi_range(0, 3000)
+		CatCare.open_all()
+		var g := YardGrow._open()
+		if h % 6 == 0:
+			g.bowl = GameSave.now() - 90000
+			g.meal_day = ""
+			yard.food.refresh()
+		yard._tell()
+		if h % 4 == 1 and cat.petting():
+			cat.end_pet()
+		var stuck := 0.0
+		for i in 180 * 30:
+			if i % 30 == 0:
+				GameSave.fake_now += 1
+			if i == 1500 and h % 6 == 0:
+				yard.food.fill(CatBowl.price())
+				yard._tell()
+				cat.feed(0.5)
+			if i == 2700 and h % 5 == 2 and not cat.busy_eating():
+				cat.come_pet()
+			if i == 4200 and h % 5 == 2:
+				cat.end_pet()
+			cat.live(1.0 / 30.0)
+			yard.food.live(1.0 / 30.0, cat)
+			if i % 30 == 0:
+				var r := CatRoutine.now(cat.id)
+				acts[r.act] = acts.get(r.act, 0) + 1
+				asleep += int(r.asleep)
+				var down: bool = cat.player.act is LieAction or cat.player.now in ["doze", "walk_tired"]
+				lying += int(down)
+				stuck = stuck + 1.0 if r.asleep != (cat.player.act is LieAction or cat.player.now == "doze") and r.act != "sun" and r.act != "nod" and r.act != "goodnight" and not cat.busy_eating() else 0.0
+				if stuck > 110.0:                         # 走去睡觉的地方可以很慢
+					bad["作息说%s，猫在 %s %s，计划 %s" % [r.act, cat.player.now, cat.position.round(), cat.plan]] = 1
+					stuck = -999.0
+				if r.asleep and cat.player.act is LieAction and cat._covered(cat.position):
+					bad["睡在看不到的地方"] = 1
+			if not Rect2(-60, 300, 2080, 660).has_point(cat.position):
+				bad["走出庭院"] = 1
+	print("照时间过一天：%s，该睡 %d 秒，躺或打瞌睡 %d 秒" % [acts, asleep, lying])
 
 ## 点它 60 次：随便什么时候点，都要停下来、坐好、给摸；不摸了要自己走开。中间也试一下还没坐好就按返回
 func _pets(yard: Node, bad: Dictionary) -> void:

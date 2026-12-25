@@ -73,10 +73,13 @@ func _ready() -> void:
 	stand.add_child(cat)
 	if food.waiting():                               # 上次加了还没吃完就关掉
 		cat.plan = ["wait 1.5"]
+	cat.id = food.id
+	_tell()
 	pet.setup(cat, food.id)
 	touch.yard = self
 	ground.add_child(touch)
 	cat.keep_off(litter.blocks())
+	cat.appear()
 	add_child(scoop)
 	scoop.done.connect(_scooped)
 	add_child(hud)
@@ -286,6 +289,10 @@ func _tap(p: Vector2) -> void:
 	if q.is_empty():
 		touch.tap(at)
 
+## what the cat should know when it decides what to do next
+func _tell() -> void:
+	CatRoutine.tell(food.id, {"tier": CatCare.tier(food.id), "hungry": CatCare.hungry(food.id), "bowl": not CatBowl.empty()})
+
 func food_rect() -> Rect2:
 	var c := screen(food.spot)
 	return Rect2(c - Vector2(46, 48) * world.scale.x, Vector2(92, 62) * world.scale.x)
@@ -366,6 +373,7 @@ func _process(delta: float) -> void:
 		GameSave.settle()
 		CatCare.open_all()
 		cat.keep_off(litter.blocks())
+		_tell()
 		food.refresh()
 		talk.refresh()
 
