@@ -1,5 +1,5 @@
 extends Node2D
-## Test stage. Tap anywhere: walk -> stop -> each sleeping pose -> wake. "wake" is the curve cat (curve_cat.gd with the
+## Test stage. Tap anywhere: walk -> run (cat_run.gd) -> stop -> each sleeping pose -> wake. "wake" is the curve cat (curve_cat.gd with the
 ## actions of cat_actions/): dozes sitting, stands up, stretches, then hands over to the walking cat, which stands in
 ## exactly the same place. Ground marks scroll while walking.
 ## Each sleeping pose is placed on the same floor line, centred where the walking cat stands;
@@ -10,11 +10,13 @@ const DUTY := 0.6
 const PERIOD := 0.9
 const GROUND_Y := 885.0
 const CAT_X := 470.0
+const RUN_SPEED := CatRun.SPEED / CatRun.PERIOD
 # poses built by tools/build_sleep.gd (one picture each, own scene soft_*.tscn)
 const POSES := ["sleep", "sleep_belly", "sleep_side", "sleep_flat", "sleep_paws"]
-const ORDER := ["walk", "idle", "sleep", "sleep_belly", "sleep_side", "sleep_flat", "sleep_paws", "wake"]
+const ORDER := ["walk", "run", "idle", "sleep", "sleep_belly", "sleep_side", "sleep_flat", "sleep_paws", "wake"]
 const WAKE: Array[String] = ["doze", "stand_up", "stretch", "idle"]
 @onready var wake: CurveCat = $wake
+@onready var runner: CatRun = $run
 var player: CatPlayer
 
 @onready var cat: Node2D = $Cat
@@ -75,8 +77,9 @@ func _fit() -> void:
 func _set_state(s: String, blend: float) -> void:
 	state = s
 	pose_t = 0.0
-	cat.visible = not (s in POSES) and s != "wake"
+	cat.visible = not (s in POSES) and not s in ["wake", "run"]
 	wake.visible = s == "wake"
+	runner.visible = s == "run"
 	view_target = 1150.0
 	cam_off = 0.0
 	if s == "wake":
@@ -87,6 +90,12 @@ func _set_state(s: String, blend: float) -> void:
 		player.step(0.0)
 		anim.play("idle")   # the hidden walking cat waits standing, so the hand-over blends idle -> walk
 		_wake_view()
+	if s == "run":
+		view_target = 1240.0        # the tail and the reaching paws need a little more room
+		speed = RUN_SPEED           # the paws are locked to the floor from the first step
+		runner.run(0.0)
+	else:
+		speed = minf(speed, STRIDE / (DUTY * PERIOD))
 	for p in POSES:
 		var n: Node2D = get_node(p)
 		n.visible = p == s
@@ -95,7 +104,7 @@ func _set_state(s: String, blend: float) -> void:
 			view_target = max(1150.0, float(n.get_meta("width")) + 100.0 + float(n.get_meta("pad", 0.0)))
 	if s in POSES or s == "wake":
 		speed = 0.0
-	else:
+	elif s != "run":
 		anim.play(s if s == "walk" else "idle", blend)
 	# tapping through poses jumps straight to the new framing; automatic hand-offs ease into it
 	# zooming out happens at once (hidden by the cut, and the wider cat must never be cropped);
@@ -118,6 +127,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	pose_t += delta
+	if state == "run":
+		runner.run(pose_t / CatRun.PERIOD)
 	if state == "wake":
 		if player.now == WAKE[2]:          # the head comes to rest before the hand-over, or it would jump
 			player.lively = 1.0 - smoothstep(player.act.length - 1.0, player.act.length - 0.1, player.t)
@@ -131,7 +142,7 @@ func _process(delta: float) -> void:
 		# zoom eases between poses of different width instead of popping at the cut
 		view_w = move_toward(view_w, view_target, delta * 600.0)
 		_fit()
-	var target := STRIDE / (DUTY * PERIOD) if state == "walk" else 0.0
+	var target := STRIDE / (DUTY * PERIOD) if state == "walk" else RUN_SPEED if state == "run" else 0.0
 	speed = move_toward(speed, target, delta * 400.0)
 	scroll = fmod(scroll + (player.speed if state == "wake" else speed) * delta, 160.0)
 	queue_redraw()
@@ -149,9 +160,13 @@ func _draw() -> void:
 	elif state == "wake":
 		c = lerpf(75.0, c, wake.fwd) + 95.0 * wake.bow
 		rx = lerpf(370.0, 430.0, wake.fwd) + 90.0 * wake.bow
+	var air := clampf(runner.up / 50.0, 0.0, 1.0) if state == "run" else 0.0      # smaller and paler while it is off the floor
+	rx -= 110.0 * air
 	for k in 8:                         # soft edge
 		var pts := PackedVector2Array()
 		for i in 48:
 			var a := TAU * i / 48.0
-			pts.append(Vector2(c, GROUND_Y - 26) + Vector2(cos(a) * (rx + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0)))
-		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
+			pts.append(Vector2(c, GROUND_Y - 26) + Vector2(cos(a) * (rx + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0) * (1.0 - 0.3 * air)))
+		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028 - 0.009 * air))
+	if state == "run":
+		CatRun.dust(self, pose_t / CatRun.PERIOD, GROUND_Y)

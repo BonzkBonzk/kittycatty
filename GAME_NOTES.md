@@ -4,7 +4,7 @@
 
 ## 现在的状态
 最后更新 2026-12-24（马来西亚时间）：**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版，之后可能再调。**
-- https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走路 → 站 → 5 种睡姿 → 打瞌睡、站起、伸懒腰 → 自己走路（`main.gd`）。
+- https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走路 → 跑 → 站 → 5 种睡姿 → 打瞌睡、站起、伸懒腰 → 自己走路（`main.gd`）。
 - https://bonzkbonzk.github.io/kittycatty/play/curve/ ：同一只猫，有按钮，可以单独看每个动作。
 - 旧画风的定版（walk-v1、sleep-v1）场景和图还在仓库，只是不放进网页。
 
@@ -29,6 +29,7 @@
   6. 没有大变形（大姿势要画新图，不要用程序拉）；
   7. **每个动作的脸放大、从头到尾看**（`tools/curve/faces.py`），只看缩小总览不算检查。**先列出表情变化再做；只有睁眼和闭眼两种 = 不合格。只看脸猜不到它的心情，就继续改**；
   8. 照我真的玩法测（F5、点画面）。已知有问题的东西不要给我看，不要给我"鬼图"。
+  9. **身形跟定版量着比：`tools/curve/shape.py`**（坐着的用 `sit`，走跑伸懒腰睡觉用 `like <名字>`），不合格不交；头也量（新体型没标准，要写明没量）；publish.sh 会自动跑。看得出怪的先修再发。美不美它量不出，要跟定版并排盲看。
 - 变体规则（一开始就要照这个设计）：每只猫同一副骨骼和动作；胖中瘦用骨骼缩放（差太多才另画）；毛色用着色器 cat_coat.gdshader 换（底色/线色/耳朵粉分开）；表情共用 face_art.gd；尾巴是独立部件，可以换。尾巴不要盖住身体太多。
 - 身材：原本的走路猫算"中"，新画的胖圆那只（MAHdEHCYa_A）算"胖"。
 - 部件一定从定版猫本身拆，不用 Canva 重画部件。
@@ -40,10 +41,10 @@
 - [x] 走路（walk-v1，定版，改走路先跟这版比）
 - [x] 5 种睡姿（sleep-v1）：蜷睡、肚子朝天、侧躺、趴平伸直、头搁爪上
 - [x] 坐着打瞌睡 → 醒 → 起身伸懒腰 → 走开（暂定）
-- [ ] 跑：用走路猫同一套骨骼（身体伸缩、四脚腾空）
+- [ ] 跑：小样我说可以；已进网页（`cat_run.gd`），等我看
 - [ ] 休息状态（醒着）：母鸡蹲、趴着抬头、舔毛
 - [ ] 玩逗猫棒：趴低盯、屁股扭、扑、站起来拍
-- [ ] 被摸头：等我看（`cat_actions/pet.gd`，`trust` 0 怕生 .. 1 熟；试验台 `pet_test.tscn`）。身体不变形，只动头。抗拒（`refuse.gd`，`refuse_test.tscn`）要**奶凶奶凶**，不能真凶；动作做好了，等我看
+- [ ] 被摸头：等我看（`cat_actions/pet.gd`，`trust` 0 怕生 .. 1 熟；试验台 `pet_test.tscn`）。身体不变形，只动头。抗拒（`refuse.gd`，`refuse_test.tscn`）不能真凶
 - [ ] 摸肚子：翻肚子，摸太久抱住/踢
 - [ ] 生气：并进上面的抗拒（缩开、哈气、拍手）
 - [ ] 抓老鼠：趴低盯 → 扭 → 扑 → 压住（可和逗猫棒共用图）
@@ -64,8 +65,6 @@
 - 逐帧检查用 skill **cat-anim-check**（.claude/skills/cat-anim-check/：录真游戏、手机尺寸、拼总览、换图叠图、关节放大）。
 - 图片处理工具在 tools/art/（C#：HistMatch、FillMatch、Fit、Legs 等）。原图母档在 D:\Kitty\art_masters\。
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
-- 参考影片拆帧用 `C:\Program Files\SteelSeries\GG\apps\moments\ffmpeg.exe`。
-- 测试页、草稿图、旧实验都在 old/（不删，要看去那里找）。
 
 ## 下一步
 - **曲线猫标准：跟我的四格图完全一样**（godot/art/curve/src/ref_soft.png：伸懒腰、打瞌睡、站起、走路）——线条、身形弧度、毛边、光影。不准自己重画，不准凹凸不平。可爱风。
