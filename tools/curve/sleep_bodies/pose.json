@@ -1,0 +1,58 @@
+{
+ "curl_thin": {
+  "file": "soft_thin_sleep.png",
+  "size": [
+   1094,
+   693
+  ],
+  "face": [
+   819.3,
+   372.0
+  ],
+  "face_rot": 0.075,
+  "face_scale": 0.963,
+  "ground": 676
+ },
+ "curl_fat": {
+  "file": "soft_fat_sleep.png",
+  "size": [
+   1202,
+   754
+  ],
+  "face": [
+   889.3,
+   420.1
+  ],
+  "face_rot": 0.122,
+  "face_scale": 1.075,
+  "ground": 737
+ },
+ "curl_kitten": {
+  "file": "soft_kitten_sleep.png",
+  "size": [
+   882,
+   530
+  ],
+  "face": [
+   652.8,
+   306.6
+  ],
+  "face_rot": -0.115,
+  "face_scale": 0.726,
+  "ground": 513
+ },
+ "curl_old": {
+  "file": "soft_old_sleep.png",
+  "size": [
+   1115,
+   647
+  ],
+  "face": [
+   820.0,
+   374.0
+  ],
+  "face_rot": 0.078,
+  "face_scale": 1.165,
+  "ground": 630
+ }
+}
