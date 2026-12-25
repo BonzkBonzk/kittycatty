@@ -2,7 +2,7 @@ class_name CatCare
 extends RefCounted
 ## 照顾规则：饱肚、好感、哪里给摸、体型。只算数，没有画面。
 ## 资料放在 GameSave.d.cats[id]：love、body 是本来就有的，其余全部在 care 这一格，别人不用管。
-##   care = {at, full, lost, tier, open:[部位], met:[部位], lean, day:{date, pet, play, feed, fed, swat}}
+##   care = {at, full, lost, tier, open:[部位], met:[部位], lean, extra 上一餐之后有没有多喂, came 哪天来的, grew 长大了还没演, day:{date, pet, play, feed, fed, more, swat}}
 ## 每个函数一开始都会先把不在的时间算进来，所以谁先叫、一天叫几次，结果都一样。
 ## 好感、分档、解锁都只在程式里用，不能写在画面上。
 
@@ -12,18 +12,19 @@ const START_FULL := 70.0           # 【建议】领养时的饱肚（0 到 100�
 const HUNGER := 4.0                # 【建议】饱肚每小时掉多少，吃饱约撑 25 小时
 const HUNGRY_LOVE := 0.05          # 【建议】饿到 0 之后，好感每小时掉多少
 const AWAY_MAX := 10.0             # 【定】离开一次，好感最多掉这么多。摸过、玩过或喂过才算回来，只打开看看不算
-const DAY_MAX := {"pet": 2.0, "play": 1.0, "feed": 0.5}     # 【建议】每天最多加多少好感
+const DAY_MAX := {"pet": 2.2, "play": 1.2, "feed": 0.5}     # 【建议】每天最多加多少好感。每天来，约第 3、10、14、18 天各升一档
 const FILL_SECS := 60.0            # 【暂填】摸满（或玩满）一天的份要几秒
-const STEPS: Array[float] = [20.0, 40.0, 60.0, 80.0]        # 【建议】好感分五档的界线
+const STEPS: Array[float] = [20.0, 48.0, 64.0, 80.0]        # 【建议】好感分五档的界线
 const STEP_BACK := 5.0             # 【建议】要低过界线这么多才降档，才不会来回跳
 ## 【定】每个部位解锁的好感不同；【建议】对应哪一档（0 到 4）
 const PARTS := {"head": 0, "cheek": 0, "chin": 1, "back": 2, "tail": 3, "paw": 3, "belly": 4}
 const SWAT_LOVE := 0.3             # 【建议】硬摸到被拍才扣
 const SWAT_MAX := 1.0              # 【建议】一天最多扣这么多
 const SULK_SECS := 30              # 【建议】被拍之后多久和好
-const BODIES: Array[String] = ["thin", "mid", "fat"]        # 【定】只有普通猫有三种，体型由喂多喂少决定
-const PORTION := {"less": -1, "right": 0, "more": 1}
-const LEAN_STEP := 7               # 【建议】倾向到 7 才换一级，约一星期
+const BODIES: Array[String] = ["thin", "mid", "fat"]        # 【定】只有中猫有三种；一天一餐，同一天再加久了会变胖
+const LEAN_STEP := 7               # 【建议】有 7 天多喂就变胖；恢复一天一餐，约 7 天变回中。瘦的猫好好吃 7 天也变回中
+const GROW_DAY := 7                # 【定】小猫来的第几天长大（来的那天算第 1 天）
+const WAND_NEAR := 1.2             # 【建议】逗猫棒离猫多近算近，用几个猫身长算。近的用手拍，远的扑上来
 
 ## 体型的图和动作都接好之后才打开。关着的时候倾向一直是 0，所以打开那天是从头算，不会突然变样
 static var body_changes := false
@@ -92,20 +93,47 @@ static func sulking(id: String) -> bool:
 	var gone: int = GameSave.now() - int(_sulk.get(id, -SULK_SECS))
 	return gone >= 0 and gone < SULK_SECS
 
-## 喂食。portion = "less" / "right" / "more"。都会吃饱；每天第一餐才算好感和体型，回传是不是第一餐
-static func feed(id: String, portion: String) -> bool:
+## 今天吃过了没有。是 true 还要加，画面先问 MORE_ASK，确定了才叫 feed()
+static func fed_today(id: String) -> bool:
 	var c := _open(id)
-	if c.is_empty() or not PORTION.has(portion):
-		return false
+	return not c.is_empty() and c.care.day.fed
+
+const MORE_ASK := "今天已经吃过了，确定要加吗？"
+
+## 加了一次猫粮，猫就会吃。只在玩家加猫粮时叫，猫自己走去盆边吃不要叫，所以一盆分早晚两次吃也只算一餐。
+## 回传 "first" 今天的正餐（算好感）、"more" 多喂的（只会让中猫慢慢变胖，一天多喂几次都只算一次）、"" 没有这只猫
+static func feed(id: String) -> String:
+	var c := _open(id)
+	if c.is_empty():
+		return ""
 	c.care.full = 100.0
 	c.care.lost = 0.0
 	var first: bool = not c.care.day.fed
 	if first:
 		c.care.day.fed = true
 		_add(c, "feed", DAY_MAX.feed)
-		_lean(c, PORTION[portion])
+		if not c.care.extra:
+			_lean(c, -1)
+		c.care.extra = false
+	elif not c.care.day.more:
+		c.care.day.more = true
+		c.care.extra = true
+		_lean(c, 1)
 	GameSave.save()
-	return first
+	return "first" if first else "more"
+
+## 小猫刚长成中猫：只会有一次 true，画面演长大
+static func just_grew(id: String) -> bool:
+	var c := _open(id)
+	if c.is_empty() or not c.care.grew:
+		return false
+	c.care.grew = false
+	GameSave.save()
+	return true
+
+## 逗猫棒离猫 far 个身长：近的 "bat" 用手拍，远的 "pounce" 扑上来
+static func wand(far: float) -> String:
+	return "bat" if far <= WAND_NEAR else "pounce"
 
 # ---- 里面 ----
 static func _open(id: String) -> Dictionary:
@@ -115,6 +143,7 @@ static func _open(id: String) -> Dictionary:
 	_mend(c)
 	_settle(c)
 	_new_day(c.care.day)
+	_grow(c)
 	_sort(c)
 	return c
 
@@ -136,8 +165,14 @@ static func _mend(c: Dictionary) -> void:
 		k.day = {}
 	if not k.day.get("date") is String:
 		k.day.date = ""
-	if not k.day.get("fed") is bool:
-		k.day.fed = false
+	for flag: String in ["fed", "more"]:
+		if not k.day.get(flag) is bool:
+			k.day[flag] = false
+	for flag: String in ["extra", "grew"]:
+		if not k.get(flag) is bool:
+			k[flag] = false
+	if not k.get("came") is String or not k.came.is_valid_filename() or k.came.length() != 10 or not k.came.replace("-", "").is_valid_int():
+		k.came = GameSave.day_of(GameSave.now())
 	for what: String in DAY_MAX:
 		k.day[what] = _within(k.day.get(what), 0.0, DAY_MAX[what], 0.0)
 	k.day.swat = _within(k.day.get("swat"), 0.0, SWAT_MAX, 0.0)
@@ -166,6 +201,7 @@ static func _new_day(day: Dictionary) -> void:
 			day[what] = 0.0
 		day.swat = 0.0
 		day.fed = false
+		day.more = false
 	day.date = today
 
 static func _gain(c: Dictionary, what: String, secs: float) -> void:
@@ -190,17 +226,29 @@ static func _sort(c: Dictionary) -> void:
 		if k.tier >= PARTS[part] and not k.open.has(part):
 			k.open.append(part)
 
-## 多 +1、少 -1、刚好往 0 靠。只有普通猫会变；已经最胖（最瘦）就不再往外算，所以变回来一样要约一星期
+## 小猫到了第 GROW_DAY 天就长成中猫，长大了不会变回去
+static func _grow(c: Dictionary) -> void:
+	if c.get("age", "adult") != "kitten":
+		return
+	var from := Time.get_unix_time_from_datetime_string(c.care.came)
+	var to := Time.get_unix_time_from_datetime_string(GameSave.day_of(GameSave.now()))
+	if (to - from) / 86400 + 1 >= GROW_DAY:
+		c.age = "adult"
+		c.care.lean = 0
+		c.care.grew = true
+
+## 多喂 +1，好好吃一天一餐 -1。中：多到 7 变胖，最少停在 0；胖：-7 变回中；瘦：好好吃也是往中走。只有中猫会变
 static func _lean(c: Dictionary, way: int) -> void:
 	var k: Dictionary = c.care
-	var now := BODIES.find(str(c.get("body", "mid")))
-	if not body_changes or c.get("age", "adult") != "adult" or now < 0:
+	var body := str(c.get("body", "mid"))
+	if not body_changes or c.get("age", "adult") != "adult" or not body in BODIES:
 		k.lean = 0
 		return
-	k.lean += way if way != 0 else -signi(k.lean)
-	var next := now + signi(k.lean)
-	if next < 0 or next >= BODIES.size():
-		k.lean = 0
-	elif absi(k.lean) >= LEAN_STEP:
-		c.body = BODIES[next]
+	k.lean += 1 if body == "thin" else way
+	if body == "mid":
+		k.lean = maxi(0, k.lean)
+	elif body == "fat":
+		k.lean = mini(0, k.lean)
+	if absi(k.lean) >= LEAN_STEP:
+		c.body = "fat" if body == "mid" else "mid"
 		k.lean = 0

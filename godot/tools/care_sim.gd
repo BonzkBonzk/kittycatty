@@ -1,7 +1,7 @@
 extends SceneTree
 ## 每天晚上 9 点上线一次、照常摸和喂，各档第几天到：godot4 --headless --path godot --script res://tools/care_sim.gd
-## 猫砂盆哪天买到是照旧的金币模拟（第 2、10、24、41 天）；金币重算后要改这里
-const BOX_DAY := [2, 10, 24, 41]
+## 猫砂盆哪天换，照 grow_sim.gd（PR 24）
+const BOX_DAY := [1, 23, 46, 83]
 
 func run(secs: float, play: bool, clean: bool, every := 1) -> Array:
 	var S := GameSave
@@ -15,7 +15,7 @@ func run(secs: float, play: bool, clean: bool, every := 1) -> Array:
 	for day in range(1, 121):
 		if (day - 1) % every == 0:
 			CatCare.pet("c1", "head", secs)
-			CatCare.feed("c1", "right")
+			CatCare.feed("c1")
 			if play:
 				CatCare.play("c1", CatCare.FILL_SECS)
 			if clean:
@@ -29,7 +29,7 @@ func run(secs: float, play: bool, clean: bool, every := 1) -> Array:
 
 func _init() -> void:
 	print("第几天解锁：下巴 / 背 / 尾巴根和脚掌 / 肚子（0 = 120 天内没到）")
-	print("设计写的                  3-4 / 9 / 14-15 / 20")
+	print("想要的                    3 / 10 / 14 / 20")
 	for a: Array in [["摸满 + 喂 + 玩 + 清理  ", 60.0, true, true], ["没有玩（逗猫棒没做好）", 60.0, false, true], ["只摸和喂              ", 60.0, false, false], ["只摸 20 秒，喂、清理   ", 20.0, false, true], ["两天上线一次，全做     ", 60.0, true, true, 2]]:
 		print(a[0], "  ", " / ".join(run.callv(a.slice(1)).map(str)))
 	quit()

@@ -44,6 +44,7 @@ func _init() -> void:
 	days()
 	parts()
 	body()
+	growing()
 	print("全部合格" if bad == 0 else "%d 项不合格" % bad)
 	quit(bad)
 
@@ -51,14 +52,14 @@ func new_and_old() -> void:
 	S.fake_now = T
 	S.load_all()
 	C.open_all()
-	ok("还没养猫：不出错，什么都不给摸", S.d.cats.is_empty() and not C.can_pet("c1", "head") and C.tier("c1") == 0 and not C.feed("c1", "right") and C.pet("c1", "head", 1) == "no")
+	ok("还没养猫：不出错，什么都不给摸", S.d.cats.is_empty() and not C.can_pet("c1", "head") and C.tier("c1") == 0 and C.feed("c1") == "" and C.pet("c1", "head", 1) == "no")
 	var c := fresh()
 	ok("新猫：好感 10、饱肚 70、第 0 档，只有头和脸颊给摸", near(c.love, 10) and near(c.care.full, 70) and c.care.tier == 0 and c.care.open == ["head", "cheek"])
-	fresh({"love": 45.0})
+	fresh({"love": 50.0})
 	ok("旧存档没有 care：照现在的好感补，不会突然饿", cat().care.tier == 2 and C.can_pet("c1", "back") and not C.can_pet("c1", "tail") and near(cat().care.full, 70))
 	c = fresh({"love": 45.0, "hat": "red", "care": {"at": T - 3600, "future": 7}})
 	S.d.other = {"x": 1}
-	C.feed("c1", "right")
+	C.feed("c1")
 	C.pet("c1", "chin", 5)
 	var was := str([c.love, c.care.full, c.care.tier, c.care.open, c.care.met, c.care.day.fed])
 	reopen()
@@ -68,7 +69,7 @@ func new_and_old() -> void:
 	for junk: Variant in ["坏", null, [], {}, true, INF, -INF, NAN]:
 		c = fresh({"love": junk, "care": {"at": junk, "full": junk, "lost": junk, "tier": junk, "lean": junk, "open": junk, "met": junk, "day": junk}}.duplicate(true))
 		C.pet("c1", "head", 1)
-		C.feed("c1", "more")
+		C.feed("c1")
 		ok("每格都是 %s：换回预设" % str(junk), c.love > 10 and c.love < 11 and near(c.care.full, 100) and c.care.tier == 0 and c.care.lean == 0 and c.care.lost == 0 and c.care.at == T)
 		c = fresh({"care": {"day": {"date": junk, "pet": junk, "swat": junk, "fed": junk}}}.duplicate(true))
 		C.swatted("c1")
@@ -80,7 +81,7 @@ func new_and_old() -> void:
 	C.open_all()
 	ok("猫整只坏掉：不出错", C.tier("c2") == 0 and not C.can_pet("c2", "head"))
 	fresh()
-	ok("乱传的部位、份量、秒数：不理", C.pet("c1", "wing", 1) == "no" and not C.feed("c1", "x") and not cat().care.day.fed)
+	ok("乱传的部位、份量、秒数：不理", C.pet("c1", "wing", 1) == "no" and C.feed("c9") == "" and not cat().care.day.fed)
 	for s: float in [-5.0, NAN, INF]:
 		C.pet("c1", "head", s)
 	ok("  好感没变", near(cat().love, 10))
@@ -101,7 +102,7 @@ func away() -> void:
 				reopen()
 		c = cat()
 		ok("  中途开很多次但不碰它，结果一样", near(c.love, once[0]) and near(c.care.full, once[1]) and c.care.tier == once[2])
-	var how := {"喂过": func() -> void: C.feed("c1", "right"), "摸过": func() -> void: C.pet("c1", "head", 1), "玩过": func() -> void: C.play("c1", 1)}
+	var how := {"喂过": func() -> void: C.feed("c1"), "摸过": func() -> void: C.pet("c1", "head", 1), "玩过": func() -> void: C.play("c1", 1)}
 	for what: String in how:
 		var k := fresh({"love": 90.0, "care": {"at": T, "full": 100.0}})
 		S.fake_now += 100 * 86400
@@ -143,28 +144,28 @@ func days() -> void:
 	var c := fresh()
 	for i in 6000:
 		C.pet("c1", "head", 1.0 / 60)
-	ok("摸 100 秒（每秒 60 次）：一天最多 +2", near(c.love, 12))
+	ok("摸 100 秒（每秒 60 次）：一天最多 +2.2", near(c.love, 12.2))
 	for i in 200:
 		C.play("c1", 1)
-	C.feed("c1", "right")
-	ok("玩 +1、第一餐 +0.5", near(c.love, 13.5))
-	ok("第二餐只会吃饱", not C.feed("c1", "right") and near(c.love, 13.5))
+	C.feed("c1")
+	ok("玩 +1.2、第一餐 +0.5", near(c.love, 13.9))
+	ok("第二餐不加好感，加之前问得出已经吃过", C.fed_today("c1") and C.feed("c1") == "more" and near(c.love, 13.9))
 	ok("拿满了照样给摸", C.pet("c1", "head", 1) == "ok")
 	reopen()
 	C.pet("c1", "head", 60)
-	ok("关掉再开，今天的份不会重来", near(cat().love, 13.5))
+	ok("关掉再开，今天的份不会重来", near(cat().love, 13.9))
 	S.fake_now = T + 15 * 3600 - 1                # 当地 23:59:59
 	C.pet("c1", "head", 60)
-	ok("23:59:59 还是同一天", near(cat().love, 13.5))
+	ok("23:59:59 还是同一天", near(cat().love, 13.9))
 	S.fake_now += 1
 	C.pet("c1", "head", 60)
-	ok("0:00 重新算，第一餐也是", near(cat().love, 15.5) and C.feed("c1", "right"))
+	ok("0:00 重新算，第一餐也是", near(cat().love, 16.1) and not C.fed_today("c1") and C.feed("c1") == "first")
 	S.fake_now = T
 	C.pet("c1", "head", 60)
-	ok("日期倒退：不会多送一份", near(cat().love, 16) and not C.feed("c1", "right"))
+	ok("日期倒退：不会多送一份", near(cat().love, 16.6) and C.feed("c1") == "more")
 	S.fake_now = T + 86400
 	C.pet("c1", "head", 60)
-	ok("  隔天恢复正常", near(cat().love, 18))
+	ok("  隔天恢复正常", near(cat().love, 18.8))
 	fresh({"love": 99.5})
 	C.pet("c1", "head", 60)
 	ok("好感最多 100", cat().love == 100.0)
@@ -175,29 +176,29 @@ func days() -> void:
 
 func parts() -> void:
 	var c := fresh()
-	for a: Array in [[19.99, 0, "head,cheek"], [20.0, 1, "head,cheek,chin"], [40.0, 2, "head,cheek,chin,back"], [60.0, 3, "head,cheek,chin,back,tail,paw"], [80.0, 4, "head,cheek,chin,back,tail,paw,belly"]]:
+	for a: Array in [[19.99, 0, "head,cheek"], [20.0, 1, "head,cheek,chin"], [48.0, 2, "head,cheek,chin,back"], [64.0, 3, "head,cheek,chin,back,tail,paw"], [80.0, 4, "head,cheek,chin,back,tail,paw,belly"]]:
 		c.love = a[0]
 		ok("好感 %s：第 %d 档，给摸 %s" % a, C.tier("c1") == a[1] and ",".join(c.care.open) == a[2])
 	c.love = 0.0
 	ok("好感掉到 0：档会降，解锁过的不收回", C.tier("c1") == 0 and C.can_pet("c1", "belly"))
 	reopen()
 	ok("  重开也一样", C.can_pet("c1", "belly") and cat().care.open.size() == C.PARTS.size())
-	c = fresh({"love": 40.0})
+	c = fresh({"love": 48.0})
 	var moves := 0
 	var last := C.tier("c1")
 	for i in 100:
-		c.love = 40.2 if i % 2 else 39.8
+		c.love = 48.2 if i % 2 else 47.8
 		moves += int(C.tier("c1") != last)
 		last = C.tier("c1")
 	ok("在界线上下来回 100 次：档没跳", moves == 0 and last == 2)
-	c.love = 35.0
+	c.love = 43.0
 	var at35 := C.tier("c1")
-	c.love = 34.9
-	ok("35 还没降，34.9 才降", at35 == 2 and C.tier("c1") == 1)
-	c.love = 39.9
+	c.love = 42.9
+	ok("43 还没降，42.9 才降", at35 == 2 and C.tier("c1") == 1)
+	c.love = 47.9
 	var at39 := C.tier("c1")
-	c.love = 40.0
-	ok("降了要到 40 才升回", at39 == 1 and C.tier("c1") == 2)
+	c.love = 48.0
+	ok("降了要到 48 才升回", at39 == 1 and C.tier("c1") == 2)
 	fresh({"love": 25.0})
 	ok("第一次摸下巴是 first，之后是 ok", C.pet("c1", "chin", 0.1) == "first" and C.pet("c1", "chin", 0.1) == "ok")
 	reopen()
@@ -220,47 +221,78 @@ func parts() -> void:
 	C.swatted("c1")
 	ok("好感不会低过 0", cat().love == 0.0)
 
-func meals(n: int, portion: String) -> void:
+func meals(n: int, more := 0) -> void:
 	for i in n:
 		S.fake_now += 86400
-		C.feed("c1", portion)
+		for j in 1 + more:
+			C.feed("c1")
 
 func body() -> void:
 	ok("体型开关预设是关的", not C.body_changes)
 	var c := fresh()
-	meals(30, "more")
+	meals(30, 1)
 	ok("关着：多喂 30 天不变，倾向是 0", c.body == "mid" and c.care.lean == 0)
 	C.body_changes = true
 	C.open_all()
 	ok("刚打开：不会马上变", c.body == "mid" and c.care.lean == 0)
-	meals(6, "more")
+	meals(60)
+	ok("一天一餐 60 天：一直是中", c.body == "mid" and c.care.lean == 0)
+	meals(6, 1)
 	var six: String = c.body
-	meals(1, "more")
-	ok("连续多喂 7 天才变胖，倾向归 0", six == "mid" and c.body == "fat" and c.care.lean == 0)
-	meals(30, "more")
+	meals(1, 1)
+	ok("每天多喂一次，第 7 天变胖", six == "mid" and c.body == "fat" and c.care.lean == 0)
+	meals(30, 1)
 	ok("已经胖：再多喂也不会更胖", c.body == "fat" and c.care.lean == 0)
-	meals(30, "right")
-	ok("胖了喂刚好：维持胖", c.body == "fat")
-	meals(6, "less")
+	meals(7)
 	six = c.body
-	meals(1, "less")
-	ok("少喂 7 天才变回中", six == "fat" and c.body == "mid")
-	meals(7, "less")
-	ok("再少喂 7 天变瘦", c.body == "thin")
-	meals(7, "more")
-	ok("多喂 7 天变回中", c.body == "mid")
-	meals(5, "more")
-	meals(5, "right")
-	ok("偶尔多喂，喂刚好就慢慢靠回 0", c.body == "mid" and c.care.lean == 0)
-	meals(1, "more")
-	for i in 20:
-		C.feed("c1", "more")
-	ok("一天喂很多次只算第一餐", c.care.lean == 1)
+	meals(1)
+	ok("恢复一天一餐，约 7 天变回中", six == "fat" and c.body == "mid" and c.care.lean == 0)
+	for i in 10:
+		meals(1, 1)
+		meals(2)
+	ok("三天才多喂一次：不会胖", c.body == "mid")
+	c = fresh()
+	meals(1, 20)
+	ok("一天多喂 20 次只算一次", c.care.lean == 1)
 	S.fake_now += 60 * 86400
 	reopen()
 	ok("60 天没上线：体型和倾向不变，不会饿瘦", cat().body == "mid" and cat().care.lean == 1)
+	c = fresh({"body": "thin"})
+	meals(6)
+	six = c.body
+	meals(1)
+	ok("瘦的猫好好吃 7 天变回中，之后不会再变", six == "thin" and c.body == "mid")
+	fresh()
+	for hour in [6, 12.5]:                                    # 猫自己早晚去盆边吃，不会叫 feed
+		C.open_all()
+	ok("只加一次猫粮，早晚分两次吃：不算多喂", C.feed("c1") == "first" and cat().care.lean == 0 and not cat().care.day.more)
 	for age: String in ["kitten", "old"]:
 		c = fresh({"age": age})
-		meals(20, "more")
+		for i in 5:
+			meals(1, 3)
 		ok("%s 只有一种体型，不会变" % age, c.body == "mid" and c.care.lean == 0)
 	C.body_changes = false
+
+func growing() -> void:
+	var c := fresh({"age": "kitten"})
+	S.fake_now = T + 5 * 86400
+	C.open_all()
+	ok("小猫：第 6 天还是小猫", c.age == "kitten" and not C.just_grew("c1"))
+	S.fake_now += 86400
+	reopen()
+	ok("第 7 天长成中猫，只演一次", cat().age == "adult" and C.just_grew("c1") and not C.just_grew("c1"))
+	S.fake_now = T
+	reopen()
+	ok("  时间调回去不会变回小猫", cat().age == "adult")
+	fresh({"age": "kitten"})
+	S.fake_now += 100 * 86400
+	C.open_all()
+	ok("离开 100 天回来：也长大了", cat().age == "adult")
+	c = fresh({"age": "old"})
+	S.fake_now += 100 * 86400
+	C.open_all()
+	ok("老猫不会变", c.age == "old")
+	for junk: Variant in [5, "zzz", null, "2026-13-99x"]:
+		c = fresh({"age": "kitten", "care": {"came": junk, "grew": junk, "extra": junk}})
+		ok("哪天来的坏掉（%s）：当作今天" % str(junk), c.age == "kitten" and c.care.came == S.day_of(T) and not c.care.grew)
+	ok("逗猫棒：近的拍，远的扑", C.wand(0.5) == "bat" and C.wand(C.WAND_NEAR) == "bat" and C.wand(1.3) == "pounce" and C.wand(9.0) == "pounce")
