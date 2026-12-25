@@ -16,8 +16,11 @@ const HOVER := 30.0                     # 嚼的时候头抬起多少
 const PEEK := 492.0                     # 停下来看你的时候鼻子多高：下巴要整个高过盆边，不然下巴线和盆边叠成两条
 ## 每一口不一样，才不像机器：[嚼多久的倍数, 头歪, 往左右]
 const MOOD := [[1.15, 0.03, -6.0], [0.55, -0.02, 8.0], [1.30, -0.04, 4.0], [0.65, 0.03, -10.0], [1.20, 0.04, -4.0], [0.60, -0.02, 10.0], [1.30, -0.03, 2.0], [0.90, 0.03, -8.0], [1.25, -0.03, 6.0], [0.60, 0.02, -3.0], [1.10, 0.04, 7.0], [1.00, -0.02, -5.0]]
+const PEEK_BACK := 47.0                 # 抬头看你时头也往后收一点
 const DOWN := 0.45                      # 开始低头
-const SWAP := 0.75                      # 换成趴着的身体（头冲得最快的时候）
+## 头和身体一起走：k = 头走了多少（0 坐好，1 在盆上面），身体的外框用同一个 k 变，头永远不会离开脖子
+const SWAP := 0.06                      # k 到这里换成趴着的图：这一刻把它的外框变成跟坐着一样，所以看不出换。直接换，不淡入淡出
+const PEEK_K := 0.80                    # 抬头看你的时候，头回到路上的这个地方，身体也跟着起来一点
 const NEAR := 1.25                      # 到盆上面
 const UP := 0.85                        # 抬头多久
 const LICKS := [[1.0, 1.62], [1.72, 2.36]]      # 抬头开始后几秒舔
@@ -82,7 +85,8 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var open := 0.0
 	var bite := 0.0
 	var peek := 0.0                                        # 停下来看你
-	var e := {"bowl": 1.0, "level": 0.0, "body": 0.0, "cat": 1.0, "wide": 1.0, "tall": 1.0, "tail": 0.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
+	var rise := 0.0                                        # 看你的时候头抬起来多少
+	var e := {"bowl": 1.0, "level": 0.0, "body": 0.0, "cat": 1.0, "low": 0.0, "sit": [Vector2.ZERO, 0.0], "tall": 1.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
 
 	# ---- 一口一口 ----
 	var before := TOUCH[0].y - 34.0                        # 上一口嚼的时候头在哪
@@ -104,14 +108,15 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 			var m := clampf((s - b.down) / b.munch, 0.0, 1.0)
 			y = lerpf(hit, low, m) - 9.0 * absf(sin(PI * m * b.times))
 			y = lerpf(y, top, ss(bit, high, s))
-			y = lerpf(y, PEEK, b.peek * ss(bit, high + 0.1, s) * (1.0 - ss(end - 0.35, b.long, s)))
+			rise = b.peek * ss(bit, high + 0.1, s) * (1.0 - ss(end - 0.35, b.long, s))
+			y = lerpf(y, PEEK, rise)
 			bite = 1.0 - ss(bit, bit + 0.12, s)
 		var on := ss(high - 0.06, high + 0.04, s)
 		chew = on * (1.0 - ss(end - 0.1, end, s)) * (1.0 if small == 1.0 else 0.6)
 		beat = 0.5 - 0.5 * cos(TAU * _chew * (s - high))
 		y -= chew * 5.0 * beat
 		y += 4.0 * hump(end, b.long, s) * signf(b.rest)      # 吞下去，头点一下
-		nose = Vector2(NOSE_X + lerpf(lean, b.x, ss(0.0, b.down, s)), y)
+		nose = Vector2(NOSE_X + lerpf(lean, b.x, ss(0.0, b.down, s)) - PEEK_BACK * rise, y)
 		rot = (b.tilt - 0.05 * b.peek) * ss(high - 0.05, high + 0.25, s) * (1.0 - ss(end - 0.1, b.long, s))
 		open = b.open * ss(high - 0.05, high, s) * (1.0 - ss(end - 0.05, end, s))
 		peek = b.peek * open
@@ -128,9 +133,10 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	# ---- 低头、抬头 ----
 	var go := pow(clampf((t - DOWN) / (NEAR - DOWN), 0.0, 1.0), 1.0)
 	go = ss(0.0, 1.0, go)
-	var back := ss(0.0, UP, w)
+	nose.y = lerpf(nose.y, TOUCH[0].y - 34.0, ss(0.0, 0.4, w))          # 先从盆里抬出来，再跟身体一起起来
+	var back := ss(0.1, UP, w)
 	var k := go * (1.0 - back)                             # 0 = 坐好，1 = 在盆上面
-	var at := SIT_NOSE.lerp(nose, k) + Vector2(46.0, -26.0) * sin(PI * k)          # 走弧线：先往前伸，再往下
+	var at := SIT_NOSE.lerp(nose, k) + Vector2(0.0, -12.0) * sin(PI * k)          # 走一点点弧线
 	at += Vector2(0, -9.0) * hump(0.1, 0.5, t)             # 低头前先抬一点点
 	at += Vector2(0, -8.0) * hump(UP - 0.1, UP + 0.45, w)
 	rot += -0.10 * sin(PI * go) * (1.0 if t < NEAR else 0.0) + 0.05 * hump(0.0, UP, w)
@@ -157,22 +163,16 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	e.bowl = ss(0.12, 0.34, t) * (1.0 - ss(AFTER - 0.85, AFTER - 0.45, w))
 
 	# ---- 身体 ----
-	var swap_up := w - 0.51                                # 抬头时换回坐着的身体
-	var a_down := 1.0 if t >= SWAP else 0.0
-	e.body = a_down if swap_up < 0.0 else 0.0               # 直接换，不淡入淡出：淡的那几格会看到两条背
+	e.body = 1.0 if k > SWAP else 0.0
 	e.cat = 1.0 - e.body
-	var near := maxf(1.0 - ss(SWAP, SWAP + 0.4, t), ss(-0.36, -0.08, swap_up))          # 1 = 跟坐着的一样长
-	e.wide = lerpf(1.0, 1.165, near)
-	e.tail = 27.0 * near
-	e.tall = 1.0 - 0.065 * near + 0.010 * sin(TAU * t / 2.8) - 0.012 * bite - 0.02 * hump(SWAP + 0.1, SWAP + 0.6, t)
-	var sink := maxf(ss(DOWN, SWAP + 0.1, t) * (1.0 if w < 0.0 else 0.0), 1.0 - ss(0.3, 1.05, w) if w >= 0.0 else 0.0)
-	o.chest_y = -32.0 * sink                               # 背拱起来，跟趴着的图一样高
-	o.hip_y = 4.0 * sink
-	o.hold = 0.55 * sink
+	var near := minf(1.0, SWAP / maxf(k, 0.001))        # 坐着的外框停在换好的那一刻
+	e.sit = [_reach(SIT_NOSE.lerp(nose, minf(k, SWAP)) + Vector2(0.0, -12.0) * sin(PI * minf(k, SWAP)), rot * near) if k > SWAP else o.head_off, rot * near]
+	e.low = clampf((k * lerpf(1.0, PEEK_K, rise) - SWAP) / (1.0 - SWAP), 0.0, 1.0)
+	e.tall = 1.0 + e.low * (0.010 * sin(TAU * t / 2.8) - 0.012 * bite)
 	# 尾巴：高兴地慢慢摇，嚼的时候尾尖快一点
 	var glad := ss(NEAR, _first + 0.5, t) * (1.0 - ss(-0.6, -0.1, w) * (1.0 - ss(0.5, 1.1, w))) * (1.0 - ss(AFTER - 0.8, AFTER, w))
 	o.wag = glad * 0.10 * sin(TAU * t / lerpf(2.4, 1.5, hunger))
-	e.wag = o.wag + 0.05 * (1.0 - near) * sin(TAU * t / 2.6)
+	e.wag = o.wag + 0.05 * e.low * sin(TAU * t / 2.6)
 	e.squash = 0.022 * chew * beat + 0.012 * bite
 
 	# ---- 脸 ----

@@ -8,7 +8,7 @@ extends Node2D
 const DIR := "res://art/eat/"
 ## 每张图在猫的坐标里的位置
 const AT := {
-	"eat_body": Rect2(-350.75, 258.8, 893.0, 627.0),
+	"eat_body": Rect2(-381.38, 258.8, 954.27, 627.0),
 	"floor": Rect2(901.1, 898.4, 95.5, 81.7), "back": Rect2(425.6, 653.3, 487.3, 147.2), "bowl": Rect2(404.0, 734.3, 528.2, 217.1),
 	"food0": Rect2(451.3, 606.3, 437.0, 242.7), "food1": Rect2(451.3, 621.9, 437.0, 227.0), "food2": Rect2(451.3, 623.8, 437.0, 225.1),
 	"food3": Rect2(451.3, 626.7, 437.0, 222.3), "food4": Rect2(451.3, 628.6, 437.0, 210.9), "food5": Rect2(451.3, 645.7, 437.0, 193.8),
@@ -23,6 +23,13 @@ const LEVELS := 25                      # food0 = 堆成小山 … food12 = 半�
 const PAW := Vector2(243, 863)          # 前脚踩着不动，身体绕着这里拉宽、压低
 const TAIL := Vector2(-120, 745)        # 尾巴根
 const D := CatFace.D
+## 趴着的图的外框：从 MID 往外，每个角度多远（从正下方开始，顺时针转一圈；尾巴不算）
+const MID := Vector2(110, 640)
+const EDGE: Array[float] = [221.0, 220.5, 220.5, 221.5, 222.5, 223.5, 226.0, 227.5, 232.0, 233.5, 238.5, 236.0, 240.0, 235.5, 240.5, 238.0, 239.0, 240.0, 241.0, 242.0, 243.0, 244.0, 245.0, 246.0, 247.0, 248.0, 249.0, 250.0, 254.0, 256.0, 258.0, 260.0, 263.0, 265.0, 268.5, 273.5, 276.5, 282.5, 287.0, 289.5, 298.5, 304.0, 305.5, 315.0, 320.5, 326.5, 336.5, 343.5, 349.0, 353.5, 362.5, 369.0, 380.0, 387.0, 391.5, 402.5, 408.0, 416.0, 423.0, 426.0, 430.0, 433.0, 435.5, 438.5, 438.5, 439.0, 435.0, 432.0, 426.0, 416.5, 408.5, 397.0, 386.0, 377.0, 366.0, 359.5, 353.0, 348.0, 344.0, 344.0, 351.0, 357.5, 358.0, 344.5, 327.0, 307.5, 284.5, 252.0, 216.5, 221.0, 227.0, 227.0, 227.0, 225.5, 224.5, 223.0]
+const SHOULDER := Vector2(210, 300)     # 坐着时藏在头后面的肩膀：头往前走，露出来的背是顺着往头上去的，不会塌一块
+const LEG: Array[Vector2] = [Vector2(388, 725), Vector2(384, 800)]          # 坐着时近的前脚的前缘
+const TAIL_SIT := Vector2(-15, 9)         # 坐着时尾巴差多少
+const FRONT := 5.27                     # 胸口的线到这里为止，再下去是前脚
 
 var cat: CurveCat
 var _s := {}
@@ -43,7 +50,7 @@ static func beside(c: CurveCat) -> CatEat:
 
 func _ready() -> void:
 	visible = false
-	for n in ["eat_body", "bite"]:
+	for n in ["eat_body", "eat_chest", "bite"]:
 		_tex[n] = load(DIR + n + ".png")
 	_body = _painter(_draw_body)
 	_sprite("floor")
@@ -83,7 +90,7 @@ func _sprite(id: String) -> Sprite2D:
 	return s
 
 ## s = 动作给的 o.eat：bowl 盆在不在 0..1（只有坐着时才可以小于 1）
-##   level 吃到第几层（小数 = 正在换下一层）, body 趴着的身体有多浓, cat 坐着的猫有多浓, wide 身体拉宽几倍, tall 拉高几倍, tail 尾巴低多少, chin 下巴线多浓, deep 下巴埋进盆里多少, wag 尾巴（弧度）,
+##   level 吃到第几层（小数 = 正在换下一层）, body 趴着的身体有多浓, cat 坐着的猫有多浓, low 趴下去多少 0..1（0 = 外框跟坐着一样）, sit [交接时头的位置, 转多少], tall 拉高几倍, chin 下巴线多浓, deep 下巴埋进盆里多少, wag 尾巴（弧度）,
 ##   squash 嚼的时候头压扁多少, sniff, lick [舌头伸多长 0..1, 在哪 -1 左 .. 1 右], bits [[图, 位置, 大小, 转, 浓]]
 func show_eat(s: Dictionary) -> void:
 	var d := get_process_delta_time()
@@ -142,29 +149,76 @@ func _face_xf() -> Transform2D:
 	var f: Dictionary = cat.new_face
 	return (_head_xf() if _s.body > 0.01 else cat._head_xf()) * Transform2D(0.0, CurveCat.NOSE + Vector2(f.get("side", 0.0), 0.0) + f.get("at", Vector2.ZERO))
 
-## 身体的图铺在格子上：尾巴绕着根摇，越尾端摇越多；身体绕着前脚拉宽、压低
+static func _turn(v: Vector2) -> float:
+	return fposmod(v.angle() - PI / 2.0, TAU)
+
+static func _edge(turn: float) -> float:
+	var f := turn / TAU * EDGE.size()
+	return lerpf(EDGE[int(f) % EDGE.size()], EDGE[(int(f) + 1) % EDGE.size()], f - floorf(f))
+
+## 坐着那只猫这一刻的外框，是趴着的图的几倍（每个角度）。身体照这个变形，就跟坐着的一样；再慢慢变回图本来的样子，中间没有跳
+func _sit_shape() -> PackedVector2Array:
+	var was := [cat.head_off, cat.head_rot]
+	cat.head_off = _s.sit[0]                               # 头走远以后，坐着的外框停在交接时的样子，不会被头拉长
+	cat.head_rot = _s.sit[1]
+	var l := cat._lines()
+	cat.head_off = was[0]
+	cat.head_rot = was[1]
+	var line := cat._smooth(l.back.slice(0, 13))
+	line.reverse()
+	var chest: PackedVector2Array = cat._smooth(l.chest)
+	chest.reverse()
+	line.append(SHOULDER)
+	line.append_array(chest)
+	var out := PackedVector2Array([Vector2(0, 1)])
+	for p in line:
+		var a := _turn(p - MID)
+		if a > out[-1].x and a < FRONT and (a < PI or p.y < MID.y + 20.0):
+			out.append(Vector2(a, (p - MID).length() / _edge(a)))
+	for p in LEG:
+		out.append(Vector2(_turn(p - MID), (p - MID).length() / _edge(_turn(p - MID))))
+	out.append(Vector2(TAU, 1))
+	return out
+
+## 图上的一点，这一刻在哪里
+func _bent(p: Vector2, shape: PackedVector2Array) -> Vector2:
+	var v := p - MID
+	var a := _turn(v)
+	var k := 1.0
+	for i in range(1, shape.size()):
+		if a <= shape[i].x:
+			k = remap(a, shape[i - 1].x, shape[i].x, shape[i - 1].y, shape[i].y)
+			break
+	k = lerpf(k, 1.0, _s.low)
+	# 里面的线（后腿、前脚）离外框越远动得越少
+	var q := MID + v * lerpf(1.0, k, smoothstep(0.35, 1.0, v.length() / _edge(a)))
+	q.y = lerpf(q.y, p.y, smoothstep(740.0, 800.0, p.y) * smoothstep(60.0, 160.0, p.x))          # 踩在地上的脚不上下动
+	return q
+
+## 身体的图铺在格子上：外框由坐着的样子变到趴着的样子（s.low 0..1），尾巴跟着尾巴根走、绕着根摇，整个身体绕着前脚压低一点点
 func _draw_body() -> void:
-	const NX := 36
-	const NY := 20
+	const NX := 60
+	const NY := 40
 	var r: Rect2 = AT.eat_body
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
+	var shape := _sit_shape()
+	var root: Vector2 = _bent(TAIL, shape) - TAIL + TAIL_SIT * (1.0 - _s.low)
 	for y in NY + 1:
 		for x in NX + 1:
 			var u := Vector2(x / float(NX), y / float(NY))
 			var p := r.position + u * r.size
-			var far := smoothstep(0.0, 190.0, TAIL.x - p.x)
-			p = TAIL + (p - TAIL).rotated(_s.wag * far)
-			# 尾巴只跟着尾巴根走，不跟着身体变宽；换图那一刻低一点，跟坐着时同高
-			var root := PAW + (TAIL - PAW) * Vector2(_s.wide, _s.tall)
-			p = root + (p - TAIL) + Vector2(0, _s.tail * smoothstep(0.0, 60.0, TAIL.x - p.x)) if p.x < TAIL.x else PAW + (p - PAW) * Vector2(_s.wide if p.x < PAW.x else 1.0, _s.tall)      # 只有背和屁股拉长，胸口留在原地，胸线才不会冲出去
-			pts.append(p)
+			var tail := smoothstep(4.0, 34.0, TAIL.x - p.x)
+			var q: Vector2 = TAIL + root + (p - TAIL).rotated(_s.wag * smoothstep(0.0, 190.0, TAIL.x - p.x))
+			p = _bent(p, shape).lerp(q, tail)
+			pts.append(PAW + (p - PAW) * Vector2(1.0, _s.tall))
 			uv.append(u)
 			if x < NX and y < NY:
 				var k := y * (NX + 1) + x
 				idx.append_array([k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1])
 	_mesh(_body, idx, pts, uv, _tex.eat_body)
+	_mesh(_body, idx, pts, uv, _tex.eat_chest, smoothstep(0.1, 0.6, _s.low))          # 头低下去，胸前那几笔深色的毛淡掉，不然像一根棍子撑在下巴和盆中间
 
 ## 跟曲线猫坐着时画头的方法一样（同一张没有五官的头图，耳朵可以抖）
 func _draw_head() -> void:
@@ -189,10 +243,10 @@ func _draw_head() -> void:
 	_mesh(_head, idx, pts, uv, CurveCat.BLANK.get(art.HEAD_SIT, art.HEAD_SIT))
 	_draw_chin(h)
 
-func _mesh(on: Node2D, idx: PackedInt32Array, pts: PackedVector2Array, uv: PackedVector2Array, tex: Texture2D) -> void:
+func _mesh(on: Node2D, idx: PackedInt32Array, pts: PackedVector2Array, uv: PackedVector2Array, tex: Texture2D, a := 1.0) -> void:
 	var col := PackedColorArray()
 	col.resize(pts.size())
-	col.fill(Color.WHITE)
+	col.fill(Color(1, 1, 1, a))
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 ## 坐着时下巴压在胸前，图里那一段没有线；头伸出去以后要补上
