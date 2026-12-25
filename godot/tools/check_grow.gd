@@ -51,6 +51,10 @@ func _init() -> void:
 	shop()
 	preview()
 	login()
+	gifts()
+	mending()
+	swapping()
+	summing()
 	jobs()
 	late()
 	broken()
@@ -178,49 +182,367 @@ func clock() -> void:
 	ok("过了半夜算新的一天", d1 == 1 and S.d.grow.days == 2)
 	ok("相差天数算对（跨年）", G._days_between("2026-12-30", "2027-01-02") == 3)
 
+## 从今天起每天签到 n 天，回传最后一天的
+func week(n := 7) -> Dictionary:
+	var r := {}
+	for d in n:
+		if d > 0:
+			S.fake_now += D
+		r = G.login()
+	return r
+
+## 停在「漏了 n 天，今天回来」
+func miss(n: int) -> void:
+	S.fake_now += (n + 1) * D
+
+func asks(missed: int, price: int, can := true) -> bool:
+	var r := G.login()
+	return r.coins == 0 and r.cell == 0 and r.item.is_empty() and r.ask.get("missed") == missed and r.ask.get("price") == price and r.ask.get("can") == can
+
 func login() -> void:
+	ok("签到表：7 格，每天比前一天多，没礼物送的金币也比第 6 天多", GrowTable.LOGIN.size() == 7 and range(1, 6).all(func(i: int) -> bool: return GrowTable.LOGIN[i] > GrowTable.LOGIN[i - 1]) and GrowTable.LOGIN_NONE > GrowTable.LOGIN[5])
 	fresh()
 	var got := []
 	for d in 9:
 		S.fake_now = T + d * D
 		var r := G.login()
 		got.append(r.coins)
-		if G.login().coins != 0:
-			ok("登入：第 %d 天拿了两次" % (d + 1), false)
-	var want: Array = GrowTable.LOGIN + GrowTable.LOGIN.slice(0, 2)
-	ok("登入：连续 9 天，7 天一轮，拿完从头", got == want and S.d.coins == want.reduce(func(a: int, b: int) -> int: return a + b))
-	ok("登入：不给经验、不升级", G.level() == 1 and S.d.grow.xp == 0 and S.d.grow.days == 0)
-	var before: int = S.d.coins
-	S.fake_now += 2 * D
-	var r := G.login()
-	ok("登入：断了一天，从第 1 天开始，拿过的不收回", r.day == 1 and r.run == 1 and S.d.coins == before + GrowTable.LOGIN[0])
+		if G.login().coins != 0 or r.cell != d % 7 + 1:
+			ok("签到：第 %d 天不对" % (d + 1), false)
+	ok("签到：每格的金币对，第 7 格签满，第 8 天是新卡第 1 格", got == GrowTable.LOGIN.slice(0, 6) + [GrowTable.LOGIN_NONE] + GrowTable.LOGIN.slice(0, 2))
+	ok("签到：不给经验、不升级", G.level() == 1 and S.d.grow.xp == 0 and S.d.grow.days == 0)
 	reopen()
-	ok("登入：重开不能再拿", G.login().coins == 0 and G.login().day == 1)
-	before = S.d.coins
+	var before: int = S.d.coins
 	for back in [1, 2]:
 		S.fake_now -= back * D
 		G.login()
 		S.fake_now += back * D
 		G.login()
-	ok("登入：时间往回调 1、2 天再调回来，不能重拿", S.d.coins == before)
-	S.fake_now += D
-	ok("  隔天照样连续", G.login().day == 2)
-	before = S.d.coins
+	ok("签到：重开、时间往回调 1、2 天，都不能重拿", S.d.coins == before and G.card().cell == 2 and G.card().today)
+	fresh()
+	week(3)
 	var real: int = S.fake_now
 	S.fake_now = real + 2000 * D
 	G.login()
 	S.fake_now = real
 	before = S.d.coins
-	ok("登入：日期设错几年再改回来，当天不多给", G.login().coins == 0 and S.d.coins == before)
+	ok("签到：日期设错几年再改回来，当天不多给", G.login().coins == 0 and S.d.coins == before)
 	S.fake_now = real + D
-	ok("  隔天就正常，不会卡几年", G.login().coins == GrowTable.LOGIN[0])
+	ok("  隔天就正常，不会卡几年", G.login().coins == GrowTable.LOGIN[1])
 	fresh()
 	S.fake_now = T + 14 * 3600 + 3540
 	G.login()
 	S.fake_now += 120
-	ok("登入：跨过半夜就是第 2 天", G.login().day == 2)
+	ok("签到：跨过半夜就是下一格", G.login().cell == 2)
 	S.fake_now += 400 * D
-	ok("登入：离线 400 天回来是第 1 天", G.login().day == 1)
+	ok("签到：离线 400 天，不问，直接新卡第 1 格，当天就有金币", G.login().cell == 1 and S.d.coins == 5 + 10 + 5)
+
+func gifts() -> void:
+	var pool := ["goldfish", "pinwheel", "sign", "collar"]
+	at(20)
+	S.d.grow.own = ["crate"]
+	S.d.grow.login.prize = ""
+	var prize: Dictionary = G.card().item
+	ok("礼物：第 1 天就看得到，是解锁了、还没有的普通档", prize.id in pool and G.card().coins == 0)
+	var fine := true
+	for i in 30:
+		reopen()
+		G.login()
+		S.fake_now = T + (i % 3 - 1) * D
+		G.open()
+		S.fake_now = T
+		fine = fine and G.card().item == prize
+	ok("  重开、改时间 30 次都是同一样", fine)
+	var seen := {}
+	for i in 60:
+		at(20)
+		S.d.grow.own = ["crate"]
+		S.d.grow.login.prize = ""
+		seen[G.card().item.id] = 1
+	ok("  随机抽，每样都有机会，没有别的", seen.size() == 4 and seen.keys().all(func(i: String) -> bool: return i in pool))
+	at(20)
+	prize = G.card().item
+	G.aim(prize.id)
+	var c: int = S.d.coins
+	var r := week()
+	ok("签满 7 格：送到的就是预告那样，那天不给金币", r.cell == 7 and r.item == prize and r.coins == 0 and S.d.coins == c + 105 and G.has(prize.id))
+	ok("  刚好是存钱目标，目标就拿掉", G.goal().is_empty())
+	reopen()
+	ok("  同一天再叫、重开，不会多", G.login().item.is_empty() and S.d.grow.own == [prize.id] and G.card().full and G.card().coins == 0)
+	for back in [1, 2]:
+		S.fake_now -= back * D
+		G.login()
+		S.fake_now += back * D
+		G.login()
+	ok("  时间调来调去，不会多送", S.d.grow.own.size() == 1)
+	miss(3)
+	ok("  签满之后隔几天才来：不算断，直接新卡，换一样还没有的", G.login().cell == 1 and not G.card().item.is_empty() and not G.has(G.card().item.id))
+	fine = true
+	var turns := {}
+	at(20)
+	for i in 60:
+		G.login()
+		var was: String = G.card().item.id
+		turns[was] = turns.get(was, 0) + 1
+		miss(3)
+		G.login()
+		fine = fine and G.card().item.id != was
+	ok("每张卡换不同的一样，连续两张不会一样", fine)
+	ok("  错过的会再轮到", turns.size() == 5 and turns.values().all(func(n: int) -> bool: return n > 1))
+	at(20, 5000)
+	prize = G.card().item
+	G.buy(prize.id)
+	ok("中途自己买了那一样：换另一样", G.card().item.id != prize.id and not G.has(G.card().item.id))
+	fresh(999)
+	S.d.grow.lv = 2
+	ok("只有木箱可以送", G.card().item.id == "crate")
+	G.buy("crate")
+	ok("  买了就没有可送的，预告 50 金币", G.card().item.is_empty() and G.card().coins == 50)
+	r = week()
+	ok("  签满给 50 金币", r.item.is_empty() and r.coins == 50)
+	G.all_ready = false
+	at(75)
+	r = week()
+	ok("还没做好的不送，签满也是 50 金币", r.item.is_empty() and r.coins == 50)
+	G.all_ready = true
+	GrowTable.LOGIN_GIFT = ["act"]
+	at(10)
+	ok("改表里的设定就能送互动档", G.card().item.id in ["cushion", "scratcher"])
+	GrowTable.LOGIN_GIFT = ["first", "plain"]
+	at(20)
+	S.d.grow.login.prize = "autumn"
+	ok("存档里写了不能送的东西：换掉", G.card().item.id != "autumn")
+	S.fake_now = T                                       # 还没有签到卡的旧存档
+	S.d = S.fresh()
+	S.d.grow = {"lv": 5, "xp": 3, "days": 6, "own": ["crate"]}
+	reopen()
+	r = G.login()
+	ok("旧存档：从今天开始第一张卡，等级和东西都在", r.cell == 1 and r.coins == 5 and G.card().item.id == "goldfish" and G.has("crate") and G.level() == 5)
+
+func mending() -> void:
+	var all: int = GrowTable.MEND.reduce(func(a: int, b: int) -> int: return a + b)
+	ok("补签表：全部补满（%d）低过一样普通装饰（%d）" % [all, GrowTable.PRICE.plain], all < GrowTable.PRICE.plain)
+	ok("补签表：后一次比前一次贵", range(1, GrowTable.MEND.size()).all(func(i: int) -> bool: return GrowTable.MEND[i] > GrowTable.MEND[i - 1]))
+	at(20, 2000)
+	week(3)
+	var prize: Dictionary = G.card().item
+	ok("补签：没断就没有要补的", G.broken().is_empty() and G.mend(80).cell == 0 and G.restart().cell == 0 and G.card().cell == 3)
+	miss(1)
+	var c: int = S.d.coins
+	var x: int = S.d.grow.xp
+	ok("补签：漏 1 天，先问，要 80，还没扣也还没签", asks(1, 80) and S.d.coins == c)
+	ok("  问的时候说得出这张卡送什么", G.login().ask.item == prize and not G.login().ask.now)
+	reopen()
+	ok("  没选就重开，还在问", asks(1, 80) and S.d.coins == c)
+	ok("  没选也照样能玩、能赚金币", G.did("pet").coins > 0 and not G.jobs().is_empty())
+	c = S.d.coins
+	x = S.d.grow.xp
+	ok("  价钱跟给看的不一样就不扣", G.mend(79).cell == 0 and S.d.coins == c)
+	var r := G.mend(80)
+	ok("  补了：接着签第 5 格，只拿今天的，不给经验，礼物不变", r.cell == 5 and r.coins == 25 and S.d.coins == c - 80 + 25 and S.d.grow.xp == x and G.card().item == prize)
+	c = S.d.coins
+	G.mend(80)
+	G.mend(120)
+	G.restart()
+	G.login()
+	ok("  再按几次不会扣第二次，也不会断掉", S.d.coins == c and G.card().cell == 5)
+	reopen()
+	miss(1)
+	ok("补签：同一张卡第二格要 120，重开也记得", asks(1, 120))
+	r = G.mend(120)
+	ok("  今天刚好第 7 格，拿到礼物", r.cell == 7 and r.item == prize and G.has(prize.id))
+	S.fake_now += D
+	G.login()
+	miss(1)
+	ok("补签：新卡从 80 算起", asks(1, 80))
+	at(20, 2000)
+	week(6)
+	prize = G.card().item
+	miss(1)
+	ok("补签：只漏最后一天，回来还可以补，先说一补就拿到", asks(1, 80) and G.broken().now)
+	c = S.d.coins
+	r = G.mend(80)
+	ok("  补了：拿到礼物，今天是新卡第 1 格，礼物换一样", r.item == prize and r.cell == 1 and r.coins == 5 and S.d.coins == c - 80 + 5 and G.card().cell == 1 and G.card().item.id != prize.id and G.card().mends == 2)
+	at(20, 2000)
+	week(6)
+	miss(9)
+	ok("补签：漏最后一天、九天后才回来，也只要补 1 格", asks(1, 80))
+	at(20, 2000)
+	week(2)
+	miss(2)
+	ok("补签：一次漏 2 天，总共 200", asks(2, 200))
+	at(20, 2000)
+	week(2)
+	prize = G.card().item
+	miss(3)
+	c = S.d.coins
+	r = G.login()
+	ok("漏 3 天：补不了，不问，当天就是新卡第 1 格，换一样礼物，不用等", r.ask.is_empty() and r.cell == 1 and r.coins == 5 and S.d.coins == c + 5 and G.card().item.id != prize.id)
+	at(20, 2000)
+	week(4)
+	prize = G.card().item
+	miss(1)
+	c = S.d.coins
+	r = G.restart()
+	ok("选不补：当天就是新卡第 1 格，换一样礼物，不扣钱", r.cell == 1 and r.coins == 5 and S.d.coins == c + 5 and G.card().item.id != prize.id)
+	prize = G.card().item
+	c = S.d.coins
+	for i in 5:
+		G.restart()
+		G.login()
+		G.mend(80)
+	reopen()
+	ok("  一天只能开一张，不会再换礼物、再拿金币", G.card().item == prize and S.d.coins == c and G.card().cell == 1)
+	at(20)
+	week(2)
+	miss(1)
+	S.d.coins = 79
+	ok("补签：差 1 金币不能补，还可以再选", asks(1, 80, false) and G.mend(80).cell == 0 and S.d.coins == 79)
+	S.d.coins = 80
+	ok("  刚好够就可以，不会变负的", G.mend(80).cell == 4 and S.d.coins == 20)
+	at(20, 2000)
+	S.fake_now = T + 14 * 3600 + 3540                     # 23:59
+	week(2)
+	S.fake_now += D
+	ok("补签：隔天 23:59 还没断", G.broken().is_empty())
+	S.fake_now += 120
+	ok("  过了半夜才算断", asks(1, 80))
+	S.fake_now += D
+	c = S.d.coins
+	ok("  看了价钱、过了半夜才按：不扣，重新问", G.mend(80).ask.price == 200 and S.d.coins == c)
+	G.mend(200)
+	c = S.d.coins
+	var n: int = G.card().cell
+	for back in [1, 2]:
+		S.fake_now -= back * D
+		G.login()
+		G.mend(80)
+		G.restart()
+		S.fake_now += back * D
+		G.login()
+	ok("补签：补完再调时间，不会多扣多拿，也不会断", S.d.coins == c and G.card().cell == n)
+	at(1, 999)
+	S.d.grow.login.prize = ""
+	week(2)
+	miss(1)
+	ok("补签：没有东西可以送时，会先说签满只有 50 金币", G.login().ask.item.is_empty() and G.login().ask.coins == 50)
+
+func swapping() -> void:
+	at(20)
+	week(4)
+	var prize: Dictionary = G.card().item
+	var c: int = S.d.coins
+	var was := JSON.stringify(S.d)
+	ok("换礼物：先说会丢掉 4 格，问的时候什么都不动", G.can_swap() == {"can": true, "lose": 4} and JSON.stringify(S.d) == was)
+	ok("  换了：别的一样，今天签过了就算第 1 格，不再给金币，拿过的不收回", G.swap() and G.card().item.id != prize.id and G.card().cell == 1 and G.card().today and G.login().coins == 0 and S.d.coins == c)
+	prize = G.card().item
+	reopen()
+	ok("  一天只能换一次，重开也一样", not G.can_swap().can and not G.swap() and G.card().item == prize)
+	for back in [1, 2]:
+		S.fake_now -= back * D
+		G.swap()
+		G.login()
+		S.fake_now += back * D
+		G.swap()
+		G.login()
+	ok("  时间往回调不能再换，也不能再拿金币", G.card().item == prize and S.d.coins == c)
+	S.fake_now += D
+	ok("  隔天接着签第 2 格，也可以再换", G.login().cell == 2 and G.can_swap().can)
+	at(20)
+	week(3)
+	S.fake_now += D
+	c = S.d.coins
+	G.swap()
+	ok("还没签就换：今天签新卡第 1 格，只拿一次 5 金币", G.login().cell == 1 and G.login().coins == 0 and S.d.coins == c + 5)
+	at(20, 2000)
+	week(3)
+	G.mend(80)
+	miss(1)
+	G.mend(80)
+	G.swap()
+	ok("换了之后补签次数重新算", G.card().mends == 2)
+	at(20)
+	week(3)
+	miss(5)
+	G.login()                                             # 断了，自动开新卡
+	c = S.d.coins
+	prize = G.card().item
+	ok("断了开新卡，同一天还可以换一次", G.swap() and G.card().item.id != prize.id and G.login().coins == 0 and S.d.coins == c)
+	ok("  但只有一次", not G.swap())
+	at(20, 2000)
+	week(3)
+	miss(1)
+	c = S.d.coins
+	ok("还没选补不补就换：旧卡结束，今天签第 1 格，不扣钱", G.swap() and G.broken().is_empty() and G.login().cell == 1 and S.d.coins == c + 5)
+	at(20)
+	week()
+	ok("签满那天不能换", not G.can_swap().can and not G.swap() and G.card().full)
+	at(20)
+	S.d.grow.own = ["crate", "goldfish", "sign", "collar"]
+	S.d.grow.login.prize = ""
+	ok("只剩一样可以送：不给换", G.card().item.id == "pinwheel" and not G.swap())
+	at(1)
+	ok("没有东西可以送：不给换", not G.swap())
+	at(20)
+	S.d.grow.login.flip = S.day_of(T + 3000 * D)
+	G.open()
+	S.fake_now = T + D
+	ok("换的日期设错几年：隔天就正常", G.can_swap().can)
+
+func summing() -> void:
+	at(20, 1000)
+	var mine := {"login": 0, "care": 0, "jobs": 0, "scoop": 0, "level": 0}
+	var r := {}
+	for d in 7:
+		if d > 0:
+			S.fake_now += D
+		r = G.login()
+		mine.login += r.coins
+		if d == 6:
+			break
+		for w in ["clean", "pet", "feed"]:
+			var o := G.did(w)
+			var gift: int = o.ups.reduce(func(a: int, u: Dictionary) -> int: return a + u.gift, 0)
+			mine.care += o.coins - gift
+			mine.level += gift
+		mine.jobs += G.job_done(G.jobs()[0].id).coins
+		S.d.coins += 13                                   # 铲屎那边加的
+		mine.scoop += 13
+		if d == 2:
+			for id in ["crate", "goldfish", "sign", "collar", "pinwheel"]:
+				if id != G.card().item.id:
+					G.buy(id)                             # 花钱不影响
+					break
+		if d == 4:
+			reopen()
+	mine.total = mine.values().reduce(func(a: int, b: int) -> int: return a + b)
+	ok("小总结：签满时每一项都对，买了东西也不会算少", r.cell == 7 and mine.keys().all(func(k: String) -> bool: return r.week[k] == mine[k]) and mine.level > 0)
+	ok("  没有写到好感", not "love" in str(r.week) and r.week.keys().size() == 6)
+	S.d.coins += 20
+	ok("  签满那天后来赚的，再叫一次就算进去", G.week().scoop == mine.scoop + 20)
+	ok("  还没签满就没有小总结", G.login().week.is_empty())
+	S.fake_now += D
+	G.login()
+	ok("  新卡从 0 开始", G.week() == {"login": 5, "care": 0, "jobs": 0, "level": 0, "scoop": 0, "total": 5})
+	G.did("pet")
+	G.swap()
+	ok("  换礼物：从 0 开始", G.week().total == 0)
+	at(20, 1000)
+	week(3)
+	miss(5)
+	G.login()
+	ok("  断了：从 0 开始", G.week().total == 5)
+	at(20, 1000)
+	week(5)
+	miss(1)
+	G.mend(80)
+	ok("  补签花的钱不会扣掉总数", G.card().full and G.week().total == 75)
+	at(20, 1000)
+	week(6)
+	miss(1)
+	ok("  漏了最后一天才补满：总结是旧卡的", G.mend(80).week.total == 105 and G.week().total == 5)
+	S.d.coins = 0
+	ok("  别的地方花了金币：不会变负的", G.week().scoop == 0)
 
 func jobs() -> void:
 	ok("任务表：没有重复、要的东西都存在、没写到好感", GrowTable.JOBS.all(func(j: Dictionary) -> bool: return GrowTable.JOBS.filter(func(k: Dictionary) -> bool: return k.id == j.id).size() == 1 and (j.get("needs", "") in ["", "play"] or not G.item(j.needs).is_empty()) and not "好感" in j.name))
@@ -390,7 +712,7 @@ func broken() -> void:
 	S.d.grow.merge({"new_thing": 7, "own": ["from_future"]}, true)
 	reopen()
 	ok("以后版本加的格子和东西：留着", S.d.grow.new_thing == 7 and G.has("from_future"))
-	var junk: Array = [null, 5, "abc", [], {"lv": "x"}, {"lv": -5, "xp": -1}, {"lv": NAN, "xp": INF}, {"own": {"a": 1}, "seen": 3, "goal": 8}, {"day": 4}, {"day": {"date": 9, "did": "pet", "ups": -2}}, {"login": 5, "late": "x", "upto": 3}, {"login": {"date": "zzz", "run": -3}, "late": ["xx", 4, "leaves"], "upto": "zzz"}, {"day": {"date": "zzz", "jobs": ["xx", "leaves", "leaves"], "done": 99, "last": 1}}, {"own": [1, null, "crate", "crate"], "goal": "nope"}]
+	var junk: Array = [null, 5, "abc", [], {"lv": "x"}, {"lv": -5, "xp": -1}, {"lv": NAN, "xp": INF}, {"own": {"a": 1}, "seen": 3, "goal": 8}, {"day": 4}, {"day": {"date": 9, "did": "pet", "ups": -2}}, {"login": 5, "late": "x", "upto": 3}, {"login": {"date": "zzz", "run": -3, "mends": "x", "prize": 7, "flip": "zzz", "sum": {"care": "x", "from": -4}, "n": 99, "before": []}, "late": ["xx", 4, "leaves"], "upto": "zzz"}, {"day": {"date": "zzz", "jobs": ["xx", "leaves", "leaves"], "done": 99, "last": 1}}, {"own": [1, null, "crate", "crate"], "goal": "nope"}]
 	var fine := true
 	for j: Variant in junk:
 		S.d = S.fresh()
@@ -399,7 +721,7 @@ func broken() -> void:
 		G.login()
 		day_all()
 		var g: Dictionary = S.d.grow
-		fine = fine and G.jobs().size() == 3 and G.login().day == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 4 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
+		fine = fine and G.jobs().size() == 3 and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 4 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
 	ok("坏掉的格子 %d 种：都不会卡死" % junk.size(), fine)
 	S.d = S.fresh()
 	S.d.grow = {"lv": 1e30, "xp": 1e30}

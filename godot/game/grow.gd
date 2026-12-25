@@ -2,12 +2,12 @@ class_name YardGrow
 extends RefCounted
 ## 庭院等级和装饰：升级解锁东西，金币只买装饰。只算数，没有画面。数值全部在 grow_table.gd。
 ## 资料放在自己的一格 GameSave.d.grow = {lv, xp, days, upto, day:{date, did:[], ups, jobs:[id], done, last},
-##   late:[id], login:{date, run}, own:[id], goal, seen:[id]}，
+##   late:[id], login:{date 上次签到, n 签了几格, mends 补了几格, prize 这张卡的礼物, before 上一样, flip 上次换礼物, sum 这张卡赚的}, own:[id], goal, seen:[id]}，
 ## 另外只会加 d.coins（赚、花），和把 d.own 的盆、砂换成更好的（不会换回比较差的）。
 ## 等级只看今天有没有做，不看摸到哪里、猫给不给摸，所以看不出好感。画面不要在摸猫时跳数字。
 ##
 ## 接法：清理完 YardGrow.did("clean")；摸过 did("pet")；喂过 did("feed")；玩过 did("play")。一天叫几次都只算第一次。
-##       打开游戏、过了半夜叫 login()；任务用 jobs()、job_done(id)；补做用 late()、late_done(id)。
+##       打开游戏、过了半夜叫 login()，签到卡用 card()、mend(价钱)、restart()、swap()；任务用 jobs()、job_done(id)；补做用 late()、late_done(id)。
 ##       开游戏时叫 open()；小店用 shop()、why_not()、buy()；预告用 ahead()；新东西提示用 news() 和 saw()。
 
 const DOES: Array[String] = ["clean", "pet", "feed", "play"]
@@ -34,25 +34,109 @@ static func did(what: String) -> Dictionary:
 	got.coins += _share(GrowTable.COINS, what)
 	return _earn(g, got)
 
-## 每日登入：今天第一次叫才有金币，不给经验。回传 {coins, day 这一轮第几天（1 到 7）, run 连续几天}；拿过了 coins 是 0
+## 签到：今天第一次叫才有，不给经验。
+## 回传 {coins, item 签满送到的装饰（没有就是 {}）, cell 今天签的是第几格（0 = 没有签到）, ask, week}；今天签过了就是 0 和 {}
+## week 不是空的 = 签满了，小总结用，内容见 week()
+## ask 不是空的 = 断了，而且还补得回：让玩家选 mend(ask.price) 或 restart()，内容见 broken()。
+## 没选之前今天还没签，会一直等着，其他玩法不受影响。补不回的就直接开新卡
 static func login() -> Dictionary:
 	var g := _open()
-	var l: Dictionary = g.login
-	var today := GameSave.day_of(GameSave.now())
-	var got := {"coins": 0, "day": 0, "run": 0}
-	if today > l.date:
-		l.run = int(l.run) + 1 if l.date != "" and _days_between(l.date, today) == 1 else 1
-		l.date = today
-		got.coins = GrowTable.LOGIN[(l.run - 1) % GrowTable.LOGIN.size()]
-		GameSave.d.coins = int(GameSave.d.coins) + got.coins
-		GameSave.save()
-	elif _days_between(today, l.date) > 2:            # 手机日期以前设错在很远的以后：今天不给，明天起照常
-		l.date = today
-		l.run = 0
-		GameSave.save()
-	got.run = int(l.run)
-	got.day = (got.run - 1) % GrowTable.LOGIN.size() + 1 if got.run > 0 else 0
+	var got := {"coins": 0, "item": {}, "cell": 0, "ask": {}, "week": {}}
+	if _today() <= g.login.date:
+		return got
+	got.ask = broken()
+	if got.ask.is_empty():
+		if g.login.n > 0 and _gap(g.login) != 0:
+			_new_card(g)
+		_stamp(g, got)
 	return got
+
+## 断了、还补得回的话：{missed 要补几格, price 总共多少, can 金币够不够, now 一补就签满、马上拿到礼物, item / coins 这张卡送什么}
+## 没断、或漏的比剩下的补签次数多，就是 {}
+static func broken() -> Dictionary:
+	var l: Dictionary = _open().login
+	var gap := _gap(l)
+	var missed := mini(gap, GrowTable.LOGIN.size() - int(l.n))       # 补到签满就够了，后面的日子不用补
+	if gap <= 0 or missed + int(l.mends) > GrowTable.MEND.size():
+		return {}
+	var price := 0
+	for i in missed:
+		price += GrowTable.MEND[int(l.mends) + i]
+	var out := {"missed": missed, "price": price, "can": int(GameSave.d.coins) >= price, "now": int(l.n) + missed >= GrowTable.LOGIN.size()}
+	out.merge(login_prize())
+	return out
+
+## 补签，接着签今天的；刚好补到签满就先送礼物，今天算新卡第 1 格。
+## agreed = 刚才给玩家看的总价：连按两下、或跨过半夜价钱变了，都不会扣，ask 会再给一次
+static func mend(agreed: int) -> Dictionary:
+	var g := _open()
+	var got := {"coins": 0, "item": {}, "cell": 0, "ask": broken(), "week": {}}
+	if got.ask.is_empty() or not got.ask.can or got.ask.price != agreed:
+		return got
+	GameSave.d.coins = int(GameSave.d.coins) - agreed
+	g.login.sum.spent += agreed
+	g.login.n += got.ask.missed
+	g.login.mends += got.ask.missed
+	got.ask = {}
+	if g.login.n >= GrowTable.LOGIN.size():
+		_prize(g, got)
+		_new_card(g)
+	_stamp(g, got)
+	return got
+
+## 不补：旧卡结束，今天就是新卡第 1 格，礼物也换一样
+static func restart() -> Dictionary:
+	var g := _open()
+	var got := {"coins": 0, "item": {}, "cell": 0, "ask": {}, "week": {}}
+	if not broken().is_empty():
+		_new_card(g)
+		_stamp(g, got)
+	return got
+
+## 现在这张卡：{cell 签了几格, today 今天签了没有, full 签满了, mends 还可以补几格, item / coins 签满送什么}
+static func card() -> Dictionary:
+	var l: Dictionary = _open().login
+	var out := {"cell": int(l.n), "today": l.date != "" and _today() <= l.date, "full": l.n >= GrowTable.LOGIN.size(), "mends": GrowTable.MEND.size() - int(l.mends)}
+	out.merge(login_prize())
+	return out
+
+## 签满会送什么，只会有一样；已经签满、送过了就都是空的
+static func login_prize() -> Dictionary:
+	var l: Dictionary = _open().login
+	if l.n >= GrowTable.LOGIN.size():
+		return {"item": {}, "coins": 0}
+	var it := item(l.prize)
+	return {"item": it, "coins": GrowTable.LOGIN_NONE if it.is_empty() else 0}
+
+## 小总结：这张卡开始到现在赚了多少金币 {total, login 签到, care 陪猫（摸、喂、玩、补做）, scoop 铲屎, jobs 任务, level 升级送的}
+## 花掉的不会扣掉。断卡、换礼物、换新卡都从 0 开始；签满那天可以晚一点再叫一次，当天后来赚的也会算进去
+## 铲屎的金币是别的档案加的，所以用「金币总数的变化 + 花掉的 - 其他几项」算；这里以外花金币的话会算少
+static func week() -> Dictionary:
+	var m: Dictionary = _open().login.sum
+	var out := {"login": int(m.login), "care": int(m.care), "jobs": int(m.jobs), "level": int(m.level)}
+	out.scoop = maxi(0, int(GameSave.d.coins) - int(m.from) + int(m.spent) - out.login - out.care - out.jobs - out.level)
+	out.total = out.login + out.care + out.jobs + out.level + out.scoop
+	return out
+
+## 换一样礼物之前先问：{can 今天还能不能换, lose 会丢掉签了的几格}
+static func can_swap() -> Dictionary:
+	var l: Dictionary = _open().login
+	return {"can": _today() > l.flip and l.n < GrowTable.LOGIN.size() and l.prize != "" and _gifts(_open()).size() > 1, "lose": int(l.n)}
+
+## 换一样礼物，免费，一天一次。要重新连续签到；今天签过了就直接算新卡第 1 格，不再给金币
+static func swap() -> bool:
+	if not can_swap().can:
+		return false
+	var g := _open()
+	var signed: bool = _today() <= g.login.date
+	g.login.flip = _today()
+	_new_card(g)
+	if signed:
+		g.login.n = 1
+	else:
+		g.login.date = ""
+	GameSave.save()
+	return true
 
 static func level() -> int:
 	return int(_open().lv)
@@ -82,7 +166,7 @@ static func job_done(id: String) -> Dictionary:
 	g.day.last = id
 	_draw_jobs(g)
 	got.coins = GrowTable.JOB_COINS
-	return _earn(g, got)
+	return _earn(g, got, "jobs")
 
 ## 没来的日子积下来的事，可以分几天做，不会过期。画面不要写「你没来」之类怪人的话
 static func late() -> Array:
@@ -169,10 +253,8 @@ static func buy(id: String) -> bool:
 		return false
 	var g := _open()
 	GameSave.d.coins = int(GameSave.d.coins) - GrowTable.price(item(id))
-	g.own.append(id)
-	if g.goal == id:
-		g.goal = ""
-	GameSave.save()
+	g.login.sum.spent += GrowTable.price(item(id))
+	_keep(g, id)
 	return true
 
 ## 存钱的目标：解锁了、还没买的才可以选；"" = 不要目标
@@ -198,11 +280,82 @@ static func _ready(it: Dictionary) -> bool:
 static func _at(lv: int) -> Array:
 	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.at == lv and _ready(it))
 
+static func _today() -> String:
+	return GameSave.day_of(GameSave.now())
+
+## 上次签到之后漏了几天；还没签过、或上一张已经签满，是 -1（要开新卡，不算断）
+static func _gap(l: Dictionary) -> int:
+	return _days_between(l.date, _today()) - 1 if l.date != "" and l.n < GrowTable.LOGIN.size() else -1
+
+## 签今天这一格，签满就送，然后存档
+static func _stamp(g: Dictionary, got: Dictionary) -> void:
+	g.login.date = _today()
+	g.login.n += 1
+	got.cell = int(g.login.n)
+	got.coins += _add_login(g, GrowTable.LOGIN[got.cell - 1])
+	if got.cell >= GrowTable.LOGIN.size():
+		_prize(g, got)
+	GameSave.save()
+
+static func _prize(g: Dictionary, got: Dictionary) -> void:
+	got.item = item(g.login.prize)
+	if got.item.is_empty():
+		got.coins += _add_login(g, GrowTable.LOGIN_NONE)
+	else:
+		_keep(g, got.item.id)
+	got.week = week()
+
+static func _add_login(g: Dictionary, n: int) -> int:
+	g.login.sum.login += n
+	GameSave.d.coins = int(GameSave.d.coins) + n
+	return n
+
+static func _new_sum() -> Dictionary:
+	return {"from": int(GameSave.d.coins), "spent": 0, "login": 0, "care": 0, "jobs": 0, "level": 0}
+
+static func _new_card(g: Dictionary) -> void:
+	g.login.merge({"n": 0, "mends": 0, "before": g.login.prize, "prize": "", "sum": _new_sum()}, true)
+	_draw_prize(g)
+
+## 现在可以当礼物的
+static func _gifts(g: Dictionary) -> Array:
+	return GrowTable.LIST.filter(func(it: Dictionary) -> bool:
+		return sells(it) and it.tier in GrowTable.LOGIN_GIFT and _ready(it) and g.lv >= it.at and not g.own.has(it.id)).map(func(it: Dictionary) -> String: return it.id)
+
+## 定好这张卡送什么。还有效就不动，马上存档，所以重开、改时间都不能重抽；自己买了那一样才换
+static func _draw_prize(g: Dictionary) -> void:
+	var l: Dictionary = g.login
+	var pool := _gifts(g)
+	if l.n >= GrowTable.LOGIN.size() or l.prize in pool or (pool.is_empty() and l.prize == ""):
+		return
+	if pool.size() > 1:
+		pool.erase(l.before)                             # 连续两张不一样
+	l.prize = "" if pool.is_empty() else pool.pick_random()
+	GameSave.save()
+
+## 手机日期以前设错在很远的以后：不要卡几年。今天算签过了，从第 1 格来，礼物不重抽
+static func _far_date(l: Dictionary) -> void:
+	for day: String in ["date", "flip"]:
+		if l[day] != "" and _days_between(_today(), l[day]) > 2:
+			l[day] = _today()
+			if day == "date":
+				l.n = 1
+				l.mends = 0
+				l.sum = _new_sum()
+
+## 买的和送的都走这里；刚好是存钱目标就把目标拿掉
+static func _keep(g: Dictionary, id: String) -> void:
+	g.own.append(id)
+	if g.goal == id:
+		g.goal = ""
+	GameSave.save()
+
 static func _nothing() -> Dictionary:
 	return {"coins": 0, "xp": 0, "ups": []}
 
 ## 把经验和金币加进去，够了就升级，然后存档
-static func _earn(g: Dictionary, got: Dictionary) -> Dictionary:
+static func _earn(g: Dictionary, got: Dictionary, kind := "care") -> Dictionary:
+	g.login.sum[kind] += got.coins
 	g.xp += got.xp
 	while g.xp >= GrowTable.need(g.lv) and (g.days <= 1 or g.day.ups < GrowTable.UPS_A_DAY):
 		g.xp -= GrowTable.need(g.lv)
@@ -211,6 +364,7 @@ static func _earn(g: Dictionary, got: Dictionary) -> Dictionary:
 		var items := _at(g.lv)
 		var gift: int = GrowTable.GIFT if items.is_empty() else 0
 		got.coins += gift
+		g.login.sum.level += gift
 		got.ups.append({"level": int(g.lv), "items": items, "gift": gift})
 	GameSave.d.coins = int(GameSave.d.coins) + got.coins
 	_wear(g)
@@ -266,6 +420,8 @@ static func _open() -> Dictionary:
 	_new_day(g)
 	_wear(g)
 	_draw_jobs(g)
+	_far_date(g.login)
+	_draw_prize(g)
 	return g
 
 ## 少了的格子补上，坏掉的值换回预设，不认识的留着（新版本加的东西，旧版本不会弄丢）
@@ -278,9 +434,19 @@ static func _mend(g: Dictionary) -> void:
 	g.late = _names(g.get("late"), true).slice(0, GrowTable.LATE_MAX).filter(func(id: String) -> bool: return not _job(id).is_empty())
 	if not g.get("login") is Dictionary:
 		g.login = {}
-	if not g.login.get("date") is String or not _is_day(g.login.date):
-		g.login.date = ""
-	g.login.run = _whole(g.login.get("run"), 0, LEVEL_MAX, 0)
+	for day: String in ["date", "flip"]:
+		if not g.login.get(day) is String or not _is_day(g.login[day]):
+			g.login[day] = ""
+	for id: String in ["prize", "before"]:
+		if not g.login.get(id) is String:
+			g.login[id] = ""
+	g.login.n = _whole(g.login.get("n"), 0, GrowTable.LOGIN.size(), 0)
+	var sum := _new_sum()
+	if g.login.get("sum") is Dictionary:
+		for k: String in sum:
+			sum[k] = _whole(g.login.sum.get(k), 0, 1000000000, sum[k])
+	g.login.sum = sum
+	g.login.mends = _whole(g.login.get("mends"), 0, GrowTable.MEND.size(), 0)
 	for list: String in ["own", "seen"]:
 		g[list] = _names(g.get(list))
 	if not g.get("goal") is String:

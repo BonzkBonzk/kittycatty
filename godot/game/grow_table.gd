@@ -11,9 +11,17 @@ const NEED_LAST := 40
 const UPS_A_DAY := 1                                            # 第一天不限；之后一天最多升几级，多的经验留着
 
 # ---- 金币 ----
-const COINS := {"pet": 4, "feed": 3, "play": 2}                 # 每天第一次
-const LOGIN: Array[int] = [5, 5, 10, 5, 5, 10, 30]              # 每日登入：连续第 1 到 7 天，拿完一轮从头再来，断了从第 1 天开始
-const POOP: Array[float] = [1.5, 1.75, 2.0, 2.25, 2.5]       # 每坨（中等体型），照猫砂盆 0 到 4 级。合并时放进 ShopItems.BOX 的 coins
+const COINS := {"pet": 3, "feed": 2, "play": 2}                 # 每天第一次
+## 签到卡：7 格，每格的金币，要一天比一天多。最后一格不看这里，看下面的礼物
+const LOGIN: Array[int] = [5, 10, 15, 20, 25, 30, 0]
+const POOP: Array[float] = [1.25, 1.5, 1.75, 2.0, 2.25]      # 每坨（中等体型），照猫砂盆 0 到 4 级。合并时放进 ShopItems.BOX 的 coins
+## 连续签满 7 格就送一样小店里的装饰，隔天换新卡、换一样。从这几档里随机抽（解锁了、还没有的），要连猫会用的也送就加 "act"
+static var LOGIN_GIFT: Array[String] = ["first", "plain"]
+const LOGIN_NONE := 50                                          # 没有可以送的，签满就给这么多金币
+## 补签：断了可以花金币接回同一张卡，第 1、2 格要多少，写几个就是最多补几格。补的格子不给那格的金币
+## 不补（或补不了）就当天开一张新卡
+## 全部补满要低过一样普通装饰，后一次要比前一次贵（check_grow 会查）
+const MEND: Array[int] = [80, 120]
 const GIFT := 10                                                # 升到没有解锁东西的等级时送
 ## 逗猫棒接好之后改成 true。关着的时候，玩的那份经验和金币并进摸猫
 static var play_ready := false
