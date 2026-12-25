@@ -9,12 +9,12 @@
 ## 猫的动作
 | 动作 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |
 |---|---|---|---|
-| **走路（以这套为准）** | 「用庭院的动作」12-25 | `cat_actions/walk.gd`，猫是 `curve_cat.gd`；庭院播快 1.6 倍（`yard_cat.gd` 的 TEMPO） | play/yard/、play/curve/（共用） |
-| 走路（play/ 旧的一套） | 以前定版：tag walk-v1，「可以了，定版」12-04；换新画风后「先暂定」12-24。**12-25 我改选上面那套**，还没换 | `cat_soft.tscn`（`tools/build_cat_soft.gd` 生成），骨架 `tools/build_cat.gd` | play/ |
-| 5 种睡姿 | 动作：tag sleep-v1，「好，不错」12-04。换新画风后：「先暂定」12-24 | `soft_sleep*.tscn`、`soft_sleep_face.gd` | play/ |
+| **走路（以这套为准）** | 「用庭院的动作」12-25 | `cat_actions/walk.gd`，猫是 `curve_cat.gd`；庭院播快 1.6 倍（`yard_cat.gd` 的 TEMPO） | 三个网页（共用） |
+| 走路（play/ 旧的一套） | 以前定版：tag walk-v1，「可以了，定版」12-04；换新画风后「先暂定」12-24。**12-25 我改选上面那套** | `cat_soft.tscn`（`tools/build_cat_soft.gd` 生成），骨架 `tools/build_cat.gd` | 不用了，只留档 |
+| 5 种睡姿 | 动作：tag sleep-v1，「好，不错」12-04。换新画风后：「先暂定」12-24 。并进同一套时：「其他不错」12-25；走到了直接换成睡姿（我说的，12-25）：已放上网页，等我看 | `cat_actions/lie.gd` `sleep_*.gd`、`cat_sleep.gd`、`soft_sleep*.tscn`、`soft_sleep_face.gd` | 三个网页（只有中猫） |
 | 打瞌睡、碰到惊醒冒「？」 | 样子：「新的可以了」12-24。惊醒：「ok 不错」12-25 | `cat_actions/doze.gd` | play/、play/curve/、play/yard/ |
 | 坐、站起、站着、伸懒腰 | 「先暂定」12-24（看整套录影说的） | `cat_actions/` 的 `sit` `stand_up` `idle` `stretch` | 三个网页；坐姿也是摸头、喵的底（共用） |
-| 跑步 | 小样：「可以不错」12-24。之后细修的尾巴、后腿、表情：没有认可 | `cat_run.gd`、`run_face.gd` | play/ |
+| 跑步 | 小样：「可以不错」12-24。之后细修的尾巴、后腿、表情：没有认可。并进同一套时：「其他不错」12-25；**起步、停下：没有认可** | `cat_actions/run.gd`、`cat_run.gd`、`run_face.gd` | play/、play/curve/ |
 | 坐下 | **没有认可**（第一版） | `cat_actions/sit_down.gd` | play/yard/ |
 | 摸头、奶凶 | 「可以吧 暂定」12-25 | `cat_actions/pet.gd` `refuse.gd` | 还没接 |
 | 清理完「喵」 | 动作没有单独说过；声音「猫叫 所有都太难听了 给我网站 我自己去找」「声音过后才加」12-25，现在没有叫声 | `cat_actions/meow.gd` | 铲屎 |

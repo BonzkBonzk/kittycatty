@@ -33,6 +33,7 @@ var gape := 0.0                        # 嘴张多大，1 = 打哈欠最大
 var slack := 0.0                       # 累得嘴合不上：0 端正的小嘴，1 松开、下唇垂下来
 var oh := 0.0                          # 吓一跳，嘴变成小小的圆 o
 var meow := 0.0                        # 喵：两撇小嘴留着，下面张开一个圆圆的 U，比打哈欠宽、短、软
+var drool := 0.0                       # 嘴角挂下来的口水，1 = 最长
 var blush := 0.6
 var joy := 0.0                         # 醒着、舒服得眯起来：脸颊往上推，眼睛从下面合成 ⌒（睡着不要用）
 var look := Vector2.ZERO               # 眼珠往哪看
@@ -63,6 +64,8 @@ func _draw() -> void:
 	for r in whiskers:
 		_stroke(_curve(r[0] * D, r[1] * D, r[2] * D, 26), Color("cdb491"), 6.0, 0.95)
 	_muzzle(Vector2(0.03 * turn * D, (0.14 - 0.015 * gape) * D))
+	if drool > 0.03:
+		_drool(face, Vector2(0.03 * turn + 0.09, 0.32) * D)
 	_eye(face, Vector2(-0.5 * D, 0), -1.0, 1.0)
 	_eye(face, Vector2(0.5 * D * (1.0 - 0.04 * turn), 0), 1.0, _far)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -214,6 +217,21 @@ func _hiss(o: Vector2, line: Color) -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(-0.026 * D, -0.008 * D * q), at + Vector2(0.026 * D, 0.008 * D * q), at + Vector2(0.003 * D, 0.066 * D * hiss), at + Vector2(-0.003 * D, 0.066 * D * hiss)]), Color("fffaf0"))
 	p.append(p[0])
 	draw_polyline(p, line, 4.5, true)
+
+## 口水：从嘴角垂下来，上面细、下面圆圆一滴；头再歪也是往地上垂
+func _drool(face: Transform2D, at: Vector2) -> void:
+	var down := get_global_transform().affine_inverse().basis_xform(Vector2.DOWN)
+	draw_set_transform_matrix(Transform2D(down.angle() - PI / 2.0, face * at))
+	var long := lerpf(0.05, 0.34, drool) * D
+	var r := lerpf(0.022, 0.062, minf(drool * 1.6, 1.0)) * D
+	var p := PackedVector2Array([Vector2(-0.020 * D, 0)])
+	for i in 25:
+		var a := lerpf(PI + 0.5, -0.5, i / 24.0)
+		p.append(Vector2(cos(a) * r, long - r + sin(a) * r))
+	p.append(Vector2(0.020 * D, 0))
+	draw_colored_polygon(p, Color(CatFx.BLUE, 0.92))
+	draw_polyline(p, CatFx.BLUE_INK, 3.6, true)
+	draw_circle(Vector2(-0.3 * r, long - 1.2 * r), 0.28 * r, Color(1, 1, 1, 0.95), true, -1.0, true)
 
 func _meow_mouth(m: Vector2, line: Color) -> void:
 	var half := lerpf(0.055, 0.088, meow)

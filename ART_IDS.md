@@ -207,3 +207,15 @@
 - 瘦 MAHevvnc-Wk。Drive：soft_thin_bow_v3.png 1Le5C7O7yeC3LifboZKk7_UZ20BGOuQCa；没有脸 soft_thin_bow_blank.png 1pItDKeHlFRpJ8HMX7eh_YPnTAT-HlV5v；原图 soft_thin_bow_v1.png 1ZMEIrgzhbSVvJlnRW09srGJgM9O3vqjD。
 - 小猫 MAHewJekkMg，多画的一条尾巴擦掉、身体和尾巴缩小。Drive：soft_kitten_bow_v3.png 1pIUyrO15tsBRVtKjsVkIl6TkmiLphHJv；没有脸 soft_kitten_bow_v3_blank.png 1HwaY6S697b9H21JmwT2a7A3SgbTgvaN3；原图 soft_kitten_bow_v1.png 1HoNJdFuuU9GYuRN2WSV8KTVB2wY2H5Tc。
 - 没选用的旧版本、做图脚本、五种身形／吃饭／庭院的源文件：Drive「art_masters/补传 2026-12-25（旧版本和做图脚本）」1OIWZaSzF7ua7PNxCOBJcNFPMyzhXSwzc，里面有 README。
+
+## 躺下、翻身的过渡姿势（2026-12-25，切图 tools/curve/prep_mid.py）
+- **不再用**（12-25，我说到了直接换睡姿）：下面两张过渡图搬到 `old/godot/soft/`。
+- 趴着、头还抬着 MAHeuYcJCgY → `art/soft/lie_down.png`。
+- 翻身翻到一半 MAHeu3NikFU → `art/soft/lie_roll.png`。
+- 参考图：坐着 MAHeuaoHUrI、三种睡姿 MAHeuRHSmVg。导出用的设计 DAHeuZNFvaE（宽 3200）。Drive：art_masters/soft_lie_down_v1.png、soft_lie_roll_v1.png。
+
+## 低头吃和舔嘴（2026-12-25）
+- Canva 设计 DAHepiE2Dys 第 6～9 页。参考 = 成年猫坐姿。
+- **现在用的低头吃：MAHettF4ULM**（盆和身体；猫粮用 `tools/curve/eat/levels.py` 重画）。Drive：原图 soft_eat_v3.png 1dOoVAmX8b4msw5YqLGUP-W3o32terouC；换好猫粮 soft_eat_v4_kibble.png 1uiEJse95IBZqBHSmdhjreTrPgy4m2XCx。
+- 舔嘴（参考用，动画的舌头是代码画的）：MAHeq9qpbT0。Drive：soft_lick_v1.png 1JVCJAsP8h9BO_8dmSQmZ2N6-DVqZZ1ia；换好盆 soft_lick_v2.png 1SImP1M-vijaO5CNoLkp3QWsVS6hlzwW2。
+- 不用：低头吃 MAHeq-uraqs（猫粮假）、MAHeto-R2VI（猫粮太圆）、MAHeqwb_QgY（耳朵掉到两侧）。
