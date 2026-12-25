@@ -1,0 +1,202 @@
+class_name YardTalk
+extends Node2D
+## 庭院上面的字：左上角金币、右上角名字、东西旁边的小聊天框、推近以后的牌子和按钮、画面下面一行小字。
+## 这里用「点」画：画面宽 = 430 点左右；东西在哪里用 yard.screen() 换过来。字照 GAME_STORY_AND_RULES.md 第二部分。
+
+const CARD := Vector2(236, 112)
+var yard: Node2D
+var unit := 1.0                  # 1 点 = 几个萤幕像素
+var wide := 430.0                # 画面几点宽、几点高
+var tall := 932.0
+var top := 20.0
+var low := 14.0
+var card := ""                   # 推近以后开着的牌子："bowl" 加食物、"more" 今天吃过了
+var card_a := 0.0
+var shown := 0.0                 # 金币数字，慢慢变
+var toast := ""
+var toast_t := 99.0
+var clock := 0.0
+var _down := ""                  # 手指按着哪个按钮
+var _snd := {}
+var _empty := false              # 饭盆空了
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	shown = GameSave.d.coins
+	refresh()
+	if not yard._saved:
+		say("这个浏览器存不了进度，关掉会从头来")
+
+func refresh() -> void:
+	_empty = CatBowl.empty()
+
+func fit(vs: Vector2) -> void:
+	unit = minf(vs.x / 430.0, vs.y / 720.0)
+	scale = Vector2(unit, unit)
+	wide = vs.x / unit
+	tall = vs.y / unit
+	top = maxf(yard.notch("--sat") * tall, 10.0) + 6.0
+	low = maxf(yard.notch("--sab") * tall, 10.0)
+
+func play(n: String, pitch := 1.0) -> void:
+	if not _snd.has(n):
+		_snd[n] = AudioStreamPlayer.new()
+		_snd[n].stream = load("res://art/scoop/snd/%s.wav" % n)
+		add_child(_snd[n])
+	_snd[n].pitch_scale = pitch
+	_snd[n].play()
+
+## 画面下面一行小字，过一会儿自己不见
+func say(s: String) -> void:
+	toast = s
+	toast_t = 0.0
+
+func _process(d: float) -> void:
+	clock += d
+	toast_t += d
+	shown = move_toward(shown, float(GameSave.d.coins), maxf(20.0, absf(shown - GameSave.d.coins) * 4.0) * d)
+	card_a = move_toward(card_a, 1.0 if card != "" and yard.near >= 0.85 and yard.goal == 1.0 else 0.0, d / 0.16)
+	if card != "" and yard.goal == 0.0 and card_a == 0.0:
+		card = ""
+	queue_redraw()
+
+# ---------------------------------------------------------------- 按
+## 现在看得到的按钮：名字 → 在哪里（点）
+func _buttons() -> Dictionary:
+	var out := {}
+	if card != "" and card_a > 0.6:
+		var c := _card_at()
+		if card == "bowl":
+			out.fill = Rect2(c + Vector2(15, 58), Vector2(206, 44))
+		else:
+			out.sure = Rect2(c + Vector2(14, 62), Vector2(100, 40))
+			out.no = Rect2(c + Vector2(122, 62), Vector2(100, 40))
+	if yard.near >= 1.0 and yard.goal == 1.0:
+		out.back = Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40)
+	if _bubble_on():
+		var b := _bubble_at(yard.food.spot)
+		out.bubble = Rect2(b + Vector2(2, -74), Vector2(118, 80))
+	return out
+
+func press(p: Vector2) -> bool:
+	_down = ""
+	var b := _buttons()
+	for id: String in b:
+		if b[id].grow(5).has_point(p / unit):
+			_down = id
+	return _down != "" or (card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit))
+
+func release() -> void:
+	_down = ""
+
+func tap(p: Vector2) -> bool:
+	var b := _buttons()
+	if _down == "" or not b.has(_down) or not b[_down].grow(12).has_point(p / unit):
+		return card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit)      # 点到牌子空白的地方：不要关掉
+	match _down:
+		"bubble": yard.open_bowl()
+		"fill": _fill(false)
+		"sure": _fill(true)
+		"no", "back":
+			play("tap")
+			yard.go_close("")
+	return true
+
+func _fill(sure: bool) -> void:
+	var got: Dictionary = yard.food.fill(CatBowl.price(), sure)
+	if got.ask != "":
+		play("tap")
+		card = "more"
+	elif got.ok:
+		play("sprinkle")
+		if got.coins == 0:
+			say("金币不够也没关系，这一盆请 %s 吃" % GameSave.cat_name(yard.food.id))
+		card = ""
+		card_a = 0.0
+		refresh()
+		yard.cat.feed(yard.food.hungry())
+	else:                                             # 今天加了两次，或多加的钱不够
+		play("tap")
+		say("今天已经加过两次了，明天再来吧" if CatBowl._meals() >= GrowTable.BOWL_DAY else "还差 %d 金币" % (CatBowl.price() - int(GameSave.d.coins)))
+		yard.go_close("")
+
+# ---------------------------------------------------------------- 画
+func _bubble_on() -> bool:
+	return _empty and yard.near < 0.3 and yard.goal == 0.0
+
+## 小聊天框的尾巴尖，在东西的右上方
+func _bubble_at(spot: Vector2) -> Vector2:
+	return yard.screen(spot + Vector2(22, -30)) / unit + Vector2(0, 2.0 * sin(clock * 2.4))
+
+func _card_at() -> Vector2:
+	var p: Vector2 = yard.screen(yard.food.spot + Vector2(0, -44)) / unit
+	return Vector2(clampf(p.x - 118.0, 12.0, wide - 12.0 - CARD.x), maxf(p.y - 126.0, top + 60.0))
+
+func _draw() -> void:
+	ScoopKit.put(self, "coins", Vector2(16, top))
+	ScoopKit.put(self, "coin", Vector2(40, top + 22))
+	ScoopKit.text(self, str(int(round(shown))), Vector2(62, top + 22), 21)
+	var who := GameSave.cat_name(yard.food.id)
+	var w := maxf(76.0, ScoopKit.text_w(who, 21) + 34.0)
+	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
+	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
+	if _bubble_on():
+		var p := _bubble_at(yard.food.spot)
+		var a: float = 1.0 - yard.near / 0.3
+		ScoopKit.put(self, "say", p, Vector2.ONE * (0.94 if _down == "bubble" else 1.0), 0.0, Color(1, 1, 1, a))
+		_bowl_icon(p + Vector2(62, -42), 0.13, a)
+	if card_a > 0.0 and card != "":
+		_draw_card()
+	if yard.near > 0.6 and yard.goal == 1.0:
+		var a := smoothstep(0.6, 1.0, yard.near)
+		_button("chip", Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40), "返回", _down == "back", a)
+	if toast_t < 4.0 and toast != "":
+		var a := smoothstep(0.0, 0.2, toast_t) * (1.0 - smoothstep(3.6, 4.0, toast_t))
+		var tw := minf(ScoopKit.text_w(toast, 17) + 36.0, wide - 16.0)
+		var y := tall - low - 100.0
+		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
+		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+
+func _draw_card() -> void:
+	var a := card_a
+	var c := _card_at() + Vector2(0, 8.0 * (1.0 - a))
+	ScoopKit.put(self, "card", c, Vector2.ONE, 0.0, Color(1, 1, 1, a))
+	var b := _buttons()
+	if card == "bowl":
+		ScoopKit.text(self, "饭盆空了" if _empty else "饭盆里还有猫粮", c + Vector2(118, 34), 20, Color(ScoopKit.INK, a), true)
+		var r := Rect2(c + Vector2(15, 58), Vector2(206, 44))
+		_button("go", r, "", _down == "fill", a)
+		var cost := CatBowl.price()
+		var s := "加食物"
+		var x := r.position.x + 103.0 - (ScoopKit.text_w(s, 20) + 58.0) / 2.0
+		ScoopKit.text(self, s, Vector2(x, r.position.y + 22), 20, Color(ScoopKit.INK, a))
+		x += ScoopKit.text_w(s, 20) + 24.0
+		if cost > 0:
+			ScoopKit.put(self, "coin", Vector2(x, r.position.y + 22), Vector2.ONE * 0.72, 0.0, Color(1, 1, 1, a))
+			ScoopKit.text(self, str(cost), Vector2(x + 15.0, r.position.y + 22), 20, Color(ScoopKit.INK, a))
+		else:
+			ScoopKit.text(self, "免费", Vector2(x - 12.0, r.position.y + 22), 18, Color(ScoopKit.INK, a))
+	else:
+		ScoopKit.text(self, CatBowl.ASK, c + Vector2(118, 36), 16, Color(ScoopKit.INK, a), true)
+		_button("chip_on", Rect2(c + Vector2(14, 62), Vector2(100, 40)), "再加一点", _down == "sure", a)
+		_button("chip", Rect2(c + Vector2(122, 62), Vector2(100, 40)), "不加了", _down == "no", a)
+
+func _button(pic: String, r: Rect2, s: String, held: bool, a := 1.0) -> void:
+	var base := {"go": Vector2(206, 44), "chip": Vector2(92, 40), "chip_on": Vector2(92, 40)}
+	var k := 0.95 if held else 1.0
+	var size: Vector2 = r.size / base[pic] * k
+	ScoopKit.put(self, pic, r.get_center() - r.size * k / 2.0, size, 0.0, Color(1, 1, 1, a))
+	if s != "":
+		ScoopKit.text(self, s, r.get_center(), 18, Color(ScoopKit.INK, a), true)
+
+## 空的饭盆，小小一个
+func _bowl_icon(p: Vector2, k: float, a: float) -> void:
+	for n in ["back", "bowl"]:
+		var r: Rect2 = CatEat.AT[n]
+		draw_texture_rect(_eat(n), Rect2(p + (r.position - Vector2(668, 800)) * k, r.size * k), false, Color(1, 1, 1, a))
+
+static var _pics := {}
+static func _eat(n: String) -> Texture2D:
+	if not _pics.has(n):
+		_pics[n] = load(CatEat.DIR + n + ".png")
+	return _pics[n]

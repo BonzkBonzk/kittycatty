@@ -8,7 +8,7 @@ grep -hE "合格|躲过|ERROR" "$T"/*.log; [ ! -e "$T/fail" ] && ! grep -q ERROR
 mkdir -p "$T/web" play/yard; godot4 --headless --path godot --export-release Yard "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }
 # 打包好的那一份自己跑一下：漏了图（export_presets.cfg 的清单没加）在工程里看不出来，网页会整只猫不见
-(cd "$T" && timeout 60 godot4 --headless --main-pack "$T/web/index.pck" --quit-after 60 >"$T/pck.log" 2>&1) || true
+(cd "$T" && timeout 60 YARD_SAVE=kittycatty_test_pck godot4 --headless --main-pack "$T/web/index.pck" --quit-after 60 >"$T/pck.log" 2>&1) || true
 ! grep -q "SCRIPT ERROR" "$T/pck.log" || { grep -m2 "SCRIPT ERROR" "$T/pck.log"; echo '没有导出。打包漏了东西。'; exit 1; }
 cp "$T/web/index.pck" play/yard/index.pck
 sed -i -E "s/\"index.pck\":[0-9]+/\"index.pck\":$(stat -c %s play/yard/index.pck)/" play/yard/index.html

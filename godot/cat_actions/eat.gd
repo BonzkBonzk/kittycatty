@@ -33,10 +33,13 @@ var _chew := 0.0                        # 一秒嚼几下
 var _bites: Array[Dictionary] = []
 var _done := 0.0                        # 吃完、开始抬头
 
-func _init(how_hungry := 0.0) -> void:
+var _full := 0.0                        # 开始时猫粮在第几层：一盆分几次吃，盆里剩多少就从那里吃起
+
+func _init(how_hungry := 0.0, level_from := 0.0, level_to := LAYERS) -> void:
 	from = "sit"
 	to = "sit"
 	hunger = clampf(how_hungry, 0.0, 1.0)
+	_full = level_from
 	_first = NEAR + lerpf(1.25, 0.6, hunger)
 	_chew = lerpf(3.3, 4.3, hunger)
 	var many := roundi(lerpf(12.0, 8.0, hunger))
@@ -44,7 +47,7 @@ func _init(how_hungry := 0.0) -> void:
 	for i in many:
 		var m: Array = MOOD[i]
 		var peek := hunger < 0.5 and (i == many / 3 or i == many * 3 / 4)
-		var b := {"at": at, "from": LAYERS * i / many, "to": LAYERS * (i + 1) / many, "tilt": m[1], "x": m[2],
+		var b := {"at": at, "from": lerpf(level_from, level_to, i / float(many)), "to": lerpf(level_from, level_to, (i + 1) / float(many)), "tilt": m[1], "x": m[2],
 			"down": lerpf(0.24, 0.16, hunger), "times": 2 if hunger < 0.5 or m[0] < 1.0 else 3, "up": lerpf(0.28, 0.2, hunger),
 			"chew": lerpf(1.2, 0.4, hunger) * m[0], "rest": lerpf(0.28, 0.0, hunger) * m[0], "peek": 1.0 if peek else 0.0,
 			"open": 1.0 if peek or (hunger >= 0.5 and i % 4 == 2) else 0.0}
@@ -77,19 +80,19 @@ static func _keys(k: Array, t: float) -> float:
 
 func apply(o: Dictionary, t: float, _d: float) -> void:
 	var w := t - _done                                     # 开始抬头几秒了
-	var nose := Vector2(NOSE_X, TOUCH[0].y - 34.0)
+	var nose := Vector2(NOSE_X, _touch(_full) - 34.0)
 	var rot := 0.0
-	var level := 0.0
+	var level := _full
 	var chew := 0.0                                        # 正在嚼多少
 	var beat := 0.0                                        # 嚼的节拍 0..1..0
 	var open := 0.0
 	var bite := 0.0
 	var peek := 0.0                                        # 停下来看你
 	var rise := 0.0                                        # 看你的时候头抬起来多少
-	var e := {"bowl": 1.0, "level": 0.0, "body": 0.0, "cat": 1.0, "low": 0.0, "sit": [Vector2.ZERO, 0.0], "tall": 1.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
+	var e := {"bowl": 1.0, "level": _full, "body": 0.0, "cat": 1.0, "low": 0.0, "sit": [Vector2.ZERO, 0.0], "tall": 1.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
 
 	# ---- 一口一口 ----
-	var before := TOUCH[0].y - 34.0                        # 上一口嚼的时候头在哪
+	var before := _touch(_full) - 34.0                        # 上一口嚼的时候头在哪
 	var lean := 0.0
 	for i in _bites.size():
 		var b := _bites[i]
@@ -133,7 +136,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	# ---- 低头、抬头 ----
 	var go := pow(clampf((t - DOWN) / (NEAR - DOWN), 0.0, 1.0), 1.0)
 	go = ss(0.0, 1.0, go)
-	nose.y = lerpf(nose.y, TOUCH[0].y - 34.0, ss(0.0, 0.4, w))          # 先从盆里抬出来，再跟身体一起起来
+	nose.y = lerpf(nose.y, _touch(_full) - 34.0, ss(0.0, 0.4, w))          # 先从盆里抬出来，再跟身体一起起来
 	var back := ss(0.1, UP, w)
 	var k := go * (1.0 - back)                             # 0 = 坐好，1 = 在盆上面
 	var at := SIT_NOSE.lerp(nose, k) + Vector2(0.0, -12.0) * sin(PI * k)          # 走一点点弧线
