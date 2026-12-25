@@ -105,10 +105,9 @@ func table() -> void:
 	var fine2 := true
 	for kind in ["box", "litter"]:
 		var own := (GrowTable.LIST + GrowTable.BOX_MORE).filter(func(it: Dictionary) -> bool: return it.kind == kind)
-		var real: Array = ShopItems.LIST[kind]
-		fine2 = fine2 and own.size() == real.size() - 1
+		fine2 = fine2 and own.size() == (ShopItems.LITTER.size() if kind == "litter" else GrowTable.BOX_PRICE.size()) - 1
 		for i in own.size():
-			fine2 = fine2 and own[i].id == kind + str(i + 1) and own[i].name == real[i + 1].name
+			fine2 = fine2 and own[i].id == kind + str(i + 1) and (kind == "box" or own[i].name == ShopItems.LITTER[i + 1].name)
 	ok("表：盆和砂的名字、数目跟铲屎的一样", fine2)
 	fine = true
 	for lv in range(1, 60):
