@@ -47,9 +47,6 @@ const STRIDE := 56.0
 const DUTY := 0.6
 const PERIOD := 0.9
 const KEYS := 36
-var period := PERIOD                # 一轮多久；其他体型可以改快改慢
-var skin_follows := true             # 近侧腿顶的皮跟着腿滑；false = 皮留在身体上，肚子线不会被扯
-var bob_amp := 5.0                  # 走路时身体上下多少
 const IDLE_LEN := 5.2
 
 var TAIL_POLY := PackedVector2Array([Vector2(-20, 170), Vector2(215, 170), Vector2(215, 310), Vector2(180, 345), Vector2(70, 345), Vector2(-20, 325)])
@@ -305,7 +302,7 @@ func weights(p: Vector2) -> Dictionary:
 		if L.has("skin_x1"):
 			# the skin slide stops before the far leg next to it: its corner with the belly line must move with the body, or the line breaks there
 			colw *= 1.0 - sstep(L.skin_x1 - 45.0, L.skin_x1, p.x)
-		var up: float = max(r, colw * sstep(L.p.y, jx + 10.0, p.y)) if skin_follows else r
+		var up: float = max(r, colw * sstep(L.p.y, jx + 10.0, p.y))
 		leg_split(w, L, p.y, r, up)
 		near += up
 		if r > 0.5:
@@ -381,7 +378,7 @@ var ik_miss := 0.0   # worst distance a paw could not reach (px), printed after 
 ## crouch (radians, < 0 = rump down): the whole body turns around the shoulder, legs stay planted (IK), head stays level
 func pose(cyc: float, t: float, walk: float, crouch: float = 0.0) -> Dictionary:
 	var it := 1.0 - walk
-	var bob := -bob_amp * walk * cos(4.0 * PI * (cyc - 0.1)) - it * 2.5 * sin(TAU * t / 2.6)
+	var bob := -5.0 * walk * cos(4.0 * PI * (cyc - 0.1)) - it * 2.5 * sin(TAU * t / 2.6)
 	var pitch := walk * 0.012 * sin(TAU * (cyc - 0.3))
 	var chest_rot := walk * -0.018 * sin(TAU * (cyc - 0.05)) + it * 0.006 * sin(TAU * t / 2.6)
 	var hip_p := CROUCH_P + (HIP_P - CROUCH_P).rotated(crouch) + Vector2(0, bob)
@@ -706,7 +703,7 @@ func make_anims(root: Node2D) -> void:
 
 func bake(walking: bool) -> Animation:
 	var a := Animation.new()
-	var length := period if walking else IDLE_LEN
+	var length := PERIOD if walking else IDLE_LEN
 	a.length = length
 	a.loop_mode = Animation.LOOP_LINEAR
 	var keys := KEYS if walking else 52

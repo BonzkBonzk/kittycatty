@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7ido8t4fqvm8"
-path="res://.godot/imported/far.png-70315b5c2885ddc1e56356077abdec7d.ctex"
+uid="uid://d0mrmmaaqepds"
+path="res://.godot/imported/c_head_ears.png-8951cd435c760742dab02172f89e73f3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/soft_thin/far.png"
-dest_files=["res://.godot/imported/far.png-70315b5c2885ddc1e56356077abdec7d.ctex"]
+source_file="res://art/curve/c_head_ears.png"
+dest_files=["res://.godot/imported/c_head_ears.png-8951cd435c760742dab02172f89e73f3.ctex"]
 
 [params]
 

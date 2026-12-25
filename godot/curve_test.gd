@@ -13,6 +13,7 @@ var scroll := 0.0
 var floor_x := 0.0          # how far the floor has moved in all
 var last := "all"
 var stop_at := INF
+var poke_at := INF
 var _js: JavaScriptObject
 
 func _ready() -> void:
@@ -24,6 +25,8 @@ func _ready() -> void:
 	# recording: ask the walk to stop after some seconds, to see it come to rest
 	if OS.get_environment("CAT_STOP") != "":
 		stop_at = OS.get_environment("CAT_STOP").to_float()
+	if OS.get_environment("CAT_POKE") != "":          # recording: touch the dozing cat after some seconds
+		poke_at = OS.get_environment("CAT_POKE").to_float()
 	if OS.has_feature("web"):
 		_js = JavaScriptBridge.create_callback(func(a: Array) -> void: show_action(str(a[0])))
 		JavaScriptBridge.get_interface("window").catPlay = _js
@@ -47,7 +50,10 @@ func _fit() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
-		show_action(last)
+		if player.now == "doze" and cat.hit(cat.get_global_mouse_position()):
+			player.poke()          # touching the dozing cat wakes it
+		else:
+			show_action(last)
 
 func _process(delta: float) -> void:
 	if cat.bad_fill > 0:
@@ -64,6 +70,9 @@ func _step(d: float) -> void:
 	if t >= stop_at:
 		stop_at = INF
 		player.play("idle")
+	if t >= poke_at:
+		poke_at = INF
+		player.poke()
 	player.step(d)
 	scroll = fmod(scroll + player.speed * d, 160.0)
 	floor_x += player.speed * d

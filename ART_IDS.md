@@ -177,3 +177,10 @@
 - **现在给我看的胖**：v4 = 胖 MAHepv4JgLU 用软件把头转正、腿拉长一点（没有 Canva 编号）。Drive：soft_fat_walk_v4.png 1erWDLyEPYDOs6MKmVQZ--Knkzw5o46Dc。
 - **现在给我看的瘦**：v7 = MAHep4BRdtc 用软件修右脸颊、身体肥一点点、背线直接接到后脑（没有 Canva 编号）。Drive：soft_thin_walk_v7.png 1aU0tz-pTuK43sCLStU-4lEI_PDF55lQH；背线修之前 soft_thin_walk_v6.png 1JeX8U1bnrSlIEd77VATAY3bMIELNTFpq；修之前 soft_thin_walk_v3.png 1pL43S2PmYG5IbA2PXEYNtYU4d_GukD7u。
 - 瘦的不用：MAHep-A4K8o（太瘦）、收脸的两种（我说太丑、脸四四方方）、重画的 MAHep0vFKAc 和 MAHep3ryABc。
+
+## 抗拒的反应：举起的前脚、往两边的耳朵（2026-12-24）
+- 做法：平常坐姿（没有脸，1600x1200）当参考 MAHepqRR2cU → 重画整个姿势 → `tools/curve/prep_react.py` 只取要换的部分。导出用的设计 DAHepnoknBA。
+- 举起前脚 MAHepxS14Ik。Drive：art_masters/cream_sit_paw_up_v1.png 1ImYlq0aodeevAknqcuDciiUjT-Yhbr6R。
+- **现在用的：往外张一点的耳朵 MAHeq_umINU**（切图时耳根往中间挪 14 格、耳尖再挪 36 格；同一张图拉高一点 = 半压的耳朵 `c_head_ears_mid.png`，参数 10 36 24）。Drive：art_masters/cream_sit_annoyed_ears_v1.png 1UblxD6LoHtVf9ZREjHrzo_UEwhJYKPMb。
+- 不用了（位置太靠头侧）：往两边的耳朵 MAHep4cC898。Drive：art_masters/cream_sit_airplane_ears_v1.png 1zp7vGR1j55HfaLaDXGeH_P6m9UvAj3O3。
+- 不用的耳朵：MAHep6MHWZ4、MAHep8-_wpc（压太低，像戴帽子）、MAHep8dJwOA、MAHepwCxquI（头顶变平）、MAHeq20k3Nc（太大）、MAHeqzxz8k8、MAHeqzb24ME、MAHeq-Xzn7M、MAHeqxK0gAo、MAHeqxe2lWs、MAHeqyo1TaM、MAHeq1XaAik（太开）、MAHeq-JatHs（太直太长）。

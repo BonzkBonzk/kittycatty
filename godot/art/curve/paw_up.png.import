@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs6jgefawt8r5"
-path="res://.godot/imported/tail.png-abeadd66c48a4d5cf2f383a6b36e9bc5.ctex"
+uid="uid://bisw4ya07hrhv"
+path="res://.godot/imported/paw_up.png-b513fd87047c485c8a2cbe33d6c25237.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/soft_fat/tail.png"
-dest_files=["res://.godot/imported/tail.png-abeadd66c48a4d5cf2f383a6b36e9bc5.ctex"]
+source_file="res://art/curve/paw_up.png"
+dest_files=["res://.godot/imported/paw_up.png-b513fd87047c485c8a2cbe33d6c25237.ctex"]
 
 [params]
 
