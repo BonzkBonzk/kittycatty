@@ -65,6 +65,24 @@ if any(f.get('bowl') for f in fr):
     right = lambda f, id: P(f['cat'][id])[-1, 0]
     e = max([right(f, 'FF') - right(f, 'FN') for f in fr if f.get('seen') and f.get('bowl', 0) > .5], default=0)
     say(e < 12, '猫和盆中间', f'远的前脚最多露出 {e:.0f}（上限 12）')
+    # 逐格看出来的毛病：身体已经趴下、头还远远在前面，脖子像被拉长。坐着到趴着，头要一直走在同一条路上（身体也照这条路变），后脑到背的线也不能比那时候该有的长
+    # 单位 = 猫的坐标，从坐好时算起；头走完整条路 = 往前 205、往下 254，从屁股到头长 135
+    at = []                                         # 鼻子上一格在哪（舌头、耳朵也是粉红的，挑离上一格最近的）
+    def neck(i):
+        b, g, r = i[..., 0], i[..., 1], i[..., 2]; m = ((abs(r - 243) < 14) & (abs(g - 172) < 16) & (abs(b - 160) < 18)).astype(np.uint8); m[:, :180] = 0
+        n, _, s, c = cv2.connectedComponentsWithStats(m, 8); k = [j for j in range(1, n) if 15 < s[j, 4] < 90 and 6 <= s[j, 2] <= 14 and s[j, 3] <= 9]      # 鼻子
+        if not k: return None
+        x, y = c[min(k, key=lambda j: np.hypot(*(c[j] - at[-1]))) if at else max(k, key=lambda j: s[j, 4])]; at.append(np.array([x, y]))
+        ln = (r - b)[int(im[0].shape[0] / 2 + 40 * z):int(im[0].shape[0] / 2 + 80 * z)] > 62          # 尾巴上面那几行，身体最左的线
+        return x / z, y / z, x / z - np.median([np.argmax(q[int(50 * z):]) for q in ln]) / z - 50
+    gone = [k for k, f in enumerate(fr) if not f.get('seen', True)]      # 趴着的那一段，前后多量 8 格（坐好舔嘴不量：舌头会被当成鼻子）
+    N = {k: neck(im[k]) for k in range(max(gone[0] - 8, 0), min(gone[-1] + 8, len(im)))}; N = {k: v for k, v in N.items() if v}
+    x0, y0, b0 = N[min(N)]; far = {}; lng = {}
+    for k, (x, y, b) in N.items():
+        u = (y - y0) / 254
+        if u < .97: far[k] = x - x0 - 205 * max(u, 0); lng[k] = b - b0 - 135 * max(u, 0)
+    k = max(far, key=lambda k: abs(far[k])); say(abs(far[k]) < 25, '头离身体', f'最多离开 {far[k]:.0f}（第 {k} 帧，上限 25）')
+    k = max(lng, key=lng.get); say(lng[k] < 30, '屁股到头被拉长', f'最多长出 {lng[k]:.0f}（第 {k} 帧，上限 30）')
 sp = [i for i in range(1, len(d) - 1) if d[i] > 1.7 * max(d[i-1], d[i+1]) + .6]
 say(not sp, '跳帧', f'{sp or "没有"}')
 # 眼睛：闭着的眼（一条线）要跟两只眼的连线同方向，两只眼不能各歪各的；也不能一闭一开地乱闪
