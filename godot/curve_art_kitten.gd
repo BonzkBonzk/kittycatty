@@ -1,7 +1,7 @@
 class_name CurveArtKitten
 extends RefCounted
 ## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。眼睛、嘴那些旧的零件借中猫的。
-const BODY := {"jaw": [Vector2(670.0, 494.0), Vector2(720.0, 496.0), Vector2(770.0, 495.0), Vector2(812.0, 490.0), Vector2(842.0, 482.0), Vector2(862.0, 473.0)], "size": 0.78, "pace": 1.25, "shade": 0.55, "crease": 0.08, "sink": 0.15, "ankle": Vector2(314.9, 635.6), "foot": 702.5, "reach": 0.823, "hind": -32.0, "bow_turn": -0.055, "sit_paws": {"FN": Vector2(-167.3, -0.0), "FF": Vector2(-258.4, 0.0), "HF": Vector2(-151.7, 0.0)}}
+const BODY := {"low": 0.5, "bed": "curl_kitten", "bed_scene": preload("res://soft_sleep_kitten.tscn"), "jaw": [Vector2(670.0, 494.0), Vector2(720.0, 496.0), Vector2(770.0, 495.0), Vector2(812.0, 490.0), Vector2(842.0, 482.0), Vector2(862.0, 473.0)], "size": 0.78, "pace": 1.25, "shade": 0.55, "crease": 0.08, "sink": 0.15, "ankle": Vector2(314.9, 635.6), "foot": 702.5, "reach": 0.823, "hind": -32.0, "bow_turn": -0.055, "sit_paws": {"FN": Vector2(-167.3, -0.0), "FF": Vector2(-258.4, 0.0), "HF": Vector2(-151.7, 0.0)}}
 const OUT = CurveArt.OUT
 const BACK: Texture2D = preload("res://art/curve_kitten/p_back.png")
 const BACK_PTS: Array[Vector2] = [Vector2(479.4, 318.0), Vector2(434.0, 310.8), Vector2(387.7, 309.7), Vector2(348.0, 321.9), Vector2(304.3, 342.4), Vector2(271.5, 372.8), Vector2(249.3, 419.1), Vector2(238.7, 477.9), Vector2(257.4, 559.6), Vector2(252.7, 600.3), Vector2(257.6, 636.0), Vector2(274.7, 667.4), Vector2(327.3, 683.5), Vector2(362.8, 674.9), Vector2(376.9, 655.5), Vector2(372.1, 635.2), Vector2(373.6, 616.4), Vector2(393.1, 607.2), Vector2(414.3, 588.3), Vector2(428.3, 560.1)]

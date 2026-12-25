@@ -52,6 +52,9 @@ var mine := {
 	"lid": 1.0,                        # < 1 = the eyelids always hang a little (old cat)
 	"stub": false,                     # front legs too short to bend: see _stub()
 	"jaw": [],                         # on the head: where the line of the jaw goes on under the chin, left to right, ending on the drawn line. Shown where the head hangs in front of the chest
+	"low": 1.0,                        # how far it sinks before it lies down (short legs: less, or the belly covers them)
+	"bed": "",                         # its own picture for sleeping curled up (cat_sleep.gd POSES) and its scene (tools/build_sleep.gd)
+	"bed_scene": null,
 	"face": {}}                        # what cat_face.gd draws differently
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
