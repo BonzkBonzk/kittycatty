@@ -1,7 +1,7 @@
 class_name CurveArtKitten
 extends RefCounted
 ## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。没有自己画的姿势借中猫的。
-const BODY := {"size": 0.78, "shade": 0.55, "crease": 0.08, "ankle": Vector2(314.9, 635.6), "foot": 702.5}
+const BODY := {"size": 0.78, "pace": 1.25, "shade": 0.55, "crease": 0.08, "ankle": Vector2(314.9, 635.6), "foot": 702.5}
 const OUT = CurveArt.OUT
 const BACK: Texture2D = preload("res://art/curve_kitten/p_back.png")
 const BACK_PTS: Array[Vector2] = [Vector2(479.4, 318.0), Vector2(434.0, 310.8), Vector2(387.7, 309.7), Vector2(348.0, 321.9), Vector2(304.3, 342.4), Vector2(271.5, 372.8), Vector2(249.3, 419.1), Vector2(238.7, 477.9), Vector2(257.4, 559.6), Vector2(252.7, 600.3), Vector2(257.6, 636.0), Vector2(274.7, 667.4), Vector2(327.3, 683.5), Vector2(362.8, 674.9), Vector2(376.9, 655.5), Vector2(372.1, 635.2), Vector2(373.6, 616.4), Vector2(393.1, 607.2), Vector2(414.3, 588.3), Vector2(428.3, 560.1)]

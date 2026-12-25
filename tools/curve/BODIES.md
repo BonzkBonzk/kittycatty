@@ -14,7 +14,8 @@ c.scale = Vector2.ONE * 你的倍数 * c.mine.size    # 小猫 .78、老猫 .94�
 **改过的共用档**
 - `curve_cat.gd`：原本写死的 `CurveArt.` 改成 `art.`；身形差别放在 `mine`（每项的意思写在旁边），由各自图档的 `BODY` 盖过去；远侧脚轮廓交叉时用 `_ladder` 补色（只有另外四只会用到）。
 - `cat_face.gd`：多了 `grin`、`whiskers`（老猫的嘴和长胡须），预设值不改变原本的脸。
-- `cat_actions/`、`cat_player.gd`、`curve_art.gd` 没动。
+- `cat_player.gd`：走路快慢乘上 `mine.pace`（小猫 1.25、老猫 .7，其他 1），`speed` 也一起乘。地面速度 = `player.speed` × 猫的缩放（包括 `mine.size`）。
+- `cat_actions/`、`curve_art.gd` 没动。
 - 中猫逐格比对：全部动作 324 格一样。以后改这几个档，也要保证中猫一样。
 
 **写新动作时**

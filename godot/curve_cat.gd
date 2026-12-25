@@ -30,6 +30,7 @@ var art: GDScript = CurveArt    # whose drawing: the middle cat, or curve_art_<b
 ## what a body may have of its own (BODY in its art file); these are the middle cat's
 var mine := {
 	"size": 1.0,                       # how big it stands next to the middle cat, for whoever places it
+	"pace": 1.0,                       # how fast it walks
 	"foot": 888.6,                     # its lowest paw
 	"ankle": Vector2(160, 786),        # near hind leg
 	"belly": 700.0,                    # height of the belly line at the far legs: they are in the shadow below it

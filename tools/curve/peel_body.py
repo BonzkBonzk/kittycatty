@@ -34,10 +34,10 @@ hs = np.clip(hs * 1.6, 0, 1)[..., None]; im = im * (1 - hs) + b * hs
 if B['bold']: im = cv2.erode(im.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (B['bold'],) * 2)).astype(np.float32); cat = cv2.dilate(cat, np.ones((3, 3)), iterations=B['bold'] // 2)
 if B.get('redraw'):
     k = np.zeros((hh, ww), np.uint8); cv2.fillPoly(k, [np.int32(full(B['redraw']['area']))], 255); k = cv2.GaussianBlur(k, (0, 0), 9)[..., None] / 255.; im = im * (1 - k) + fur * k
-    for i, (a, c) in enumerate(B['redraw']['hairs']):
-        a, c = full(a), full(c); m = (a + c) / 2 + np.array([a[1] - c[1], c[0] - a[0]]) * .10; t = np.linspace(0, 1, 60)[:, None]; k = np.zeros((hh, ww), np.uint8)
-        for j, p in enumerate((1-t)**2 * a + 2*t*(1-t) * m + t**2 * c): cv2.circle(k, tuple(int(v) for v in p * 16), int(16 * (1.5 + 6 * np.sin(np.pi * min(1, j / 59 * .85 + .1)) ** .8)), 255, -1, cv2.LINE_AA, 4)
-        k = cv2.GaussianBlur(k, (0, 0), 3.5)[..., None] / 255. * (.95 - .11 * i); im = im * (1 - k) + np.float32([118, 158, 212]) * k
+    for pts, w0, w1, a0, a1 in B['redraw']['lines']:              # 一条连着的线，越来越细、越来越淡
+        q = smooth(full(pts))[0]; k = np.zeros((hh, ww), np.float32); t = np.linspace(0, 1, len(q))
+        for p, u in zip(q[::-1], t[::-1]): cv2.circle(k, tuple(int(v * 16) for v in p), int(8 * z * (w0 + (w1 - w0) * u)), float(a0 + (a1 - a0) * u), -1, cv2.LINE_8, 4)
+        k = cv2.GaussianBlur(k, (0, 0), 2)[..., None]; im = im * (1 - k) + np.float32([118, 158, 212]) * k
 im = im.astype(np.float32); al = cv2.GaussianBlur(cat.astype(np.float32), (0, 0), 1.0)
 
 # ---- 轮廓一圈 ----

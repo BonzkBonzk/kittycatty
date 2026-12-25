@@ -29,7 +29,7 @@
 | 曲线猫身体 | 「先暂定」12-24 | `curve_cat.gd`、`curve_art.gd`（peel.py 生成） | 走路和睡姿以外的动作、整个庭院（共用） |
 | 瘦、中、胖的样子 | 「可以了」12-25（静态图 three_bodies_v5） | PR 8：`art/curve/src/soft_thin_walk.png` `soft_fat_walk.png` | 还没接 |
 | 体型数目 | 「好，小猫只有一个体型，中猫有三个，老猫也用一个吧」12-25 | 总共 5 只 | 全部（共用） |
-| 瘦、胖、小猫、老猫走路和站 | **没有认可**，新版用庭院动作，等我看（旧版「拉到很奇怪啊」12-25，已删） | PR 8：`curve_art_thin/fat/kitten/old.gd`（`tools/curve/peel_body.py` 生成） | 还没接 |
+| 瘦、胖、小猫、老猫走路和站 | 「可以，小猫快一点，老猫慢一点」12-25；「老猫连着身体的下巴那里线断了」12-25，已接好，等我看 | PR 8：`curve_art_thin/fat/kitten/old.gd`（`tools/curve/peel_body.py` 生成），快慢 = `BODY` 的 `pace` | 还没接 |
 | 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | PR 11：`art/kitten/src/kitten.png`，做法 `tools/age/README.md` | 还没接 |
 | 老猫 | 图：第 7 版，同上那句 12-25。走路：还没做，用庭院那套 | PR 11：`tools/age/old.png`，做法 `tools/age/README.md` | 还没接 |
 
