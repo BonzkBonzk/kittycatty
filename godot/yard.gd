@@ -40,6 +40,12 @@ func _ready() -> void:
 	ground.add_child(lawn)
 	kinds = _json("res://art/yard/kinds.json")
 	for it in _json("res://yard_layout.json").get("items", []):
+		if it.get("kind", "") == "fence":          # everything behind the fence is paler: far away and quiet
+			var haze := ColorRect.new()
+			haze.color = Color(0.89, 0.915, 0.75, 0.42)
+			haze.size = Vector2(SIZE.x, 274)
+			haze.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ground.add_child(haze)
 		if kinds.has(it.get("kind", "")):          # an unknown thing is skipped, it must not break the yard
 			_place(it)
 	cat = YardCat.new()
