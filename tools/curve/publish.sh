@@ -47,7 +47,8 @@ idle 4
 stretch 7
 walk 6 3
 walk_tired 8
-all 45
+sleep_curl 20 15
+all 60
 L
 wait "${J[@]}"; done; unset CAT_BODY
 [ ! -e "$T/fail" ] || stop

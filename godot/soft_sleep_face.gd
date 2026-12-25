@@ -25,6 +25,8 @@ const STORIES := {
 @export var story := "bubble"
 
 var drool := 0.0            # 刚睡着时嘴边还有口水
+var calm := 1.0             # 老猫的嘴：刚躺下、快起来时 0 = 跟累累走一样微微张着
+var _rest := 0.0            # 老猫：睡着时嘴宽宽地松着（cat_face.gd 的 calm）
 var _face: CatFace
 var _fx: CatFx
 
@@ -40,6 +42,20 @@ func _ready() -> void:
 	_fx.bubble_to = Vector2(0.84, 0.54)
 	_fx.bubble_r = 31.0
 	add_child(_fx)
+
+## 不是中猫：它自己的脸（老猫的长胡须收短，不然画到脚上）
+func wear(face: Dictionary) -> void:
+	for k in face:
+		_face.set(k, face[k])
+	if not face.get("whiskers", []).is_empty():
+		var out := []
+		for w in face.whiskers.slice(0, 4):
+			out.append(w.map(func(p: Vector2) -> Vector2: return w[0] + (p - w[0]) * Vector2(0.72, 0.55)))
+		for w in face.whiskers.slice(0, 3):
+			out.append(w.map(func(p: Vector2) -> Vector2: return Vector2(-w[0].x + (w[0].x - p.x) * 0.72, w[0].y + (p.y - w[0].y) * 0.55)))
+		_face.whiskers = out
+	_rest = face.get("calm", 0.0)
+	_face.blush = lerpf(0.8, 0.35, _rest)
 
 func _t() -> float:
 	var ap: AnimationPlayer = owner.get_node_or_null("Anim") if owner else null
@@ -65,6 +81,8 @@ func _process(_d: float) -> void:
 	_face.slack = slack
 	_face.drool = drool
 	_face.gape = 0.0 if S.yawn.is_empty() else 0.4 * smoothstep(S.yawn[0], S.yawn[1], t) * (1.0 - smoothstep(S.yawn[2], S.yawn[3], t))
+	if _rest > 0.0:                 # 嘴角跟着呼吸和梦话轻轻松开、合起来
+		_face.gape = _rest * calm * (0.55 + 0.45 * slack / 0.95)
 	_face.sniff = 0.0
 	for at in S.sniff:
 		if t > at and t < at + 0.7:

@@ -67,9 +67,9 @@ func play(name: String, at_once := false) -> void:
 func fits(name: String) -> bool:
 	return ACTIONS[name].new().from == act.to
 
-## running, lying down and eating are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies do not have them yet
+## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up
 func can(name: String) -> bool:
-	return cat.art == CurveArt or not (name == "run" or name.begins_with("sleep_") or name.begins_with("eat") or name in ["pet", "refuse"])
+	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or name.begins_with("eat") or name in ["pet", "refuse"])
 
 ## the player touches the cat; false = the running action does not care
 func poke() -> bool:
@@ -196,7 +196,7 @@ func shadow() -> Vector3:
 		var right: float = cat.report.FF[2].x + 57.0
 		s = Vector3((left + right) / 2.0 - 30.0 * (1.0 - cat.fwd), (right - left) / 2.0 + 40.0, 0.0)
 	if act is LieAction:
-		s = s.lerp(Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
+		s = s.lerp(CatSleep.shadow(cat.mine, LieAction.FACE_X) if cat.mine.bed else Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
 	if _runner and _runner.visible:
 		s.z = clampf(_runner.up / 50.0, 0.0, 1.0)
 	return s
@@ -238,6 +238,7 @@ func _lay_down(list: Array) -> void:
 		if list.is_empty():
 			return
 		_bed = CatSleep.new()
+		_bed.wear(cat.mine)
 		cat.add_sibling(_bed)
 	_bed.visible = not list.is_empty()
 	_bed.transform = cat.transform
