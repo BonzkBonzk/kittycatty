@@ -38,6 +38,8 @@ const TAIL_ON := [[0, 11], [1, 10], [2, 9], [3, 8], [4, 5, 6, 7]]
 const JOY: Array[float] = [0.6, 1.0, 0.4, 0.8, 0.5, 1.0]
 
 var cyc := 0.0
+var amp := 1.0                          # 0 = 跟站着一模一样，1 = 全速跑。起步和停下靠它（cat_actions/run.gd）
+var step_x := {}                        # 起步、停下时每只脚的位置由动作决定 [前后, 离地]；空的 = 照跑步的路线
 var running := false
 var _b := {}                            # 这一格的身体
 var _hx := Transform2D()
@@ -81,7 +83,7 @@ static func _hermite(tp: float, vp: float, t0: float, v0: float, t1: float, v1: 
 	return (2 * u3 - 3 * u2 + 1) * v0 + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * v1 + (u3 - u2) * m1
 
 func _body(c: float) -> Dictionary:
-	return {"y": -key(LIFT, c), "pitch": deg_to_rad(key(PITCH, c)), "arch": deg_to_rad(key(ARCH, c)), "long": key(LONG, c)}
+	return {"y": -key(LIFT, c) * amp, "pitch": deg_to_rad(key(PITCH, c)) * amp, "arch": deg_to_rad(key(ARCH, c)) * amp, "long": lerpf(1.0, key(LONG, c), amp)}
 
 func _dir(b: Dictionary, u: float) -> float:
 	return b.pitch + b.arch * 2.0 * (clampf(u, 0.0, 1.0) - MID)
@@ -97,11 +99,20 @@ func _flex(b: Dictionary, p: Vector2) -> Vector2:
 
 ## 脚在哪里：[位置, 脚掌转多少]
 func _paw(id: String) -> Array:
+	var way := path(id, cyc)
+	var l: Dictionary = LEG[id]
+	if step_x.has(id):
+		way = [step_x[id][0], step_x[id][1], way[2] * amp, way[3]]
+	foot_y[id] = way[1]
+	return [Vector2(lerpf(l.foot.x, l.p.x + l.dx, amp) + way[0], l.foot.y - way[1]), deg_to_rad(way[2])]
+
+## 全速跑时，一步的第 cycle 刻脚在哪：[离髋/肩多远, 离地多高, 脚掌转几度, 在地上吗]
+static func path(id: String, cycle: float) -> Array:
 	var hind := id.begins_with("H")
 	var l: Dictionary = LEG[id]
 	var st: Array = HIND if hind else FORE
 	var land := HIND_LAND if hind else FORE_LAND
-	var c: float = fposmod(cyc + l.early - st[0], 1.0) + st[0]
+	var c: float = fposmod(cycle + l.early - st[0], 1.0) + st[0]
 	var x: float
 	var y := 0.0
 	var turn := 0.0
@@ -123,14 +134,14 @@ func _paw(id: String) -> Array:
 				x = v[0]
 				y = maxf(0.0, v[1])
 				turn = v[2]
-	foot_y[id] = y
-	return [Vector2(l.p.x + l.dx + x, l.foot.y - y), deg_to_rad(turn)]
+	return [x, y, turn, c <= st[1]]
 
 ## 整条腿从髋/肩一起摆：上段藏在身体里会伸缩，脚掌的形状不变
 func _swing(src: Array[Vector2], id: String, wl: Array[float], wp: Array[float]) -> PackedVector2Array:
 	var l: Dictionary = LEG[id]
 	var paw := _paw(id)
-	var hip := _flex(_b, l.p + Vector2(l.dx, 0))
+	var dx: float = l.dx * amp
+	var hip := _flex(_b, l.p + Vector2(dx, 0))
 	var ba := _dir(_b, (l.p.x - HIP.x) / SPINE)
 	var rest: Vector2 = l.a - l.p
 	var ankle: Vector2 = paw[0] - (l.foot - l.a).rotated(paw[1])
@@ -151,7 +162,7 @@ func _swing(src: Array[Vector2], id: String, wl: Array[float], wp: Array[float])
 		var at := hip + q.rotated(a)
 		var sole: Vector2 = ankle + (src[i] - l.a).rotated(paw[1])
 		at = at.lerp(sole, wp[i])
-		at = _flex(_b, src[i] + Vector2(l.dx, 0)).lerp(at, minf(1.0, wl[i] * 2.5))
+		at = _flex(_b, src[i] + Vector2(dx, 0)).lerp(at, minf(1.0, wl[i] * 2.5))
 		o.append(at)
 	return o
 
@@ -177,19 +188,19 @@ func run(c: float) -> void:
 	at.y = lerpf(at.y, _flex(late, NECK).y, 0.75)
 	at.y = lerpf(at.y, NECK.y - 14.0, 0.25)
 	at.x = lerpf(at.x, NECK.x + 14.0, 0.45)
-	_hx = Transform2D(_dir(late, 1.0) * 0.6 - 0.02, at) * Transform2D(0.0, -NECK)
+	_hx = Transform2D((_dir(late, 1.0) * 0.6 - 0.02) * minf(1.0, amp * 2.0), NECK.lerp(at, amp)) * Transform2D(0.0, -NECK)
 	# 耳朵、尾巴再慢一点：往上冲时往后贴，落地时往前甩
 	var vy := (key(LIFT, cyc - 0.06) - key(LIFT, cyc - 0.14)) / 40.0
-	ear_l = 0.5 + 3.0 * vy
-	ear_r = -0.5 - 2.6 * vy
-	var air := smoothstep(5.0, 50.0, key(LIFT, cyc - 0.03))
+	ear_l = (0.5 + 3.0 * vy) * amp
+	ear_r = (-0.5 - 2.6 * vy) * amp
+	var air := smoothstep(5.0, 50.0, key(LIFT, cyc - 0.03)) * amp
 	var joy: float = lerpf(JOY[step], JOY[(step + 1) % 6], smoothstep(0.7, 1.0, fposmod(c, 1.0)))
-	_new.smile = lerpf(0.12 + 0.2 * joy, 0.55 + 0.6 * joy, air)
-	new_face.open = lerpf(1.0, 1.0 + 0.25 * joy, air) * lid_up
-	new_face.blush = lerpf(0.7, 1.0, air * joy)
+	_new.smile = lerpf(0.12 + 0.2 * joy, 0.55 + 0.6 * joy, air) * amp
+	new_face.open = lerpf(1.0, 1.0 + 0.25 * joy, air) * lerpf(1.0, lid_up, smoothstep(0.5, 0.9, amp))      # 快停下时不眨眼，免得换回平常那只时眼睛一下子睁开
+	new_face.blush = lerpf(0.55, lerpf(0.7, 1.0, air * joy), amp)
 	_new.sniff = 0.8 * air * (1.0 - joy)
 	var glance := smoothstep(2.1, 2.3, bt) * (1.0 - smoothstep(3.7, 3.9, bt))      # 跑几步看你一眼，再看前面
-	look = Vector2(10, -4).lerp(Vector2(-10, 3), glance)
+	look = Vector2(10, -4).lerp(Vector2(-10, 3), glance) * amp
 	refresh()
 
 func _draw() -> void:
@@ -201,7 +212,7 @@ func _draw() -> void:
 	for i in CurveArt.BACK_PTS.size():
 		back.append(_flex(_b, CurveArt.BACK_PTS[i]) if BACK_LEG[i] == 0.0 else hn[i])
 	# 膝盖往前、脚跟往后顶一点，腿缩起来时更明显
-	var knee := 0.45 + 0.55 * smoothstep(1.05, 0.75, reach.HN)
+	var knee := (0.45 + 0.55 * smoothstep(1.05, 0.75, reach.HN)) * amp
 	var fore := ((back[14] + back[15]) * 0.5 - (back[9] + back[10]) * 0.5).normalized()
 	back[16] += fore * 9.0 * knee
 	back[17] += fore * 24.0 * knee
@@ -216,7 +227,7 @@ func _draw() -> void:
 	for p in CurveArt.CHEST_PTS:
 		chest.append(_flex(_b, p))
 	# 肚子的线从大腿前面那条线接下来，后腿抬起来时中间不会空一块
-	bel[0] = Vector2(minf(minf(lerpf(back[17].x, back[16].x, smoothstep(60.0, 100.0, foot_y.HN)) - 16.0, bel[0].x), bel[1].x - 24.0), maxf(minf(bel[0].y, back[17].y + 12.0), bel[1].y - 34.0))
+	bel[0] = bel[0].lerp(Vector2(minf(minf(lerpf(back[17].x, back[16].x, smoothstep(60.0, 100.0, foot_y.HN)) - 16.0, bel[0].x), bel[1].x - 24.0), maxf(minf(bel[0].y, back[17].y + 12.0), bel[1].y - 34.0)), amp)
 	var w_leg: Array[float] = [0.8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8]
 	var hf := _swing(CurveArt.HF_PTS, "HF", w_leg, LEG_PAW)
 	var ff := _swing(CurveArt.FF_PTS, "FF", w_leg, LEG_PAW)
@@ -231,8 +242,8 @@ func _draw() -> void:
 			g[q[2]] = g[q[2]].lerp(g[q[1]] + axis * 42.0, tuck)
 		if leg[0] == "FF":               # 腿伸直时，上端多藏一点进胸口，交接处才不会露一个小角
 			for q in [0, 11]:
-				g[q] += axis * 45.0 * (1.0 - tuck)
-			g[11] -= (g[11] - g[0]).normalized() * 18.0 * (1.0 - tuck)
+				g[q] += axis * 45.0 * (1.0 - tuck) * amp
+			g[11] -= (g[11] - g[0]).normalized() * 18.0 * (1.0 - tuck) * amp
 		match leg[0]:
 			"FN": fn = g
 			"FF": ff = g
@@ -249,7 +260,7 @@ func _draw() -> void:
 	var hang := back[TAIL_I]
 	var tl := PackedVector2Array()
 	var la := _body(cyc - 0.10)
-	var ang: float = _dir(_b, 0.0) * 0.6 + _dir(la, 0.0) * 0.4 - 0.20 + 0.14 * sin(TAU * (cyc - 0.30))      # 整条尾巴上下甩
+	var ang: float = _dir(_b, 0.0) * 0.6 + _dir(la, 0.0) * 0.4 + (-0.20 + 0.14 * sin(TAU * (cyc - 0.30))) * amp      # 整条尾巴上下甩
 	var n := CurveArt.TAIL_PTS.size()
 	tl.resize(n)
 	var at: Vector2 = hang + (TAIL_BONE[0] - CurveArt.BACK_PTS[TAIL_I]).rotated(ang * 0.6)
@@ -257,7 +268,7 @@ func _draw() -> void:
 		var was := ang * 0.6 if k == 0 else ang
 		if k > 0:
 			at += (TAIL_BONE[k] - TAIL_BONE[k - 1]).rotated(ang)
-			ang += -0.05 + 0.17 * sin(TAU * (cyc - 0.32 - 0.07 * k))
+			ang += (-0.05 + 0.17 * sin(TAU * (cyc - 0.32 - 0.07 * k))) * amp
 		for q in TAIL_ON[k]:
 			tl[q] = at + (CurveArt.TAIL_PTS[q] - TAIL_BONE[k]).rotated(ang if q in [5, 6] else (was + ang) * 0.5)
 	var tc := _smooth(tl)

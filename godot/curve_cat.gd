@@ -161,6 +161,7 @@ func refresh() -> void:
 		_new.brave = new_face.get("brave", 0.0)
 		_new.worry = new_face.get("worry", 0.0)
 		_new.gape = new_face.gape
+		_new.drool = new_face.get("drool", 0.0)
 		_new.oh = new_face.oh
 		_new.meow = new_face.get("meow", 0.0)
 		_new.slack = new_face.slack
