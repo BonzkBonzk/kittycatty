@@ -32,7 +32,7 @@
 ## 庭院
 - **我定的**：长条场景左右滑，门外的庭院，看不到房子；简单但有一点点细节，跟猫同画风，不要 AI 生图的感觉；石头少一点、后面的树要不同形状；不显示好感；画面「先占定」；以后玩家能自己移动石头和物品。
 - 摆放改 `yard_layout.json`，每件的图和挡路范围在 `art/yard/kinds.json`，图用 `tools/yard/art.py` 程式画。
-- 导出只用 `tools/yard/publish.sh`；铲屎用 `tools/scoop/publish.sh`，数值只在 `game/items.gd`，存档只有 `game/save.gd`。
+- 导出只用 `tools/yard/publish.sh`；铲屎用 `tools/scoop/publish.sh`，猫砂好不好铲在 `game/items.gd`，价钱、金币、等级只在 `game/grow_table.gd`，存档只有 `game/save.gd`。
 - 还没做：按钮的功能、点猫放大、金币 260 是假数字、移动物品、存档。弱点：转身只是快速翻面；猫走得慢。
 
 ## 猫动画：我的需求（必读，每次改动画前先看）
