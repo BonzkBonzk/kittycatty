@@ -1,0 +1,307 @@
+class_name YardCat
+extends Node2D
+## 猫自己在庭院里过日子：坐 → 打瞌睡 → 站起来 → 走一走、停一停 → 坐下，有时候坐到草丛、木箱、大树后面。
+## 这个节点的位置 = 站着时身体正下方的脚底点，跟物品的脚底线一起决定谁盖住谁。
+
+const SCALE := 0.125             # cat drawing -> yard points: a sitting cat is about 130 points wide
+const MID := 470.0               # in the cat drawing: middle of the standing cat, and the floor
+const FLOOR := 872.0
+const SIT_BACK := 120.0 * SCALE  # a cat that sits down ends up this far behind the spot it stopped at
+const TEMPO := 1.6               # walking only
+const ROOM := Rect2(100, 335, 1760, 460)     # where it strolls; the front strip (y 755-795) is always free
+const STEP := Vector2(40, 24)    # way-finding grid; one step sideways may go one row up or down
+const STEEP := 0.7              # it is drawn from the side, so it never walks straight up or down
+const HALF := 56.0               # the cat needs this much floor to each side
+
+var yard: Node2D
+var body := CurveCat.new()
+var player: CatPlayer
+var shade := Node2D.new()
+var face := 1.0                  # 1 = looks right
+var way: PackedVector2Array = []
+var plan: Array[String] = ["wait 5", "stand", "stroll", "wait 2", "stroll", "sit"]
+var wait := 0.0
+var arrived := false             # this walk is over, the last step is still being finished
+var turning := 0.0
+var hide_in := {}                 # the thing it sits behind
+var rng := RandomNumberGenerator.new()
+var blocks: Array[Rect2] = []    # the patches of floor the things stand on
+var _grid := Paths.new()
+var _cols := 0
+var _rows := 0
+
+func setup(y: Node2D) -> void:
+	yard = y
+	var s := OS.get_environment("YARD_SEED")
+	if s != "":
+		rng.seed = s.to_int()
+	position = Vector2(925, 662)
+	body.scale = Vector2(SCALE, SCALE)
+	body.position = -Vector2(MID, FLOOR) * SCALE
+	add_child(body)
+	yard.shadows.add_child(shade)
+	shade.draw.connect(_draw_shade)
+	_make_grid()
+
+func _ready() -> void:
+	player = CatPlayer.new(body)
+
+func live(d: float) -> void:
+	player.step(d * (TEMPO if player.now == "walk" else 1.0))
+	var go := player.speed * SCALE * (TEMPO if player.now == "walk" else 1.0) * d
+	if player.now == "walk" and not way.is_empty() and not arrived:
+		_walk(go)
+	else:
+		position.x += face * go
+	if turning > 0.0:
+		_turn(d)
+	else:
+		_think(d)
+	visible = yard.sees(position.x, 130.0)
+	shade.visible = visible
+	shade.position = position + Vector2(face * lerpf(-370.0, 0.0, body.fwd) * SCALE, 0)
+	shade.scale.x = lerpf(0.86, 1.0, body.fwd)
+
+# --- what next ------------------------------------------------------------------
+
+func _think(d: float) -> void:
+	if not way.is_empty():
+		if player.now != "walk" and player.queue.is_empty():
+			var dir := signf(way[0].x - position.x)
+			if dir != 0.0 and dir != face:
+				turning = 0.001
+			else:
+				player.play("walk")
+				arrived = false
+		return
+	if not player.now in ["sit", "idle"] or not player.queue.is_empty():
+		return                         # busy
+	if wait > 0.0:
+		wait -= d
+		return
+	if plan.is_empty():
+		_new_plan()
+	var todo: String = plan.pop_front()
+	match todo.get_slice(" ", 0):
+		"wait": wait = todo.get_slice(" ", 1).to_float()
+		"stand":
+			hide_in = {}
+			player.play("stand_up")
+		"stretch": player.play("stretch")
+		"doze":
+			player.play("doze")
+			player.play("sit")                  # 打瞌睡会一直睡，后面有动作在等才会自己醒
+		"sit":
+			var x := position.x + face * 60.0        # sitting down takes a step forward
+			if x < ROOM.position.x - 40.0 and face < 0.0 or x > ROOM.end.x + 40.0 and face > 0.0:
+				turning = 0.001                      # not into the edge of the yard: first turn round
+				plan.push_front("sit")
+			else:
+				player.play("sit_down")
+		"stroll":
+			for i in 8:                   # a walk that turns back and forth looks lost: rather go somewhere else
+				_go(_spot())
+				if _turns() < 2:
+					return
+			way = []
+		"hide": _hide(todo.trim_prefix("hide").strip_edges())
+
+func _new_plan() -> void:
+	plan = ["wait %.1f" % rng.randf_range(3, 8)]
+	if hide_in.is_empty() and rng.randf() < 0.45:
+		plan.append_array(["doze", "wait 2"] as Array[String])
+	plan.append("stand")
+	if rng.randf() < 0.4:
+		plan.append("stretch")
+	for i in rng.randi_range(1, 3):
+		plan.append_array(["stroll", "wait %.1f" % rng.randf_range(0.6, 2.5)] as Array[String])
+	if rng.randf() < 0.4:
+		plan.append("hide")
+	plan.append("sit")
+
+func _spot() -> Vector2:
+	for i in 40:
+		var p := Vector2(clampf(position.x + rng.randf_range(140, 460) * (1 if rng.randf() < 0.5 else -1), ROOM.position.x, ROOM.end.x), rng.randf_range(ROOM.position.y, ROOM.end.y))
+		if absf(p.x - position.x) > 100.0 and _free(p) and not _covered(p):
+			return p
+	return position
+
+## behind something near; `kind` = only this one (for recordings)
+func _hide(kind := "") -> void:
+	var near: Array[Dictionary] = []
+	for it in yard.items:
+		if it.data.has("hide") and (kind == "" or it.kind == kind) and absf(it.foot.x - position.x) < 700.0 and _free(_hole(it)):
+			near.append(it)
+	while not near.is_empty():
+		var it: Dictionary = near.pop_at(rng.randi() % near.size())
+		var at := _hole(it)
+		_go(at)
+		if way.is_empty() or _turns() > 2:
+			way = []
+			continue
+		hide_in = it
+		# it sits down a little behind where it stops, so walk on by that much
+		var from := position if way.size() == 1 else way[way.size() - 2]
+		way[way.size() - 1].x += SIT_BACK * signf(at.x - from.x)
+		return
+
+## where the cat sits when it hides in this thing: moves along with the thing
+func _hole(it: Dictionary) -> Vector2:
+	return it.foot + Vector2(it.data.hide.x * (-1 if it.flip else 1), it.data.hide.y)
+
+# --- walking --------------------------------------------------------------------
+
+func _walk(go: float) -> void:
+	var gap := way[0] - position
+	var ends := way.size() == 1 or signf(way[1].x - way[0].x) != face       # stand still here, or turn round
+	if gap.x * face > 0.0:
+		position.y += clampf(gap.y * minf(go / absf(gap.x), 1.0), -0.75 * go, 0.75 * go)
+	position.x += face * go
+	var left := (way[0].x - position.x) * face
+	var stops: bool = player.act.stopping or not player.queue.is_empty()
+	if ends:
+		if left < 7.0 and not stops:
+			player.play("idle")                # finishes its step, then stands
+		if stops and player.act.amp < 0.02:
+			way.remove_at(0)
+			arrived = true
+	elif left <= 0.0:
+		way.remove_at(0)
+
+## turns round on the spot: a small crouch, gathers itself, and is the other way round (never thin as paper)
+func _turn(d: float) -> void:
+	turning += d / 0.18
+	var k := minf(turning, 1.0)
+	var h := sin(PI * k)
+	scale = Vector2(face * (1.0 if k < 0.5 else -1.0) * (1.0 - 0.22 * h), 1.0 - 0.08 * h)
+	if k >= 1.0:
+		face = -face
+		scale = Vector2(face, 1)
+		turning = 0.0
+
+## how many times the way changes between left and right
+func _turns() -> int:
+	var n := 0
+	var dir := 0.0
+	var at := position
+	for p in way:
+		var s := signf(p.x - at.x)
+		if s != 0.0 and s != dir:
+			n += 1 if dir != 0.0 else 0
+			dir = s
+		at = p
+	return n
+
+func _go(to: Vector2) -> void:
+	way = []
+	if to == position:
+		return
+	if _straight(position, to):
+		way = [to]
+		return
+	# one corner is nicest: try some, keep the one with the fewest turns, then the shortest
+	var best := INF
+	for i in 150:
+		var c := Vector2(rng.randf_range(maxf(minf(position.x, to.x) - 260.0, ROOM.position.x), minf(maxf(position.x, to.x) + 260.0, ROOM.end.x)), rng.randf_range(ROOM.position.y, ROOM.end.y))
+		var cost := position.distance_to(c) + c.distance_to(to)
+		if (c.x - position.x) * face < 0.0:
+			cost += 400.0
+		if (to.x - c.x) * (c.x - position.x) < 0.0:
+			cost += 400.0
+		if cost < best and absf(c.x - position.x) > 60.0 and absf(c.x - to.x) > 60.0 and _free(c) and _straight(position, c) and _straight(c, to):
+			best = cost
+			way = [c, to]
+	if best < INF:
+		return
+	for id in _grid.get_point_ids():
+		_grid.set_point_disabled(id, not _free(_grid.get_point_position(id)))
+	var from := position
+	if not _free(position + Vector2(0, 10)):      # behind something: first out along its back
+		from.y -= STEP.y * 0.7
+	var p := _grid.get_point_path(_first(from), _grid.get_closest_point(to))
+	if p.is_empty():
+		return
+	p[p.size() - 1] = to
+	# straighten: from each point go to the farthest one that can be reached in one line
+	var at := position
+	var i := 0
+	while i < p.size():
+		var j := p.size() - 1
+		while j > i and not _straight(at, p[j]):
+			j -= 1
+		at = p[j]
+		way.append(at)
+		i = j + 1
+
+## nearest free grid point that is not straight above or below the cat
+func _first(from: Vector2) -> int:
+	var best := INF
+	var found := _grid.get_closest_point(from)
+	for id in _grid.get_point_ids():
+		var gap := _grid.get_point_position(id) - from
+		var far := gap.length()
+		if far < best and absf(gap.y) <= STEEP * absf(gap.x) and not _grid.is_point_disabled(id):
+			best = far
+			found = id
+	return found
+
+func _straight(a: Vector2, b: Vector2) -> bool:
+	if absf(b.y - a.y) > STEEP * absf(b.x - a.x):
+		return false
+	var n := int(ceilf(absf(b.x - a.x) / 20.0))
+	for i in range(1, n):
+		if not _free(a.lerp(b, float(i) / n)):
+			return false
+	return true
+
+## a flat thing can lie between two rows of the grid: do not step over it
+class Paths extends AStar2D:
+	var cat: YardCat
+	func _compute_cost(a: int, b: int) -> float:
+		var p := get_point_position(a)
+		var q := get_point_position(b)
+		return p.distance_to(q) if cat._free(p.lerp(q, 0.33)) and cat._free(p.lerp(q, 0.67)) else 1e6
+
+func _make_grid() -> void:
+	_grid.cat = self
+	for it in yard.items:
+		if it.data.has("block"):
+			var b: Array = it.data.block
+			var down: float = b[2] if b.size() > 2 else 0.0
+			var wide: float = b[0] + (HALF if b[0] > 40.0 else HALF * 0.6)      # it may brush past small things
+			blocks.append(Rect2(it.foot.x - wide, it.foot.y - b[1] + 0.1, 2.0 * wide, b[1] + down + 5.0))
+	_cols = int(ROOM.size.x / STEP.x) + 1
+	_rows = int((ROOM.size.y + 90.0) / STEP.y) + 1          # a little below the walkway, for the bushes in front
+	for r in _rows:
+		for c in _cols:
+			_grid.add_point(r * _cols + c, ROOM.position + Vector2(c, r) * STEP)
+			if c > 0:
+				for q in [r, r - 1]:
+					if q >= 0:
+						_grid.connect_points(r * _cols + c, q * _cols + c - 1)
+				if r > 0:
+					_grid.connect_points(r * _cols + c - 1, (r - 1) * _cols + c)
+
+## can the cat stand here? Each thing only blocks the patch of ground under it
+func _free(p: Vector2) -> bool:
+	for b in blocks:
+		if b.has_point(p):
+			return false
+	return true
+
+## would something tall hide it here? (only wanted when it really hides)
+func _covered(p: Vector2) -> bool:
+	for it in yard.items:
+		if it.data.layer == "stand" and it.foot.y > p.y and it.data.has("hide") and absf(p.x - it.foot.x) < 110.0 and it.foot.y - p.y < 130.0:
+			return true
+		if it.kind == "tree" and it.foot.y > p.y and absf(p.x - it.foot.x) < 230.0 and it.foot.y - p.y > 40.0:
+			return true
+	return false
+
+func _draw_shade() -> void:
+	for k in 10:                       # soft edge
+		var pts := PackedVector2Array()
+		for i in 32:
+			var a := TAU * i / 32.0
+			pts.append(Vector2(cos(a) * (64.0 - k * 2.6), sin(a) * (11.0 - k * 0.7) - 1.0))
+		shade.draw_colored_polygon(pts, Color("a9b878", 0.075))

@@ -26,6 +26,22 @@ var breath := 0.0       # 0..1
 var head_off := Vector2.ZERO
 var head_rot := 0.0
 var paws := {}          # id -> {off: Vector2 from the standing spot, turn: radians}
+var art: GDScript = CurveArt    # whose drawing: the middle cat, or curve_art_<body>.gd (thin, fat, kitten, old). Same number of points, same actions. Set it before the cat enters the tree
+## what a body may have of its own (BODY in its art file); these are the middle cat's
+var mine := {
+	"size": 1.0,                       # how big it stands next to the middle cat, for whoever places it
+	"pace": 1.0,                       # how fast it walks
+	"foot": 888.6,                     # its lowest paw
+	"ankle": Vector2(160, 786),        # near hind leg
+	"belly": 700.0,                    # height of the belly line at the far legs: they are in the shadow below it
+	"shade": 0.62,                     # how dark that shadow is
+	"crease": 0.05,                    # how softly the thigh line ends
+	"melt": 90.0,                      # how far up the near front leg fades into the body
+	"soft": 0.0,                       # > 0: the haunch fades into the belly over this many units (a round belly is dark there)
+	"belly_in": 0.0,                   # how softly the belly line starts
+	"wag": 1.0,                        # tail
+	"lid": 1.0,                        # < 1 = the eyelids always hang a little (old cat)
+	"face": {}}                        # what cat_face.gd draws differently
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
 var lid := 0.0
@@ -35,6 +51,12 @@ var look := Vector2.ZERO # eyes
 var shut := 0.0         # blink, 0..1
 var ear_l := 0.0        # flick
 var ear_r := 0.0
+var ear_flat := 0.0      # the ears turn outward (sitting only), three drawings: up, half way, outward
+var hold := 0.0          # 1 = the body keeps its resting outline, only the head moves (being petted)
+var lean := 0.0          # weight to one side: the whole cat tips a very little over its paws, they stay where they are
+var fluff := 0.0         # 0..1 the tail puffs up
+var swat := 0.0          # > 0.5: the far front paw is lifted to bat (sitting only); the near one stays on the floor, so the body keeps its outline
+var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.65)
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
 var big := 0.0          # eyes wide open
@@ -77,6 +99,11 @@ const BOW_SHIFT := Vector2(-12, -44)     # the weight goes back
 const FLOOR := 862.0
 const HIND_BEND: Array[float] = [1, 1, 1, 1, 1, 1, 1, 0.85, 0.55, 0.25, 0, 0, 0, 0, 0, 0, 0.1, 0.3, 0.5, 0.7]
 const PAW_LIES := 1.08
+# the far front leg lifted to bat, palm to the front: a drawing without the cat (tools/curve/prep_paw.py), it lies exactly on the sitting body
+const PAW_UP: Texture2D = preload("res://art/curve/paw_up.png")
+const PAW_UP_AT := Rect2(420, 380, 310, 290)
+const ARM_FOOT := Vector2(478, 580)     # it turns around the shoulder
+const ARM_DIR := Vector2(0.89, -0.455)
 # a front leg stretched out: even thickness, round end (a standing leg is wide at the top, turned over it looks like a wedge)
 const FN_OUT: Array[Vector2] = [Vector2(558.5, 659), Vector2(556.5, 719), Vector2(554.5, 774), Vector2(555.5, 826), Vector2(572.5, 868), Vector2(614.5, 889), Vector2(656.5, 872), Vector2(675.5, 832), Vector2(673.5, 794), Vector2(670.5, 759), Vector2(669.5, 719), Vector2(669.5, 659)]
 const FF_OUT: Array[Vector2] = [Vector2(719, 617), Vector2(718, 697), Vector2(717, 754), Vector2(718, 806), Vector2(736, 848), Vector2(778, 869), Vector2(820, 852), Vector2(839, 812), Vector2(837, 774), Vector2(834, 739), Vector2(833, 697), Vector2(833, 617)]
@@ -90,11 +117,14 @@ var _fx: CatFx
 const CROWN := Vector2(778, 118)        # top of the head, between the ears
 
 func _ready() -> void:
+	mine.merge(art.get_script_constant_map().get("BODY", {}), true)
 	_face = Node2D.new()
 	_face.set_script(load("res://sit_face.gd"))
 	_face.marks = false
 	add_child(_face)
 	_new = CatFace.new()
+	for k in mine.face:
+		_new.set(k, mine.face[k])
 	add_child(_new)
 	_fx = CatFx.new()
 	add_child(_fx)
@@ -122,9 +152,14 @@ func refresh() -> void:
 	_face.sit = rise < 0.5
 	_face.visible = new_face.is_empty()
 	_new.visible = not _face.visible
-	_new.transform = _face.transform
+	_new.transform = _face.transform * Transform2D(0.0, Vector2(new_face.get("side", 0.0), 0.0) + new_face.get("at", Vector2.ZERO))      # 脸在头上移一点 = 转头（side 只左右，at 两个方向）
 	if _new.visible:
-		_new.open = new_face.open
+		_new.open = new_face.open * mine.lid
+		_new.joy = new_face.get("joy", 0.0)
+		_new.hiss = new_face.get("hiss", 0.0)
+		_new.puff = new_face.get("puff", 0.0)
+		_new.brave = new_face.get("brave", 0.0)
+		_new.worry = new_face.get("worry", 0.0)
 		_new.gape = new_face.gape
 		_new.oh = new_face.oh
 		_new.meow = new_face.get("meow", 0.0)
@@ -134,13 +169,26 @@ func refresh() -> void:
 		_fx.bubble_r = 31.0
 		_new.blush = new_face.blush
 		_new.look = look
-	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - CurveArt.HEAD_SIT_ROT * 0.5)
+	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - art.HEAD_SIT_ROT * 0.5)
 	queue_redraw()
 
+## is this point (in the cat's own coordinates) on the cat? With some room around it for a finger.
+func hit(p: Vector2, room := 40.0) -> bool:
+	if report.is_empty():
+		return false
+	var pts := PackedVector2Array(report.back + report.belly + report.chest)
+	pts.append_array(_head_xf() * PackedVector2Array(report.head))
+	for id in ["HN", "HF", "FN", "FF"]:
+		pts.append_array(PackedVector2Array(report[id]))
+	for big in Geometry2D.offset_polygon(Geometry2D.convex_hull(pts), room):
+		if Geometry2D.is_point_in_polygon(p, big):
+			return true
+	return false
+
 func _head_xf() -> Transform2D:
-	var sit := CurveArt.HEAD_SIT_AT
-	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off
-	return Transform2D(head_rot + CurveArt.HEAD_SIT_ROT * (1.0 - rise), NECK + base) * Transform2D(0.0, -NECK)
+	var sit: Vector2 = art.HEAD_SIT_AT
+	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off + Vector2(lean * (FLOOR - 430.0), 0)
+	return Transform2D(head_rot + art.HEAD_SIT_ROT * (1.0 - rise), NECK + base) * Transform2D(0.0, -NECK)
 
 # ---- the lowest point of the stretch is the drawing too ----
 # The skeleton brings every line almost there; what is left (small) is added as the body goes down.
@@ -161,9 +209,9 @@ func _keys() -> void:
 		for id in paws:
 			paws[id].off = REST_BOW[id] if k == 2 else Vector2.ZERO
 		if k == 2:
-			_res_head = CurveArt.HEAD_BOW_AT - (_bend(NECK) - NECK)
+			_res_head = art.HEAD_BOW_AT - (_bend(NECK) - NECK)
 			var l := _lines()
-			var goal := {"back": CurveArt.BACK_BOW_PTS, "belly": CurveArt.BELLY_BOW_PTS, "chest": CurveArt.CHEST_BOW_PTS, "FN": CurveArt.FN_BOW_PTS, "FF": CurveArt.FF_BOW_PTS, "HF": CurveArt.HF_BOW_PTS}
+			var goal := {"back": art.BACK_BOW_PTS, "belly": art.BELLY_BOW_PTS, "chest": art.CHEST_BOW_PTS, "FN": art.FN_BOW_PTS, "FF": art.FF_BOW_PTS, "HF": art.HF_BOW_PTS}
 			for n in goal:
 				var r := PackedVector2Array()
 				for i in goal[n].size():
@@ -270,6 +318,19 @@ func _fill(p: PackedVector2Array, c: Color) -> void:
 	if not ok:
 		bad_fill += 1
 
+## fill a leg even in the moment its outline crosses itself: one side of the outline is joined to the other, rung by rung
+func _ladder(p: PackedVector2Array, cols: PackedColorArray) -> void:
+	var idx := PackedInt32Array()
+	var a := 0
+	var b := p.size() - 1
+	while b - a >= 2:
+		idx.append_array([a, a + 1, b])
+		if b - a >= 3:
+			idx.append_array([a + 1, b - 1, b])
+		a += 1
+		b -= 1
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, p, cols)
+
 ## one strip of the user's own drawing (hairs, line, light and shadow next to it), laid along a line of the skeleton.
 ## p = the control points (same number as in the drawing), us = where each of them is on the strip.
 func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: float, fade0 := 0.0, fade1 := 0.0, alpha := 1.0) -> void:
@@ -295,7 +356,7 @@ func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: floa
 	for i in m:
 		var d := (c[mini(i + 2, m - 1)] - c[maxi(i - 2, 0)]).normalized()
 		var inw := Vector2(d.y, -d.x)
-		pts.append(c[i] - inw * CurveArt.OUT)
+		pts.append(c[i] - inw * art.OUT)
 		pts.append(c[i] + inw * depth)
 		uv.append(Vector2(u[i], 0.0))
 		uv.append(Vector2(u[i], 1.0))
@@ -330,37 +391,46 @@ func _ear(a: Vector2, p: Vector2) -> Vector2:
 	var foot := Vector2(590, 150) if a.x < 660.0 else Vector2(845, 120)
 	return foot + (p - foot).rotated(-0.17 * v * up)
 
+## the sitting head with its ears turned to the sides. Redrawn as a whole (tools/curve/prep_react.py), cheeks and chin are the same as HEAD_SIT
+const EARS: Texture2D = preload("res://art/curve/c_head_ears.png")
+const EARS_MID: Texture2D = preload("res://art/curve/c_head_ears_mid.png")
+const EARS_AT := Rect2(325, -40, 800, 610)
+
 ## the head is the drawing itself: one for sitting / standing, one for the stretch. In between a grid moves ears, cheeks and
 ## whiskers of both to the same places. Eyes and mouth are drawn on top by sit_face.gd
 func _head() -> void:
+	if ear_flat >= 0.3 and rise <= 0.0:
+		draw_texture_rect(EARS if ear_flat >= 0.7 else EARS_MID, EARS_AT, false)
+		report["head"] = art.HEAD_POLY_SIT
+		return
 	var sit := rise < 1.0           # never sitting and bowed at once
 	var m := 1.0 - smoothstep(0.0, 1.0, rise) if sit else smoothstep(0.1, 1.0, bow)
-	var other := CurveArt.HEAD_GRID_SIT if sit else CurveArt.HEAD_GRID_BOW
+	var other: Array[Vector2] = art.HEAD_GRID_SIT if sit else art.HEAD_GRID_BOW
 	var pts := PackedVector2Array()
 	var uva := PackedVector2Array()
 	var uvb := PackedVector2Array()
-	var r := CurveArt.HEAD_RECT
-	for i in CurveArt.HEAD_GRID.size():
-		var a := CurveArt.HEAD_GRID[i]
+	var r: Rect2 = art.HEAD_RECT
+	for i in art.HEAD_GRID.size():
+		var a: Vector2 = art.HEAD_GRID[i]
 		var b := other[i]
 		pts.append(_ear(a, a.lerp(b, m)))
 		uva.append((a - r.position) / r.size)
 		uvb.append((b - r.position) / r.size)
 	var idx := PackedInt32Array()
-	var n := CurveArt.GRID + 1
-	for y in CurveArt.GRID:
-		for x in CurveArt.GRID:
+	var n: int = art.GRID + 1
+	for y in n - 1:
+		for x in n - 1:
 			var k := y * n + x
 			idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
 	var w := smoothstep(0.35, 0.65, m)
-	for q in [[CurveArt.HEAD, uva, minf(1.0, 2.0 - 2.0 * w)], [CurveArt.HEAD_SIT if sit else CurveArt.HEAD_BOW, uvb, minf(1.0, 2.0 * w)]]:
+	for q in [[art.HEAD, uva, minf(1.0, 2.0 - 2.0 * w)], [art.HEAD_SIT if sit else art.HEAD_BOW, uvb, minf(1.0, 2.0 * w)]]:
 		if q[2] > 0.0:
-			var tex: Texture2D = q[0] if new_face.is_empty() else BLANK[q[0]]
+			var tex: Texture2D = q[0] if new_face.is_empty() else BLANK.get(q[0], q[0])
 			var col := PackedColorArray()
 			col.resize(pts.size())
 			col.fill(Color(1, 1, 1, q[2]))
 			RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, q[1], PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
-	report["head"] = CurveArt.HEAD_POLY if m < 0.5 else (CurveArt.HEAD_POLY_SIT if sit else CurveArt.HEAD_POLY_BOW)
+	report["head"] = art.HEAD_POLY if m < 0.5 else (art.HEAD_POLY_SIT if sit else art.HEAD_POLY_BOW)
 
 func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	var c := _smooth(p)
@@ -371,25 +441,42 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 		if on > 0.0 or lo > 0.0:             # sitting and stretched out the leg is part of the body: fill only the paw end, the shadows of the body stay
 			var cut := Vector2(2.9, 9.6) if rise < 1.0 else Vector2(2.0, 9.2)
 			skin = _smooth_part(p, lerpf(lo, cut.x, on), lerpf(11.0, cut.y, on))
-		if on < 1.0:             # the top of the leg melts into the body: no edge on the belly's shadow
-			var up := Vector2(0, -90)
+		if on < 1.0 and mine.melt >= 90.0:             # the top of the leg melts into the body: no edge on the belly's shadow
+			var up := Vector2(0, -mine.melt)
 			var a := skin[0]
 			var b := skin[skin.size() - 1]
 			var m := a.lerp(b, 0.4)
 			for q in [PackedVector2Array([a, m, m + up]), PackedVector2Array([m, b, m + up])]:
 				if not Geometry2D.triangulate_polygon(q).is_empty():
 					draw_polygon(q, PackedColorArray([Color(fill, 0.0 if q[0] == a else 1.0 - on), Color(fill, 1.0 - on if q[0] == a else 0.0), Color(fill, 0.0)]))
-	_fill(skin, fill * FAR if far else fill)
+	if not far and mine.melt < 90.0:      # no edge at all: a round belly is dark there
+		var top := minf(skin[0].y, skin[skin.size() - 1].y)
+		var fades := PackedColorArray()
+		for q in skin:
+			fades.append(Color(fill, smoothstep(top, top + mine.melt, q.y)))
+		if Geometry2D.triangulate_polygon(skin).is_empty():
+			_ladder(skin, fades)
+		else:
+			draw_polygon(skin, fades)
+	elif far and art != CurveArt and skin.size() == c.size() and Geometry2D.triangulate_polygon(skin).is_empty():
+		var flat := PackedColorArray()
+		flat.resize(skin.size())
+		flat.fill(fill * FAR)
+		_ladder(skin, flat)
+	else:
+		_fill(skin, fill * FAR if far else fill)
 	if far:          # in the shadow of the body, darkest at the top
 		var cols := PackedColorArray()
 		for q in c:
-			cols.append(Color(SHADE, clampf(0.62 - (q.y - 700.0) / 260.0, 0.0, 1.0)))
+			cols.append(Color(SHADE, clampf(mine.shade - (q.y - mine.belly) / 260.0, 0.0, 1.0)))
 		if not Geometry2D.triangulate_polygon(c).is_empty():
 			draw_polygon(c, cols)
+		elif art != CurveArt:
+			_ladder(c, cols)
 	match id:
-		"FN": _pose_strip(p, [CurveArt.FN, CurveArt.FN_U, CurveArt.FN_IN], [CurveArt.FN_SIT, CurveArt.FN_SIT_U, CurveArt.FN_SIT_IN], [CurveArt.FN_BOW, CurveArt.FN_BOW_U, CurveArt.FN_BOW_IN], _w_sit_fn(), _w_low(), lerpf(0.1, 0.05, smoothstep(0.0, 0.2, bow)), 0.08)
-		"FF": _pose_strip(p, [CurveArt.FF, CurveArt.FF_U, CurveArt.FF_IN], [CurveArt.FF_SIT, CurveArt.FF_SIT_U, CurveArt.FF_SIT_IN], [CurveArt.FF_BOW, CurveArt.FF_BOW_U, CurveArt.FF_BOW_IN], _w_sit(), _w_low())
-		"HF": _strip(p, CurveArt.HF, CurveArt.HF_U, CurveArt.HF_IN)
+		"FN": _pose_strip(p, [art.FN, art.FN_U, art.FN_IN], [art.FN_SIT, art.FN_SIT_U, art.FN_SIT_IN], [art.FN_BOW, art.FN_BOW_U, art.FN_BOW_IN], _w_sit_fn(), _w_low(), lerpf(0.1, 0.05, smoothstep(0.0, 0.2, bow)), 0.08)
+		"FF": _pose_strip(p, [art.FF, art.FF_U, art.FF_IN], [art.FF_SIT, art.FF_SIT_U, art.FF_SIT_IN], [art.FF_BOW, art.FF_BOW_U, art.FF_BOW_IN], _w_sit(), _w_low())
+		"HF": _strip(p, art.HF, art.HF_U, art.HF_IN)
 	# where the paw stands = the middle of the paw, its lowest point (the outline itself may roll)
 	var x := 0.0
 	var y := -INF
@@ -403,16 +490,16 @@ func _w_sit() -> float:
 
 ## the near front leg has no line of its own on the haunch's side while it stands against it; that ends with its first step
 func _w_sit_fn() -> float:
-	return _w_sit() * (1.0 - smoothstep(8.0, 60.0, paws.FN.off.x - (CurveArt.FN_SIT_PTS[5] - CurveArt.FN_PTS[5]).x))
+	return _w_sit() * (1.0 - smoothstep(8.0, 60.0, paws.FN.off.x - (art.FN_SIT_PTS[5] - art.FN_PTS[5]).x))
 
 func _w_low() -> float:
 	return smoothstep(0.35, 0.85, bow)
 
 ## all outlines for the state the cat is in
 func _lines() -> Dictionary:
-	var back := _mix(CurveArt.BACK_SIT_PTS, CurveArt.BACK_PTS)
-	var bel := _mix(CurveArt.BELLY_SIT_PTS, CurveArt.BELLY_PTS)
-	var chest := _mix(CurveArt.CHEST_SIT_PTS, CurveArt.CHEST_PTS)
+	var back := _mix(art.BACK_SIT_PTS, art.BACK_PTS)
+	var bel := _mix(art.BELLY_SIT_PTS, art.BELLY_PTS)
+	var chest := _mix(art.CHEST_SIT_PTS, art.CHEST_PTS)
 	var br := breath * lerpf(5.0, 3.0, rise) * (1.0 + 1.6 * deep)
 	for i in 10:
 		var k := 1.0 - BACK_PAW[i]
@@ -435,16 +522,16 @@ func _lines() -> Dictionary:
 			if bow > 0.0:       # what touches the floor lies on it
 				l[i].y = minf(l[i].y, FLOOR)
 	_belly = _smooth(bel)
-	_place(back, BACK_PAW, "HN", Vector2(160, 786))
+	_place(back, BACK_PAW, "HN", mine.ankle)
 	var hf := PackedVector2Array()
-	for p in CurveArt.HF_PTS:
-		var top := 1.0 if p.y < 700.0 else 0.0
+	for p in art.HF_PTS:
+		var top := 1.0 if p.y < mine.belly else 0.0
 		hf.append(p.lerp(_bend(p), 0.6 * top) + Vector2(0, (bob + hip_y) * top))
 	# behind the haunch while sitting: its top follows its own paw, so the leg never folds
 	for i in hf.size():
 		hf[i].x += paws.HF.off.x * (1.0 - LEG_PAW[i]) * 0.8
-	var ff := _front(CurveArt.FF_SIT_PTS, CurveArt.FF_PTS, "FF")
-	var fn := _front(CurveArt.FN_SIT_PTS, CurveArt.FN_PTS, "FN")
+	var ff := _front(art.FF_SIT_PTS, art.FF_PTS, "FF")
+	var fn := _front(art.FN_SIT_PTS, art.FN_PTS, "FN")
 	for q in [[hf, "HF"], [ff, "FF"], [fn, "FN"]]:
 		var l: PackedVector2Array = q[0]
 		_place(l, LEG_PAW, q[1], (l[3] + l[8]) / 2.0)
@@ -458,7 +545,7 @@ func _lines() -> Dictionary:
 		# a paw that stands does not creep while the leg changes its shape: the middle of the paw stays where the action put it
 		for id in ["FN", "FF"]:
 			var g: PackedVector2Array = o[id]
-			var rest: Array[Vector2] = CurveArt.FN_PTS if id == "FN" else CurveArt.FF_PTS
+			var rest: Array[Vector2] = art.FN_PTS if id == "FN" else art.FF_PTS
 			var e: float = paws[id].off.x
 			var low_r := -INF      # nor does it sink into the floor
 			var low_g := -INF
@@ -478,6 +565,12 @@ func _lines() -> Dictionary:
 					f[i].y = minf(f[i].y, bl[j].y + 4.0 * i)
 					break
 		o.FN = f
+	if lean != 0.0:
+		for n in o:
+			var l: PackedVector2Array = o[n]
+			for i in l.size():
+				l[i].x += lean * maxf(FLOOR - l[i].y, 0.0)
+			o[n] = l
 	# the head may move by itself: back and chest line stay under it
 	if _nape.size() == 3:
 		var h := _head_xf()
@@ -485,9 +578,9 @@ func _lines() -> Dictionary:
 		var nape: Vector2 = h * _nape[1].lerp(_nape[0], rise).lerp(_nape[2], k) - o.back[0]
 		var chin: Vector2 = h * _chin[1].lerp(_chin[0], rise).lerp(_chin[2], k) - o.chest[4]
 		o.back[0] += nape
-		o.back[1] += nape * 0.45
+		o.back[1] += nape * 0.45 * (1.0 - hold)
 		o.chest[4] += chin
-		o.chest[3] += chin * 0.4
+		o.chest[3] += chin * 0.4 * (1.0 - hold)
 		if bow <= 0.0:           # head hanging low: the line stops under the head instead of curling back (the fill would break)
 			o.chest[3].y = minf(o.chest[3].y, o.chest[2].y - 14.0)
 			o.chest[4].y = minf(o.chest[4].y, o.chest[3].y - 12.0)
@@ -505,17 +598,22 @@ func _draw() -> void:
 
 	# ---- tail: bends more toward the tip ----
 	var tl := PackedVector2Array()
-	for i in CurveArt.TAIL_PTS.size():
-		var p := (CurveArt.TAIL_SIT_PTS[i] - CurveArt.BACK_SIT_PTS[TAIL_I]).lerp(CurveArt.TAIL_PTS[i] - CurveArt.BACK_PTS[TAIL_I], tail_p).lerp(CurveArt.TAIL_BOW_PTS[i] - CurveArt.BACK_BOW_PTS[TAIL_I], tail_bow)
-		var tip := sin(PI * i / (CurveArt.TAIL_PTS.size() - 1.0))
-		tl.append(hang + p.rotated(tail_wag * tip * tip))
+	for i in art.TAIL_PTS.size():
+		var p: Vector2 = (art.TAIL_SIT_PTS[i] - art.BACK_SIT_PTS[TAIL_I]).lerp(art.TAIL_PTS[i] - art.BACK_PTS[TAIL_I], tail_p).lerp(art.TAIL_BOW_PTS[i] - art.BACK_BOW_PTS[TAIL_I], tail_bow)
+		var tip := sin(PI * i / (art.TAIL_PTS.size() - 1.0))
+		tl.append(hang + p.rotated(tail_wag * mine.wag * tip * tip))
+	if fluff > 0.0:
+		var thin := tl.duplicate()
+		for i in tl.size():
+			tl[i] += (thin[i] - thin[tl.size() - 1 - i]) * 0.17 * fluff * sin(PI * i / (tl.size() - 1.0))
 	var tc := _smooth(tl)
 	_fill(tc, fill)
-	_pose_strip(tl, [CurveArt.TAIL, CurveArt.TAIL_U, CurveArt.TAIL_IN], [CurveArt.TAIL_SIT, CurveArt.TAIL_SIT_U, CurveArt.TAIL_SIT_IN], [CurveArt.TAIL_BOW, CurveArt.TAIL_BOW_U, CurveArt.TAIL_BOW_IN], 1.0 - smoothstep(0.15, 0.85, tail_p), smoothstep(0.15, 0.85, tail_bow), 0.03, 0.02)
+	_pose_strip(tl, [art.TAIL, art.TAIL_U, art.TAIL_IN], [art.TAIL_SIT, art.TAIL_SIT_U, art.TAIL_SIT_IN], [art.TAIL_BOW, art.TAIL_BOW_U, art.TAIL_BOW_IN], 1.0 - smoothstep(0.15, 0.85, tail_p), smoothstep(0.15, 0.85, tail_bow), 0.03, 0.02)
 
 	# ---- far legs ----
 	_leg(ln.HF, "HF", true)
-	_leg(ln.FF, "FF", true)
+	if swat <= 0.5:
+		_leg(ln.FF, "FF", true)
 
 	# ---- trunk ----
 	var bc := _smooth(back)
@@ -525,16 +623,46 @@ func _draw() -> void:
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
 	_fill(trunk, fill)
-	_pose_strip(bel, [CurveArt.BELLY, CurveArt.BELLY_U, CurveArt.BELLY_IN], [CurveArt.BELLY_SIT, CurveArt.BELLY_SIT_U, CurveArt.BELLY_SIT_IN], [CurveArt.BELLY_BOW, CurveArt.BELLY_BOW_U, CurveArt.BELLY_BOW_IN], _w_sit_fn(), _w_low())
-	_pose_strip(chest, [CurveArt.CHEST, CurveArt.CHEST_U, CurveArt.CHEST_IN], [CurveArt.CHEST_SIT, CurveArt.CHEST_SIT_U, CurveArt.CHEST_SIT_IN], [CurveArt.CHEST_BOW, CurveArt.CHEST_BOW_U, CurveArt.CHEST_BOW_IN], _w_sit(), _w_low(), 0.0, 0.15)
+	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), _w_low(), mine.belly_in)
+	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low(), 0.0, 0.15)
 	_fill(bc, fill)
-	_pose_strip(back, [CurveArt.BACK, CurveArt.BACK_U, CurveArt.BACK_IN], [CurveArt.BACK_SIT, CurveArt.BACK_SIT_U, CurveArt.BACK_SIT_IN], [CurveArt.BACK_BOW, CurveArt.BACK_BOW_U, CurveArt.BACK_BOW_IN], _w_sit(), _w_low(), 0.0 if new_face.is_empty() else 0.05, 0.05)
+	if mine.soft > 0.0:
+		var a := bc[bc.size() - 1]
+		var b := a + (bc[0] - a).normalized() * 150.0
+		var out := Vector2(mine.soft, 0)
+		draw_polygon(PackedVector2Array([a, b, b + out, a + out]), PackedColorArray([fill, Color(fill, 0.6), Color(fill, 0.0), Color(fill, 0.0)]))
+	_pose_strip(back, [art.BACK, art.BACK_U, art.BACK_IN], [art.BACK_SIT, art.BACK_SIT_U, art.BACK_SIT_IN], [art.BACK_BOW, art.BACK_BOW_U, art.BACK_BOW_IN], _w_sit(), _w_low(), 0.0 if new_face.is_empty() else 0.05, mine.crease)
 
 	# ---- near front leg, head ----
 	_leg(ln.FN, "FN", false)
+	if swat > 0.5:
+		_arm()
 	draw_set_transform_matrix(_head_xf())
 	_head()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## the lifted front leg: its drawing bends at the shoulder, the root stays in the body.
+## It tears if it hangs lower than about 0.65: below that show the real leg (FF)
+func _arm() -> void:
+	const N := 14
+	var pts := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for y in N + 1:
+		for x in N + 1:
+			var u := Vector2(x, y) / N
+			var q := PAW_UP_AT.position + u * PAW_UP_AT.size - ARM_FOOT
+			var far := smoothstep(-20.0, 95.0, q.dot(ARM_DIR))
+			q -= ARM_DIR * maxf(q.dot(ARM_DIR), 0.0) * 0.16 * smoothstep(0.3, 0.6, arm)      # still short when it takes over from the real leg
+			pts.append(ARM_FOOT + q.rotated(arm * far) + Vector2(0, bob + chest_y))
+			uv.append(u)
+			if x < N and y < N:
+				var k := y * (N + 1) + x
+				idx.append_array([k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1])
+	var col := PackedColorArray()
+	col.resize(pts.size())
+	col.fill(Color.WHITE)
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), PAW_UP.get_rid())
 
 ## front legs: the top moves with the chest, the paw is placed by the controller (from the standing spot)
 func _front(sit: Array[Vector2], st: Array[Vector2], id: String) -> PackedVector2Array:

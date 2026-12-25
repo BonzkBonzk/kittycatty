@@ -10,10 +10,13 @@ const ACTIONS := {
 	"sit": preload("res://cat_actions/sit.gd"),
 	"doze": preload("res://cat_actions/doze.gd"),
 	"stand_up": preload("res://cat_actions/stand_up.gd"),
+	"sit_down": preload("res://cat_actions/sit_down.gd"),
 	"idle": preload("res://cat_actions/idle.gd"),
 	"stretch": preload("res://cat_actions/stretch.gd"),
 	"walk": preload("res://cat_actions/walk.gd"),
 	"meow": preload("res://cat_actions/meow.gd"),
+	"pet": preload("res://cat_actions/pet.gd"),
+	"refuse": preload("res://cat_actions/refuse.gd"),
 }
 const REST := {"sit": "sit", "stand": "idle"}
 
@@ -54,6 +57,10 @@ func play(name: String, at_once := false) -> void:
 func fits(name: String) -> bool:
 	return ACTIONS[name].new().from == act.to
 
+## the player touches the cat; false = the running action does not care
+func poke() -> bool:
+	return act.poke()
+
 func _begin(name: String) -> void:
 	now = name
 	act = ACTIONS[name].new()
@@ -62,9 +69,13 @@ func _begin(name: String) -> void:
 
 func step(d: float) -> void:
 	clock += d
+	if now == "walk":
+		d *= cat.mine.pace         # a kitten trots, an old cat takes its time; the paws still move exactly with the floor
 	t += d
 	if act.loop:
-		if not queue.is_empty():
+		if act.over():
+			_next()
+		elif not queue.is_empty():
 			act.stop()
 			if act.at_rest():
 				_next()
@@ -98,7 +109,7 @@ func _show(o: Dictionary) -> void:
 	cat.bow = o.bow
 	cat.tail_bow = o.tail_bow
 	cat.breath = still * (0.5 - 0.5 * cos(TAU * clock / 2.8))
-	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15))
+	cat.tail_wag = 0.10 * sin(TAU * clock / 2.6) * still + 0.16 * o.amp * sin(TAU * (o.cyc - 0.15)) + o.get("wag", 0.0)
 	cat.blink = false
 	var awake: float = (1.0 - smoothstep(0.05, 0.4, o.lid)) * (1.0 - smoothstep(0.0, 0.2, o.yawn)) * (1.0 - o.sleepy) * lively      # a sleepy cat does not look around
 	var calm: float = awake * (1.0 - o.bow) * lerpf(1.0, 0.5, o.amp)
@@ -107,6 +118,12 @@ func _show(o: Dictionary) -> void:
 	cat.shut = _blink(c) * awake * (1.0 - o.happy) * (1.0 - smoothstep(0.0, 0.2, o.bow))
 	cat.ear_l = _ear(c, -1) + (o.ears + o.droop) / 0.17      # ears: + = both go back; droop: + = both sink to the sides
 	cat.ear_r = _ear(c, 1) - (o.ears - o.droop) / 0.17
+	cat.ear_flat = o.get("flat", 0.0)
+	cat.swat = o.get("swat", 0.0)
+	cat.arm = o.get("arm", 0.0)
+	cat.fluff = o.get("fluff", 0.0)
+	cat.lean = o.get("lean", 0.0)
+	cat.hold = o.get("hold", 0.0)
 	cat.new_face = o.face
 	cat.new_face.open *= 1.0 - cat.shut
 	cat.happy = o.happy
@@ -119,7 +136,7 @@ func _show(o: Dictionary) -> void:
 	cat.fx = o.fx
 	cat.head_rot = o.head_rot + _look(c - 0.12, 2, 0.5) * calm
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
-	speed = o.speed
+	speed = o.speed * (cat.mine.pace if now == "walk" else 1.0)
 	cat.refresh()
 
 ## where the look is at second c; col = column of LOOKS, take = how long a change takes

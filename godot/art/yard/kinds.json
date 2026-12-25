@@ -1,0 +1,574 @@
+{
+ "bush1": {
+  "layer": "stand",
+  "block": [
+   76,
+   30
+  ],
+  "hide": {
+   "x": 0,
+   "y": -34,
+   "shows": "ears"
+  },
+  "at": [
+   -95.6,
+   -113.2
+  ],
+  "at_s": [
+   -84.8,
+   -15.6
+  ],
+  "at_b": [
+   -72.0,
+   -127.6
+  ]
+ },
+ "bush2": {
+  "layer": "stand",
+  "block": [
+   72,
+   30
+  ],
+  "hide": {
+   "x": 0,
+   "y": -32,
+   "shows": "ears"
+  },
+  "at": [
+   -87.6,
+   -116.0
+  ],
+  "at_s": [
+   -79.6,
+   -15.2
+  ],
+  "at_b": [
+   -69.2,
+   -123.2
+  ]
+ },
+ "bush3": {
+  "layer": "stand",
+  "block": [
+   72,
+   30
+  ],
+  "hide": {
+   "x": 0,
+   "y": -32,
+   "shows": "ears"
+  },
+  "at": [
+   -86.0,
+   -106.8
+  ],
+  "at_s": [
+   -79.6,
+   -14.8
+  ],
+  "at_b": [
+   -70.8,
+   -127.2
+  ]
+ },
+ "bush4": {
+  "layer": "stand",
+  "block": [
+   76,
+   30
+  ],
+  "hide": {
+   "x": 0,
+   "y": -32,
+   "shows": "ears"
+  },
+  "at": [
+   -93.2,
+   -116.0
+  ],
+  "at_s": [
+   -84.8,
+   -15.2
+  ],
+  "at_b": [
+   -73.2,
+   -123.6
+  ]
+ },
+ "bush5": {
+  "layer": "stand",
+  "block": [
+   70,
+   28
+  ],
+  "hide": {
+   "x": 0,
+   "y": -30,
+   "shows": "ears"
+  },
+  "at": [
+   -82.4,
+   -104.0
+  ],
+  "at_s": [
+   -76.8,
+   -14.4
+  ],
+  "at_b": [
+   -62.0,
+   -114.8
+  ]
+ },
+ "tree": {
+  "layer": "stand",
+  "fixed": true,
+  "block": [
+   48,
+   16
+  ],
+  "hide": {
+   "x": 0,
+   "y": -24,
+   "shows": "tail"
+  },
+  "at": [
+   -212.0,
+   -511.6
+  ],
+  "at_s": [
+   -126.8,
+   -32.0
+  ]
+ },
+ "swing": {
+  "layer": "stand",
+  "fixed": true,
+  "sway": 1.2,
+  "pivot": -220,
+  "at": [
+   -51.2,
+   -220.8
+  ],
+  "at_s": [
+   -54.4,
+   -11.6
+  ]
+ },
+ "pond": {
+  "layer": "ground",
+  "fixed": true,
+  "block": [
+   205,
+   122,
+   122
+  ],
+  "water": [
+   190,
+   116
+  ],
+  "at": [
+   -208.8,
+   -130.0
+  ],
+  "at_s": [
+   -211.6,
+   -117.2
+  ]
+ },
+ "reeds": {
+  "layer": "stand",
+  "fixed": true,
+  "at": [
+   -24.4,
+   -113.6
+  ]
+ },
+ "clothesline": {
+  "layer": "stand",
+  "at": [
+   -189.2,
+   -212.0
+  ],
+  "at_s": [
+   -202.8,
+   -12.0
+  ]
+ },
+ "laundry": {
+  "layer": "stand",
+  "block": [
+   60,
+   13
+  ],
+  "hide": {
+   "x": 0,
+   "y": -16,
+   "shows": "half"
+  },
+  "at": [
+   -60.0,
+   -50.8
+  ],
+  "at_s": [
+   -66.8,
+   -18.8
+  ],
+  "at_b": [
+   -58.4,
+   -83.6
+  ]
+ },
+ "fruit": {
+  "layer": "stand",
+  "block": [
+   52,
+   22
+  ],
+  "hide": {
+   "x": 0,
+   "y": -24,
+   "shows": "half"
+  },
+  "at": [
+   -60.0,
+   -75.6
+  ],
+  "at_s": [
+   -66.8,
+   -18.8
+  ]
+ },
+ "flowerbed": {
+  "layer": "stand",
+  "block": [
+   136,
+   56
+  ],
+  "at": [
+   -136.0,
+   -85.6
+  ],
+  "at_s": [
+   -132.4,
+   -8.4
+  ]
+ },
+ "pot_cream": {
+  "layer": "stand",
+  "block": [
+   28,
+   12
+  ],
+  "at": [
+   -36.4,
+   -88.4
+  ],
+  "at_s": [
+   -32.0,
+   -16.0
+  ]
+ },
+ "pot_pink": {
+  "layer": "stand",
+  "block": [
+   28,
+   12
+  ],
+  "at": [
+   -33.6,
+   -87.2
+  ],
+  "at_s": [
+   -32.0,
+   -16.0
+  ]
+ },
+ "can": {
+  "layer": "stand",
+  "block": [
+   36,
+   12
+  ],
+  "at": [
+   -44.0,
+   -56.8
+  ],
+  "at_s": [
+   -34.4,
+   -13.2
+  ]
+ },
+ "veg": {
+  "layer": "ground",
+  "block": [
+   166,
+   182
+  ],
+  "at": [
+   -170.0,
+   -181.2
+  ],
+  "at_s": [
+   -148.4,
+   -88.8
+  ]
+ },
+ "sign": {
+  "layer": "stand",
+  "block": [
+   8,
+   6
+  ],
+  "at": [
+   -36.4,
+   -81.2
+  ],
+  "at_s": [
+   -21.6,
+   -12.0
+  ]
+ },
+ "litter": {
+  "layer": "stand",
+  "block": [
+   52,
+   24
+  ],
+  "keep": true,
+  "at": [
+   -47.2,
+   -56.4
+  ],
+  "at_s": [
+   -55.6,
+   -18.8
+  ]
+ },
+ "food": {
+  "layer": "stand",
+  "block": [
+   28,
+   12
+  ],
+  "keep": true,
+  "at": [
+   -29.2,
+   -29.2
+  ]
+ },
+ "yarn": {
+  "layer": "stand",
+  "block": [
+   22,
+   12
+  ],
+  "at": [
+   -22.4,
+   -40.4
+  ],
+  "at_s": [
+   -22.0,
+   -16.0
+  ]
+ },
+ "deck": {
+  "layer": "ground",
+  "fixed": true,
+  "at": [
+   -190.8,
+   -4.0
+  ],
+  "at_s": [
+   -195.6,
+   -23.2
+  ]
+ },
+ "fence": {
+  "layer": "ground",
+  "fixed": true,
+  "at": [
+   -0.8,
+   -108.0
+  ],
+  "at_s": [
+   -0.8,
+   -16.4
+  ]
+ },
+ "stone1": {
+  "layer": "ground",
+  "at": [
+   -36.8,
+   -18.4
+  ],
+  "at_s": [
+   -40.4,
+   -0.4
+  ]
+ },
+ "stone2": {
+  "layer": "ground",
+  "at": [
+   -34.4,
+   -18.8
+  ],
+  "at_s": [
+   -36.4,
+   -1.2
+  ]
+ },
+ "stone3": {
+  "layer": "ground",
+  "at": [
+   -31.2,
+   -17.6
+  ],
+  "at_s": [
+   -32.0,
+   -2.0
+  ]
+ },
+ "tuft1": {
+  "layer": "ground",
+  "at": [
+   -14.0,
+   -20.4
+  ]
+ },
+ "tuft2": {
+  "layer": "ground",
+  "at": [
+   -12.0,
+   -18.0
+  ]
+ },
+ "grass3": {
+  "layer": "ground",
+  "at": [
+   -28.0,
+   -18.0
+  ]
+ },
+ "grass4": {
+  "layer": "ground",
+  "at": [
+   -40.4,
+   -17.6
+  ]
+ },
+ "grass5": {
+  "layer": "ground",
+  "at": [
+   -43.6,
+   -19.6
+  ]
+ },
+ "daisy_cream": {
+  "layer": "ground",
+  "at": [
+   -12.0,
+   -32.0
+  ]
+ },
+ "daisy_pink": {
+  "layer": "ground",
+  "at": [
+   -12.0,
+   -32.0
+  ]
+ },
+ "leaf_green": {
+  "layer": "ground",
+  "at": [
+   -1.2,
+   -3.2
+  ],
+  "at_s": [
+   -3.6,
+   1.2
+  ]
+ },
+ "leaf_gold": {
+  "layer": "ground",
+  "at": [
+   -1.2,
+   -9.6
+  ],
+  "at_s": [
+   -3.6,
+   1.2
+  ]
+ },
+ "back_round": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -91.6,
+   -220.8
+  ]
+ },
+ "back_oval": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -52.4,
+   -265.6
+  ]
+ },
+ "back_cone": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -68.0,
+   -205.6
+  ]
+ },
+ "back_pop": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -59.6,
+   -216.4
+  ]
+ },
+ "back_twin": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -94.4,
+   -212.0
+  ]
+ },
+ "back_flower": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -72.8,
+   -195.2
+  ]
+ },
+ "back_low1": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -102.0,
+   -87.6
+  ]
+ },
+ "back_low2": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -80.0,
+   -70.8
+  ]
+ },
+ "back_low3": {
+  "layer": "back",
+  "fixed": true,
+  "at": [
+   -116.0,
+   -71.2
+  ]
+ }
+}
