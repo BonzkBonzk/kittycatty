@@ -104,6 +104,18 @@ if any(f.get('bowl') for f in fr):
         if u < .97: far[k] = x - x0 - 205 * max(u, 0); lng[k] = b - b0 - 135 * max(u, 0)
     k = max(far, key=lambda k: abs(far[k])); say(abs(far[k]) < 25, '头离身体', f'最多离开 {far[k]:.0f}（第 {k} 帧，上限 25）')
     k = max(lng, key=lng.get); say(lng[k] < 30, '屁股到头被拉长', f'最多长出 {lng[k]:.0f}（第 {k} 帧，上限 30）')
+# 屁股外框线（用户看出来的毛病：累累走时尾巴垂下来，尾巴根那段空的线露出来）：沿着背到脚跟一点一点看，没被尾巴、头盖住的地方都要有线
+def broken(f, i):
+    z, cx, cy = f['cam']; ox, oy, s = f['at']; r = P(f['cat']['rump']); tail = np.float32(P(f['cat']['tail']))
+    r = r[int(len(r) * .12):]; run = worst = 0
+    for a, b in zip(r, r[1:]):
+        x, y = int((b[0] * s + ox - cx) * z + i.shape[1] / 2), int((b[1] * s + oy - cy) * z + i.shape[0] / 2); w = max(2, round(9 * z))
+        hid = cv2.pointPolygonTest(tail, tuple(map(float, b)), True) > -10
+        v = i[max(y - w, 0):y + w + 1, max(x - w, 0):x + w + 1, 0]
+        run = 0 if hid or v.size == 0 or v.min() < 142 else run + np.hypot(*(b - a)); worst = max(worst, run)
+    return worst
+br = [(broken(f, im[k - 1]), k - 1) for k, f in enumerate(ALLF) if 0 < k <= len(im) and f.get('by', 'cat') == 'cat' and f.get('seen', True) and 'cam' in f and 'tail' in f['cat']]
+m_ = max(br, default=(0, 0)); say(m_[0] < 12, '屁股外框线', f'最长断 {m_[0]:.0f}（第 {m_[1]} 格，上限 12）')
 sp = [i for i in range(1, len(d) - 1) if d[i] > 1.7 * max(d[i-1], d[i+1]) + .6]
 say(not sp, '跳帧', f'{sp or "没有"}')
 # 眼睛：闭着的眼（一条线）要跟两只眼的连线同方向，两只眼不能各歪各的；也不能一闭一开地乱闪

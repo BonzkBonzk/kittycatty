@@ -84,6 +84,7 @@ const BLANK := {CurveArt.HEAD: preload("res://art/curve/c_head_blank.png"), Curv
 const NECK := Vector2(690, 480)         # the head turns around this point
 const NOSE := Vector2(814.5, 342)
 const FAR := Color(0.965, 0.935, 0.90)
+const BACK_GAP: Texture2D = preload("res://art/curve/p_back_gap.png")      # tools/curve/back_gap.py
 const TAIL_I := 5                       # the tail hangs on this point of the back line
 
 # The outlines of the three key poses are the user's own drawing (curve_art.gd): _PTS = standing, _SIT_PTS, _BOW_PTS.
@@ -621,6 +622,7 @@ func _draw() -> void:
 		for i in tl.size():
 			tl[i] += (thin[i] - thin[tl.size() - 1 - i]) * 0.17 * fluff * sin(PI * i / (tl.size() - 1.0))
 	var tc := _smooth(tl)
+	report["tail"] = Array(tc)
 	_fill(tc, fill)
 	_pose_strip(tl, [art.TAIL, art.TAIL_U, art.TAIL_IN], [art.TAIL_SIT, art.TAIL_SIT_U, art.TAIL_SIT_IN], [art.TAIL_BOW, art.TAIL_BOW_U, art.TAIL_BOW_IN], 1.0 - smoothstep(0.15, 0.85, tail_p), smoothstep(0.15, 0.85, tail_bow), 0.03, 0.02)
 
@@ -646,6 +648,8 @@ func _draw() -> void:
 		var out := Vector2(mine.soft, 0)
 		draw_polygon(PackedVector2Array([a, b, b + out, a + out]), PackedColorArray([fill, Color(fill, 0.6), Color(fill, 0.0), Color(fill, 0.0)]))
 	_pose_strip(back, [art.BACK, art.BACK_U, art.BACK_IN], [art.BACK_SIT, art.BACK_SIT_U, art.BACK_SIT_IN], [art.BACK_BOW, art.BACK_BOW_U, art.BACK_BOW_IN], _w_sit(), _w_low(), 0.0 if new_face.is_empty() else 0.05, mine.crease)
+	if art == CurveArt:       # the line is open where the raised tail grows out: close it when the tail hangs
+		_strip(back, BACK_GAP, art.BACK_U, art.BACK_IN, 0.0, 0.0, minf(1.0, 2.0 - 2.0 * maxf(_w_sit(), _w_low())) * (1.0 - smoothstep(0.8, 1.0, tail_p)))
 
 	# ---- near front leg, head ----
 	_leg(ln.FN, "FN", false)
