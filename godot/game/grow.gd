@@ -60,9 +60,18 @@ static func care_more() -> float:
 			sum += g.tend[day]
 	return minf(1.0, sum / GrowTable.CARE_DAYS) * GrowTable.CARE_MORE
 
-## 铲一坨原本几个金币 → 加成之后几个（有小数，零头由 GameSave.d.frac 存着）
+## 铲一坨原本几个金币 → 算上几只猫和照顾加成之后几个（有小数，零头由 GameSave.d.frac 存着）
 static func scoop_coins(base: float) -> float:
-	return base * (1.0 + care_more())
+	var cats := clampi(GameSave.d.cats.size(), 1, GrowTable.CAT_MOST)
+	return base * (1.0 + GrowTable.CAT_MORE * (cats - 1)) * (1.0 + care_more())
+
+## 现在用哪一把铲子：GrowTable.SHOVEL 的其中一行 {name, carry, wide, dig}
+static func shovel() -> Dictionary:
+	var best := 0
+	for i in range(1, GrowTable.SHOVEL.size()):
+		if open_for("shovel%d" % i):
+			best = i
+	return GrowTable.SHOVEL[best]
 
 ## 签到：今天第一次叫才有，不给经验。
 ## 回传 {coins, item 签满送到的装饰（没有就是 {}）, cell 今天签的是第几格（0 = 没有签到）, ask, week}；今天签过了就是 0 和 {}

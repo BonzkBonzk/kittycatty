@@ -29,14 +29,17 @@ static func fill(agreed: int) -> Dictionary:
 	return {"ok": true, "coins": agreed}
 
 # ---- 里面 ----
-## 几只猫取平均，所以养多不会变穷；胖猫吃得多，贵一点
+## 吃最多的那只算全部，其他只收一部分，所以养多会多花，但不会养不起
 static func _cost() -> int:
-	var cats: Dictionary = GameSave.d.cats
+	var each := []
+	for c: Variant in GameSave.d.cats.values():
+		var body: Variant = c.get("body", "mid") if c is Dictionary else "mid"
+		each.append(GrowTable.FOOD.get(body, GrowTable.FOOD.mid))
+	each.sort()
 	var sum := 0.0
-	for id: Variant in cats:
-		var body: Variant = cats[id].get("body", "mid") if cats[id] is Dictionary else "mid"
-		sum += GrowTable.FOOD.get(body, GrowTable.FOOD.mid)
-	return roundi(sum / maxi(1, cats.size()))
+	for i in each.size():
+		sum += each[i] * (1.0 if i == each.size() - 1 else GrowTable.FOOD_NEXT)
+	return ceili(sum)
 
 ## 上次补满的时间。手机时间往回调就当作刚补满，不会卡几年
 static func _at() -> int:

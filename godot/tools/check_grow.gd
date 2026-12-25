@@ -61,6 +61,7 @@ func _init() -> void:
 	jobs()
 	caring()
 	bowl()
+	more_cats()
 	late()
 	broken()
 	G.all_ready = false
@@ -77,7 +78,7 @@ func table() -> void:
 				wrong.append("%s：%s 是空的或重复" % [it.get("name"), key])
 		if not it.get("at") is int or it.at < 2 or it.at < last:
 			wrong.append("%s：等级不对，或没有照等级排" % it.name)
-		if not it.kind in ["box", "litter", "way", "deco", "place"] or (G.sells(it) and not GrowTable.PRICE.has(it.get("tier"))):
+		if not it.kind in ["box", "litter", "shovel", "way", "deco", "place"] or (G.sells(it) and not GrowTable.PRICE.has(it.get("tier"))):
 			wrong.append("%s：kind 或 tier 不认识" % it.name)
 		if not it.get("on", "neck") in ["neck", "head", "face", "body"]:
 			wrong.append("%s：on 不认识" % it.name)
@@ -312,7 +313,7 @@ func gifts() -> void:
 	r = week()
 	ok("  签满给 50 金币", r.item.is_empty() and r.coins == 50)
 	G.all_ready = false
-	at(99)
+	at(200)
 	r = week()
 	ok("还没做好的不送，签满也是 50 金币", r.item.is_empty() and r.coins == 50)
 	G.all_ready = true
@@ -691,7 +692,7 @@ func bowl() -> void:
 		for i in list.size():
 			S.d.cats["c%d" % i] = {"body": list[i]}
 		bill.append(B.price())
-	ok("饭盆：瘦 6、胖 8；5 只跟 1 只一样，胖加中 7；不认识的体型当适中", bill == [6, 8, 6, 7, 6])
+	ok("饭盆：瘦 6、胖 8；5 只 18（不是 30），胖加中 11；不认识的体型当适中", bill == [6, 8, 18, 11, 6])
 	var out := []
 	for love in [0.0, 100.0]:
 		S.d.cats = {"c1": {"body": "mid", "love": love}}
@@ -720,6 +721,33 @@ func bowl() -> void:
 		B.empty()
 		if B.empty():
 			ok("  坏掉的时间：%s" % junk, false)
+
+func more_cats() -> void:
+	at(30)
+	var got := []
+	for n in [0, 1, 2, 5, 50]:
+		S.d.cats = {}
+		for i in n:
+			S.d.cats["c%d" % i] = {"body": "mid", "love": i * 20.0}
+		got.append(snappedf(G.scoop_coins(2.0), 0.01))
+	ok("几只猫：每坨变贵，5 只约 3.8 倍，再多也不会涨", str(got) == "[2.0, 2.0, 3.4, 7.6, 7.6]")
+	var act := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("tier", "") == "act").map(GrowTable.price)
+	ok("猫会用的：等级越高越贵，从 500 到 900", act[0] == 500 and act[-1] == 900 and range(1, act.size()).all(func(i: int) -> bool: return act[i] >= act[i - 1]))
+	ok("  普通和衣服不涨价", GrowTable.LIST.all(func(it: Dictionary) -> bool: return not it.get("tier", "") in ["plain", "clothes"] or GrowTable.price(it) == GrowTable.PRICE[it.tier]))
+	var names := []
+	for lv in [1, 23, 24, 47, 48, 500]:
+		at(lv)
+		names.append(G.shovel().name)
+	ok("铲子：升到就自动换，不会换回小的", names == ["小铲子", "小铲子", "宽口铲", "宽口铲", "长柄铲", "长柄铲"])
+	ok("  一把比一把好，不用买，也不会多给金币", range(1, 3).all(func(i: int) -> bool: return GrowTable.SHOVEL[i].carry > GrowTable.SHOVEL[i - 1].carry and GrowTable.SHOVEL[i].wide > GrowTable.SHOVEL[i - 1].wide and GrowTable.SHOVEL[i].dig < GrowTable.SHOVEL[i - 1].dig) and G.why_not("shovel1") == "none" and not GrowTable.SHOVEL[2].has("coins"))
+	G.all_ready = false
+	ok("  图还没接好：还是小铲子", G.shovel().name == "小铲子")
+	G.all_ready = true
+	ok("表：可以买的刚好 100 样", GrowTable.LIST.filter(G.sells).size() == 100)
+	ok("表：衣服从 20 几级就有，不会同一级开两件", _clothes().min() < 30 and _clothes().all(func(l: int) -> bool: return _clothes().count(l) == 1))
+
+func _clothes() -> Array:
+	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("tier", "") == "clothes").map(func(it: Dictionary) -> int: return it.at)
 
 func late() -> void:
 	fresh()
@@ -797,7 +825,7 @@ func shop() -> void:
 	ok("目标：买了就自动拿掉", G.buy("cushion") and G.goal().is_empty())
 	reopen()
 	ok("买的东西重开还在，金币对", G.has("cushion") and S.d.coins == 600 - GrowTable.PRICE.act)
-	at(80, 1000000)
+	at(200, 1000000)
 	for it in GrowTable.LIST:
 		if G.sells(it):
 			G.buy(it.id)
@@ -808,7 +836,7 @@ func preview() -> void:
 	at(5)
 	var a := G.ahead(3)
 	ok("预告：接下来三次解锁", a.map(func(x: Dictionary) -> int: return x.level) == [6, 8, 10] and a[0].away == 1 and ids(a[0].items) == ["litter1", "cushion"])
-	at(99)
+	at(200)
 	ok("预告：表走完就是空的，不会坏", G.ahead().is_empty())
 	at(6)
 	ok("新东西：解锁了还没看的", ids(G.news()) == ["box1", "crate", "fish_feed", "goldfish", "litter1", "cushion"])

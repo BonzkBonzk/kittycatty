@@ -3,7 +3,7 @@ extends SceneTree
 ##   godot4 --headless --path godot --script res://tools/grow_sim.gd -- --all
 ## 当作每样东西都做好了；晚上 9 点来，便宜的先买。铲屎的金币用 GrowTable.POOP（合并时才放进 ShopItems）
 static var days := 171
-const SEEDS := 5
+static var seeds := 5
 
 ## every = 几天来一次，或一星期里哪几天不来 [4]、[3, 5]；jobs = 每次做几个任务；补做的事都会做完
 static var mends := false                                # 断了、钱够、有东西送，就补签
@@ -11,6 +11,9 @@ static var quiet := false
 static var body := "mid"
 static var food := true                                 # 要不要付猫粮
 static var trick := false                              # 买完东西后先补猫粮、再领今天的金币，看能省多少
+## 假设第几级有几只猫（设计没写什么时候来第几只，只说能专心照顾 1 到 3 只）
+const CATS := {20: 2, 35: 3, 50: 4, 65: 5}
+static var many := true
 static var good := true                                 # 猫照顾得好不好（吃饱、干净、体型适中）
 
 func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
@@ -24,7 +27,7 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 	S.d = S.fresh()
 	S.d.cats = {"c1": {"body": body}}
 	CatBowl.empty()
-	var out := {"lv": {}, "new": [], "buy": {}, "idle": 0, "most": 0, "earn": 0, "acts": 0, "visits": 0, "last": 1, "at30": [], "weeks": [], "free": 0, "mend": 0, "worth": 0, "food": 0, "gratis": 0}
+	var out := {"lv": {}, "new": [], "buy": {}, "idle": 0, "most": 0, "earn": 0, "acts": 0, "visits": 0, "last": 1, "at30": [], "weeks": [], "free": 0, "mend": 0, "worth": 0, "food": 0, "gratis": 0, "net": [0]}
 	var pile := 1
 	var frac := 0.0
 	var spent := 0
@@ -35,6 +38,11 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 		if (every is Array and (day - 1) % 7 + 1 in every) or (every is int and (day - 1) % every != 0):
 			continue
 		out.visits += 1
+		if many:
+			for from: int in CATS:
+				if G.level() >= from:
+					for i in range(S.d.cats.size(), CATS[from]):
+						S.d.cats["c%d" % (i + 1)] = {"body": body}
 		out.acts += pile + 4                              # 摸、喂、玩、铲完
 		var fresh := false
 		if trick:
@@ -78,6 +86,8 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 		if not trick:
 			spent += _feed(out)
 		out.earn = int(S.d.coins) + spent
+		out.net.resize(day + 1)
+		out.net[day] = out.earn - out.food
 		if G.card().full:
 			out.weeks.append(G.week())
 		if day <= 30 * 5:
@@ -122,7 +132,7 @@ func mid(list: Array) -> int:
 	return int(list[list.size() / 2]) if not list.is_empty() else 0
 
 func show(title: String, every: Variant, jobs: int) -> void:
-	var all := range(SEEDS).map(func(i: int) -> Dictionary: return run(every, jobs, i))
+	var all := range(seeds).map(func(i: int) -> Dictionary: return run(every, jobs, i))
 	var m := func(f: Callable) -> int: return mid(all.map(f))
 	var visits: int = all[0].visits
 	var coin: int = m.call(func(o: Dictionary) -> int: return o.earn)
@@ -143,10 +153,14 @@ func show(title: String, every: Variant, jobs: int) -> void:
 		for part: Array in [["头 4 张卡", 0, 4], ["第 8 到 11 张", 7, 11], ["第 20 到 23 张", 19, 23]]:
 			var w: Array = all[0].weeks.slice(part[1], part[2])
 			print("  签满一张卡平均赚（", part[0], "）：", ", ".join([["共", "total"], ["签到", "login"], ["铲屎", "scoop"], ["任务", "jobs"], ["升级送", "level"]].map(func(k: Array) -> String: return "%s %d" % [k[0], w.reduce(func(x: int, o: Dictionary) -> int: return x + o[k[1]], 0) / maxi(1, w.size())])))
+		print("  猫会用的（几级解锁、多少钱、照那时候赚的扣掉猫粮要存几天）：", ", ".join(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("tier", "") == "act" and all[0].lv.has(it.at)).map(func(it: Dictionary) -> String:
+			var d: int = clampi(all[0].lv[it.at], 8, days - 15)
+			return "%s %d级 %d %.1f天" % [it.name, it.at, GrowTable.price(it), GrowTable.price(it) / (float(all[0].net[d + 14] - all[0].net[maxi(1, d - 7)]) / (d + 14 - maxi(1, d - 7)))])))
+		print("  买光：第 ", all[0].buy.values().max() if GrowTable.LIST.filter(YardGrow.sells).size() == all[0].buy.size() else "还没", " 天；共拿到 ", all[0].buy.size(), " 样")
 		print("  第几天买到：", ", ".join(GrowTable.LIST.filter(YardGrow.sells).map(func(it: Dictionary) -> String: return "%s %s" % [it.name, str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0))).replace("0", "还没") if m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)) == 0 else str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)))])))
 
-## 参数：--long 看 400 天  --act 第 7 天送连互动档  --all 也看隔几天来的
-##       --bad 猫照顾不好  --fat 胖猫  --nofood 不付猫粮  --trick 先补猫粮再领金币  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
+## 参数：--long 看 450 天  --act 第 7 天送连互动档  --all 也看隔几天来的
+##       --bad 猫照顾不好  --one 一直只有 1 只猫  --fat 胖猫  --nofood 不付猫粮  --trick 先补猫粮再领金币  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
 ## 补签划不划算：平均一个月（头 5 个月）
 func compare() -> void:
 	quiet = true
@@ -164,9 +178,11 @@ func _init() -> void:
 	if "--act" in arg:
 		GrowTable.LOGIN_GIFT = ["first", "plain", "act"]
 	if "--long" in arg:
-		days = 401
+		days = 451
+		seeds = 1
 	good = not "--bad" in arg
 	body = "fat" if "--fat" in arg else "mid"
+	many = not "--one" in arg
 	food = not "--nofood" in arg
 	trick = "--trick" in arg
 	if "--mend" in arg:

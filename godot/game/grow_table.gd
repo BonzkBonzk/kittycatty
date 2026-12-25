@@ -29,7 +29,8 @@ const CARE_DAYS := 3
 const CARE_MORE := 0.3
 
 # ---- 猫粮：饭盆空了点一下补满（game/bowl.gd） ----
-const FOOD := {"thin": 6, "mid": 6, "fat": 8}                  # 补一盆多少，照体型；几只猫取平均
+const FOOD := {"thin": 6, "mid": 6, "fat": 8}                  # 补一盆多少，照体型；第二只起只收 FOOD_NEXT
+const FOOD_NEXT := 0.5                                          # 大包比较便宜，所以养多几只也付得起
 const BOWL_HOURS := 20                                          # 一盆吃多久。比一天短一点，每天差不多时间来才会刚好空
 
 # ---- 任务：想多玩一下的人，多赚一点金币。不给经验 ----
@@ -65,12 +66,27 @@ const JOBS: Array[Dictionary] = [
 const PRICE := {
 	"first": 80,          # 头两样，很快买得到
 	"plain": 300,         # 摆着看、戴着
-	"act": 500,           # 猫会去用、要特别动作
+	"act": 500,           # 猫会去用、要特别动作。这是开始的价钱，等级越高越贵，看下面 ACT_UP
 	"clothes": 500,       # 整件衣服，每个姿势和体型都要画
 	"place": 2500,        # 整个庭院
 }
 
-## 每样东西。at = 几级；kind：box / litter 升到就自动换上，way = 新玩法，deco = 装饰、place = 庭院（这两种用金币买）
+## 猫会用的东西：几级（含）以上解锁的卖多少。猫多了赚得也多，所以慢慢涨，存一样都差不多久
+const ACT_UP := {24: 600, 38: 700, 52: 800, 68: 900}
+
+# ---- 铲子：跟盆和砂一样，升到就自动换。只省力气，不会多给金币 ----
+## carry = 比猫砂的 carry 多装几坨；wide = 左右多远碰得到便便（点）；dig = 要划的距离乘以多少
+const SHOVEL: Array[Dictionary] = [
+	{"name": "小铲子", "carry": 0, "wide": 48.0, "dig": 1.0},
+	{"name": "宽口铲", "carry": 1, "wide": 64.0, "dig": 0.85},
+	{"name": "长柄铲", "carry": 2, "wide": 80.0, "dig": 0.7},
+]
+
+# ---- 几只猫。大便不会变多（太多不好看），是每坨变贵 ----
+const CAT_MORE := 0.7                                           # 多一只，每坨多几成
+const CAT_MOST := 5                                             # 算到几只为止
+
+## 每样东西。at = 几级；kind：box / litter / shovel 升到就自动换上，way = 新玩法，deco = 装饰、place = 庭院（这两种用金币买）
 ## 要加新的，照样子写一行，放在同等级附近就好；写错了 check_grow 会说哪一行。on = 戴在猫的哪里（neck / head / face / body），没有就是摆在庭院
 ## tier = 上面哪一档；要单独定价就多写 "price"。ready = 图、动作、画面都接好了；false 的不会显示，也不能买
 static var LIST: Array[Dictionary] = [
@@ -96,10 +112,10 @@ static var LIST: Array[Dictionary] = [
 	{"id": "collar", "name": "铃铛项圈", "at": 20, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "走路会叮铃响"},
 	{"id": "box3", "name": "木边大盆", "at": 22, "kind": "box", "ready": true},
 	{"id": "tent", "name": "小帐篷", "at": 22, "kind": "deco", "tier": "act", "ready": false, "say": "猫会钻进去，只露出头"},
-	{"id": "chime", "name": "风铃", "at": 24, "kind": "deco", "tier": "plain", "ready": false, "say": "点一下会响，猫会抬头看"},
 	{"id": "bandana", "name": "小领巾", "at": 24, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "绑在脖子上"},
+	{"id": "shovel1", "name": "宽口铲", "at": 24, "kind": "shovel", "ready": false},
 	{"id": "hide_seek", "name": "躲猫猫", "at": 26, "kind": "way", "ready": false},
-	{"id": "orange_tree", "name": "橘子树", "at": 26, "kind": "deco", "tier": "plain", "ready": false, "say": "结了小橘子，猫在树下休息"},
+	{"id": "vest", "name": "小背心", "at": 26, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "穿在身上"},
 	{"id": "litter3", "name": "香香砂", "at": 28, "kind": "litter", "ready": true},
 	{"id": "sunflower", "name": "向日葵", "at": 28, "kind": "deco", "tier": "plain", "ready": false, "say": "比猫还高，猫会坐在下面"},
 	{"id": "autumn", "name": "秋天的庭院", "at": 30, "kind": "place", "tier": "place", "ready": false, "say": "整个庭院换成秋天"},
@@ -109,36 +125,96 @@ static var LIST: Array[Dictionary] = [
 	{"id": "box4", "name": "猫厕所", "at": 35, "kind": "box", "ready": true},
 	{"id": "bow", "name": "蝴蝶结", "at": 35, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "戴在脖子上"},
 	{"id": "wood_fence", "name": "木栅栏", "at": 37, "kind": "deco", "tier": "plain", "ready": false, "say": "猫会躲在后面露出半只"},
-	{"id": "mailbox", "name": "信箱", "at": 37, "kind": "deco", "tier": "plain", "ready": false, "say": "点一下小旗会翘起来"},
+	{"id": "stripes", "name": "条纹上衣", "at": 37, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "蓝白一条一条"},
 	{"id": "brush", "name": "梳毛", "at": 40, "kind": "way", "ready": false},
 	{"id": "lamp", "name": "庭院小灯", "at": 40, "kind": "deco", "tier": "plain", "ready": false, "say": "晚上会亮"},
 	{"id": "litter4", "name": "云朵砂", "at": 42, "kind": "litter", "ready": true},
 	{"id": "umbrella", "name": "小雨伞", "at": 42, "kind": "deco", "tier": "act", "ready": false, "say": "下雨时猫会躲在下面"},
 	{"id": "paper_ball", "name": "丢纸球", "at": 44, "kind": "deco", "tier": "act", "ready": false, "say": "丢出去，猫会追"},
 	{"id": "scarf", "name": "围巾", "at": 44, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "软软的，戴在脖子上"},
-	{"id": "wreath", "name": "花环", "at": 46, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "戴在头上"},
 	{"id": "cat_grass", "name": "猫草盆", "at": 46, "kind": "deco", "tier": "act", "ready": false, "say": "猫会低头咬一咬"},
-	{"id": "roses", "name": "玫瑰花丛", "at": 48, "kind": "deco", "tier": "plain", "ready": false, "say": "猫会躲在后面"},
+	{"id": "cape", "name": "小披风", "at": 46, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "披在背上，跑起来会飘"},
 	{"id": "straw_hat", "name": "小草帽", "at": 48, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "戴在头上"},
+	{"id": "shovel2", "name": "长柄铲", "at": 48, "kind": "shovel", "ready": false},
 	{"id": "seaside", "name": "海边的庭院", "at": 50, "kind": "place", "tier": "place", "ready": false, "say": "整个庭院搬到海边"},
 	{"id": "bamboo", "name": "小竹子", "at": 50, "kind": "deco", "tier": "plain", "ready": false, "say": "风一吹就沙沙响"},
-	{"id": "maple", "name": "枫树", "at": 52, "kind": "deco", "tier": "plain", "ready": false, "say": "叶子红红的，会飘下来"},
-	{"id": "hammock", "name": "吊床", "at": 52, "kind": "deco", "tier": "act", "ready": false, "say": "猫会躺上去慢慢晃"},
-	{"id": "beanie", "name": "毛线帽", "at": 54, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "毛茸茸的，戴在头上"},
-	{"id": "bowl", "name": "新花色饭碗", "at": 54, "kind": "deco", "tier": "plain", "ready": false, "say": "换个样子吃饭"},
-	{"id": "wand", "name": "换样子的逗猫棒", "at": 56, "kind": "deco", "tier": "act", "ready": false, "say": "尾端是一条小鱼"},
-	{"id": "bridge", "name": "小拱桥", "at": 56, "kind": "deco", "tier": "plain", "ready": false, "say": "猫会走过去"},
-	{"id": "cabin", "name": "小木屋", "at": 58, "kind": "deco", "tier": "act", "ready": false, "say": "猫会进去睡觉"},
-	{"id": "glasses", "name": "圆眼镜", "at": 58, "kind": "deco", "tier": "plain", "on": "face", "ready": false, "say": "看起来很有学问"},
-	{"id": "vest", "name": "小背心", "at": 60, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "穿在身上"},
+	{"id": "beret", "name": "贝雷帽", "at": 52, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "歪歪地戴在头上"},
+	{"id": "moth_orchid", "name": "蝴蝶兰", "at": 52, "kind": "deco", "tier": "plain", "ready": false, "say": "花像一排小蝴蝶"},
+	{"id": "hoodie", "name": "连帽卫衣", "at": 54, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "后面有一顶小帽子"},
+	{"id": "crown", "name": "小皇冠", "at": 54, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "闪闪的小金冠"},
+	{"id": "violet", "name": "非洲紫罗兰", "at": 56, "kind": "deco", "tier": "plain", "ready": false, "say": "小小一盆，紫色的花"},
+	{"id": "bowl", "name": "新花色饭碗", "at": 56, "kind": "deco", "tier": "plain", "ready": false, "say": "换个样子吃饭"},
+	{"id": "overalls", "name": "牛仔背带裤", "at": 58, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "胸前有小口袋"},
+	{"id": "party_hat", "name": "生日帽", "at": 58, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "尖尖的，有一颗小毛球"},
+	{"id": "gerbera", "name": "非洲菊", "at": 60, "kind": "deco", "tier": "plain", "ready": false, "say": "大大一朵，颜色很亮"},
 	{"id": "sweater", "name": "毛衣", "at": 60, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "暖暖的"},
-	{"id": "raincoat", "name": "雨衣", "at": 62, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "下雨也不怕"},
-	{"id": "sailor", "name": "水手服", "at": 62, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "有一个大领子"},
-	{"id": "new_year", "name": "新年装", "at": 64, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "红红的，很热闹"},
+	{"id": "berry_hat", "name": "草莓帽", "at": 62, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "像顶着一颗草莓"},
+	{"id": "maple", "name": "枫树", "at": 62, "kind": "deco", "tier": "plain", "ready": false, "say": "叶子红红的，会飘下来"},
+	{"id": "beanie", "name": "毛线帽", "at": 64, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "毛茸茸的，戴在头上"},
+	{"id": "plaid", "name": "格子衬衫", "at": 64, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "红红的格子"},
+	{"id": "spider_plant", "name": "吊兰", "at": 66, "kind": "deco", "tier": "plain", "ready": false, "say": "长长的叶子垂下来"},
+	{"id": "hammock", "name": "吊床", "at": 66, "kind": "deco", "tier": "act", "ready": false, "say": "猫会躺上去慢慢晃"},
+	{"id": "frog_hat", "name": "青蛙帽", "at": 68, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "上面有两只圆眼睛"},
+	{"id": "air_plant", "name": "空气凤梨", "at": 68, "kind": "deco", "tier": "plain", "ready": false, "say": "不用土，挂着就能活"},
+	{"id": "dress", "name": "花裙子", "at": 70, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "走路裙摆会晃"},
+	{"id": "bee_ears", "name": "蜜蜂触角", "at": 70, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "走路会一晃一晃"},
+	{"id": "fittonia", "name": "网纹草", "at": 72, "kind": "deco", "tier": "plain", "ready": false, "say": "叶子上有细细的白网"},
+	{"id": "suit", "name": "小西装", "at": 72, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "今天有重要的事"},
+	{"id": "xmas_hat", "name": "圣诞帽", "at": 74, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "红红的，尾巴有小毛球"},
+	{"id": "calathea", "name": "孔雀竹芋", "at": 74, "kind": "deco", "tier": "plain", "ready": false, "say": "叶子像孔雀的羽毛"},
+	{"id": "bridge", "name": "小拱桥", "at": 76, "kind": "deco", "tier": "plain", "ready": false, "say": "猫会走过去"},
+	{"id": "chef_hat", "name": "厨师帽", "at": 76, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "高高鼓鼓的"},
+	{"id": "raincoat", "name": "雨衣", "at": 78, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "下雨也不怕"},
+	{"id": "peperomia", "name": "圆叶椒草", "at": 78, "kind": "deco", "tier": "plain", "ready": false, "say": "叶子圆圆厚厚的"},
+	{"id": "whale_hat", "name": "鲸鱼帽", "at": 80, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "头上趴着一只小鲸鱼"},
+	{"id": "pajamas", "name": "睡衣", "at": 80, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "印满小月亮"},
+	{"id": "snapdragon", "name": "金鱼草", "at": 82, "kind": "deco", "tier": "plain", "ready": false, "say": "花像一只只小金鱼"},
+	{"id": "bunny_ears", "name": "兔耳朵", "at": 82, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "长长的，软软垂下来"},
+	{"id": "pearls", "name": "珍珠项链", "at": 84, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "一颗一颗圆圆的"},
+	{"id": "puffer", "name": "羽绒外套", "at": 84, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "圆鼓鼓的，很暖"},
+	{"id": "roses", "name": "玫瑰花丛", "at": 86, "kind": "deco", "tier": "plain", "ready": false, "say": "猫会躲在后面"},
+	{"id": "wand", "name": "换样子的逗猫棒", "at": 86, "kind": "deco", "tier": "act", "ready": false, "say": "尾端是一条小鱼"},
+	{"id": "glasses", "name": "圆眼镜", "at": 88, "kind": "deco", "tier": "plain", "on": "face", "ready": false, "say": "看起来很有学问"},
+	{"id": "zinnia", "name": "百日菊", "at": 88, "kind": "deco", "tier": "plain", "ready": false, "say": "开很久都不谢"},
+	{"id": "bee_suit", "name": "小蜜蜂装", "at": 90, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "黄黑条纹，背后有小翅膀"},
+	{"id": "ribbon_tie", "name": "小领带", "at": 90, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "细细的一条"},
+	{"id": "cornflower", "name": "矢车菊", "at": 92, "kind": "deco", "tier": "plain", "ready": false, "say": "蓝蓝的，风一吹就摇"},
+	{"id": "dino", "name": "恐龙装", "at": 92, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "背上有一排小刺"},
+	{"id": "tie", "name": "领结", "at": 94, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "很正式的样子"},
+	{"id": "camellia", "name": "山茶花", "at": 94, "kind": "deco", "tier": "plain", "ready": false, "say": "花瓣一层一层"},
+	{"id": "chime", "name": "风铃", "at": 96, "kind": "deco", "tier": "plain", "ready": false, "say": "点一下会响，猫会抬头看"},
+	{"id": "lace", "name": "蕾丝领", "at": 96, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "一圈白白的花边"},
+	{"id": "sailor", "name": "水手服", "at": 98, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "有一个大领子"},
+	{"id": "hibiscus", "name": "大红花", "at": 98, "kind": "deco", "tier": "plain", "ready": false, "say": "红红的一大朵"},
+	{"id": "charm", "name": "平安符", "at": 100, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "挂着一个小布袋"},
+	{"id": "pumpkin", "name": "南瓜装", "at": 100, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "圆滚滚的橘色"},
+	{"id": "areca", "name": "散尾葵", "at": 102, "kind": "deco", "tier": "plain", "ready": false, "say": "叶子像羽毛一样散开"},
+	{"id": "flower_collar", "name": "小花项圈", "at": 102, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "绕着一圈小花"},
+	{"id": "banana", "name": "香蕉树", "at": 104, "kind": "deco", "tier": "plain", "ready": false, "say": "大叶子，猫在下面乘凉"},
+	{"id": "cabin", "name": "小木屋", "at": 104, "kind": "deco", "tier": "act", "ready": false, "say": "猫会进去睡觉"},
+	{"id": "melon", "name": "西瓜装", "at": 106, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "绿皮红肉"},
+	{"id": "shells", "name": "贝壳项链", "at": 106, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "海边捡来的贝壳"},
+	{"id": "orange_tree", "name": "橘子树", "at": 108, "kind": "deco", "tier": "plain", "ready": false, "say": "结了小橘子，猫在树下休息"},
+	{"id": "wreath", "name": "花环", "at": 108, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "戴在头上"},
+	{"id": "xmas_suit", "name": "圣诞装", "at": 110, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "红衣白边"},
+	{"id": "coconut", "name": "椰子树", "at": 110, "kind": "deco", "tier": "plain", "ready": false, "say": "高高的，海边的感觉"},
+	{"id": "shades", "name": "墨镜", "at": 112, "kind": "deco", "tier": "plain", "on": "face", "ready": false, "say": "看起来很酷"},
+	{"id": "new_year", "name": "新年装", "at": 112, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "红红的，很热闹"},
+	{"id": "strawberry", "name": "草莓盆栽", "at": 114, "kind": "deco", "tier": "plain", "ready": false, "say": "结了几颗小草莓"},
+	{"id": "mailbox", "name": "信箱", "at": 114, "kind": "deco", "tier": "plain", "ready": false, "say": "点一下小旗会翘起来"},
+	{"id": "ear_flower", "name": "耳边小花", "at": 116, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "别在耳朵旁边"},
+	{"id": "baju", "name": "马来传统装", "at": 116, "kind": "deco", "tier": "clothes", "on": "body", "ready": false, "say": "过节穿的，腰间围一条布"},
+	{"id": "xmas_tree", "name": "圣诞树", "at": 118, "kind": "deco", "tier": "plain", "ready": false, "say": "挂满小灯和小球"},
+	{"id": "star_clip", "name": "星星发夹", "at": 118, "kind": "deco", "tier": "plain", "on": "head", "ready": false, "say": "亮亮的一颗星"},
 ]
 
 static func need(level: int) -> int:
 	return NEED[level - 1] if level <= NEED.size() else NEED_LAST
 
 static func price(it: Dictionary) -> int:
-	return int(it.get("price", PRICE.get(it.get("tier", ""), 0)))
+	var out := int(it.get("price", PRICE.get(it.get("tier", ""), 0)))
+	if it.get("tier", "") == "act" and not it.has("price"):
+		for from: int in ACT_UP:
+			if it.at >= from:
+				out = ACT_UP[from]
+	return out
