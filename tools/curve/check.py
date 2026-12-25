@@ -99,7 +99,7 @@ def eyes(i):
     return o
 ey = [eyes(i) for i in im]
 # 新脸（cat_face.gd）：睁多大、嘴张多大由动作直接写出来，不用猜。半闭眼不是一条线、张开的嘴会被当成眼，所以只在眼睛真的闭着、嘴没张大时量角度
-BYI = list(BY) + [BY[-1]] * (len(im) - len(BY)); pic = [b == 'pic' for b in BYI]; fr = ALLF      # 从这里起每一帧画面对一行数据
+BYI = list(BY) + [BY[-1]] * (len(im) - len(BY)); pic = [b == 'pic' for b in BYI[1:] + BYI[-1:]]; fr = ALLF      # 从这里起每一帧画面对一行数据；「现在是不是睡姿的图」在数据里晚一格，所以往前挪一格
 fc = [f['cat'].get('face') or {} for f in fr]; fc += [fc[-1]] * (len(ey) - len(fc))
 line_ = [not pic[k] and (not c or (c['open'] < .05 and c['gape'] < .02)) for k, c in enumerate(fc)]
 wr = [(max(abs(a) for a in e if a is not None), k) for k, e in enumerate(ey) if line_[k] and e and any(a is not None for a in e)]

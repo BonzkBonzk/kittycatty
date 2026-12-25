@@ -1,5 +1,5 @@
 extends LieAction
-## 肚子朝天睡：先趴下，侧躺，再翻过来
+## 肚子朝天睡
 func _init() -> void:
 	super()
-	path = ["down", "side", "roll", "belly"]
+	pose = "belly"

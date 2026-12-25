@@ -171,7 +171,7 @@ func hurry() -> void:
 func view() -> Vector2:
 	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 1290.0 + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(450, 1740) if act.path.back() == "belly" else Vector2(455, 1500), act.laid())
+		v = v.lerp(Vector2(450, 1740) if act.pose == "belly" else Vector2(455, 1500), act.laid())
 	return v
 
 ## where the camera must be: [x, y, zoom]. The floor stays where it is on the screen when more of the cat has to fit
@@ -185,7 +185,7 @@ func camera(screen: Vector2, ground: float, extra := 0.0) -> Vector3:
 func shadow() -> Vector3:
 	var s := Vector3(lerpf(75.0, 445.0, cat.fwd) + 95.0 * cat.bow, lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow, 0.0)
 	if act is LieAction:
-		s = s.lerp(Vector3(480, 660, 0) if act.path.back() == "belly" else Vector3(520, 500, 0), act.laid())
+		s = s.lerp(Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
 	if _runner and _runner.visible:
 		s.z = clampf(_runner.up / 50.0, 0.0, 1.0)
 	return s

@@ -12,8 +12,8 @@ const ROOM := Rect2(100, 335, 1760, 460)     # where it strolls; the front strip
 const STEP := Vector2(40, 24)    # way-finding grid; one step sideways may go one row up or down
 const STEEP := 0.7              # it is drawn from the side, so it never walks straight up or down
 const LIE_AHEAD := 40.0          # 睡觉时身体中间比站着的位置往前多少
-## 走去睡的几种睡姿。肚子朝天先不放：翻过去那一下还像换图
-const BEDS := ["curl", "curl", "paws", "paws", "flat", "side", "side"]
+## 走去睡的几种睡姿；肚子朝天是很信任才会睡的，所以少一点（以后照好感度）
+const BEDS := ["curl", "curl", "paws", "paws", "flat", "side", "side", "belly"]
 const HALF := 56.0               # the cat needs this much floor to each side
 
 var yard: Node2D

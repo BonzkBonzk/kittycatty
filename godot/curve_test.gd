@@ -36,6 +36,8 @@ func _ready() -> void:
 	_fit()
 
 func show_action(name: String) -> void:
+	if name == "sleep":                        # 累了去睡觉：随便一种睡姿
+		name = "sleep_" + ["curl", "paws", "flat", "side", "belly"].pick_random()
 	if name != "all" and not CatPlayer.ACTIONS.has(name):
 		return
 	last = name

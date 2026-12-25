@@ -1,5 +1,5 @@
 extends LieAction
-## 侧躺着睡：先趴下，再翻过去
+## 侧躺着睡
 func _init() -> void:
 	super()
-	path = ["down", "side"]
+	pose = "side"

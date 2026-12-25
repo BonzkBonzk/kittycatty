@@ -25,11 +25,11 @@ stretch 7
 walk 6 3
 run 6 3.5
 walk_tired 14
-sleep_curl 26 15
-sleep_paws 26 15
-sleep_flat 26 15
-sleep_side 26 15
-sleep_belly 26 15
+sleep_curl 20 15
+sleep_paws 20 15
+sleep_flat 20 15
+sleep_side 20 15
+sleep_belly 20 15
 eat_hungry 17
 eat 40
 all 100
