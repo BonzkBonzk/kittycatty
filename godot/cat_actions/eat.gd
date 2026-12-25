@@ -13,7 +13,7 @@ const LAYERS := 24.0                    # 猫粮从小山到剩碎屑分几层�
 ## 吃到第几层，鼻子碰到猫粮时多高
 const TOUCH: Array[Vector2] = [Vector2(0, 595), Vector2(1, 613), Vector2(4, 621), Vector2(6, 638), Vector2(8, 655), Vector2(10, 673), Vector2(13, 689), Vector2(16, 701), Vector2(20, 711), Vector2(24, 716)]
 const HOVER := 30.0                     # 嚼的时候头抬起多少
-const PEEK := 105.0                     # 停下来看你的时候再抬多少
+const PEEK := 492.0                     # 停下来看你的时候鼻子多高：下巴要整个高过盆边，不然下巴线和盆边叠成两条
 ## 每一口不一样，才不像机器：[嚼多久的倍数, 头歪, 往左右]
 const MOOD := [[1.15, 0.03, -6.0], [0.55, -0.02, 8.0], [1.30, -0.04, 4.0], [0.65, 0.03, -10.0], [1.20, 0.04, -4.0], [0.60, -0.02, 10.0], [1.30, -0.03, 2.0], [0.90, 0.03, -8.0], [1.25, -0.03, 6.0], [0.60, 0.02, -3.0], [1.10, 0.04, 7.0], [1.00, -0.02, -5.0]]
 const DOWN := 0.45                      # 开始低头
@@ -21,6 +21,7 @@ const SWAP := 0.75                      # 换成趴着的身体（头冲得最�
 const NEAR := 1.25                      # 到盆上面
 const UP := 0.85                        # 抬头多久
 const LICKS := [[1.0, 1.62], [1.72, 2.36]]      # 抬头开始后几秒舔
+const TUCK := -95.0
 const AFTER := 3.5                      # 抬头开始后几秒坐好
 
 var hunger := 0.0
@@ -81,7 +82,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var open := 0.0
 	var bite := 0.0
 	var peek := 0.0                                        # 停下来看你
-	var e := {"level": 0.0, "body": 0.0, "cat": 1.0, "wide": 1.0, "tall": 1.0, "tail": 0.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
+	var e := {"bowl": 1.0, "level": 0.0, "body": 0.0, "cat": 1.0, "wide": 1.0, "tall": 1.0, "tail": 0.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
 
 	# ---- 一口一口 ----
 	var before := TOUCH[0].y - 34.0                        # 上一口嚼的时候头在哪
@@ -103,7 +104,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 			var m := clampf((s - b.down) / b.munch, 0.0, 1.0)
 			y = lerpf(hit, low, m) - 9.0 * absf(sin(PI * m * b.times))
 			y = lerpf(y, top, ss(bit, high, s))
-			y -= PEEK * b.peek * ss(bit, high + 0.1, s) * (1.0 - ss(end - 0.35, b.long, s))
+			y = lerpf(y, PEEK, b.peek * ss(bit, high + 0.1, s) * (1.0 - ss(end - 0.35, b.long, s)))
 			bite = 1.0 - ss(bit, bit + 0.12, s)
 		var on := ss(high - 0.06, high + 0.04, s)
 		chew = on * (1.0 - ss(end - 0.1, end, s)) * (1.0 if small == 1.0 else 0.6)
@@ -149,6 +150,11 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	e.deep = ss(618.0, 652.0, at.y)
 	o.head_rot = rot
 	o.head_off = _reach(at, rot)
+
+	# 远的那只前脚：盆在的时候收到近的那只后面，不然只露出一条深色的边，夹在猫和盆中间。盆淡掉以后再踏回去
+	var tuck := ss(0.0, 0.24, t) * (1.0 - ss(AFTER - 0.65, AFTER - 0.05, w))
+	o.paws.FF.off += Vector2(TUCK * tuck, -10.0 * (hump(0.0, 0.24, t) + hump(AFTER - 0.65, AFTER - 0.05, w)))
+	e.bowl = ss(0.12, 0.34, t) * (1.0 - ss(AFTER - 0.85, AFTER - 0.45, w))
 
 	# ---- 身体 ----
 	var swap_up := w - 0.51                                # 抬头时换回坐着的身体

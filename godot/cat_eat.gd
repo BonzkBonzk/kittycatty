@@ -9,7 +9,7 @@ const DIR := "res://art/eat/"
 ## 每张图在猫的坐标里的位置
 const AT := {
 	"eat_body": Rect2(-350.75, 258.8, 893.0, 627.0),
-	"floor": Rect2(360.1, 918.3, 613.2, 72.2), "back": Rect2(425.6, 653.3, 487.3, 147.2), "bowl": Rect2(404.0, 734.3, 528.2, 217.1),
+	"floor": Rect2(901.1, 898.4, 95.5, 81.7), "back": Rect2(425.6, 653.3, 487.3, 147.2), "bowl": Rect2(404.0, 734.3, 528.2, 217.1),
 	"food0": Rect2(451.3, 606.3, 437.0, 242.7), "food1": Rect2(451.3, 621.9, 437.0, 227.0), "food2": Rect2(451.3, 623.8, 437.0, 225.1),
 	"food3": Rect2(451.3, 626.7, 437.0, 222.3), "food4": Rect2(451.3, 628.6, 437.0, 210.9), "food5": Rect2(451.3, 645.7, 437.0, 193.8),
 	"food6": Rect2(472.2, 645.7, 390.9, 154.8), "food7": Rect2(472.2, 649.0, 390.9, 151.5), "food8": Rect2(472.2, 657.6, 390.9, 143.0),
@@ -82,7 +82,7 @@ func _sprite(id: String) -> Sprite2D:
 	add_child(s)
 	return s
 
-## s = 动作给的 o.eat：
+## s = 动作给的 o.eat：bowl 盆在不在 0..1（只有坐着时才可以小于 1）
 ##   level 吃到第几层（小数 = 正在换下一层）, body 趴着的身体有多浓, cat 坐着的猫有多浓, wide 身体拉宽几倍, tall 拉高几倍, tail 尾巴低多少, chin 下巴线多浓, deep 下巴埋进盆里多少, wag 尾巴（弧度）,
 ##   squash 嚼的时候头压扁多少, sniff, lick [舌头伸多长 0..1, 在哪 -1 左 .. 1 右], bits [[图, 位置, 大小, 转, 浓]]
 func show_eat(s: Dictionary) -> void:
@@ -102,7 +102,7 @@ func show_eat(s: Dictionary) -> void:
 			n.visible = true
 	_s = s
 	visible = true
-	modulate.a = move_toward(modulate.a, 1.0, d * 5.0)
+	modulate.a = move_toward(modulate.a, s.bowl, d * 5.0)
 	transform = cat.transform
 	cat.visible = s.cat > 0.01
 	cat.modulate.a = s.cat
@@ -158,7 +158,7 @@ func _draw_body() -> void:
 			p = TAIL + (p - TAIL).rotated(_s.wag * far)
 			# 尾巴只跟着尾巴根走，不跟着身体变宽；换图那一刻低一点，跟坐着时同高
 			var root := PAW + (TAIL - PAW) * Vector2(_s.wide, _s.tall)
-			p = root + (p - TAIL) + Vector2(0, _s.tail * smoothstep(0.0, 60.0, TAIL.x - p.x)) if p.x < TAIL.x else PAW + (p - PAW) * Vector2(_s.wide, _s.tall)
+			p = root + (p - TAIL) + Vector2(0, _s.tail * smoothstep(0.0, 60.0, TAIL.x - p.x)) if p.x < TAIL.x else PAW + (p - PAW) * Vector2(_s.wide if p.x < PAW.x else 1.0, _s.tall)      # 只有背和屁股拉长，胸口留在原地，胸线才不会冲出去
 			pts.append(p)
 			uv.append(u)
 			if x < NX and y < NY:
