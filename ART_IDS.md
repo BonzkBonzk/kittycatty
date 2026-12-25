@@ -197,4 +197,4 @@
 - 胖 MAHeuyUnd34。Drive：soft_fat_sit_v1.png 1mwjSHaWR-f5kcaoq1fGrt2JuiUCwBXiF。
 - 小猫 MAHevA_rMvQ。Drive：soft_kitten_sit_v2.png 1iNQud9B3ynsuK16QcUuPevJM_olgy2VN。
 - 老猫 MAHevAEcXIk 右边那只（压矮后没有 Canva 编号）。Drive：soft_old_sit_v2.png 1Ek28nAvPphiP6vWXV14nuYpYc49evuj-。同一张左边的小猫画成半蹲，不用。
-- 老猫 v3（现在用）：肩膀的长毛拿掉，背线改成一条弧线。Drive：soft_old_sit_v3.png 1ff2RVTxQdDN2JQfqXmbGupxv7R-s90Q7。v2 不用。
+- 老猫 v4（现在用）：背和胸口的松毛从站着的老猫搬过来。Drive：soft_old_sit_v4.png 1_eYwCPu8ZJQLFQ2Mb_VjXFckvdTPWVE4。v2（肩膀毛太高）、v3（太整齐）1ff2RVTxQdDN2JQfqXmbGupxv7R-s90Q7 不用。
