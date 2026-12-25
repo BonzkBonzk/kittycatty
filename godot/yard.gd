@@ -21,6 +21,7 @@ var talk: YardTalk               # coins, name, bubbles, cards: everything writt
 var cat: YardCat
 var food := CatBowlView.new()
 var litter := YardLitter.new()
+var pet := YardPet.new()
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
@@ -71,6 +72,7 @@ func _ready() -> void:
 	stand.add_child(cat)
 	if food.waiting():                               # 上次加了还没吃完就关掉
 		cat.plan = ["wait 1.5"]
+	pet.setup(cat, food.id)
 	cat.keep_off(litter.blocks())
 	add_child(scoop)
 	scoop.done.connect(_scooped)
@@ -178,6 +180,11 @@ func _frame() -> void:
 
 ## the camera goes close to a thing; "" = back to the whole yard
 func go_close(what: String, at := Vector2.ZERO, bigger := 2.0) -> void:
+	if focus == "cat" and what != "cat":
+		pet.release()
+		cat.end_pet()
+		if near >= 1.0:
+			_keep_seen()
 	focus = what
 	goal = 1.0 if what != "" else 0.0
 	speed = 0.0
@@ -185,6 +192,19 @@ func go_close(what: String, at := Vector2.ZERO, bigger := 2.0) -> void:
 	if what != "":
 		aim = at
 		close = bigger
+
+## after a look from close by: the whole yard is shown where that thing is
+func _keep_seen() -> void:
+	if absf(aim.x - look_x) > get_viewport_rect().size.x / zoom * 0.35:
+		_look(aim.x)
+
+func open_pet() -> void:
+	if cat.busy_eating():
+		talk.say("让它先吃完吧")
+		return
+	talk.play("tap")
+	cat.come_pet()
+	go_close("cat", cat.middle(), 2.5)
 
 ## a yard point on the screen
 func screen(p: Vector2) -> Vector2:
@@ -202,7 +222,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
 				_press = e.position
-				if not talk.press(e.position) and near == 0.0:
+				if talk.press(e.position):
+					pass
+				elif focus == "cat":
+					pet.press(e.position)
+				elif near == 0.0:
 					_drag = true
 					speed = 0.0
 					_trail = [Vector2(clock, e.position.x)]
@@ -210,6 +234,7 @@ func _unhandled_input(e: InputEvent) -> void:
 				if _drag:
 					_let_go()
 				_drag = false
+				pet.release()
 				if _press != Vector2.INF:
 					_tap(e.position)
 				talk.release()
@@ -221,6 +246,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			speed = clampf(speed + 380.0, -1900.0, 1900.0)
 	elif e is InputEventMouseMotion and _press != Vector2.INF and e.position.distance_to(_press) > 12.0 * talk.unit:
 		_press = Vector2.INF                       # a swipe, not a tap
+	if e is InputEventMouseMotion:
+		pet.move(e.position)
 	if e is InputEventMouseMotion and _drag:
 		_look(look_x - e.relative.x / zoom)
 		if _trail[-1].x == clock:
@@ -234,12 +261,17 @@ func _tap(p: Vector2) -> void:
 	if talk.tap(p):
 		return
 	if near > 0.0:
-		if near >= 1.0:
+		if near >= 1.0 and not (focus == "cat" and cat.hit((p - world.position) / world.scale.x)):
 			go_close("")                          # beside everything: back
 		return
 	var at := (p - world.position) / world.scale.x
 	if food_rect().has_point(p):
 		open_bowl()
+		return
+	if cat.hit(at):
+		talk.pick({})
+		litter.picked = {}
+		open_pet()
 		return
 	var q := litter.hit(at, 26.0)
 	if q.is_empty() and litter.on_box(at) and not litter.list("box").is_empty():
@@ -310,12 +342,16 @@ func _process(delta: float) -> void:
 			litter.green = 1.0
 		return
 	cat.live(minf(delta, 0.05))
+	pet.live(minf(delta, 0.05))
 	food.live(delta, cat)
+	if focus == "cat" and near > 0.0:
+		aim = aim.lerp(cat.middle(), 1.0 - exp(-4.0 * delta))          # it may still be walking or sitting down
+		_frame()
 	if near != goal:
 		near = move_toward(near, goal, delta / 0.7)
 		_frame()
-		if near == 1.0 and absf(aim.x - look_x) > get_viewport_rect().size.x / zoom * 0.35:
-			_look(aim.x)                         # so that it is still on the screen when the camera goes back
+		if near == 1.0:
+			_keep_seen()                         # so that it is still on the screen when the camera goes back
 	_tick += delta
 	if _tick > 20.0:                          # real time goes on: hungry, a new day
 		_tick = 0.0

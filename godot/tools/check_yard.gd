@@ -53,6 +53,7 @@ func _initialize() -> void:
 		last = cat.position
 		seen = seen.expand(cat.position)
 	await _meals(yard, bad)
+	_pets(yard, bad)
 	if longest > 60.0:
 		bad["一个动作停了 %.0f 秒" % longest] = 1
 	print("%d 分钟：动作 %s\n躲过 %s\n走过的范围 %s，最长一个动作 %.0f 秒" % [MINUTES, done, spots, seen, longest])
@@ -64,6 +65,43 @@ func _on_litter(l: YardLitter, p: Vector2) -> bool:
 	if l.box() > 0 and absf(p.x - l.position.x) < 54.0 + YardCat.HALF * 0.5 and p.y > l.position.y - 46.0 and p.y < l.position.y + 3.0:
 		return true
 	return l.list("lawn").any(func(q: Dictionary) -> bool: return absf(p.x - l.at(q).x) < 14.0 and absf(p.y - l.at(q).y) < 10.0)
+
+## 点它 60 次：随便什么时候点，都要停下来、坐好、给摸；不摸了要自己走开。中间也试一下还没坐好就按返回
+func _pets(yard: Node, bad: Dictionary) -> void:
+	var cat: YardCat = yard.cat
+	var slow := 0.0
+	var while_ := {}
+	for n in 60:
+		for i in cat.rng.randi_range(0, 90 * 30):
+			cat.live(1.0 / 30.0)
+		if cat.busy_eating():
+			continue
+		while_[cat.player.now] = while_.get(cat.player.now, 0) + 1
+		var was := "%s 躲%s" % [cat.player.now, cat.hide_in.get("kind", "")]
+		cat.come_pet()
+		if n % 5 == 4:
+			for i in cat.rng.randi_range(0, 90):
+				cat.live(1.0 / 30.0)
+			cat.end_pet()
+			continue
+		var t := 0.0
+		while t < 60.0 and not cat.petting():
+			cat.live(1.0 / 30.0)
+			t += 1.0 / 30.0
+		if t > slow:
+			slow = t
+			while_.slow = was
+		if not cat.petting():
+			bad["点了不来给摸，那时在 %s %s" % [cat.player.now, cat.position.round()]] = 1
+		elif not cat.hide_in.is_empty():
+			bad["躲在东西后面给摸"] = 1
+		yard.pet.live(1.0 / 30.0)
+		cat.end_pet()
+		for i in 300:
+			cat.live(1.0 / 30.0)
+		if cat.petting():
+			bad["不摸了还停在那里"] = 1
+	print("点了 60 次，那时在做：%s；最久等 %.0f 秒坐好" % [while_, slow])
 
 ## 喂 60 次：随便什么时候叫（走着、坐着、躲着、打瞌睡、睡着），都要走得到、坐得准、吃得完、吃完走得开
 func _meals(yard: Node, bad: Dictionary) -> void:

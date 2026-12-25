@@ -72,7 +72,7 @@ func live(d: float) -> void:
 		_turn(d)
 	else:
 		_think(d)
-	visible = yard.sees(position.x, 130.0)
+	visible = yard.near > 0.0 or yard.sees(position.x, 130.0)
 	shade.visible = visible
 	var on := player.shadow()
 	shade.position = position + Vector2(face * (on.x - 445.0) * SCALE, 0)
@@ -90,7 +90,7 @@ func _think(d: float) -> void:
 				player.play("walk_tired" if bed != "" else "walk")
 				arrived = false
 		return
-	if player.walking() and player.queue.is_empty() and not player.act.stopping:
+	if player.now == "walk" and player.queue.is_empty() and not player.act.stopping:
 		player.play("idle")            # 刚要起步就被叫去吃饭：没有要去的地方了，站住，不然会一直走出庭院
 	if not player.now in ["sit", "idle"] or not player.queue.is_empty():
 		return                         # busy
@@ -153,6 +153,11 @@ func _think(d: float) -> void:
 			yard.food.eaten()
 		"eat_off":                             # 站起来以后离盆太近，先往外走，不踩过盆
 			way = [position + Vector2(70.0 * -EAT_FACE, 0)]
+		"pet_out": _come_out()
+		"pet_sit":
+			if player.now != "sit":
+				plan.push_front("sit")
+		"pet": yard.pet.play_pet()
 		"hide": _hide(todo.trim_prefix("hide").strip_edges())
 
 func _new_plan() -> void:
@@ -204,6 +209,64 @@ func feed(how: float) -> void:
 		way = []
 		if player.now == "doze":
 			player.poke()
+
+## 点了它：停下来、坐好，让人摸。睡着的会醒，躲在东西后面的会走出来
+func come_pet() -> void:
+	if petting():
+		return
+	_tries = 0
+	wait = 0.0
+	plan = ["pet_out", "pet_sit", "pet"]
+	if player.act is LieAction or bed != "":
+		called = true                       # 不睡了；走去睡的路上：就地躺一下就起来（累累走只接得上躺下）
+		if not way.is_empty() and not arrived:
+			way = [position + Vector2(14.0 * face, 0)]
+	elif player.walking():
+		way = []
+		hide_in = {}                        # 还在走去躲的路上
+		if player.queue.is_empty():
+			player.play("idle")
+	else:
+		way = []
+		if player.now in ["idle", "stand_up", "stretch"]:
+			hide_in = {}
+		if player.now == "doze":
+			player.poke()
+
+func petting() -> bool:
+	return player.now in ["pet", "refuse"]
+
+## 不摸了：坐一下再去做自己的事
+func end_pet() -> void:
+	if bed == "":
+		way = []
+	plan = ["wait 2"]
+	if petting() and not player.queue.has("sit"):
+		player.queue.clear()
+		player.play("sit")
+
+func _come_out() -> void:
+	_tries += 1
+	if hide_in.is_empty() and not _covered(position) or _tries > 4:
+		return
+	if player.now == "sit":
+		plan = (["stand", "pet_out"] as Array[String]) + plan
+		return
+	for i in 12:
+		_go(_spot(60.0, 200.0))
+		if not way.is_empty() and _turns() == 0:
+			break
+	plan.push_front("pet_out")
+
+## 点到猫了没有（庭院的点）
+func hit(p: Vector2) -> bool:
+	if player.act is LieAction:
+		return Rect2(position + Vector2(-72, -72), Vector2(144, 84)).has_point(p)
+	return body.hit(body.get_global_transform().affine_inverse() * (yard.world.transform * p), 90.0)
+
+## 镜头看着它的哪里
+func middle() -> Vector2:
+	return position + Vector2(face * (player.view().x - 60.0 - MID) * SCALE, -46)
 
 func busy_eating() -> bool:
 	return plan.has("eat_done") or player.now == "eat"

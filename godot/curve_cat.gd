@@ -196,7 +196,7 @@ func hit(p: Vector2, room := 40.0) -> bool:
 	var pts := PackedVector2Array(report.back + report.belly + report.chest)
 	pts.append_array(_head_xf() * PackedVector2Array(report.head))
 	for id in ["HN", "HF", "FN", "FF"]:
-		pts.append_array(PackedVector2Array(report[id]))
+		pts.append_array(PackedVector2Array(report.get(id, [])))       # a paw in the air has no line here
 	for big in Geometry2D.offset_polygon(Geometry2D.convex_hull(pts), room):
 		if Geometry2D.is_point_in_polygon(p, big):
 			return true
