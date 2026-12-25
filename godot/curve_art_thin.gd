@@ -1,7 +1,7 @@
 class_name CurveArtThin
 extends RefCounted
 ## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。眼睛、嘴那些旧的零件借中猫的。
-const BODY := {"jaw": [Vector2(680.0, 496.0), Vector2(730.0, 498.0), Vector2(780.0, 498.0), Vector2(820.0, 494.0), Vector2(848.0, 486.0), Vector2(864.0, 478.0)], "size": 1.0, "shade": 0.58, "crease": 0.1, "sink": 0.9, "ankle": Vector2(199.4, 785.1), "foot": 869.0, "reach": 1.276, "hind": 28.6, "bow_turn": 0.019, "sit_paws": {"FN": Vector2(-295.3, -0.0), "FF": Vector2(-326.8, -0.0), "HF": Vector2(-158.0, 0.0)}}
+const BODY := {"jaw": [Vector2(680.0, 490.0), Vector2(730.0, 491.0), Vector2(780.0, 490.0), Vector2(820.0, 485.0), Vector2(850.0, 476.0), Vector2(872.0, 465.0)], "size": 1.0, "shade": 0.58, "crease": 0.1, "sink": 0.9, "ankle": Vector2(199.4, 785.1), "foot": 869.0, "reach": 1.276, "hind": 28.6, "bow_turn": 0.019, "sit_paws": {"FN": Vector2(-295.3, -0.0), "FF": Vector2(-326.8, -0.0), "HF": Vector2(-158.0, 0.0)}}
 const OUT = CurveArt.OUT
 const BACK: Texture2D = preload("res://art/curve_thin/p_back.png")
 const BACK_PTS: Array[Vector2] = [Vector2(475.5, 337.0), Vector2(422.7, 328.6), Vector2(359.7, 335.6), Vector2(278.5, 359.1), Vector2(212.4, 407.8), Vector2(173.2, 459.5), Vector2(142.8, 530.1), Vector2(142.6, 585.8), Vector2(166.2, 659.0), Vector2(146.5, 713.5), Vector2(145.8, 771.7), Vector2(161.1, 823.7), Vector2(215.6, 857.6), Vector2(249.9, 846.1), Vector2(261.7, 822.3), Vector2(253.0, 798.5), Vector2(256.5, 769.0), Vector2(279.5, 743.7), Vector2(326.9, 704.2), Vector2(351.7, 659.6)]

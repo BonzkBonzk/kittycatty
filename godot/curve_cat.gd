@@ -50,6 +50,7 @@ var mine := {
 	"hind": -59.0,                     # and where its far hind paw steps to
 	"bow_turn": 0.0,                   # how much the head is turned there
 	"lid": 1.0,                        # < 1 = the eyelids always hang a little (old cat)
+	"stub": false,                     # front legs too short to bend: see _stub()
 	"jaw": [],                         # on the head: where the line of the jaw goes on under the chin, left to right, ending on the drawn line. Shown where the head hangs in front of the chest
 	"face": {}}                        # what cat_face.gd draws differently
 var body_fat := 1.0     # belly / back thickness (variant test)
@@ -451,8 +452,8 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 	var c := _smooth(p)
 	var skin := c.duplicate()
 	if not far:
-		var on := maxf(_w_sit_fn(), smoothstep(0.6, 1.0, bow))
-		var lo := 0.95 * smoothstep(0.0, 0.2, bow)      # bending down, its first bit lies on the belly line
+		var on := maxf(_w_sit_fn(), 0.0 if mine.stub else smoothstep(0.6, 1.0, bow))
+		var lo := 0.0 if mine.stub else 0.95 * smoothstep(0.0, 0.2, bow)      # bending down, its first bit lies on the belly line
 		if on > 0.0 or lo > 0.0:             # sitting and stretched out the leg is part of the body: fill only the paw end, the shadows of the body stay
 			var cut := Vector2(2.9, 9.6) if rise < 1.0 else Vector2(2.0, 9.2)
 			skin = _smooth_part(p, lerpf(lo, cut.x, on), lerpf(11.0, cut.y, on))
@@ -468,7 +469,7 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 		var top := minf(skin[0].y, skin[skin.size() - 1].y)
 		var fades := PackedColorArray()
 		for q in skin:
-			fades.append(Color(fill, smoothstep(top, top + mine.melt, q.y)))
+			fades.append(Color(fill, maxf(smoothstep(top, top + mine.melt, q.y), smoothstep(0.3, 0.6, bow))))      # stretched out, the leg lies in front of the other one
 		if Geometry2D.triangulate_polygon(skin).is_empty():
 			_ladder(skin, fades)
 		else:
@@ -581,6 +582,9 @@ func _lines() -> Dictionary:
 			for i in g.size():
 				g[i] += Vector2(e, (low_r + paws[id].off.y - low_g) * smoothstep(0.0, 0.1, bow)) * LEG_PAW[i]
 			o[id] = g
+		if mine.stub:
+			o.FN = _stub(art.FN_PTS, art.FN_BOW_PTS, "FN")
+			o.FF = _stub(art.FF_PTS, art.FF_BOW_PTS, "FF")
 		# the near front leg's line leaves the belly line without a corner
 		var bl := _smooth(o.belly)
 		var f: PackedVector2Array = o.FN
@@ -590,7 +594,7 @@ func _lines() -> Dictionary:
 					f[i].y = minf(f[i].y, bl[j].y + 4.0 * i)
 					break
 		o.FN = f
-	if bow > 0.0 and not mine.jaw.is_empty():      # paws out in front, chest going down: it stays behind the chin, no tuft between chin and leg
+	if bow > 0.0 and not mine.jaw.is_empty() and not mine.stub:      # paws out in front, chest going down: it stays behind the chin, no tuft between chin and leg
 		var out := smoothstep(0.6, 0.8, paws.FN.off.x / (REST_BOW.FN.x * mine.reach)) * (1.0 - smoothstep(0.8, 0.97, bow)) * (1.0 - smoothstep(0.6, 0.75, paws.FF.off.x / (REST_BOW.FF.x * mine.reach)))
 		var chin_x: float = (_head_xf() * Vector2(mine.jaw[mine.jaw.size() - 2])).x - 25.0
 		for i in range(1, 5):
@@ -655,6 +659,19 @@ func _draw() -> void:
 		if tl[n].x < hang.x + 45.0:
 			tl[n] += to_root
 			tl[n - 1] += to_root * 0.35
+	elif art != CurveArt:      # wherever the tail swings, both its lines end inside the body
+		var rump := _smooth(back)
+		var mid := Vector2.ZERO
+		for q in rump:
+			mid += q / rump.size()
+		var root := hang + (mid - hang).normalized() * 90.0
+		for e in [[0, 1], [tl.size() - 1, tl.size() - 2]]:
+			var was := tl[e[0]]
+			for i in 10:
+				if Geometry2D.is_point_in_polygon(tl[e[0]] + (tl[e[0]] - root).normalized() * 12.0, rump):
+					break
+				tl[e[0]] = was.lerp(root, (i + 1) / 10.0)
+			tl[e[1]] += (tl[e[0]] - was) * 0.3
 	if fluff > 0.0:
 		var thin := tl.duplicate()
 		for i in tl.size():
@@ -696,7 +713,7 @@ func _draw() -> void:
 				if not Geometry2D.triangulate_polygon(q).is_empty():
 					draw_polygon(q, cols)
 	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in if art == CurveArt else maxf(mine.belly_in, 0.1 * _w_low()))
-	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low(), mine.chest_in * _w_sit(), 0.15 if art == CurveArt or bow <= 0.0 else 0.03)
+	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low() if art == CurveArt else smoothstep(0.97, 1.0, bow), mine.chest_in * _w_sit(), 0.15 if art == CurveArt or bow <= 0.0 else 0.03)
 	_fill(bc, fill)
 	if mine.soft > 0.0:
 		var a := bc[bc.size() - 1]
@@ -749,6 +766,22 @@ func _jaw(h: Transform2D, trunk: PackedVector2Array) -> PackedVector2Array:
 	if r.size() < 7:           # the chest is right there
 		return PackedVector2Array()
 	r.reverse()
+	return r
+
+## a leg too short to bend (fat cat): between standing and stretched out its drawn outline turns straight from one into the other,
+## around the paw, so the paw keeps its round shape and its size
+func _stub(st: Array[Vector2], low: Array[Vector2], id: String) -> PackedVector2Array:
+	var at: Array[Vector2] = []
+	for l in [st, low]:
+		var c := Vector2(0, -INF)
+		for i in range(3, 9):
+			c = Vector2(c.x + l[i].x / 6.0, maxf(c.y, l[i].y))
+		at.append(c)
+	var r := PackedVector2Array()
+	for i in st.size():
+		var p := (st[i] - at[0]).lerp(low[i] - at[1], _key())
+		var root := paws[id].off.limit_length(100.0) * (1.0 - LEG_PAW[i]) * (1.0 - _key()) as Vector2      # its top stays with the body: the leg slants towards the paw
+		r.append(at[0] + paws[id].off - root + p.rotated(paws[id].turn * 0.2 * LEG_PAW[i]))
 	return r
 
 ## from one tail to the other, turning by `turn` on the way
