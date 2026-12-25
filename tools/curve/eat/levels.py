@@ -200,7 +200,7 @@ def field():
         else:s=clip('cg',front,(hidden if n>16 else '')+s)+pen(even(arc(RX,RF,.03,P0-.03)),1.5,'#cc8468',False)
         out['food%d'%n]=s+(loose(q,RIM3[0 if n<2 else 1 if n<4 else 2:]) if n<6 else '')
     out['food%d'%N]=left(q);info.append(12);print('共',len(pts),'颗；鼻子碰到的高度',[round((CY+y*S-1872)*.475+863) for y in info]);return out
-R_=dict(back=back(),floor=loose(QK,[(-112,80,''),(-98,88,'fish'),(111,84,'disc')]),**field())
+R_=dict(back=back(),floor=loose(QK,[(103,72,''),(116,84,'fish')]),**field())
 VX,VY,VW,VH=-135,-75,270,185
 def render():
     for k,s in R_.items():open('l_'+k+'.html','w').write(f'''<body style="margin:0;background:transparent"><style>.l{{filter:url(#b)}}</style><svg width=0 height=0 style=position:absolute><filter id=b x=-5% y=-5% width=110% height=110%><feTurbulence baseFrequency=.16 numOctaves=2 seed=4 /><feDisplacementMap in=SourceGraphic scale=.8 /></filter></svg><svg width={VW*S:.0f} height={VH*S:.0f} viewBox="{VX} {VY} {VW} {VH}">{s}</svg>''')

@@ -41,3 +41,15 @@ x0,y0,x1,y1=140,600,2020,1920;c=out[y0:y1,x0:x1]
 p=c.astype(np.float32);p[...,:3]*=p[...,3:]/255;S=.62;p=cv2.resize(p,None,fx=S,fy=S,interpolation=cv2.INTER_AREA);p[...,:3]/=np.maximum(p[...,3:],1)/255
 cv2.imwrite('eat_body.png',np.clip(p,0,255).astype(np.uint8));print('Rect2',(x0-1390)*K+243,(y0-1872)*K+863,(x1-x0)*K,(y1-y0)*K,p.shape)
 bg=np.full((H,W,3),(230,245,253),np.float32);v=bg*(1-a[...,None])+out[...,:3]*a[...,None];cv2.imwrite('v.png',cv2.resize(v[500:2000,100:2200],None,fx=.6,fy=.6,interpolation=3))
+
+# 原图里盆边和远侧脚的残块（右下角，前脚旁边）清掉，胸线直接收到前脚后面
+from PIL import Image,ImageDraw,ImageFilter
+q=Image.open('eat_body.png').convert('RGBA');S=4;big=q.resize((q.width*S,q.height*S),3)
+def mask(P,blur=S):
+    m=Image.new('L',big.size,0);ImageDraw.Draw(m).polygon([(x*S,y*S) for x,y in P],fill=255);return m.filter(ImageFilter.GaussianBlur(blur))
+big.paste((252,238,221,255),(0,0),mask([(915,585),(1052,575),(1022,648),(996,700),(985,696),(968,676),(955,650),(945,622)]))
+al=big.getchannel('A');al.paste(0,(0,0),mask([(1070,575),(1046,618),(1020,664),(1001,704),(998,738),(981,776),(978,818),(1100,818),(1166,575)],2));big.putalpha(al)
+L=ImageDraw.Draw(big);c=sm([(1062,570),(1042,612),(1018,656),(994,702)],160)
+for i,(x,y) in enumerate(c):
+    w=(6.6-1.6*i/len(c)+.5*np.sin(i*.31))*S;L.ellipse([x*S-w,y*S-w,x*S+w,y*S+w],fill=(207,158,112,255))
+big.resize(q.size,Image.LANCZOS).save('eat_body.png')
