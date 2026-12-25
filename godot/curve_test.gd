@@ -47,6 +47,7 @@ func _ready() -> void:
 func show_body(name: String) -> void:
 	if not BODIES.has(name):
 		return
+	player.clear()          # the running / lying picture and the bowl of the cat before would stay on the floor
 	if _stage:
 		_stage.queue_free()
 	_stage = Node2D.new()

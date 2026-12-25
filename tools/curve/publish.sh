@@ -6,6 +6,7 @@ godot4 --headless --path godot --import >/dev/null 2>&1 || true
 stop() { echo '没有导出。先修好再来。'; exit 1; }
 godot4 --headless --path godot --script res://tools/check_actions.gd 2>&1 | tee "$T/act.log" | grep 合格 || true
 ! grep -qE "不合格|ERROR" "$T/act.log" && grep -q 合格 "$T/act.log" || stop
+tools/curve/fill.sh || stop          # 细的时间差空跑：有没有哪一格身体没上色
 # 身形跟定版量着比（sit_down 我还没点头，先不量，说可以后用 shape.py learn 存标准）：坐着的动作用 sit，会变形的用各自的标准。新动作要在这里加一行
 shape() { case $1 in sit|doze|poke|meow) m=sit;; stand_up|idle|stretch|walk) m="like stretch";;
   # 跑步和睡姿：只量已经跑起来、已经睡着的那段（起步、躺下、起来没有定版可以比，靠看）

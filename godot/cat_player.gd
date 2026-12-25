@@ -168,6 +168,12 @@ func hurry() -> void:
 	if act is LieAction:
 		act.hurry()
 
+## the cat goes away: so does everything drawn in its place
+func clear() -> void:
+	for n in [_runner, _bed, eat]:
+		if n:
+			n.queue_free()
+
 ## for the camera: [middle, how much must fit] of the cat as it is now, in the cat's own coordinates
 func view() -> Vector2:
 	var more := _reach_out()

@@ -330,8 +330,9 @@ func _fill(p: PackedVector2Array, c: Color) -> void:
 		return
 	# the outline crosses itself for a moment: split it into clean pieces first
 	var ok := false
+	var round_ := Geometry2D.is_polygon_clockwise(p)
 	for q in Geometry2D.offset_polygon(p, 0.3):
-		if not Geometry2D.is_polygon_clockwise(q) and not Geometry2D.triangulate_polygon(q).is_empty():
+		if Geometry2D.is_polygon_clockwise(q) == round_ and not Geometry2D.triangulate_polygon(q).is_empty():
 			draw_colored_polygon(q, c)
 			ok = true
 	if not ok:
