@@ -65,6 +65,8 @@ func live(d: float) -> void:
 	_move -= d
 	if not _hearts.is_empty() or visible:
 		queue_redraw()
+	if cat.yard.focus == "cat" and cat.yard.goal == 1.0 and fmod(_t, 1.0) < d:
+		CatRoutine.touch(id)                 # 陪着它的时候不会去睡
 	if not cat.petting():
 		return
 	var p := cat.player

@@ -154,6 +154,7 @@ func _fill(sure: bool) -> void:
 		card = ""
 		card_a = 0.0
 		refresh()
+		yard._tell()
 		yard.cat.feed(yard.food.hungry())
 	else:                                             # 今天加了两次，或多加的钱不够
 		play("tap")

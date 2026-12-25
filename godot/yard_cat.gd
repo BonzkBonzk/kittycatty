@@ -1,6 +1,6 @@
 class_name YardCat
 extends Node2D
-## 猫自己在庭院里过日子：坐 → 打瞌睡 → 站起来 → 走一走、停一停 → 坐下，有时候坐到草丛、木箱、大树后面。
+## 猫自己在庭院里过日子：现在该睡还是该玩、去哪里，问 CatRoutine（照真实时间）；这里只负责走过去、坐好、播动作。
 ## 这个节点的位置 = 站着时身体正下方的脚底点，跟物品的脚底线一起决定谁盖住谁。
 
 const SCALE := 0.125             # cat drawing -> yard points: a sitting cat is about 130 points wide
@@ -81,6 +81,7 @@ func live(d: float) -> void:
 # --- what next ------------------------------------------------------------------
 
 func _think(d: float) -> void:
+	_routine(d)
 	if not way.is_empty():
 		if not player.walking() and player.queue.is_empty():
 			var dir := signf(way[0].x - position.x)
@@ -101,6 +102,26 @@ func _think(d: float) -> void:
 		_new_plan()
 	var todo: String = plan.pop_front()
 	match todo.get_slice(" ", 0):
+		"up":
+			hide_in = {}
+			if player.now == "sit":
+				player.play("stand_up")
+		"seat":
+			if player.now != "sit":
+				plan.push_front("sit")
+		"go":
+			for i in 8:
+				var to := _place(todo.get_slice(" ", 1))
+				if plan.back().begins_with("bed") and position.distance_to(to) > 450.0:
+					return                          # 想睡了，不走那么远，就在附近睡
+				_go(to)
+				if not way.is_empty() and _turns() < 2:
+					return
+		"there": CatRoutine.arrived(id)
+		"nap":
+			player.play("doze")                 # 一直打瞌睡，下一件事来了才醒
+		"meow":
+			player.play("meow")
 		"wait": wait = todo.get_slice(" ", 1).to_float()
 		"stand":
 			hide_in = {}
@@ -165,6 +186,19 @@ func _new_plan() -> void:
 	if yard.food.waiting():                      # 盆里有还没吃的
 		feed(yard.food.hungry())
 		return
+	if by_clock:
+		var r := CatRoutine.now(id)
+		var act: String = r.get("act", "")
+		_n = r.get("n", -1)
+		if act == "stroll":
+			plan = ["up", "stroll", "wait 1.5"]
+		elif act == "sleep":
+			plan = _steps(r)
+		elif act == "listen" and player.now == "idle":
+			plan = ["wait 2"]
+		else:
+			plan = ["seat", "wait 3"]
+		return
 	if player.now == "idle":                     # 下面都从坐着开始
 		plan = ["sit"]
 		return
@@ -188,6 +222,111 @@ const EAT_FACE := -1.0           # 从盆的右边吃，面向左：左边是猫
 const SIT_STEP := 250.0 * SCALE  # 坐下时往前走多少（sit_down.gd 的 TUCK）
 const EAT: Array[String] = ["eat_go", "eat_sit", "eat_now", "eat_done", "wait 1.5", "stand", "eat_off", "wait 1", "stroll", "wait 1", "sit"]
 var hunger := 0.0
+
+# --- 照时间过日子 -----------------------------------------------------------------
+
+var id := "c1"
+var by_clock := true             # false = 不看时间，随便走走坐坐躲躲（check_yard.gd 用来快转查走路）
+var _n := -1                     # 正在做 CatRoutine 的第几件事
+var _ask := 0.0
+
+## 刚打开：猫已经在画面中间那一带做它的事了，不用从头演
+func appear() -> void:
+	if not by_clock:
+		return
+	var r := CatRoutine.now(id)
+	if r.is_empty():
+		return
+	_n = r.n
+	for i in 200:
+		var p := Vector2(rng.randf_range(800, 950), rng.randf_range(610, 710))          # 不会被便便的聊天框挡住脸
+		if _free(p) and _free(p + Vector2(LIE_AHEAD, 0)) and not _covered(p):
+			position = p
+			break
+	plan = ["wait 4"]
+	if r.asleep:
+		player.play(r.do[0], true)
+		player.t = 8.0                          # 早就睡着了
+
+func _routine(d: float) -> void:
+	_ask -= d
+	if not by_clock or _ask > 0.0 or petting() or yard.focus == "cat":
+		return
+	_ask = 0.5
+	var r := CatRoutine.now(id)
+	if r.is_empty() or r.n == _n:
+		return
+	_n = r.n
+	if busy_eating() or r.act == "eat" and not _food_left():          # 正在吃，或盆里这一份吃完了
+		return
+	_drop()
+	plan = _steps(r)
+
+func _food_left() -> bool:
+	var lv: Vector2 = yard.food.portion()
+	return lv.y > lv.x
+
+## 一件事 → 要一步一步做什么
+func _steps(r: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var what: String = r.do[0]
+	if what in ["eat", "eat_hungry"]:
+		hunger = yard.food.hungry()
+		_tries = 0
+		return EAT.duplicate()
+	if r.at == "hide" and not r.asleep:
+		out.assign(["up", "hide", "seat", "there"])
+	elif r.at != "":
+		out.assign(["up", "go " + r.at, "there"])
+	for a: String in r.do:
+		match a:
+			"stretch": out.append_array(["up", "stretch", "seat"])
+			"walk": out.append_array(["up", "stroll", "wait 1.5", "stroll", "wait 1", "stroll", "wait 1.5"])
+			"idle": out.append_array(["up", "wait 20"])
+			"sit": out.append("seat")
+			"doze": out.append_array(["seat", "nap"])
+			"meow": out.append_array(["seat", "meow"])
+			_: out.append_array(["up", "bed " + a])
+	return out
+
+## 放下手上的事，好去做下一件。睡着的慢慢醒，走着的停下来
+func _drop() -> void:
+	wait = 0.0
+	if player.act is LieAction or bed != "":
+		called = true                       # 不睡了；走去睡的路上：就地躺一下就起来（累累走只接得上躺下）
+		if not way.is_empty() and not arrived:
+			way = [position + Vector2(14.0 * face, 0)]
+		return
+	way = []
+	if player.now in ["idle", "stand_up", "stretch"] or player.walking():
+		hide_in = {}                        # 还在走去躲的路上
+	if player.walking() and player.queue.is_empty():
+		player.play("idle")
+	elif player.now == "doze" and player.queue.is_empty():
+		player.act.nap = 0.0
+		player.play("sit")
+
+## 作息说的地方 → 庭院里的一个空位
+func _place(at: String) -> Vector2:
+	var foot := Vector2(yard.look_x, 0)
+	var kinds: Array = CatRoutine.T.SPOTS[at]
+	var best := INF
+	for it in yard.items:
+		if it.kind in kinds and it.foot.distance_to(position) < best and at != "fence":
+			best = it.foot.distance_to(position)
+			foot = it.foot
+	for i in 80:
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var p := foot + Vector2(side * rng.randf_range(70, 200), rng.randf_range(-20, 70))
+		match at:
+			"near": p = Vector2(foot.x + rng.randf_range(-150, 150), rng.randf_range(690, 790))
+			"far": p = Vector2(foot.x + rng.randf_range(-170, 170), rng.randf_range(ROOM.position.y, 460))
+			"fence": p = Vector2(position.x + rng.randf_range(-260, 260), ROOM.position.y + rng.randf_range(0, 20))
+			"pond": p = foot + Vector2(side * rng.randf_range(225, 290), rng.randf_range(-60, 80))
+			"food": p = _bowl_stop() + Vector2(rng.randf_range(10, 90), rng.randf_range(-60, 10))
+		if ROOM.has_point(p) and absf(p.x - position.x) > 70.0 and _free(p) and not _covered(p):
+			return p
+	return _spot()
 var _tries := 0
 
 ## 来吃饭。how = 有多饿 0 到 1，决定吃多快。随时可以叫：走着、坐着、躲着、打瞌睡、睡着
@@ -195,6 +334,7 @@ func feed(how: float) -> void:
 	if busy_eating():
 		return
 	hunger = how
+	CatRoutine.touch(id)                 # 睡着的被叫起来吃，晚点会补觉
 	called = true
 	_tries = 0
 	wait = 0.0
@@ -215,23 +355,11 @@ func come_pet() -> void:
 	if petting():
 		return
 	_tries = 0
-	wait = 0.0
 	plan = ["pet_out", "pet_sit", "pet"]
-	if player.act is LieAction or bed != "":
-		called = true                       # 不睡了；走去睡的路上：就地躺一下就起来（累累走只接得上躺下）
-		if not way.is_empty() and not arrived:
-			way = [position + Vector2(14.0 * face, 0)]
-	elif player.walking():
-		way = []
-		hide_in = {}                        # 还在走去躲的路上
-		if player.queue.is_empty():
-			player.play("idle")
-	else:
-		way = []
-		if player.now in ["idle", "stand_up", "stretch"]:
-			hide_in = {}
-		if player.now == "doze":
-			player.poke()
+	CatRoutine.touch(id)
+	if player.now == "doze":
+		player.poke()                       # 坐着打瞌睡的会吓一跳
+	_drop()
 
 func petting() -> bool:
 	return player.now in ["pet", "refuse"]
@@ -241,6 +369,7 @@ func end_pet() -> void:
 	if bed == "":
 		way = []
 	plan = ["wait 2"]
+	CatRoutine.done(id)
 	if petting() and not player.queue.has("sit"):
 		player.queue.clear()
 		player.play("sit")
@@ -438,7 +567,7 @@ func _first(from: Vector2) -> int:
 func _straight(a: Vector2, b: Vector2) -> bool:
 	if absf(b.y - a.y) > STEEP * absf(b.x - a.x):
 		return false
-	var n := int(ceilf(absf(b.x - a.x) / 20.0))
+	var n := int(ceilf(absf(b.x - a.x) / 10.0))
 	for i in range(1, n):
 		if not _free(a.lerp(b, float(i) / n)):
 			return false
