@@ -13,6 +13,7 @@ config_version=5
 config/name="KittyCatty"
 run/main_scene="res://main.tscn"
 run/main_scene.curve="res://curve_test.tscn"
+run/main_scene.scoop="res://scoop/yard_demo.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [display]

@@ -3,9 +3,10 @@
 只放现在有效的东西，控制在 10KB 以内。版本记录、旧决定、旧方案（Spine、Rive、逐帧、部件表）、旧交接都在 NOTES_ARCHIVE.md，要查才读。
 
 ## 现在的状态
-最后更新 2026-12-24（马来西亚时间）：**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版，之后可能再调。**
+最后更新 2026-12-25（马来西亚时间）：**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版，之后可能再调。**
 - https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走路 → 跑 → 站 → 5 种睡姿 → 打瞌睡、站起、伸懒腰 → 自己走路（`main.gd`）。
 - https://bonzkbonzk.github.io/kittycatty/play/curve/ ：同一只猫，有按钮，可以单独看每个动作。
+- https://bonzkbonzk.github.io/kittycatty/play/scoop/ ：**铲屎样片（等我看）**：草坪、塑料盆、猫厕所。数值只在 `godot/game/items.gd`，存档 `game/save.gd`，玩法 `scoop/scoop.gd`（盖在庭院上的一层），图 `tools/scoop/art.py`（程式画），导出 `tools/scoop/publish.sh`。小店程式有了，还没给我看。
 - 旧画风的定版（walk-v1、sleep-v1）场景和图还在仓库，只是不放进网页。
 
 **2026-12-24 方向更正（我说的）：我只是要改画风，动作参考之前的**（play/ 的 Godot 版：走路 + 5 种睡姿已定版，加旧的打瞌睡）。表情参考 Drive「KittyCatty 素材」。不要再给曲线猫重新设计动作。**画风我选了四格图（浅棕软线、有光影）**。
@@ -33,8 +34,6 @@
 - 变体规则（一开始就要照这个设计）：每只猫同一副骨骼和动作；胖中瘦用骨骼缩放（差太多才另画）；毛色用着色器 cat_coat.gdshader 换（底色/线色/耳朵粉分开）；表情共用 face_art.gd；尾巴是独立部件，可以换。尾巴不要盖住身体太多。
 - 身材：原本的走路猫算"中"，新画的胖圆那只（MAHdEHCYa_A）算"胖"。
 - 部件一定从定版猫本身拆，不用 Canva 重画部件。
-- 参考影片学到的：整条腿从肩/髋一起摆，腿上段藏在身体里；抬脚时手腕往后翻；远侧的腿颜色深一点；身体、头只有很小的起伏。
-- 骨骼坐标在 godot/tools/build_cat.gd 的 LEGS（我画的原始骨骼在 NOTES_ARCHIVE.md）。
 
 ## 动作清单（2026-12-04 我列的，一个一个做）
 大动作的做法：每个关键姿势一张图，在动作最快的那一下换图；中间的小动作用骨骼/变形补。
@@ -58,7 +57,6 @@
 - Canva 额度直接用，不用问我，但要严谨，每张都放大检查后才给我看。**重要的都要备份到 Drive**：选用的图原图马上存 Google Drive「KittyCatty 素材」并记进 ART_IDS.md。
 - 不上线不扣钱，只扣好感度。存档在 localStorage，读写要防错。
 - 每次改完自己 commit、push 到 main，更新这份笔记，不用叫我。
-- 不用 Ludo（导出有水印）；see-through 拆件对猫不行；程序拉图（Plump/Lift/Reach）会拉坏线条，不再用。
 
 ## 做法备忘
 - Godot 用 4.7.2（跟 play/ 的引擎一样）。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（换图后先 `--import`）。导出 play/：`--export-release Web`（不用的旧图在 export_presets.cfg 排除）；play/curve/ 用 publish.sh。
@@ -78,4 +76,5 @@
   - **导出只用 tools/curve/publish.sh**：录真游戏 → check.py 自动量 → 不合格不导出。我指出过的每种毛病都要加进 check.py；量不出的（像不像真猫、表情）给我看之前自己整段先挑一遍。
   - 没测：iPhone 流畅度（云端用手机尺寸点过，正常）。没试：大动作（翻肚）、胖瘦、换毛色（现在是贴图，换色要用着色器）。
   - 之后：胖瘦和毛色变体。
+- 铲屎：我说可以 → 接进庭院、细修小店和其他等级的图；之后加猫捣乱、收集册。
 - 还欠：ART_IDS.md 补 12-09 的 Canva 编号。
