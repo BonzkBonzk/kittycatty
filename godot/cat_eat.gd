@@ -9,11 +9,17 @@ const DIR := "res://art/eat/"
 ## 每张图在猫的坐标里的位置
 const AT := {
 	"eat_body": Rect2(-350.75, 258.8, 893.0, 627.0),
-	"floor": Rect2(360.1, 918.3, 613.7, 65.5), "back": Rect2(425.6, 653.3, 487.3, 147.2), "bowl": Rect2(404.0, 734.3, 528.2, 217.1),
-	"food0": Rect2(449.9, 603.9, 438.9, 245.1), "food1": Rect2(453.7, 632.4, 426.1, 216.1), "food2": Rect2(457.5, 658.0, 425.1, 181.4),
-	"food3": Rect2(472.2, 677.0, 390.9, 123.5), "food4": Rect2(472.2, 686.5, 390.9, 114.0), "food5": Rect2(472.2, 704.1, 390.9, 96.4),
-	"food6": Rect2(472.2, 716.5, 390.9, 84.1), "food7": Rect2(472.2, 733.1, 390.9, 67.5), "food8": Rect2(589.0, 735.9, 147.7, 58.9)}
-const LEVELS := 9                       # food0 = 堆成小山 … food3 = 中 … food6 = 少 … food8 = 空（剩一点碎屑）
+	"floor": Rect2(360.1, 918.3, 613.2, 72.2), "back": Rect2(425.6, 653.3, 487.3, 147.2), "bowl": Rect2(404.0, 734.3, 528.2, 217.1),
+	"food0": Rect2(451.3, 606.3, 437.0, 242.7), "food1": Rect2(451.3, 621.9, 437.0, 227.0), "food2": Rect2(451.3, 623.8, 437.0, 225.1),
+	"food3": Rect2(451.3, 626.7, 437.0, 222.3), "food4": Rect2(451.3, 628.6, 437.0, 210.9), "food5": Rect2(451.3, 645.7, 437.0, 193.8),
+	"food6": Rect2(472.2, 645.7, 390.9, 154.8), "food7": Rect2(472.2, 649.0, 390.9, 151.5), "food8": Rect2(472.2, 657.6, 390.9, 143.0),
+	"food9": Rect2(472.2, 669.4, 390.9, 131.1), "food10": Rect2(472.2, 680.8, 390.9, 119.7), "food11": Rect2(472.2, 685.6, 390.9, 114.9),
+	"food12": Rect2(472.2, 693.7, 390.9, 106.9), "food13": Rect2(472.2, 699.4, 390.9, 101.2), "food14": Rect2(472.2, 700.3, 390.9, 100.2),
+	"food15": Rect2(472.2, 700.3, 390.9, 100.2), "food16": Rect2(472.2, 719.3, 390.9, 81.2), "food17": Rect2(472.2, 723.1, 390.9, 77.4),
+	"food18": Rect2(472.2, 733.1, 390.9, 67.5), "food19": Rect2(472.2, 733.1, 390.9, 67.5), "food20": Rect2(472.2, 733.1, 390.9, 67.5),
+	"food21": Rect2(472.2, 733.1, 390.9, 67.5), "food22": Rect2(472.2, 733.1, 390.9, 67.5), "food23": Rect2(472.2, 733.1, 390.9, 67.5),
+	"food24": Rect2(589.0, 737.4, 147.7, 57.5)}
+const LEVELS := 25                      # food0 = 堆成小山 … food12 = 半盆 … food24 = 空（剩一点碎屑）。同一堆，每层只少约 4 颗
 const PAW := Vector2(243, 863)          # 前脚踩着不动，身体绕着这里拉宽、压低
 const TAIL := Vector2(-120, 745)        # 尾巴根
 const D := CatFace.D
@@ -36,12 +42,13 @@ static func beside(c: CurveCat) -> CatEat:
 	return e
 
 func _ready() -> void:
-	for n in ["eat_body", "bite", "bite2"]:
+	visible = false
+	for n in ["eat_body", "bite"]:
 		_tex[n] = load(DIR + n + ".png")
 	_body = _painter(_draw_body)
 	_sprite("floor")
 	_sprite("back")
-	var last := _sprite("food8")                 # 剩的碎屑在盆底，头伸进去时会被头挡住
+	var last := _sprite("food%d" % (LEVELS - 1))                 # 剩的碎屑在盆底，头伸进去时会被头挡住
 	_head = _painter(_draw_head)
 	_face = CatFace.new()
 	add_child(_face)
@@ -51,6 +58,14 @@ func _ready() -> void:
 		_food.append(_sprite("food%d" % i))
 	_food.append(last)
 	_top = _painter(_draw_top)
+
+## 盆在地上的影子
+func _draw() -> void:
+	for k in 8:
+		var pts := PackedVector2Array()
+		for i in 48:
+			pts.append(Vector2(668, 923) + Vector2.from_angle(TAU * i / 48.0) * Vector2(285.0 - k * 9.0, 48.0 - k * 4.0))
+		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
 
 func _painter(f: Callable) -> Node2D:
 	var n := Node2D.new()
@@ -69,13 +84,25 @@ func _sprite(id: String) -> Sprite2D:
 
 ## s = 动作给的 o.eat：
 ##   level 吃到第几层（小数 = 正在换下一层）, body 趴着的身体有多浓, cat 坐着的猫有多浓, wide 身体拉宽几倍, tall 拉高几倍, tail 尾巴低多少, chin 下巴线多浓, deep 下巴埋进盆里多少, wag 尾巴（弧度）,
-##   squash 嚼的时候头压扁多少, sniff, lick [舌头伸多长 0..1, 在哪 -1 左 .. 1 右], held [图, 多大] 叼着的那颗, bits [[图, 位置, 大小, 转, 浓]]
+##   squash 嚼的时候头压扁多少, sniff, lick [舌头伸多长 0..1, 在哪 -1 左 .. 1 右], bits [[图, 位置, 大小, 转, 浓]]
 func show_eat(s: Dictionary) -> void:
-	_s = s
-	visible = not s.is_empty()
-	if s.is_empty():
-		cat.modulate.a = 1.0
+	var d := get_process_delta_time()
+	if s.is_empty():                                      # 没在吃：猫照常画，盆慢慢淡掉
+		if visible:
+			cat.visible = true
+			cat.modulate.a = 1.0
+			for n: Node2D in [_body, _head, _face, _shade, _top]:
+				n.visible = false
+			modulate.a = move_toward(modulate.a, 0.0, d * 3.0)
+			visible = modulate.a > 0.0
 		return
+	if not visible:
+		modulate.a = 0.0
+		for n: Node2D in [_head, _shade, _top]:
+			n.visible = true
+	_s = s
+	visible = true
+	modulate.a = move_toward(modulate.a, 1.0, d * 5.0)
 	transform = cat.transform
 	cat.visible = s.cat > 0.01
 	cat.modulate.a = s.cat
@@ -220,8 +247,6 @@ func _draw_top() -> void:
 	for b in _s.bits:
 		_kibble(b[0], Transform2D(b[3], Vector2.ONE * b[2], 0.0, b[1]), b[4])
 	var f := _face_xf()
-	if _s.held[1] > 0.02:
-		_kibble(_s.held[0], f * Transform2D(0.25, Vector2.ONE * _s.held[1], 0.0, Vector2(5, 27)), 1.0)
 	if _s.lick[0] > 0.02:
 		_tongue(f, _s.lick[0], _s.lick[1])
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cof1grhj2rmon"
-path="res://.godot/imported/bite2.png-5639f0ce6a43e369617828604934efe6.ctex"
+uid="uid://cre8nj0pak6a6"
+path="res://.godot/imported/food18.png-b1b00089265bc74aba43c15087721f9d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/eat/bite2.png"
-dest_files=["res://.godot/imported/bite2.png-5639f0ce6a43e369617828604934efe6.ctex"]
+source_file="res://art/eat/food18.png"
+dest_files=["res://.godot/imported/food18.png-b1b00089265bc74aba43c15087721f9d.ctex"]
 
 [params]
 

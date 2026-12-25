@@ -4,42 +4,61 @@ extends CatAction
 ## 头的高度跟着猫粮走：小山时抬高一点吃山顶，越吃越低，最后整张脸埋进盆里。
 ## 这里只算「第几秒是什么样子」，写进 o（曲线猫本来就有的）和 o.eat（cat_eat.gd 画的盆、身体、舌头）。
 
+## 饿不饿决定吃得多快：hunger 0 = 平常（小口、多嚼几下、停一停、抬头看看你），1 = 很饿（大口、嚼两三下就再吃）。
+## 快慢靠节奏，不是把整段放慢。饱肚的数值由别的地方算，这里只收 0 到 1。
+
 const SIT_NOSE := Vector2(442.0, 311.1)
 const NOSE_X := 652.0
-## 每一层猫粮，鼻子碰到时多高（图里那一层的顶）
-const TOUCH: Array[float] = [592.0, 616.0, 638.0, 660.0, 671.0, 685.0, 697.0, 708.0, 716.0]
+const LAYERS := 24.0                    # 猫粮从小山到剩碎屑分几层（cat_eat.gd 的图 food0 … food24）
+## 吃到第几层，鼻子碰到猫粮时多高
+const TOUCH: Array[Vector2] = [Vector2(0, 595), Vector2(1, 613), Vector2(4, 621), Vector2(6, 638), Vector2(8, 655), Vector2(10, 673), Vector2(13, 689), Vector2(16, 701), Vector2(20, 711), Vector2(24, 716)]
 const HOVER := 30.0                     # 嚼的时候头抬起多少
-## 每一口 [几秒, 咬几下, 叼起来的那颗, 嚼的时候眼睛睁开吗, 头歪, 往左右]。长短不一样，才不像机器
-const BITES := [
-	[1.25, 2, "bite2", 0, 0.03, -6.0],
-	[0.70, 2, "", 0, -0.02, 8.0],
-	[1.35, 3, "bite", 1, -0.04, 4.0],
-	[0.75, 2, "", 0, 0.03, -10.0],
-	[1.20, 2, "bite2", 0, 0.04, -4.0],
-	[0.70, 2, "", 0, -0.02, 10.0],
-	[1.30, 3, "bite", 1, -0.03, 2.0],
-	[1.10, 3, "", 0, 0.03, -8.0]]
+const PEEK := 105.0                     # 停下来看你的时候再抬多少
+## 每一口不一样，才不像机器：[嚼多久的倍数, 头歪, 往左右]
+const MOOD := [[1.15, 0.03, -6.0], [0.55, -0.02, 8.0], [1.30, -0.04, 4.0], [0.65, 0.03, -10.0], [1.20, 0.04, -4.0], [0.60, -0.02, 10.0], [1.30, -0.03, 2.0], [0.90, 0.03, -8.0], [1.25, -0.03, 6.0], [0.60, 0.02, -3.0], [1.10, 0.04, 7.0], [1.00, -0.02, -5.0]]
 const DOWN := 0.45                      # 开始低头
-const SWAP := 0.78                      # 换成趴着的身体（头冲得最快的时候）
+const SWAP := 0.75                      # 换成趴着的身体（头冲得最快的时候）
 const NEAR := 1.25                      # 到盆上面
-const FIRST := 1.85                     # 第一口
-const CHEW := 4.3                       # 一秒嚼几下
 const UP := 0.85                        # 抬头多久
 const LICKS := [[1.0, 1.62], [1.72, 2.36]]      # 抬头开始后几秒舔
 const AFTER := 3.5                      # 抬头开始后几秒坐好
 
-var _starts: Array[float] = []
+var hunger := 0.0
+var _first := 0.0                       # 第一口
+var _chew := 0.0                        # 一秒嚼几下
+var _bites: Array[Dictionary] = []
 var _done := 0.0                        # 吃完、开始抬头
 
-func _init() -> void:
+func _init(how_hungry := 0.0) -> void:
 	from = "sit"
 	to = "sit"
-	_done = FIRST
-	for b in BITES:
-		_starts.append(_done)
-		_done += b[0]
-	_done += 0.1
+	hunger = clampf(how_hungry, 0.0, 1.0)
+	_first = NEAR + lerpf(1.25, 0.6, hunger)
+	_chew = lerpf(3.3, 4.3, hunger)
+	var many := roundi(lerpf(12.0, 8.0, hunger))
+	var at := _first
+	for i in many:
+		var m: Array = MOOD[i]
+		var peek := hunger < 0.5 and (i == many / 3 or i == many * 3 / 4)
+		var b := {"at": at, "from": LAYERS * i / many, "to": LAYERS * (i + 1) / many, "tilt": m[1], "x": m[2],
+			"down": lerpf(0.24, 0.16, hunger), "times": 2 if hunger < 0.5 or m[0] < 1.0 else 3, "up": lerpf(0.28, 0.2, hunger),
+			"chew": lerpf(1.2, 0.4, hunger) * m[0], "rest": lerpf(0.28, 0.0, hunger) * m[0], "peek": 1.0 if peek else 0.0,
+			"open": 1.0 if peek or (hunger >= 0.5 and i % 4 == 2) else 0.0}
+		if peek:
+			b.chew = 1.9
+			b.up = 0.42
+		b.munch = lerpf(0.26, 0.17, hunger) * b.times
+		b.long = b.down + b.munch + b.up + b.chew + b.rest
+		_bites.append(b)
+		at += b.long
+	_done = at + 0.1
 	length = _done + AFTER
+
+static func _touch(level: float) -> float:
+	for i in range(1, TOUCH.size()):
+		if level <= TOUCH[i].x:
+			return remap(level, TOUCH[i - 1].x, TOUCH[i].x, TOUCH[i - 1].y, TOUCH[i].y)
+	return TOUCH[-1].y
 
 ## 鼻子要到 nose、头再转 rot，head_off 是多少
 static func _reach(nose: Vector2, rot: float) -> Vector2:
@@ -54,52 +73,56 @@ static func _keys(k: Array, t: float) -> float:
 
 func apply(o: Dictionary, t: float, _d: float) -> void:
 	var w := t - _done                                     # 开始抬头几秒了
-	var nose := Vector2(NOSE_X, TOUCH[0] - 34.0)
+	var nose := Vector2(NOSE_X, TOUCH[0].y - 34.0)
 	var rot := 0.0
 	var level := 0.0
 	var chew := 0.0                                        # 正在嚼多少
 	var beat := 0.0                                        # 嚼的节拍 0..1..0
 	var open := 0.0
 	var bite := 0.0
-	var e := {"level": 0.0, "body": 0.0, "cat": 1.0, "wide": 1.0, "tall": 1.0, "tail": 0.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "held": ["bite", 0.0], "bits": []}
+	var peek := 0.0                                        # 停下来看你
+	var e := {"level": 0.0, "body": 0.0, "cat": 1.0, "wide": 1.0, "tall": 1.0, "tail": 0.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
 
 	# ---- 一口一口 ----
-	var before := TOUCH[0] - 34.0                          # 上一口嚼的时候头在哪
+	var before := TOUCH[0].y - 34.0                        # 上一口嚼的时候头在哪
 	var lean := 0.0
-	for i in BITES.size():
-		var b: Array = BITES[i]
-		var s := t - _starts[i]
+	for i in _bites.size():
+		var b := _bites[i]
+		var s: float = t - b.at
 		if s < 0.0:
 			break
-		var long: float = b[0]
-		var many: int = b[1]
-		var down := 0.16
-		var munch := 0.17 * many
-		var top := TOUCH[i] - HOVER * (1.0 if long > 1.0 else 0.55)
-		var low := TOUCH[i + 1] - 1.0
-		var x: float = lerpf(lean, b[5], ss(0.0, down, s))
-		var y := lerpf(before, TOUCH[i], ss(0.0, down, s))
-		if s > down:
-			y = lerpf(TOUCH[i], low, ss(down, down + munch, s)) - 9.0 * absf(sin(PI * clampf((s - down) / munch, 0.0, 1.0) * many))
-			y = lerpf(y, top, ss(down + munch, down + munch + 0.2, s))
-			bite = 1.0 - ss(down + munch, down + munch + 0.12, s)
-		var from_chew := down + munch + 0.16
-		chew = ss(from_chew, from_chew + 0.08, s) * (1.0 - ss(long - 0.1, long, s)) if long > 1.0 else 0.35 * ss(down, down + 0.1, s) * (1.0 - ss(long - 0.1, long, s))
-		beat = 0.5 - 0.5 * cos(TAU * CHEW * (s - from_chew))
+		var bit: float = b.down + b.munch                    # 咬完
+		var high: float = bit + b.up                         # 头抬好、开始嚼
+		var end: float = high + b.chew
+		var hit := _touch(b.from)
+		var low := _touch(b.to) - 1.0
+		var small: float = 0.55 if b.chew < 0.4 else 1.0
+		var top := _touch(b.to) - HOVER * small
+		var y := lerpf(before, hit, ss(0.0, b.down, s))
+		if s > b.down:
+			var m := clampf((s - b.down) / b.munch, 0.0, 1.0)
+			y = lerpf(hit, low, m) - 9.0 * absf(sin(PI * m * b.times))
+			y = lerpf(y, top, ss(bit, high, s))
+			y -= PEEK * b.peek * ss(bit, high + 0.1, s) * (1.0 - ss(end - 0.35, b.long, s))
+			bite = 1.0 - ss(bit, bit + 0.12, s)
+		var on := ss(high - 0.06, high + 0.04, s)
+		chew = on * (1.0 - ss(end - 0.1, end, s)) * (1.0 if small == 1.0 else 0.6)
+		beat = 0.5 - 0.5 * cos(TAU * _chew * (s - high))
 		y -= chew * 5.0 * beat
-		nose = Vector2(NOSE_X + x, y)
-		rot = b[4] * ss(from_chew, from_chew + 0.25, s) * (1.0 - ss(long - 0.2, long, s))
-		open = b[3] * ss(from_chew, from_chew + 0.12, s) * (1.0 - ss(long - 0.16, long - 0.04, s))
-		level = i + ss(down + munch * 0.35, down + munch * 0.75, s)
-		e.held = [b[2] if b[2] != "" else "bite", 0.0 * ss(down + munch * 0.6, down + munch * 0.8, s) * (1.0 - ss(from_chew + 0.14, from_chew + 0.24, s))]
+		y += 4.0 * hump(end, b.long, s) * signf(b.rest)      # 吞下去，头点一下
+		nose = Vector2(NOSE_X + lerpf(lean, b.x, ss(0.0, b.down, s)), y)
+		rot = (b.tilt - 0.05 * b.peek) * ss(high - 0.05, high + 0.25, s) * (1.0 - ss(end - 0.1, b.long, s))
+		open = b.open * ss(high - 0.05, high, s) * (1.0 - ss(end - 0.05, end, s))
+		peek = b.peek * open
+		level = lerpf(b.from, b.to, ss(b.down + 0.05, bit, s))
 		# 溅起来的碎屑
-		for k in 2:
-			var a: float = s - down - 0.12 - 0.13 * k
+		for k in 1 + int(hunger >= 0.5):
+			var a: float = s - b.down - 0.12 - 0.13 * k
 			var far: float = [-1.0, 1.0, -0.6][(k + i) % 3]
-			if a > 0.0 and a < 0.42 and i < 7:
-				e.bits.append(["bite", Vector2(nose.x + far * (185.0 + 190.0 * a), TOUCH[i] + 100.0 - 330.0 * a + 1000.0 * a * a), 0.34 + 0.05 * k, 7.0 * a * far, 1.0 - ss(0.3, 0.42, a)])
+			if a > 0.0 and a < 0.42 and b.to < 20.0:
+				e.bits.append(["bite", Vector2(nose.x + far * (185.0 + 190.0 * a), hit + 100.0 - 330.0 * a + 1000.0 * a * a), 0.34 + 0.05 * k, 7.0 * a * far, 1.0 - ss(0.3, 0.42, a)])
 		before = top
-		lean = b[5]
+		lean = b.x
 
 	# ---- 低头、抬头 ----
 	var go := pow(clampf((t - DOWN) / (NEAR - DOWN), 0.0, 1.0), 1.0)
@@ -111,7 +134,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	at += Vector2(0, -8.0) * hump(UP - 0.1, UP + 0.45, w)
 	rot += -0.10 * sin(PI * go) * (1.0 if t < NEAR else 0.0) + 0.05 * hump(0.0, UP, w)
 	# 闻一闻
-	var smell := ss(NEAR - 0.1, NEAR + 0.05, t) * (1.0 - ss(FIRST - 0.15, FIRST, t))
+	var smell := ss(NEAR - 0.1, NEAR + 0.05, t) * (1.0 - ss(_first - 0.15, _first, t))
 	e.sniff = smell * maxf(0.0, sin(TAU * 4.6 * (t - NEAR)))
 	at.y += 4.0 * e.sniff
 	# 舔嘴
@@ -128,7 +151,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.head_off = _reach(at, rot)
 
 	# ---- 身体 ----
-	var swap_up := w - 0.44                                # 抬头时换回坐着的身体
+	var swap_up := w - 0.51                                # 抬头时换回坐着的身体
 	var a_down := 1.0 if t >= SWAP else 0.0
 	e.body = a_down if swap_up < 0.0 else 0.0               # 直接换，不淡入淡出：淡的那几格会看到两条背
 	e.cat = 1.0 - e.body
@@ -141,26 +164,27 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.hip_y = 4.0 * sink
 	o.hold = 0.55 * sink
 	# 尾巴：高兴地慢慢摇，嚼的时候尾尖快一点
-	var glad := ss(NEAR, FIRST + 0.5, t) * (1.0 - ss(-0.6, -0.1, w) * (1.0 - ss(0.5, 1.1, w))) * (1.0 - ss(AFTER - 0.8, AFTER, w))
-	o.wag = glad * 0.10 * sin(TAU * t / 1.5)
+	var glad := ss(NEAR, _first + 0.5, t) * (1.0 - ss(-0.6, -0.1, w) * (1.0 - ss(0.5, 1.1, w))) * (1.0 - ss(AFTER - 0.8, AFTER, w))
+	o.wag = glad * 0.10 * sin(TAU * t / lerpf(2.4, 1.5, hunger))
 	e.wag = o.wag + 0.05 * (1.0 - near) * sin(TAU * t / 2.6)
 	e.squash = 0.022 * chew * beat + 0.012 * bite
 
 	# ---- 脸 ----
 	var face: Dictionary = o.face
-	var joy := ss(FIRST - 0.35, FIRST - 0.15, t) * (1.0 - open)
+	var joy := ss(_first - 0.35, _first - 0.15, t) * (1.0 - open)
 	if w > 0.0:
 		joy = 1.0 - ss(2.68, 2.76, w)
 	face.joy = clampf(joy, 0.0, 1.0)
 	face.open = 1.0 + 0.12 * hump(0.05, 0.9, t)
 	face.puff = 1.0 * chew * (0.55 + 0.45 * beat)
 	face.slack = 0.95 * chew * (1.0 - beat) + 0.6 * bite
-	face.blush = 0.55 + 0.35 * ss(FIRST, FIRST + 1.0, t) * (1.0 - ss(AFTER - 0.7, AFTER, w))
+	face.blush = 0.55 + 0.35 * ss(_first, _first + 1.0, t) * (1.0 - ss(AFTER - 0.7, AFTER, w))
 	face.at = Vector2(0, 5.0 * k + 2.0 * chew * beat)
 	o.look = Vector2(lerpf(0.0, 13.0, ss(0.05, 0.2, t)), lerpf(0.0, 14.0, ss(0.05, 0.2, t))) * (1.0 - ss(0.2, 0.5, w))
 	if open > 0.0:
-		o.look = Vector2(-10, -6)
-	o.ears = 0.05 * hump(0.05, 0.4, t) + 0.035 * chew * sin(TAU * CHEW * 0.5 * t)
+		o.look = Vector2(-10, -6) * (1.0 - peek)
+		face.open *= 1.0 - clampf(2.5 * hump(0.45, 0.6, fposmod(t, 1.7)), 0.0, 1.0) * peek      # 看你的时候眨一下眼
+	o.ears = 0.05 * hump(0.05, 0.4, t) + 0.06 * peek * hump(0.0, 0.5, fposmod(t, 1.1)) + 0.035 * chew * sin(TAU * _chew * 0.5 * t)
 	o.droop = 0.03 * k
 	o.busy = 1.0 - (1.0 - ss(0.0, 0.3, t)) - ss(AFTER - 0.5, AFTER, w)          # 吃的时候不东张西望
 	e.level = level

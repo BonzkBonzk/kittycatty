@@ -151,15 +151,56 @@ def heap3(q,hh,seed,w=80,over=25):
     s=fill(np.vstack([np.c_[xs,top],np.c_[xs,bot][::-1]])+[0,2.6],'#d58d6c',.55,1.8)+pile(xs,top,bot,q,seed,False)
     return s
 def loose(q,L):
-    A.R=np.random.default_rng(77);return ''.join(kib(x,y,q*.98,.45,floor=abs(x)>95,kind=k) for x,y,k in L)
+    global KR
+    KR=np.random.default_rng(4);A.R=np.random.default_rng(77);return ''.join(kib(x,y,q*.98,.45,floor=abs(x)>95,kind=k) for x,y,k in L)
 def left(q):
-    A.R=np.random.default_rng(6);return ''.join(kib(x,y,k*q,.4,kind='fish' if k==1 else '') for x,y,k in((-10,9,1),(7.5,14.5,.88),(21,8.5,.5),(-26,12.5,.4),(-1,18.5,.3)))
+    global KR
+    KR=np.random.default_rng(1);A.R=np.random.default_rng(6);return ''.join(kib(x,y,k*q,.4,kind='fish' if k==1 else '') for x,y,k in((-10,9,1),(7.5,14.5,.88),(21,8.5,.5),(-26,12.5,.4),(-1,18.5,.3)))
 QK=7
 RIM3=[(-46,30,''),(24,34.5,'disc'),(38,31.5,'')]
-R_=dict(back=back(),floor=loose(QK,[(-112,80,''),(-98,88,'fish'),(111,84,'disc')]),
- food0=heap3(QK,51,5)+loose(QK,RIM3),food1=heap3(QK,40,6)+loose(QK,RIM3[1:]),food2=heap3(QK,30,7,78,24)+loose(QK,RIM3[2:]),
- food3=bowlpile(20,2,75,QK,2,shadow=False),food4=bowlpile(18,8,71,QK,3),food5=bowlpile(17,14,67,QK,8),food6=bowlpile(17,19,62,QK,4),food7=bowlpile(12,21,46,QK,13),food8=left(QK),
- bite=loose(9,[(0,0,'')]),bite2=loose(9,[(0,0,'fish')]))
+N=24                    # 几层：food0 = 小山，food24 = 剩的碎屑。每层只少几颗，其他的原地不动
+def field():
+    """一整堆猫粮只摆一次，每颗有自己的号码；吃的时候照顺序拿走，所以是真的一颗一颗变少，不是换一张新图"""
+    q=QK;xs=np.linspace(-82,82,656);keys=[]
+    for hh,w in((51,80),(40,80),(30,78)):keys.append(np.where(abs(xs)<w,3-hh*np.clip(np.cos(xs/w*P0/2),0,1)**.85,30))
+    for h,ye,w in((20,2,75),(18,8,71),(17,14,67),(17,19,62),(12,21,46),(0,30,30)):
+        t=np.clip(abs(xs)/w,0,1);keys.append(np.where(abs(xs)<w,ye-h*(1-t**2.2)**.62,30))
+    keys=np.array(keys);top=lambda u:keys[int(min(u,7.999))]*(1-(min(u,7.999)%1))+keys[int(min(u,7.999))+1]*(min(u,7.999)%1)
+    bot=4+25*np.sqrt(np.clip(1-(xs/80)**2,0,1));T=lambda u,x:np.interp(x,xs,top(u));B=lambda x:np.interp(x,xs,bot)
+    rg=np.random.default_rng(5);pts=[];x=-80+q*.6
+    while x<80-q*.5:
+        pts.append((x,T(0,x)+q*.62+rg.uniform(-.7,1.1)));x+=q*rg.uniform(1.35,1.75)/np.hypot(1,abs(T(0,x+1)-T(0,x)))
+    for _ in range(16000):
+        x=rg.uniform(-76,76);a,b=T(0,x)+q*.9,B(x)-q*.55
+        if b<=a:continue
+        y=rg.uniform(a,b)
+        if all((x-u)**2+((y-v)*1.28)**2>(q*1.24)**2 for u,v in pts):pts.append((x,y))
+    us=np.linspace(0,8,321);gone=[]
+    for x,y in pts:
+        g=next((u for u in us if T(u,x)+q*.45>y),8);gone.append(g+.55*abs(x)/76+rg.uniform(0,.12))      # 靠近嘴的先吃
+    order=np.argsort(gone);rank=np.empty(len(pts),int);rank[order]=np.arange(len(pts))
+    kinds=[];KD=[]
+    for x,y in pts:
+        o=rg.random();w='fish' if o<.2 else 'disc' if o<.38 else ''
+        if w and all(np.hypot(x-a,(y-b)*1.3)>q*(2.6 if e==w else 2.1) for a,b,e in KD) and abs(x)<70:KD.append((x,y,w));kinds.append(w)
+        else:kinds.append('')
+    draw=sorted(range(len(pts)),key=lambda i:pts[i][1]+(q*.8 if kinds[i] else 0));out={};info=[]
+    def one(i):
+        global KR
+        A.R=np.random.default_rng(1000+i);KR=np.random.default_rng(3000+i);x,y=pts[i];d=(y-T(0,x))/max(1,B(x)-T(0,x))
+        return kib(x,y,q*A.R.uniform(.8,1.16),dark=.10*max(0,d-.55)/.45,kind=kinds[i])
+    art=[one(i) for i in range(len(pts))];hidden=left(q)
+    for n in range(N):
+        eaten=round(n*len(pts)/N);u=gone[order[eaten]] if n else 0
+        t=top(max(0,u-.25))+q*1.25;base=np.vstack([np.c_[xs,np.minimum(t,bot)],np.c_[xs,bot][::-1]])
+        keep=[i for i in draw if rank[i]>=eaten]
+        s=fill(base,KB)+''.join(art[i] for i in keep)
+        near=[pts[i][1]-q*.8 for i in keep if abs(pts[i][0]+4)<12];info.append(min(near) if near else 12)
+        if n<6:s=fill(base+[0,2.6],'#d58d6c',.55,1.8)+s
+        else:s=clip('cg',front,(hidden if n>16 else '')+s)+pen(even(arc(RX,RF,.03,P0-.03)),1.5,'#cc8468',False)
+        out['food%d'%n]=s+(loose(q,RIM3[0 if n<2 else 1 if n<4 else 2:]) if n<6 else '')
+    out['food%d'%N]=left(q);info.append(12);print('共',len(pts),'颗；鼻子碰到的高度',[round((CY+y*S-1872)*.475+863) for y in info]);return out
+R_=dict(back=back(),floor=loose(QK,[(-112,80,''),(-98,88,'fish'),(111,84,'disc')]),**field())
 VX,VY,VW,VH=-135,-75,270,185
 def render():
     for k,s in R_.items():open('l_'+k+'.html','w').write(f'''<body style="margin:0;background:transparent"><style>.l{{filter:url(#b)}}</style><svg width=0 height=0 style=position:absolute><filter id=b x=-5% y=-5% width=110% height=110%><feTurbulence baseFrequency=.16 numOctaves=2 seed=4 /><feDisplacementMap in=SourceGraphic scale=.8 /></filter></svg><svg width={VW*S:.0f} height={VH*S:.0f} viewBox="{VX} {VY} {VW} {VH}">{s}</svg>''')
@@ -167,7 +208,7 @@ def render():
     subprocess.run(['node','-e',js],check=True)
 if __name__=='__main__':
     render()
-    D='/home/user/kittycatty/godot/art/eat/';import os;os.makedirs(D,exist_ok=True);F=.62;K=.475
+    import os;D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../godot/art/eat/');os.makedirs(D,exist_ok=True);F=.62;K=.475
     def save(n,im,x0,y0):   # im 在 eat3 图的坐标，左上角 (x0,y0)
         p=im.astype(np.float32);ys,xs=np.where(p[...,3]>2);l,r,t,bb=xs.min()-6,xs.max()+7,ys.min()-6,ys.max()+7
         l=max(l,0);t=max(t,0);p=p[t:bb,l:r].copy();p[...,:3]*=p[...,3:]/255;q=cv2.resize(p,None,fx=F,fy=F,interpolation=cv2.INTER_AREA);q[...,:3]/=np.maximum(q[...,3:],1)/255
