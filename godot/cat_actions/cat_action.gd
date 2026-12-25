@@ -38,6 +38,14 @@ func stop() -> void:
 func at_rest() -> bool:
 	return true
 
+## a loop that ends by itself (dozing: woken by a touch), also when nothing is waiting
+func over() -> bool:
+	return false
+
+## the player touches the cat; true = this action answers to it
+func poke() -> bool:
+	return false
+
 static func ss(a: float, b: float, v: float) -> float:
 	return smoothstep(a, b, v)
 

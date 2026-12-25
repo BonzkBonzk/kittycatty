@@ -136,6 +136,19 @@ func refresh() -> void:
 	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - CurveArt.HEAD_SIT_ROT * 0.5)
 	queue_redraw()
 
+## is this point (in the cat's own coordinates) on the cat? With some room around it for a finger.
+func hit(p: Vector2, room := 40.0) -> bool:
+	if report.is_empty():
+		return false
+	var pts := PackedVector2Array(report.back + report.belly + report.chest)
+	pts.append_array(_head_xf() * PackedVector2Array(report.head))
+	for id in ["HN", "HF", "FN", "FF"]:
+		pts.append_array(PackedVector2Array(report[id]))
+	for big in Geometry2D.offset_polygon(Geometry2D.convex_hull(pts), room):
+		if Geometry2D.is_point_in_polygon(p, big):
+			return true
+	return false
+
 func _head_xf() -> Transform2D:
 	var sit := CurveArt.HEAD_SIT_AT
 	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off

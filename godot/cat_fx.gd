@@ -15,7 +15,7 @@ const CREAM := Color("fffaf0")
 const BLUE := Color("b9dcf3")          # 泡泡：柔和的淡蓝，边深一点，在奶油毛色上才看得清楚
 const BLUE_INK := Color("7eb0d8")
 const BUTTER := Color("ffdf94")
-const Z_LIFE := 2.6
+const Z_LIFE := 3.6
 const STAR_LIFE := 1.1
 const POP_LIFE := 0.24
 const BUBBLE_AT := Vector2(46, 18)     # 泡泡贴着的点，从鼻子算；在嘴角外面，不挡嘴
@@ -104,11 +104,11 @@ func _z(t: float, strong: float, n: int) -> void:
 	if t < 0.0 or t > Z_LIFE:
 		return
 	var k := t / Z_LIFE
-	var a := smoothstep(0.0, 0.2, k) * (1.0 - smoothstep(0.6, 1.0, k)) * strong * 0.85
+	var a := smoothstep(0.0, 0.2, k) * (1.0 - smoothstep(0.6, 1.0, k)) * strong
 	if a <= 0.01:
 		return
-	var s := lerpf(15.0, 28.0, k)
-	var at := head + Vector2(-425.0 - 60.0 * k + 9.0 * sin(k * 5.0 + n), 5.0 - 170.0 * k)
+	var s := lerpf(17.0, 33.0, k)
+	var at := head + Vector2(-425.0 - 75.0 * k + 9.0 * sin(k * 5.0 + n), 5.0 - 280.0 * k)
 	draw_set_transform(at, -0.18 + 0.12 * sin(k * 4.0 + n))
 	var z := PackedVector2Array()
 	for seg in [[Vector2(-1, -1), Vector2(1, -1)], [Vector2(1, -1), Vector2(-1, 1)], [Vector2(-1, 1), Vector2(1.05, 1)]]:
