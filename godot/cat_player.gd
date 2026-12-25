@@ -56,6 +56,12 @@ func _init(c: CurveCat) -> void:
 	cat = c
 	_begin("sit")
 
+## an action that needs to know something first (how hungry, how full the bowl is) is made outside and handed over
+var _made := {}
+func play_made(name: String, a: CatAction) -> void:
+	_made[name] = a
+	play(name)
+
 func play(name: String, at_once := false) -> void:
 	if at_once:
 		queue.clear()
@@ -81,7 +87,8 @@ func walking() -> bool:
 
 func _begin(name: String) -> void:
 	now = name
-	act = ACTIONS[name].new()
+	act = _made[name] if _made.has(name) else ACTIONS[name].new()
+	_made.erase(name)
 	act.body = cat.mine
 	t = 0.0
 	act.start()

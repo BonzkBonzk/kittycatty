@@ -28,6 +28,8 @@ var arrived := false             # this walk is over, the last step is still bei
 var turning := 0.0
 var bed := ""                     # 正累累地走去睡觉：到了以后用哪种睡姿
 var hide_in := {}                 # the thing it sits behind
+var called := false               # 有饭吃了：睡着也起来，不等睡够
+var nudge := Vector2.ZERO        # 坐下时顺便补上走到盆边差的那几点
 var rng := RandomNumberGenerator.new()
 var blocks: Array[Rect2] = []    # the patches of floor the things stand on
 var _grid := Paths.new()
@@ -49,6 +51,7 @@ func setup(y: Node2D) -> void:
 
 func _ready() -> void:
 	player = CatPlayer.new(body)
+	player.eat = CatEat.beside(body)
 
 func live(d: float) -> void:
 	player.step(d * (TEMPO if player.walking() else 1.0))
@@ -57,6 +60,14 @@ func live(d: float) -> void:
 		_walk(go)
 	else:
 		position.x += face * go
+	if called and player.act is LieAction:
+		player.hurry()
+		if player.queue.is_empty():
+			player.play("idle")
+	if nudge != Vector2.ZERO:                       # 坐下的头两秒脚本来就在挪，几点的差看不出来
+		var part := nudge * minf(1.0, d / maxf(d, 2.0 - player.t)) if player.now == "sit_down" else nudge
+		position += part
+		nudge -= part
 	if turning > 0.0:
 		_turn(d)
 	else:
@@ -91,7 +102,8 @@ func _think(d: float) -> void:
 		"wait": wait = todo.get_slice(" ", 1).to_float()
 		"stand":
 			hide_in = {}
-			player.play("stand_up")
+			if player.now == "sit":
+				player.play("stand_up")
 		"stretch":
 			if _free(position + Vector2(LIE_AHEAD * face, 0)):          # 伸完会往前一步
 				player.play("stretch")
@@ -119,9 +131,36 @@ func _think(d: float) -> void:
 				if _turns() < 2:
 					return
 			way = []
+		"eat_go": _to_bowl()
+		"eat_sit":
+			if face != EAT_FACE:
+				turning = 0.001
+				plan.push_front("eat_sit")
+			elif position.distance_to(_bowl_stop()) > 30.0:        # 没走到
+				plan.push_front("eat_go")
+			else:
+				nudge = _bowl_stop() - position
+				player.play("sit_down")
+		"eat_now":
+			var lv: Vector2 = yard.food.portion()
+			if lv.y > lv.x:
+				position = _bowl_seat()
+				player.play_made("eat", EatAction.new(hunger, lv.x, lv.y))
+				yard.food.eating = true
+		"eat_done":
+			yard.food.eaten()
+		"eat_off":                             # 站起来以后离盆太近，先往外走，不踩过盆
+			way = [position + Vector2(70.0 * -EAT_FACE, 0)]
 		"hide": _hide(todo.trim_prefix("hide").strip_edges())
 
 func _new_plan() -> void:
+	called = false
+	if yard.food.waiting():                      # 盆里有还没吃的
+		feed(yard.food.hungry())
+		return
+	if player.now == "idle":                     # 下面都从坐着开始
+		plan = ["sit"]
+		return
 	plan = ["wait %.1f" % rng.randf_range(3, 8)]
 	if hide_in.is_empty() and rng.randf() < 0.45:
 		plan.append_array(["doze", "wait 2"] as Array[String])
@@ -135,6 +174,65 @@ func _new_plan() -> void:
 	if rng.randf() < 0.4:
 		plan.append("hide")
 	plan.append("sit")
+
+# --- eating ---------------------------------------------------------------------
+
+const EAT_FACE := -1.0           # 从盆的右边吃，面向左：左边是猫砂盆
+const SIT_STEP := 250.0 * SCALE  # 坐下时往前走多少（sit_down.gd 的 TUCK）
+const EAT: Array[String] = ["eat_go", "eat_sit", "eat_now", "eat_done", "wait 1.5", "stand", "eat_off", "wait 1", "stroll", "wait 1", "sit"]
+var hunger := 0.0
+var _tries := 0
+
+## 来吃饭。how = 有多饿 0 到 1，决定吃多快。随时可以叫：走着、坐着、躲着、打瞌睡、睡着
+func feed(how: float) -> void:
+	if busy_eating():
+		return
+	hunger = how
+	called = true
+	_tries = 0
+	wait = 0.0
+	plan = EAT.duplicate()
+	if player.act is LieAction or bed != "":
+		pass                                # 走去睡的路上：到了躺一下就起来
+	elif player.walking():
+		way = []
+		if player.queue.is_empty():
+			player.play("idle")
+	else:
+		way = []
+		if player.now == "doze":
+			player.poke()
+
+func busy_eating() -> bool:
+	return plan.has("eat_done") or player.now == "eat"
+
+## 吃的时候坐在哪里：吃饭动作画的盆，要刚好叠在庭院的盆上
+func _bowl_seat() -> Vector2:
+	return yard.food.spot - Vector2((CatBowlView.MIDDLE.x - MID) * EAT_FACE, CatBowlView.MIDDLE.y - FLOOR) * SCALE
+
+func _bowl_stop() -> Vector2:
+	return _bowl_seat() - Vector2(SIT_STEP * EAT_FACE, 0)
+
+func _to_bowl() -> void:
+	if player.now != "idle":                 # 坐着：先站起来
+		plan = (["stand", "eat_go"] as Array[String]) + plan
+		return
+	_tries += 1
+	if _tries > 4:                           # 找不到路：算了，等一下再来，不要一直试
+		called = false
+		plan = []
+		return
+	var to := _bowl_stop()
+	if position.distance_to(to) > 330.0 and not yard.on_screen(position, 90.0):
+		for i in 60:                         # 画面看不到它，就从画面外近一点的地方走进来，不用等它走完整个庭院
+			var p := to + Vector2(rng.randf_range(170, 330), rng.randf_range(-90, 0))
+			if _free(p) and not yard.on_screen(p, 80.0) and _straight(p, to):
+				position = p
+				face = -1.0
+				scale = Vector2(face, 1)
+				break
+	if position.distance_to(to) > 4.0:
+		_go(to)
 
 ## 躺下来身体会往前伸，前面也要有空位
 func _room_to_lie() -> bool:
@@ -296,7 +394,10 @@ func _make_grid() -> void:
 			var b: Array = it.data.block
 			var down: float = b[2] if b.size() > 2 else 0.0
 			var wide: float = b[0] + (HALF if b[0] > 40.0 else HALF * 0.6)      # it may brush past small things
-			blocks.append(Rect2(it.foot.x - wide, it.foot.y - b[1] + 0.1, 2.0 * wide, b[1] + down + 5.0))
+			var r := Rect2(it.foot.x - wide, it.foot.y - b[1] + 0.1, 2.0 * wide, b[1] + down + 5.0)
+			if it.kind == "food":                # 吃饭要站到盆的右边
+				r.size.x = _bowl_stop().x - 6.0 - r.position.x
+			blocks.append(r)
 	_cols = int(ROOM.size.x / STEP.x) + 1
 	_rows = int((ROOM.size.y + 90.0) / STEP.y) + 1          # a little below the walkway, for the bushes in front
 	for r in _rows:

@@ -3,6 +3,9 @@ extends SceneTree
 ## godot --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30
 const MINUTES := 60
 func _initialize() -> void:
+	OS.set_environment("YARD_SAVE", "kittycatty_test_yard%s" % OS.get_environment("YARD_SEED"))
+	for k in ["", "_bak", "_bad"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://%s%s.json" % [OS.get_environment("YARD_SAVE"), k]))
 	var yard: Node = load("res://yard.tscn").instantiate()
 	root.add_child(yard)
 	await process_frame
@@ -36,8 +39,51 @@ func _initialize() -> void:
 					bad["穿过 " + it.kind] = bad.get("穿过 " + it.kind, 0) + 1
 		last = cat.position
 		seen = seen.expand(cat.position)
+	await _meals(yard, bad)
 	if longest > 60.0:
 		bad["一个动作停了 %.0f 秒" % longest] = 1
 	print("%d 分钟：动作 %s\n躲过 %s\n走过的范围 %s，最长一个动作 %.0f 秒" % [MINUTES, done, spots, seen, longest])
 	print("合格" if bad.is_empty() else "不合格 %s" % bad)
 	quit(0 if bad.is_empty() else 1)
+
+## 喂 60 次：随便什么时候叫（走着、坐着、躲着、打瞌睡、睡着），都要走得到、坐得准、吃得完、吃完走得开
+func _meals(yard: Node, bad: Dictionary) -> void:
+	var cat: YardCat = yard.cat
+	var slow := 0.0
+	var while_ := {}
+	GameSave.fake_now = GameSave.now()
+	for n in 60:
+		GameSave.fake_now += 90000
+		for i in cat.rng.randi_range(0, 90 * 30):
+			cat.live(1.0 / 30.0)
+		var g := YardGrow._open()
+		g.bowl = GameSave.now() - 90000                    # 空了、昨天加的
+		g.meal_day = ""
+		yard.food.refresh()
+		if not CatBowl.empty() or not yard.food.fill(CatBowl.price()).ok:
+			bad["盆空了却加不了"] = 1
+		while_[cat.player.now] = while_.get(cat.player.now, 0) + 1
+		cat.feed(cat.rng.randf())
+		cat.feed(0.5)                                          # 连按
+		var t := 0.0
+		var ate := 0.0
+		var last := cat.position
+		while t < 200.0 and (ate == 0.0 or cat.player.now == "eat" or cat.busy_eating()):
+			cat.live(1.0 / 30.0)
+			yard.food.live(1.0 / 30.0, cat)
+			t += 1.0 / 30.0
+			if cat.position.distance_to(last) > 3.0 and (yard.on_screen(last, 80.0) or yard.on_screen(cat.position, 80.0)):
+				bad["去吃饭时瞬移"] = bad.get("去吃饭时瞬移", 0) + 1
+			last = cat.position
+			if cat.player.now == "eat" and ate == 0.0:
+				ate = t
+				var at: Vector2 = cat.player.eat.get_global_transform() * CatBowlView.MIDDLE
+				var off: float = (at - yard.food.global_position).length() / yard.world.scale.x
+				if off > 0.05 or cat.face != YardCat.EAT_FACE:
+					bad["盆对不上，差 %.2f 点" % off] = 1
+		slow = maxf(slow, ate)
+		if ate == 0.0 or t >= 200.0:
+			bad["叫了没来吃，那时在 %s %s" % [cat.player.now, cat.position.round()]] = 1
+		elif not is_equal_approx(yard.food.level, CatBowlView.MEALS[1]):
+			bad["吃完盆里不对"] = 1
+	print("喂了 60 次，叫的时候在做：%s；最久等 %.0f 秒开始吃" % [while_, slow])
