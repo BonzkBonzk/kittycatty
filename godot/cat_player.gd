@@ -67,9 +67,9 @@ func play(name: String, at_once := false) -> void:
 func fits(name: String) -> bool:
 	return ACTIONS[name].new().from == act.to
 
-## running and lying down are pictures of the middle cat only (cat_run.gd, cat_sleep.gd); the other bodies do not have them yet
+## running, lying down and eating are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies do not have them yet
 func can(name: String) -> bool:
-	return cat.art == CurveArt or not (name == "run" or name.begins_with("sleep_"))
+	return cat.art == CurveArt or not (name == "run" or name.begins_with("sleep_") or name.begins_with("eat") or name in ["pet", "refuse"])
 
 ## the player touches the cat; false = the running action does not care
 func poke() -> bool:
@@ -82,6 +82,7 @@ func walking() -> bool:
 func _begin(name: String) -> void:
 	now = name
 	act = ACTIONS[name].new()
+	act.body = cat.mine
 	t = 0.0
 	act.start()
 
@@ -99,7 +100,7 @@ func step(d: float) -> void:
 				_next()
 	elif t >= act.length:
 		_next()
-	var o := CatAction.rest(act.from)
+	var o := CatAction.rest(act.from, cat.mine)
 	act.apply(o, t, d)
 	_show(o)
 
@@ -169,17 +170,22 @@ func hurry() -> void:
 
 ## for the camera: [middle, how much must fit] of the cat as it is now, in the cat's own coordinates
 func view() -> Vector2:
-	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 1290.0 + 120.0 * cat.bow)
+	var more := _reach_out()
+	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + (45.0 + 0.5 * more) * cat.bow, 1290.0 + more + 120.0 * cat.bow)
 	if act is LieAction:
 		v = v.lerp(Vector2(450, 1740) if act.pose == "belly" else Vector2(455, 1500), act.laid())
 	return v
+
+## a body that reaches further in the stretch needs more room (all the time, or the picture would shrink on the way down)
+func _reach_out() -> float:
+	return maxf(0.0, 274.0 * (cat.mine.reach - 1.0) * cat.mine.size - 1290.0 * (1.0 - cat.mine.size))
 
 ## where the camera must be: [x, y, zoom]. The floor stays where it is on the screen when more of the cat has to fit
 ## (extra = more room to the side, for a bowl)
 func camera(screen: Vector2, ground: float, extra := 0.0) -> Vector3:
 	var v := view() + Vector2(0, extra)
 	var z := minf(screen.x / v.y, screen.y / 1500.0)
-	return Vector3(v.x, ground - 325.0 * minf(screen.x / (1290.0 + 120.0 * cat.bow + extra), screen.y / 1500.0) / z, z)
+	return Vector3(v.x, ground - 325.0 * minf(screen.x / (1290.0 + _reach_out() + 120.0 * cat.bow + extra), screen.y / 1500.0) / z, z)
 
 ## the shadow on the floor: [middle, half width], and how far the cat is above the floor
 func shadow() -> Vector3:

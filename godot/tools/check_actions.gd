@@ -12,12 +12,25 @@ func diff(a: Variant, b: Variant) -> float:
 		return absf(a.size() - b.size())
 	return (a - b).length() if a is Vector2 else absf(a - b)
 
+## 每个动作；坐、站、伸懒腰这些五种身形都会做的，每种身形再量一次
+func _all() -> Array:
+	var list := []
+	for n in CatPlayer.ACTIONS:
+		list.append([n, {}, ""])
+	for b in ["thin", "fat", "kitten", "old"]:
+		for n in ["sit", "doze", "stand_up", "sit_down", "idle", "stretch", "walk"]:
+			list.append([n, load("res://curve_art_%s.gd" % b).BODY, "（%s）" % b])
+	return list
+
 func _init() -> void:
 	var bad := 0
-	for n in CatPlayer.ACTIONS:
+	for q in _all():
+		var n: String = q[0]
+		var own: Dictionary = q[1]
 		var act: CatAction = CatPlayer.ACTIONS[n].new()
+		act.body = own
 		act.start()
-		var a := CatAction.rest(act.from)
+		var a := CatAction.rest(act.from, own)
 		act.apply(a, 0.0, 0.0)
 		var t := 0.0
 		var b := {}
@@ -25,7 +38,7 @@ func _init() -> void:
 		var stopped := false
 		while t < 40.0:
 			t += 1.0 / 60.0
-			b = CatAction.rest(act.from)
+			b = CatAction.rest(act.from, own)
 			act.apply(b, minf(t, act.length) if not act.loop else t, 1.0 / 60.0)
 			if t >= run:
 				if act.loop:
@@ -33,12 +46,12 @@ func _init() -> void:
 				if act.at_rest():
 					stopped = true
 					break
-		var d0 := diff(a, CatAction.rest(act.from))
-		var d1 := diff(b, CatAction.rest(act.to))
-		var own: bool = a.get("eat", {}).get("body", 0.0) == 0.0 and b.get("eat", {}).get("body", 0.0) == 0.0      # 开头和结尾都要是坐着的猫自己
-		var ok := d0 < 0.01 and d1 < 0.7 and stopped and own
+		var d0 := diff(a, CatAction.rest(act.from, own))
+		var d1 := diff(b, CatAction.rest(act.to, own))
+		var alone: bool = a.get("eat", {}).get("body", 0.0) == 0.0 and b.get("eat", {}).get("body", 0.0) == 0.0      # 开头和结尾都要是坐着的猫自己
+		var ok := d0 < 0.01 and d1 < 0.7 and stopped and alone
 		bad += 0 if ok else 1
-		print("%s  动作 %s：%s → %s，开头差 %.2f，结尾差 %.2f" % ["合格  " if ok else "不合格", n, act.from, act.to, d0, d1])
+		print("%s  动作 %s：%s → %s，开头差 %.2f，结尾差 %.2f" % ["合格  " if ok else "不合格", n + q[2], act.from, act.to, d0, d1])
 	# 打瞌睡：不管什么时候碰它，碰的那一刻都不能跳，醒完要刚好坐好
 	var jump := 0.0
 	var left := 0.0

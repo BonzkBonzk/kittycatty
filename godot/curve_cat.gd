@@ -39,7 +39,13 @@ var mine := {
 	"melt": 90.0,                      # how far up the near front leg fades into the body
 	"soft": 0.0,                       # > 0: the haunch fades into the belly over this many units (a round belly is dark there)
 	"belly_in": 0.0,                   # how softly the belly line starts
+	"belly_low": Vector2(0.35, 0.85),   # when, on the way down, its belly becomes the one of the stretch (a leg may have hidden part of the line)
+	"tail_arc": false,                 # the tail hangs down while standing: it swings up behind the cat, not through the body
 	"wag": 1.0,                        # tail
+	"sit_paws": {},                    # where its paws are when it sits, from the standing spot; empty = the middle cat's
+	"reach": 1.0,                      # how much further its front paws go in the stretch
+	"hind": -59.0,                     # and where its far hind paw steps to
+	"bow_turn": 0.0,                   # how much the head is turned there
 	"lid": 1.0,                        # < 1 = the eyelids always hang a little (old cat)
 	"face": {}}                        # what cat_face.gd draws differently
 var body_fat := 1.0     # belly / back thickness (variant test)
@@ -189,7 +195,7 @@ func hit(p: Vector2, room := 40.0) -> bool:
 func _head_xf() -> Transform2D:
 	var sit: Vector2 = art.HEAD_SIT_AT
 	var base := Vector2(lerpf(sit.x, 0, fwd), lerpf(sit.y, 0, rise)) + (_bend(NECK) - NECK) + _res_head * _key() + head_off + Vector2(lean * (FLOOR - 430.0), 0)
-	return Transform2D(head_rot + art.HEAD_SIT_ROT * (1.0 - rise), NECK + base) * Transform2D(0.0, -NECK)
+	return Transform2D(head_rot + art.HEAD_SIT_ROT * (1.0 - rise) + mine.bow_turn * _key(), NECK + base) * Transform2D(0.0, -NECK)
 
 # ---- the lowest point of the stretch is the drawing too ----
 # The skeleton brings every line almost there; what is left (small) is added as the body goes down.
@@ -208,7 +214,7 @@ func _keys() -> void:
 		rise = fwd
 		bow = 1.0 if k == 2 else 0.0
 		for id in paws:
-			paws[id].off = REST_BOW[id] if k == 2 else Vector2.ZERO
+			paws[id].off = (Vector2(mine.hind, 0) if id == "HF" else REST_BOW[id] * mine.reach) if k == 2 else Vector2.ZERO
 		if k == 2:
 			_res_head = art.HEAD_BOW_AT - (_bend(NECK) - NECK)
 			var l := _lines()
@@ -253,8 +259,10 @@ func _bend(p: Vector2) -> Vector2:
 ## a front leg = shoulder + a shaft of fixed length + the paw. The shaft is measured from the paw, its top slides into the body.
 func _limb(p: PackedVector2Array, st: Array[Vector2], id: String) -> PackedVector2Array:
 	var paw: Vector2 = st[5] + paws[id].off
-	var sh := _bend(SHOULDER[id])
-	var rest: Vector2 = SHOULDER[id] - st[5]
+	var side: Vector2 = st[5] - (CurveArt.FN_PTS if id == "FN" else CurveArt.FF_PTS)[5]      # where this body has the leg, next to the middle cat's
+	var root: Vector2 = SHOULDER[id] + Vector2(side.x, 0)
+	var sh := _bend(root)
+	var rest := root - st[5]
 	var turn := rest.angle_to(sh - paw)
 	reach[id] = (sh - paw).length() / rest.length()
 	# the whole leg turns as one piece around the middle of the paw, the paw a little further, so it lies down
@@ -266,7 +274,7 @@ func _limb(p: PackedVector2Array, st: Array[Vector2], id: String) -> PackedVecto
 	foot_turn[id] = turn * PAW_LIES * smoothstep(0.0, 0.15, bow)
 	for i in p.size():
 		var k: float = lerpf(1.0, PAW_LIES, LEG_PAW[i])
-		var q := paw + mid - Vector2(0, 11.0 * lies) + (st[i].lerp(out[i], lies) - st[5] - mid).rotated(turn * k)
+		var q := paw + mid - Vector2(0, 11.0 * lies) + (st[i].lerp(out[i] + side, lies) - st[5] - mid).rotated(turn * k)
 		q.y = minf(q.y, paw.y)
 		o.append((p[i] + paws[id].off * LEG_PAW[i]).lerp(q, smoothstep(0.0, 0.15, bow)))
 	return o
@@ -599,8 +607,13 @@ func _draw() -> void:
 
 	# ---- tail: bends more toward the tip ----
 	var tl := PackedVector2Array()
+	var swing := _tail_turns() if mine.tail_arc else Vector2.ZERO
 	for i in art.TAIL_PTS.size():
-		var p: Vector2 = (art.TAIL_SIT_PTS[i] - art.BACK_SIT_PTS[TAIL_I]).lerp(art.TAIL_PTS[i] - art.BACK_PTS[TAIL_I], tail_p).lerp(art.TAIL_BOW_PTS[i] - art.BACK_BOW_PTS[TAIL_I], tail_bow)
+		var p: Vector2 = art.TAIL_SIT_PTS[i] - art.BACK_SIT_PTS[TAIL_I]
+		var st: Vector2 = art.TAIL_PTS[i] - art.BACK_PTS[TAIL_I]
+		var up: Vector2 = art.TAIL_BOW_PTS[i] - art.BACK_BOW_PTS[TAIL_I]
+		p = _sweep(p, st, swing.x, tail_p) if mine.tail_arc else p.lerp(st, tail_p)
+		p = _sweep(p, up, swing.y, tail_bow) if mine.tail_arc else p.lerp(up, tail_bow)
 		var tip := sin(PI * i / (art.TAIL_PTS.size() - 1.0))
 		tl.append(hang + p.rotated(tail_wag * mine.wag * tip * tip))
 	if fluff > 0.0:
@@ -624,7 +637,7 @@ func _draw() -> void:
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
 	_fill(trunk, fill)
-	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), _w_low(), mine.belly_in)
+	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in)
 	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low(), 0.0, 0.15)
 	_fill(bc, fill)
 	if mine.soft > 0.0:
@@ -641,6 +654,18 @@ func _draw() -> void:
 	draw_set_transform_matrix(_head_xf())
 	_head()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## from one tail to the other, turning by `turn` on the way
+func _sweep(a: Vector2, b: Vector2, turn: float, k: float) -> Vector2:
+	return a.rotated(turn * k).lerp(b.rotated(-turn * (1.0 - k)), k)
+
+## how far the tail turns from sitting to standing and from standing to the stretch; always over the outside, behind the cat
+func _tail_turns() -> Vector2:
+	var way: Array[float] = []
+	for q in [[art.TAIL_SIT_PTS, art.BACK_SIT_PTS], [art.TAIL_PTS, art.BACK_PTS], [art.TAIL_BOW_PTS, art.BACK_BOW_PTS]]:
+		var tip: Vector2 = (q[0][6] + q[0][7]) / 2.0 - (q[0][0] + q[0][11]) / 2.0
+		way.append(fposmod(tip.angle(), TAU))          # right 0, down, left PI, up
+	return Vector2(way[1] - way[0], way[2] - way[1])
 
 ## the lifted front leg: its drawing bends at the shoulder, the root stays in the body.
 ## It tears if it hangs lower than about 0.65: below that show the real leg (FF)
