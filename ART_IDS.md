@@ -190,3 +190,10 @@
 - 小猫（我说可以；做法在 PR 11 分支 tools/age/README.md）：Drive soft_kitten_v1.png 1nXo9by_TtwAQQNO2kYl0rVOgZ-r2JXZb；修好的 soft_kitten_final_v1.png 15lWKkp-QlBm-R0ejfjVxRuJjDdktkNL9。
 - 老猫第 7 版（我 12-25 说「画小猫和老猫的图片可以」）= Canva MAHeq7FgoHU 的身体 + 代码改过的脸。Drive：原图 soft_old_v6.png 1iUGIEms8H8GfmGxgphrml6phjV2uMLRT；完成 soft_old_final_v7.png 1kQ2K9iijr6QhrW4loHIdm_mRD0fLENrx。第 6 版 soft_old_final_v6.png 1dfGJTd3-DTUvKciX-29oQUqI3LFC9m1t 不用。
 - 老猫旧版，不用：第 2 版 soft_old_final_v2.png 1zc3LDPQ7nYviXaRgrUTQFUMebd3rCk59（看不出老）；第 4 版 轻 MAHeqw9wrsg 195_TGteeg2MdAYclYkuA5z8_A0-5_fmv、重 MAHeq0GbMxE 1T8IL6w-1FZvqSlz6v1Pj4LB3yu2Y_U5Y（灰嘴像口罩）；第 5 版 MAHeq5kvyIQ（耳朵太平，头太宽）；第 6 版另一张 MAHeq_9FT3U（没用）。
+
+## 四只坐着的图（2026-12-25，等我看，不是定版）
+- 做法：参考图 = 坐着的中猫 MAHeufreNOI + 各自站着的图 → generate-image，导出用设计 DAHepiE2Dys 第 2 页。瘦和老画得太高，头以下用程序压矮，脸没动。
+- 瘦 MAHeuUNpSwk（压矮后没有 Canva 编号）。Drive：soft_thin_sit_v2.png 14wF2sJr8TH7mNqXrgUjsggrPfdFsSlQp。
+- 胖 MAHeuyUnd34。Drive：soft_fat_sit_v1.png 1mwjSHaWR-f5kcaoq1fGrt2JuiUCwBXiF。
+- 小猫 MAHevA_rMvQ。Drive：soft_kitten_sit_v2.png 1iNQud9B3ynsuK16QcUuPevJM_olgy2VN。
+- 老猫 MAHevAEcXIk 右边那只（压矮后没有 Canva 编号）。Drive：soft_old_sit_v2.png 1Ek28nAvPphiP6vWXV14nuYpYc49evuj-。同一张左边的小猫画成半蹲，不用。
