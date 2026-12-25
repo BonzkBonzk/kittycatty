@@ -9,15 +9,43 @@ const EXTRA: Array[int] = [20, 5, 5]                            # 头三天（�
 const NEED: Array[int] = [10, 20, 15, 15, 20, 20, 20, 25, 25, 25, 30, 30, 30, 30, 35, 35, 35, 35, 40]
 const NEED_LAST := 40
 const UPS_A_DAY := 1                                            # 第一天不限；之后一天最多升几级，多的经验留着
-const REST := 0                                                 # 没来的那天，庭院自己长多少（0 = 关）
-const REST_MAX := 10
 
 # ---- 金币 ----
-const COINS := {"pet": 9, "feed": 7, "play": 6}                 # 每天第一次
-const POOP: Array[float] = [2.0, 2.25, 2.5, 2.75, 3.0]          # 每坨（中等体型），照猫砂盆 0 到 4 级。合并时放进 ShopItems.BOX 的 coins
+const COINS := {"pet": 4, "feed": 3, "play": 2}                 # 每天第一次
+const LOGIN: Array[int] = [5, 5, 10, 5, 5, 10, 30]              # 每日登入：连续第 1 到 7 天，拿完一轮从头再来，断了从第 1 天开始
+const POOP: Array[float] = [1.5, 1.75, 2.0, 2.25, 2.5]       # 每坨（中等体型），照猫砂盆 0 到 4 级。合并时放进 ShopItems.BOX 的 coins
 const GIFT := 10                                                # 升到没有解锁东西的等级时送
 ## 逗猫棒接好之后改成 true。关着的时候，玩的那份经验和金币并进摸猫
 static var play_ready := false
+
+# ---- 任务：想多玩一下的人，多赚一点金币。不给经验 ----
+const JOB_SHOW := 3                                             # 一次看到几个
+const JOB_MAX := 6                                              # 一天最多做几个
+const JOB_COINS := 3
+
+# ---- 补做：没来的日子不白送，而是积多一点事情，回来做完就追得上 ----
+const LATE_A_DAY := 2                                           # 漏一天积几件
+const LATE_MAX := 6                                             # 最多积几件（3 天）
+const LATE_XP := 5                                              # 两件 = 一天的经验
+const LATE_COINS := 2                                           # 要比每天来赚的少，不然会有人故意不来
+
+## 任务和补做的种类。job = 会出现在任务里；late = 会当补做的事；ready 跟下面 LIST 的一样，画面接好才改成 true
+## needs = 要先有这样东西（装饰要买了，玩法要解锁了，"play" 是逗猫棒接好了）；cat = 猫的动作：无 / 现有 / 新
+## 不放「多喂几次」（会变胖）和「一定要摸到」的（猫不想就不要勉强），文字不能提到好感
+const JOBS: Array[Dictionary] = [
+	{"id": "hidden_poop", "name": "找到藏起来的便便", "job": true, "late": true, "cat": "无", "ready": false},
+	{"id": "leaves", "name": "扫一扫落叶", "job": true, "late": true, "cat": "无", "ready": false},
+	{"id": "towel", "name": "把吹掉的毛巾挂回去", "job": true, "late": true, "cat": "无", "ready": false},
+	{"id": "lost_yarn", "name": "找回猫弄丢的毛线球", "job": true, "late": false, "cat": "无", "ready": false},
+	{"id": "hush", "name": "看猫睡一会儿，不要吵醒它", "job": true, "late": false, "cat": "现有", "ready": false},
+	{"id": "spin", "name": "让小风车转起来", "job": true, "late": false, "needs": "pinwheel", "cat": "现有", "ready": false},
+	{"id": "move_one", "name": "帮一样东西换个位置", "job": true, "late": false, "needs": "arrange", "cat": "现有", "ready": false},
+	{"id": "fish", "name": "去池塘喂鱼", "job": true, "late": false, "needs": "fish_feed", "cat": "现有", "ready": false},
+	{"id": "water", "name": "帮花浇水", "job": true, "late": false, "needs": "watering", "cat": "无", "ready": false},
+	{"id": "seek", "name": "找到躲起来的猫", "job": true, "late": false, "needs": "hide_seek", "cat": "现有", "ready": false},
+	{"id": "wand_play", "name": "用逗猫棒陪猫玩一下", "job": true, "late": false, "needs": "play", "cat": "新", "ready": false},
+	{"id": "throw", "name": "丢纸球给猫追", "job": true, "late": false, "needs": "paper_ball", "cat": "新", "ready": false},
+]
 
 # ---- 价格分档 ----
 const PRICE := {
@@ -29,7 +57,7 @@ const PRICE := {
 
 ## 每样东西。at = 几级；kind：box / litter 升到就自动换上，way = 新玩法，deco = 装饰、place = 庭院（这两种用金币买）
 ## tier = 上面哪一档；要单独定价就多写 "price"。ready = 图、动作、画面都接好了；false 的不会显示，也不能买
-const LIST: Array[Dictionary] = [
+static var LIST: Array[Dictionary] = [
 	{"id": "box1", "name": "旧纸箱", "at": 2, "kind": "box", "ready": true},
 	{"id": "crate", "name": "水果木箱", "at": 2, "kind": "deco", "tier": "first", "ready": false, "say": "猫会躲在后面，露出半只"},
 	{"id": "fish_feed", "name": "喂鱼", "at": 4, "kind": "way", "ready": false},

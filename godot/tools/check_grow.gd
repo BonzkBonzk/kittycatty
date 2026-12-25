@@ -50,6 +50,9 @@ func _init() -> void:
 	clock()
 	shop()
 	preview()
+	login()
+	jobs()
+	late()
 	broken()
 	G.all_ready = false
 	print("全部合格" if bad == 0 else "%d 项不合格" % bad)
@@ -165,7 +168,7 @@ func clock() -> void:
 	was = [S.d.grow.lv, S.d.grow.xp, S.d.coins]
 	ok("离线 400 天：等级和金币都不变", was[0] == 3 and S.d.grow.day.did.is_empty())
 	var r := G.did("clean")
-	ok("  回来只算一天", r.xp == GrowTable.XP.clean + GrowTable.EXTRA[1] and S.d.grow.lv <= 4)
+	ok("  回来只算一天，补做的事最多积 %d 件" % GrowTable.LATE_MAX, r.xp == GrowTable.XP.clean + GrowTable.EXTRA[1] and S.d.grow.lv <= 4 and G.late().size() == GrowTable.LATE_MAX)
 	fresh()
 	S.fake_now = T + 14 * 3600 + 3540                    # 23:59
 	day_all()
@@ -174,6 +177,153 @@ func clock() -> void:
 	day_all()
 	ok("过了半夜算新的一天", d1 == 1 and S.d.grow.days == 2)
 	ok("相差天数算对（跨年）", G._days_between("2026-12-30", "2027-01-02") == 3)
+
+func login() -> void:
+	fresh()
+	var got := []
+	for d in 9:
+		S.fake_now = T + d * D
+		var r := G.login()
+		got.append(r.coins)
+		if G.login().coins != 0:
+			ok("登入：第 %d 天拿了两次" % (d + 1), false)
+	var want: Array = GrowTable.LOGIN + GrowTable.LOGIN.slice(0, 2)
+	ok("登入：连续 9 天，7 天一轮，拿完从头", got == want and S.d.coins == want.reduce(func(a: int, b: int) -> int: return a + b))
+	ok("登入：不给经验、不升级", G.level() == 1 and S.d.grow.xp == 0 and S.d.grow.days == 0)
+	var before: int = S.d.coins
+	S.fake_now += 2 * D
+	var r := G.login()
+	ok("登入：断了一天，从第 1 天开始，拿过的不收回", r.day == 1 and r.run == 1 and S.d.coins == before + GrowTable.LOGIN[0])
+	reopen()
+	ok("登入：重开不能再拿", G.login().coins == 0 and G.login().day == 1)
+	before = S.d.coins
+	for back in [1, 2]:
+		S.fake_now -= back * D
+		G.login()
+		S.fake_now += back * D
+		G.login()
+	ok("登入：时间往回调 1、2 天再调回来，不能重拿", S.d.coins == before)
+	S.fake_now += D
+	ok("  隔天照样连续", G.login().day == 2)
+	before = S.d.coins
+	var real: int = S.fake_now
+	S.fake_now = real + 2000 * D
+	G.login()
+	S.fake_now = real
+	before = S.d.coins
+	ok("登入：日期设错几年再改回来，当天不多给", G.login().coins == 0 and S.d.coins == before)
+	S.fake_now = real + D
+	ok("  隔天就正常，不会卡几年", G.login().coins == GrowTable.LOGIN[0])
+	fresh()
+	S.fake_now = T + 14 * 3600 + 3540
+	G.login()
+	S.fake_now += 120
+	ok("登入：跨过半夜就是第 2 天", G.login().day == 2)
+	S.fake_now += 400 * D
+	ok("登入：离线 400 天回来是第 1 天", G.login().day == 1)
+
+func jobs() -> void:
+	ok("任务表：没有重复、要的东西都存在、没写到好感", GrowTable.JOBS.all(func(j: Dictionary) -> bool: return GrowTable.JOBS.filter(func(k: Dictionary) -> bool: return k.id == j.id).size() == 1 and (j.get("needs", "") in ["", "play"] or not G.item(j.needs).is_empty()) and not "好感" in j.name))
+	var g := fresh()
+	ok("任务：第一天就有 3 个，都不同种", G.jobs().size() == 3 and G.jobs_left() == 6)
+	var was := ids(G.jobs())
+	reopen()
+	ok("任务：重开还是同样 3 个", ids(G.jobs()) == was)
+	ok("任务：看不到的不算", G.job_done("throw").coins == 0 and G.job_done("").coins == 0 and S.d.coins == 0)
+	g = S.d.grow
+	var fine := true
+	for round_ in 200:
+		S.fake_now = T + round_ * D
+		var before := -1
+		var n := 0
+		var last := ""
+		while not G.jobs().is_empty() and n < 20:
+			var now := ids(G.jobs())
+			var uniq := {}
+			for i in now:
+				uniq[i] = 1
+			fine = fine and uniq.size() == now.size() and not last in now and now.size() <= 3
+			last = now.pick_random()
+			var c: int = S.d.coins
+			var r := G.job_done(last)
+			fine = fine and r.xp == 0 and r.ups.is_empty() and S.d.coins == c + GrowTable.JOB_COINS
+			n += 1
+		fine = fine and n == GrowTable.JOB_MAX and G.jobs_left() == 0
+	ok("任务：200 天，每天刚好 6 个，不连续同一种，只给金币", fine)
+	ok("任务：只做任务不会升级", G.level() == 1 and S.d.grow.xp == 0)
+	fresh()
+	G.job_done(G.jobs()[0].id)
+	S.fake_now = T + 5 * D
+	ok("任务：没做完的不累积，隔几天还是 6 个", G.jobs_left() == 6 and G.jobs().size() == 3)
+	while not G.jobs().is_empty():
+		G.job_done(G.jobs()[0].id)
+	S.fake_now -= 2 * D
+	ok("任务：时间调回去不能重做", G.jobs().is_empty())
+	at(8)
+	ok("任务：没有风车就不会出风车", not G._can_do(G._job("spin"), S.d.grow))
+	S.d.grow.own.append("pinwheel")
+	ok("  买了才会出；玩法解锁了才会出", G._can_do(G._job("spin"), S.d.grow) and G._can_do(G._job("fish"), S.d.grow) and not G._can_do(G._job("seek"), S.d.grow))
+	ok("  逗猫棒没接好就不出", not G._can_do(G._job("wand_play"), S.d.grow))
+	G.all_ready = false
+	fresh()
+	ok("任务：没做好的种类不出", G.jobs().all(func(j: Dictionary) -> bool: return j.ready))
+	G.all_ready = true
+
+func late() -> void:
+	fresh()
+	day_all()
+	ok("补做：第一天没有", G.late().is_empty())
+	S.fake_now = T + D
+	G.open()
+	ok("补做：每天来的没有", G.late().is_empty())
+	day_all()
+	S.fake_now = T + 3 * D
+	ok("补做：漏一天积 2 件", G.late().size() == 2)
+	var x: int = S.d.grow.xp
+	var lv := G.level()
+	var c: int = S.d.coins
+	for j: Dictionary in G.late():
+		G.late_done(j.id)
+	ok("补做：两件 = 一天的经验，金币一点点", S.d.grow.xp + (GrowTable.need(lv) if G.level() > lv else 0) == x + 10 and S.d.coins >= c + 2 * GrowTable.LATE_COINS and G.late().is_empty())
+	ok("补做：做完了不能再做", G.late_done("leaves").xp == 0)
+	ok("补做：跟任务不会同一种", G.jobs().size() == 3)
+	day_all()
+	S.fake_now = T + 30 * D
+	ok("补做：漏很久最多积 6 件", G.late().size() == 6)
+	var pend := ids(G.late())
+	ok("补做：看得到的任务里没有同一种", not ids(G.jobs()).any(func(i: String) -> bool: return i in pend))
+	G.late_done(pend[0])
+	reopen()
+	ok("补做：做到一半重开，剩下的还在", G.late().size() == 5)
+	day_all()
+	S.fake_now += D
+	G.open()
+	ok("补做：不会过期", G.late().size() == 5)
+	at(20)
+	day_all()
+	S.d.grow.xp = 0
+	S.fake_now = T + 4 * D
+	lv = G.level()
+	day_all()
+	for j: Dictionary in G.late():
+		G.late_done(j.id)
+	ok("补做：一天还是最多升 1 级，多的留着", G.level() == lv + 1 and S.d.grow.xp >= 0)
+	fresh()
+	day_all()
+	S.fake_now = T + D
+	G.open()
+	S.fake_now = T + 2 * D
+	ok("补做：只打开、什么都没做的那天，也算漏", G.late().size() == 2)
+	for i in 2:
+		G.late_done(G.late()[0].id)
+	S.fake_now = T - 10 * D
+	G.open()
+	S.fake_now = T + 2 * D
+	G.open()
+	ok("补做：时间调回去再调回来，同一天不会积两次", G.late().is_empty())
+	fresh()
+	S.fake_now = T + 9 * D
+	ok("补做：从来没玩过的，不会一开始就欠", G.late().is_empty())
 
 func shop() -> void:
 	at(5, 1000)
@@ -240,15 +390,16 @@ func broken() -> void:
 	S.d.grow.merge({"new_thing": 7, "own": ["from_future"]}, true)
 	reopen()
 	ok("以后版本加的格子和东西：留着", S.d.grow.new_thing == 7 and G.has("from_future"))
-	var junk: Array = [null, 5, "abc", [], {"lv": "x"}, {"lv": -5, "xp": -1}, {"lv": NAN, "xp": INF}, {"own": {"a": 1}, "seen": 3, "goal": 8}, {"day": 4}, {"day": {"date": 9, "did": "pet", "ups": -2}}, {"own": [1, null, "crate", "crate"], "goal": "nope"}]
+	var junk: Array = [null, 5, "abc", [], {"lv": "x"}, {"lv": -5, "xp": -1}, {"lv": NAN, "xp": INF}, {"own": {"a": 1}, "seen": 3, "goal": 8}, {"day": 4}, {"day": {"date": 9, "did": "pet", "ups": -2}}, {"login": 5, "late": "x", "upto": 3}, {"login": {"date": "zzz", "run": -3}, "late": ["xx", 4, "leaves"], "upto": "zzz"}, {"day": {"date": "zzz", "jobs": ["xx", "leaves", "leaves"], "done": 99, "last": 1}}, {"own": [1, null, "crate", "crate"], "goal": "nope"}]
 	var fine := true
 	for j: Variant in junk:
 		S.d = S.fresh()
 		S.d.grow = j
 		G.open()
+		G.login()
 		day_all()
 		var g: Dictionary = S.d.grow
-		fine = fine and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 4 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
+		fine = fine and G.jobs().size() == 3 and G.login().day == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 4 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
 	ok("坏掉的格子 %d 种：都不会卡死" % junk.size(), fine)
 	S.d = S.fresh()
 	S.d.grow = {"lv": 1e30, "xp": 1e30}
