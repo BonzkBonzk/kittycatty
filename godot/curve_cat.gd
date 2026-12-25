@@ -122,7 +122,7 @@ func refresh() -> void:
 	_face.sit = rise < 0.5
 	_face.visible = new_face.is_empty()
 	_new.visible = not _face.visible
-	_new.transform = _face.transform
+	_new.transform = _face.transform * Transform2D(0.0, Vector2(new_face.get("side", 0.0), 0.0))      # side：脸在头上往左右挪一点，看起来就是转头
 	if _new.visible:
 		_new.open = new_face.open
 		_new.gape = new_face.gape

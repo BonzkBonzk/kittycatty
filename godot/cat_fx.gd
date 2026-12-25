@@ -5,6 +5,7 @@ extends Node2D
 ##   ["bubble", 0..1]            鼻子边的泡泡，跟着呼吸变大变小
 ##   ["pop", 秒]                 泡泡破掉
 ##   ["z", 秒, 浓淡, 第几个]      头后面慢慢飘上去的 Z
+##   ["ask", 出来几秒, 还剩几秒]   头顶的「？」：弹出来、轻轻晃，最后淡掉
 ##   ["star", 秒, 第几颗]         头顶跳出来的小星星
 ## 位置只用空的地方：泡泡在嘴的右下边（不碰眼睛），Z 在头的左上方，星星在两只耳朵中间的上面。
 
@@ -46,6 +47,7 @@ func _draw() -> void:
 			"bubble": _bubble(f[1])
 			"pop": _pop(f[1])
 			"z": _z(f[1], f[2], f[3])
+			"ask": _ask(f[1], f[2])
 			"star": _star(f[1], f[2])
 
 ## 彩铅线：两层，粗细和浓淡有一点不均匀
@@ -115,6 +117,23 @@ func _z(t: float, strong: float, n: int) -> void:
 		for i in 6:
 			z.append(seg[0].lerp(seg[1], i / 5.0) * s)
 	_pencil(z, Color(INK, a), 5.5, n)
+	draw_set_transform(Vector2.ZERO)
+
+## 圆圆的「？」，跟 Z 同一支彩铅，粗一点、深一点；跟着头动
+func _ask(t: float, left: float) -> void:
+	var a := smoothstep(0.0, 0.08, t) * smoothstep(0.0, 0.35, left)
+	if a <= 0.01:
+		return
+	var s := 62.0 * (smoothstep(0.0, 0.16, t) + 0.22 * sin(PI * clampf((t - 0.06) / 0.26, 0.0, 1.0)))
+	draw_set_transform(head + Vector2(-6.0, -172.0 - 14.0 * (1.0 - smoothstep(0.0, 0.35, left))), 0.1 + 0.09 * sin(t * 3.6))
+	var p := PackedVector2Array()
+	for i in 19:                       # 上面的弯钩
+		p.append((Vector2(0, -0.62) + Vector2.from_angle(lerpf(-PI * 1.02, PI * 0.36, i / 18.0)) * Vector2(0.56, 0.52)) * s)
+	for i in range(1, 7):              # 收回中间，再往下一小段
+		var u := i / 6.0
+		p.append((Vector2(0.24, -0.15).lerp(Vector2(0.0, 0.02), u).lerp(Vector2(0.0, 0.02).lerp(Vector2(0.0, 0.34), u), u)) * s)
+	_pencil(p, Color(INK.darkened(0.12), a), 14.0, 2.0)
+	draw_circle(Vector2(0, 0.80) * s, 0.155 * s, Color(INK.darkened(0.12), a), true, -1.0, true)
 	draw_set_transform(Vector2.ZERO)
 
 func _star(t: float, n: int) -> void:

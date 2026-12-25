@@ -12,7 +12,7 @@ shape() { case $1 in sit|doze|poke) m=sit;; stand_up|idle|stretch|walk) m="like 
 J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$a" > "$T/$a.txt" 2>&1 || touch "$T/fail"; shape $a >> "$T/$a.txt" 2>&1 || touch "$T/fail"; ) & J+=($!); done <<'L'
 sit 4
 doze 36
-poke 19 - 13.5
+poke 20 - 13.5
 stand_up 4
 idle 4
 stretch 7
