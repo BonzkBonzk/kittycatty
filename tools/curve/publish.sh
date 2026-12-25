@@ -36,6 +36,20 @@ all 100
 L
 wait "${J[@]}"
 for a in sit doze poke meow stand_up sit_down idle stretch walk run walk_tired sleep_curl sleep_paws sleep_flat sleep_side sleep_belly eat_hungry eat all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
+# 另外四只：同样的动作，用各自的基准（stand_<身形>.json）量；shape.py 还没有它们的标准，等我点头才存
+for b in thin fat kitten old; do export CAT_BODY=$b; J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$b/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$b/$a" > "$T/$b/$a.txt" 2>&1 || touch "$T/fail"; echo "== $b $a"; grep -v '^合格' "$T/$b/$a.txt") & J+=($!); sleep .4; done <<'L'
+sit 4
+doze 20
+poke 20 - 13.5
+stand_up 4
+sit_down 5
+idle 4
+stretch 7
+walk 6 3
+walk_tired 8
+all 45
+L
+wait "${J[@]}"; done; unset CAT_BODY
 [ ! -e "$T/fail" ] || stop
 mkdir -p "$T/web"; godot4 --headless --path godot --export-release Curve "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }

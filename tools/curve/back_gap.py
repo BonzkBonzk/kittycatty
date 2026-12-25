@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """背线在尾巴根那里是空的（尾巴竖着时毛连在一起，不画线）。尾巴垂下来，那一段就露出来，像断线。
 从同一条线旁边那一段照抄，做成一小块补上：<文件夹>/p_back.png → p_back_gap.png。curve_cat.gd 在尾巴垂下时才画。
-用法：back_gap.py godot/art/curve（老猫的线也有空段：godot/art/curve_old，还没接）"""
+用法：back_gap.py godot/art/curve godot/art/curve_old（只有这两只的线有空段）"""
 import sys, cv2, numpy as np
 for d in sys.argv[1:]:
     im = cv2.imread(f'{d}/p_back.png', -1).astype(np.float32); h, w = im.shape[:2]

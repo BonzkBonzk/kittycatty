@@ -171,14 +171,15 @@ func hurry() -> void:
 ## for the camera: [middle, how much must fit] of the cat as it is now, in the cat's own coordinates
 func view() -> Vector2:
 	var more := _reach_out()
-	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + (45.0 + 0.5 * more) * cat.bow, 1290.0 + more + 120.0 * cat.bow)
+	var sit_x: float = -385.0 + (cat.art.HEAD_SIT_AT.x - CurveArt.HEAD_SIT_AT.x) * 0.5          # the middle of the sitting cat
+	var v := Vector2(500.0 + lerpf(sit_x, -65.0 if cat.mine.tail_arc else 0.0, cat.fwd) + (45.0 + 0.5 * more) * cat.bow, 1290.0 + more + 120.0 * cat.bow)
 	if act is LieAction:
 		v = v.lerp(Vector2(450, 1740) if act.pose == "belly" else Vector2(455, 1500), act.laid())
 	return v
 
 ## a body that reaches further in the stretch needs more room (all the time, or the picture would shrink on the way down)
 func _reach_out() -> float:
-	return maxf(0.0, 274.0 * (cat.mine.reach - 1.0) * cat.mine.size - 1290.0 * (1.0 - cat.mine.size))
+	return maxf(0.0, 274.0 * (cat.mine.reach - 1.0) * cat.mine.size - 1290.0 * (1.0 - cat.mine.size)) + (130.0 if cat.mine.tail_arc else 0.0)
 
 ## where the camera must be: [x, y, zoom]. The floor stays where it is on the screen when more of the cat has to fit
 ## (extra = more room to the side, for a bowl)
@@ -190,6 +191,10 @@ func camera(screen: Vector2, ground: float, extra := 0.0) -> Vector3:
 ## the shadow on the floor: [middle, half width], and how far the cat is above the floor
 func shadow() -> Vector3:
 	var s := Vector3(lerpf(75.0, 445.0, cat.fwd) + 95.0 * cat.bow, lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow, 0.0)
+	if cat.art != CurveArt and not cat.report.is_empty():          # another body: from its rump to its far front paw
+		var left: float = cat.report.back.reduce(func(m, p): return minf(m, p.x), INF)
+		var right: float = cat.report.FF[2].x + 57.0
+		s = Vector3((left + right) / 2.0 - 30.0 * (1.0 - cat.fwd), (right - left) / 2.0 + 40.0, 0.0)
 	if act is LieAction:
 		s = s.lerp(Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
 	if _runner and _runner.visible:

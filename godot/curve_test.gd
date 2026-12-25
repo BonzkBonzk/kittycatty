@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
 	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
-		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "feet": player.run_feet(), "floor": floor_x, "cam": [cam.zoom.x, cam.position.x, cam.position.y], "at": [cat.position.x, cat.position.y, cat.scale.x], "reach": cat.reach, "cat": cat.report}))
+		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "feet": player.run_feet(), "floor": floor_x, "cam": [cam.zoom.x, cam.position.x, cam.position.y], "at": [cat.global_position.x, cat.global_position.y, cat.global_scale.x], "reach": cat.reach, "cat": cat.report}))
 	_step(minf(delta, 0.05))
 	_fit()
 	queue_redraw()

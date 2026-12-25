@@ -40,6 +40,9 @@ var mine := {
 	"soft": 0.0,                       # > 0: the haunch fades into the belly over this many units (a round belly is dark there)
 	"belly_in": 0.0,                   # how softly the belly line starts
 	"belly_low": Vector2(0.35, 0.85),   # when, on the way down, its belly becomes the one of the stretch (a leg may have hidden part of the line)
+	"gap": preload("res://art/curve/p_back_gap.png"),   # tools/curve/back_gap.py: the back line where the raised tail grows out; null = its line has no gap
+	"sink": 1.0,                       # how far the shoulders sink when it dozes off (a small body: less)
+	"chest_in": 0.0,                   # > 0: sitting, the chest runs into the far front leg without an edge (a round chest)
 	"tail_arc": false,                 # the tail hangs down while standing: it swings up behind the cat, not through the body
 	"wag": 1.0,                        # tail
 	"sit_paws": {},                    # where its paws are when it sits, from the standing spot; empty = the middle cat's
@@ -84,7 +87,6 @@ const BLANK := {CurveArt.HEAD: preload("res://art/curve/c_head_blank.png"), Curv
 const NECK := Vector2(690, 480)         # the head turns around this point
 const NOSE := Vector2(814.5, 342)
 const FAR := Color(0.965, 0.935, 0.90)
-const BACK_GAP: Texture2D = preload("res://art/curve/p_back_gap.png")      # tools/curve/back_gap.py
 const TAIL_I := 5                       # the tail hangs on this point of the back line
 
 # The outlines of the three key poses are the user's own drawing (curve_art.gd): _PTS = standing, _SIT_PTS, _BOW_PTS.
@@ -124,6 +126,8 @@ var _fx: CatFx
 const CROWN := Vector2(778, 118)        # top of the head, between the ears
 
 func _ready() -> void:
+	if art != CurveArt:
+		mine.gap = null
 	mine.merge(art.get_script_constant_map().get("BODY", {}), true)
 	_face = Node2D.new()
 	_face.set_script(load("res://sit_face.gd"))
@@ -477,8 +481,11 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 		_fill(skin, fill * FAR if far else fill)
 	if far:          # in the shadow of the body, darkest at the top
 		var cols := PackedColorArray()
-		for q in c:
-			cols.append(Color(SHADE, clampf(mine.shade - (q.y - mine.belly) / 260.0, 0.0, 1.0)))
+		for i in c.size():
+			var dark := clampf(mine.shade - (c[i].y - mine.belly) / 260.0, 0.0, 1.0)
+			if mine.chest_in > 0.0 and id == "FF":
+				dark *= 1.0 - _w_sit() * smoothstep(0.55, 0.8, i / (c.size() - 1.0))
+			cols.append(Color(SHADE, dark))
 		if not Geometry2D.triangulate_polygon(c).is_empty():
 			draw_polygon(c, cols)
 		elif art != CurveArt:
@@ -510,7 +517,7 @@ func _lines() -> Dictionary:
 	var back := _mix(art.BACK_SIT_PTS, art.BACK_PTS)
 	var bel := _mix(art.BELLY_SIT_PTS, art.BELLY_PTS)
 	var chest := _mix(art.CHEST_SIT_PTS, art.CHEST_PTS)
-	var br := breath * lerpf(5.0, 3.0, rise) * (1.0 + 1.6 * deep)
+	var br := breath * maxf(mine.sink, 0.7) * lerpf(5.0, 3.0, rise) * (1.0 + 1.6 * deep)
 	for i in 10:
 		var k := 1.0 - BACK_PAW[i]
 		var front := clampf(1.0 - i / 5.0, 0.0, 1.0)
@@ -531,11 +538,18 @@ func _lines() -> Dictionary:
 			l[i] = _bend(l[i])
 			if bow > 0.0:       # what touches the floor lies on it
 				l[i].y = minf(l[i].y, FLOOR)
-	_belly = _smooth(bel)
 	_place(back, BACK_PAW, "HN", mine.ankle)
+	if art != CurveArt:             # the belly line starts behind the thigh, also half way between two poses
+		for i in range(14, mini(21, back.size() - 1)):
+			var a := back[i]
+			var b := back[i + 1]
+			if (bel[0].y - a.y) * (bel[0].y - b.y) <= 0.0 and a.y != b.y:
+				bel[0].x = minf(bel[0].x, lerpf(a.x, b.x, (bel[0].y - a.y) / (b.y - a.y)) - 8.0)
+	_belly = _smooth(bel)
 	var hf := PackedVector2Array()
+	var knee := minf(mine.belly, (art.HF_PTS[0].y + art.HF_PTS[5].y) / 2.0)      # above it the leg moves with the body, below it the paw stays on the floor
 	for p in art.HF_PTS:
-		var top := 1.0 if p.y < mine.belly else 0.0
+		var top := 1.0 if p.y < knee else 0.0
 		hf.append(p.lerp(_bend(p), 0.6 * top) + Vector2(0, (bob + hip_y) * top))
 	# behind the haunch while sitting: its top follows its own paw, so the leg never folds
 	for i in hf.size():
@@ -587,6 +601,8 @@ func _lines() -> Dictionary:
 		var k := _key()
 		var nape: Vector2 = h * _nape[1].lerp(_nape[0], rise).lerp(_nape[2], k) - o.back[0]
 		var chin: Vector2 = h * _chin[1].lerp(_chin[0], rise).lerp(_chin[2], k) - o.chest[4]
+		if art != CurveArt:         # half way between two poses the line's end is just outside the head: a little further in
+			nape += h.basis_xform(Vector2(1, 0)) * 40.0 * rise * (1.0 - rise)
 		o.back[0] += nape
 		o.back[1] += nape * 0.45 * (1.0 - hold)
 		o.chest[4] += chin
@@ -604,7 +620,7 @@ func _draw() -> void:
 	var h := _head_xf()
 	var hang := back[TAIL_I]
 	report = {"face": new_face, "eyes": "" if eyes.is_empty() else eyes[0] if eyes[0] == eyes[1] else "peek", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
-		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4]}
+		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4], "head_at": [h.origin.x, h.origin.y, h.get_rotation()]}
 
 	# ---- tail: bends more toward the tip ----
 	var tl := PackedVector2Array()
@@ -639,8 +655,26 @@ func _draw() -> void:
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
 	_fill(trunk, fill)
-	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in)
-	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low(), 0.0, 0.15)
+	if mine.chest_in > 0.0 and _w_sit() > 0.0:      # sitting, a round chest runs into the far front leg: its colour fades out over the leg, no edge
+		var inner := Geometry2D.offset_polygon(_smooth(ln.FF), -9.0)      # not over its line
+		var leg: PackedVector2Array = inner[0] if inner.size() else PackedVector2Array()
+		for i in bl.size() - 1:
+			var a := bl[i]
+			var b := bl[i + 1]
+			if b.x <= a.x:
+				continue
+			var w := Color(fill, _w_sit())
+			var none := Color(fill, 0.0)
+			var low := Vector2(0, 80)
+			for q in Geometry2D.intersect_polygons(PackedVector2Array([a, b, b + low, a + low]), leg):
+				var cols := PackedColorArray()
+				for v in q:
+					var edge := lerpf(a.y, b.y, clampf((v.x - a.x) / (b.x - a.x), 0.0, 1.0))
+					cols.append(w.lerp(none, clampf((v.y - edge) / low.y, 0.0, 1.0)))
+				if not Geometry2D.triangulate_polygon(q).is_empty():
+					draw_polygon(q, cols)
+	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in if art == CurveArt else maxf(mine.belly_in, 0.1 * _w_low()))
+	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low(), mine.chest_in * _w_sit(), 0.15)
 	_fill(bc, fill)
 	if mine.soft > 0.0:
 		var a := bc[bc.size() - 1]
@@ -648,8 +682,8 @@ func _draw() -> void:
 		var out := Vector2(mine.soft, 0)
 		draw_polygon(PackedVector2Array([a, b, b + out, a + out]), PackedColorArray([fill, Color(fill, 0.6), Color(fill, 0.0), Color(fill, 0.0)]))
 	_pose_strip(back, [art.BACK, art.BACK_U, art.BACK_IN], [art.BACK_SIT, art.BACK_SIT_U, art.BACK_SIT_IN], [art.BACK_BOW, art.BACK_BOW_U, art.BACK_BOW_IN], _w_sit(), _w_low(), 0.0 if new_face.is_empty() else 0.05, mine.crease)
-	if art == CurveArt:       # the line is open where the raised tail grows out: close it when the tail hangs
-		_strip(back, BACK_GAP, art.BACK_U, art.BACK_IN, 0.0, 0.0, minf(1.0, 2.0 - 2.0 * maxf(_w_sit(), _w_low())) * (1.0 - smoothstep(0.8, 1.0, tail_p)))
+	if mine.gap:       # the line is open where the raised tail grows out: close it when the tail hangs
+		_strip(back, mine.gap, art.BACK_U, art.BACK_IN, 0.0, 0.0, minf(1.0, 2.0 - 2.0 * maxf(_w_sit(), _w_low())) * maxf(1.0 - smoothstep(0.95 if mine.tail_arc else 0.8, 1.0, tail_p), smoothstep(0.0, 0.02, tail_bow) if mine.tail_arc else 0.0))
 
 	# ---- near front leg, head ----
 	_leg(ln.FN, "FN", false)

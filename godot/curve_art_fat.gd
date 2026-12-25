@@ -1,7 +1,7 @@
 class_name CurveArtFat
 extends RefCounted
 ## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。眼睛、嘴那些旧的零件借中猫的。
-const BODY := {"size": 1.0, "belly": 752.0, "shade": 0.5, "belly_in": 0.09, "melt": 26.0, "soft": 60.0, "belly_low": Vector2(0.0, 0.2), "ankle": Vector2(244.5, 793.8), "foot": 860.6, "reach": 1.872, "hind": -7.0, "bow_turn": 0.12, "sit_paws": {"FN": Vector2(-255.5, -1.9), "FF": Vector2(-258.1, -7.1), "HF": Vector2(-160.9, 0.0)}}
+const BODY := {"size": 1.0, "belly": 752.0, "shade": 0.5, "belly_in": 0.09, "melt": 26.0, "soft": 60.0, "belly_low": Vector2(0.0, 0.2), "chest_in": 0.25, "sink": 0.9, "ankle": Vector2(244.5, 793.8), "foot": 860.6, "reach": 1.872, "hind": -7.0, "bow_turn": 0.12, "sit_paws": {"FN": Vector2(-255.5, -0.0), "FF": Vector2(-243.1, -0.0), "HF": Vector2(-160.9, 0.0)}}
 const OUT = CurveArt.OUT
 const BACK: Texture2D = preload("res://art/curve_fat/p_back.png")
 const BACK_PTS: Array[Vector2] = [Vector2(502.5, 241.9), Vector2(423.3, 234.6), Vector2(352.3, 230.3), Vector2(255.0, 247.5), Vector2(159.1, 300.6), Vector2(103.7, 358.9), Vector2(64.3, 446.1), Vector2(48.7, 541.9), Vector2(90.6, 674.2), Vector2(148.6, 742.3), Vector2(160.4, 787.3), Vector2(188.2, 834.7), Vector2(253.2, 853.5), Vector2(303.0, 846.8), Vector2(327.2, 822.5), Vector2(328.6, 800.3), Vector2(324.5, 784.7), Vector2(321.8, 777.2), Vector2(319.2, 769.7), Vector2(316.8, 762.1)]
@@ -32,8 +32,8 @@ const TAIL_PTS: Array[Vector2] = [Vector2(149.0, 309.7), Vector2(121.6, 289.1), 
 const TAIL_U: Array[float] = [0.0000, 0.0510, 0.0958, 0.1483, 0.2077, 0.2767, 0.3481, 0.4407, 0.5727, 0.7322, 0.8687, 0.9990]
 const TAIL_IN := 58.0
 const BACK_SIT: Texture2D = preload("res://art/curve_fat/p_back_sit.png")
-const BACK_SIT_PTS: Array[Vector2] = [Vector2(192.4, 306.9), Vector2(136.4, 312.7), Vector2(71.4, 328.3), Vector2(7.1, 359.7), Vector2(-58.1, 415.1), Vector2(-106.7, 490.4), Vector2(-132.7, 577.3), Vector2(-134.6, 665.7), Vector2(-102.1, 759.5), Vector2(-35.9, 819.3), Vector2(48.1, 843.9), Vector2(155.2, 854.5), Vector2(253.2, 854.6), Vector2(291.8, 845.9), Vector2(305.7, 831.6), Vector2(286.0, 790.9), Vector2(279.6, 759.3), Vector2(281.3, 726.6), Vector2(271.8, 689.3), Vector2(247.8, 647.6)]
-const BACK_SIT_U: Array[float] = [0.0000, 0.0435, 0.0953, 0.1507, 0.2170, 0.2865, 0.3569, 0.4255, 0.5027, 0.5723, 0.6402, 0.7235, 0.7993, 0.8301, 0.8470, 0.8821, 0.9071, 0.9325, 0.9623, 0.9995]
+const BACK_SIT_PTS: Array[Vector2] = [Vector2(192.5, 308.6), Vector2(136.4, 312.8), Vector2(71.4, 328.3), Vector2(7.1, 359.7), Vector2(-58.1, 415.1), Vector2(-106.7, 490.4), Vector2(-132.7, 577.3), Vector2(-134.6, 665.7), Vector2(-102.1, 759.5), Vector2(-35.9, 819.3), Vector2(48.1, 843.9), Vector2(155.2, 854.5), Vector2(253.2, 854.6), Vector2(291.8, 845.9), Vector2(305.7, 831.6), Vector2(286.0, 790.9), Vector2(279.6, 759.3), Vector2(281.3, 726.6), Vector2(271.8, 689.3), Vector2(247.8, 647.6)]
+const BACK_SIT_U: Array[float] = [0.0000, 0.0435, 0.0952, 0.1507, 0.2170, 0.2865, 0.3568, 0.4255, 0.5027, 0.5722, 0.6402, 0.7235, 0.7992, 0.8301, 0.8470, 0.8821, 0.9071, 0.9325, 0.9623, 0.9995]
 const BACK_SIT_IN := 110.0
 const BELLY_SIT: Texture2D = preload("res://art/curve_fat/p_belly_sit.png")
 const BELLY_SIT_PTS: Array[Vector2] = [Vector2(253.2, 787.3), Vector2(299.9, 820.0), Vector2(328.0, 834.0), Vector2(374.7, 838.6), Vector2(421.4, 824.6), Vector2(454.1, 791.9), Vector2(466.1, 768.1), Vector2(520.2, 752.0), Vector2(627.9, 713.1)]
@@ -48,20 +48,20 @@ const FN_SIT_PTS: Array[Vector2] = [Vector2(279.4, 717.6), Vector2(284.0, 765.2)
 const FN_SIT_U: Array[float] = [0.0000, 0.1230, 0.2471, 0.3557, 0.4331, 0.5411, 0.6547, 0.7365, 0.7892, 0.8639, 0.9239, 0.9983]
 const FN_SIT_IN := 48.0
 const FF_SIT: Texture2D = preload("res://art/curve_fat/p_ff_sit.png")
-const FF_SIT_PTS: Array[Vector2] = [Vector2(468.1, 740.6), Vector2(465.7, 768.6), Vector2(470.4, 796.6), Vector2(477.4, 824.6), Vector2(496.3, 838.1), Vector2(528.8, 843.9), Vector2(579.9, 839.8), Vector2(611.6, 823.7), Vector2(618.2, 799.0), Vector2(608.0, 771.0), Vector2(614.2, 744.9), Vector2(630.2, 703.6)]
-const FF_SIT_U: Array[float] = [0.0000, 0.0786, 0.1580, 0.2390, 0.3052, 0.3977, 0.5410, 0.6417, 0.7153, 0.7988, 0.8743, 0.9981]
+const FF_SIT_PTS: Array[Vector2] = [Vector2(468.1, 740.6), Vector2(465.7, 768.6), Vector2(470.4, 796.6), Vector2(477.4, 824.6), Vector2(496.2, 838.4), Vector2(543.7, 843.5), Vector2(579.8, 839.8), Vector2(611.7, 823.7), Vector2(618.3, 799.0), Vector2(608.2, 771.0), Vector2(621.2, 726.2), Vector2(645.2, 665.7)]
+const FF_SIT_U: Array[float] = [0.0000, 0.0705, 0.1418, 0.2146, 0.2747, 0.3948, 0.4861, 0.5764, 0.6425, 0.7181, 0.8352, 0.9983]
 const FF_SIT_IN := 48.0
 const TAIL_SIT: Texture2D = preload("res://art/curve_fat/p_tail_sit.png")
 const TAIL_SIT_PTS: Array[Vector2] = [Vector2(-120.3, 687.0), Vector2(-157.7, 702.2), Vector2(-195.8, 692.5), Vector2(-214.1, 661.2), Vector2(-204.3, 619.2), Vector2(-223.8, 582.8), Vector2(-265.0, 573.2), Vector2(-312.0, 600.3), Vector2(-335.9, 670.5), Vector2(-300.1, 766.4), Vector2(-199.7, 814.0), Vector2(-92.6, 781.9)]
 const TAIL_SIT_U: Array[float] = [0.0000, 0.0573, 0.1137, 0.1662, 0.2277, 0.2874, 0.3486, 0.4269, 0.5336, 0.6804, 0.8401, 0.9991]
 const TAIL_SIT_IN := 58.0
 const BACK_BOW: Texture2D = preload("res://art/curve_fat/p_back_bow.png")
-const BACK_BOW_PTS: Array[Vector2] = [Vector2(786.6, 348.0), Vector2(725.9, 311.3), Vector2(619.6, 257.2), Vector2(496.3, 194.5), Vector2(381.6, 174.2), Vector2(278.2, 190.5), Vector2(192.6, 245.1), Vector2(127.8, 329.5), Vector2(97.8, 446.7), Vector2(117.6, 574.5), Vector2(144.2, 693.7), Vector2(176.5, 789.5), Vector2(253.5, 830.6), Vector2(312.8, 815.1), Vector2(326.4, 782.5), Vector2(315.8, 743.0), Vector2(322.8, 718.7), Vector2(361.0, 687.9), Vector2(379.1, 648.4), Vector2(388.5, 604.6)]
-const BACK_BOW_U: Array[float] = [0.0000, 0.0436, 0.1167, 0.2017, 0.2734, 0.3380, 0.4007, 0.4665, 0.5412, 0.6207, 0.6956, 0.7581, 0.8126, 0.8511, 0.8738, 0.8990, 0.9151, 0.9453, 0.9721, 0.9996]
+const BACK_BOW_PTS: Array[Vector2] = [Vector2(786.8, 347.8), Vector2(725.8, 311.3), Vector2(619.6, 257.2), Vector2(496.3, 194.5), Vector2(381.6, 174.2), Vector2(278.2, 190.5), Vector2(192.6, 245.1), Vector2(127.8, 329.5), Vector2(97.8, 446.7), Vector2(117.6, 574.5), Vector2(144.2, 693.7), Vector2(176.5, 789.5), Vector2(253.5, 830.6), Vector2(312.8, 815.1), Vector2(326.4, 782.5), Vector2(315.8, 743.0), Vector2(322.8, 718.7), Vector2(361.0, 687.9), Vector2(379.1, 648.4), Vector2(388.5, 604.6)]
+const BACK_BOW_U: Array[float] = [0.0000, 0.0436, 0.1167, 0.2017, 0.2735, 0.3380, 0.4007, 0.4665, 0.5412, 0.6207, 0.6956, 0.7581, 0.8126, 0.8511, 0.8738, 0.8990, 0.9151, 0.9453, 0.9721, 0.9996]
 const BACK_BOW_IN := 62.0
 const BELLY_BOW: Texture2D = preload("res://art/curve_fat/p_belly_bow.png")
-const BELLY_BOW_PTS: Array[Vector2] = [Vector2(322.4, 723.3), Vector2(356.8, 758.1), Vector2(396.6, 784.7), Vector2(470.8, 806.0), Vector2(584.3, 819.6), Vector2(698.0, 818.2), Vector2(797.1, 835.2), Vector2(920.2, 842.8), Vector2(1038.9, 854.1)]
-const BELLY_BOW_U: Array[float] = [0.0000, 0.0656, 0.1301, 0.2338, 0.3870, 0.5393, 0.6742, 0.8395, 0.9991]
+const BELLY_BOW_PTS: Array[Vector2] = [Vector2(292.6, 706.2), Vector2(356.8, 758.0), Vector2(396.6, 784.7), Vector2(470.8, 806.0), Vector2(584.3, 819.6), Vector2(698.0, 818.2), Vector2(797.1, 835.2), Vector2(920.2, 842.8), Vector2(1038.9, 854.1)]
+const BELLY_BOW_U: Array[float] = [0.0000, 0.1058, 0.1676, 0.2668, 0.4134, 0.5591, 0.6882, 0.8464, 0.9991]
 const BELLY_BOW_IN := 90.0
 const CHEST_BOW: Texture2D = preload("res://art/curve_fat/p_chest_bow.png")
 const CHEST_BOW_PTS: Array[Vector2] = [Vector2(1038.7, 855.5), Vector2(1122.7, 812.2), Vector2(1162.5, 772.7), Vector2(1143.6, 739.4), Vector2(1088.1, 683.7)]

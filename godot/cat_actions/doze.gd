@@ -157,10 +157,11 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var s := _state(t)
 	var w := t - end                               # 醒了几秒（还没醒 = 负的）
 	o.head_rot = s.pose[0] * 0.5                   # 歪少一点（两只眼看起来才一样斜），低头的份量改用往下沉补回来
-	o.head_off = Vector2(s.pose[1], s.pose[2] + 120.0 * maxf(s.pose[0], 0.0))
-	o.chest_y = 26.0 * s.pose[3]                   # 肩和胸沉下来最多，屁股一点点
-	o.hip_y = 9.0 * s.pose[3]
-	o.belly = 7.0 * maxf(s.pose[3], 0.0)
+	var sink: float = body.get("sink", 1.0)
+	o.head_off = Vector2(s.pose[1], (s.pose[2] + 120.0 * maxf(s.pose[0], 0.0)) * lerpf(0.4, 1.0, sink))
+	o.chest_y = 26.0 * sink * s.pose[3]                   # 肩和胸沉下来最多，屁股一点点
+	o.hip_y = 9.0 * sink * s.pose[3]
+	o.belly = 7.0 * sink * maxf(s.pose[3], 0.0)
 	o.droop = 0.45 * s.pose[4]
 	var last := JERK_LEN if poked else CALM_LEN
 	o.sleepy = ss(0.0, 0.6, t) * (1.0 - ss(last - 0.6, last, w))

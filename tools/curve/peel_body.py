@@ -61,12 +61,13 @@ def ear(c, r, at):                                             # 站着的两眼
 own = {}
 for POSE, Q in POSES[n].items():
     im = cv2.imread(H + f"/../../godot/art/curve/src/{Q['pic']}.jpg").astype(np.float32); x0, x1, y0, y1 = Q['fur']; im = (im * (fur / np.median(im[y0:y1, x0:x1].reshape(-1, 3), 0))).clip(0, 255)
-    K, turn, eye = Q['fit']; low = lambda q: max(y for _, y in q); base = np.array([Q['parts']['back'][0][12][0], low(Q['parts']['fn'][0])], float)
+    if Q.get('bold'): im = cv2.erode(im.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (Q['bold'],) * 2)).astype(np.float32)
+    KH, turn, eye = Q['fit']; K = KH * Q.get('body', 1); low = lambda q: max(y for _, y in q); base = np.array([Q['parts']['back'][0][12][0], low(Q['parts']['fn'][0])], float)
     ORG[POSE] = tuple(base - (np.array([STAND['back'][12][0], STAND['fn'][:, 1].max()]) + CAT) / K)
     for k, (pts, depth, kw) in Q['parts'].items():
         SET[f'{k}_{POSE}'] = peel(k, ' '.join('%g,%g' % q for q in pts), -1, depth, **kw); shutil.copy(A + f'p_{k}_{POSE}.png', OUTDIR)
     if 'hf' in Q: HFB = CX(np.array(Q['hf'], float))
-    own[POSE] = (ear(np.array([795.9, 308.7]), turn, CX(eye)), turn)
+    own[POSE] = (ear(np.array([795.9, 308.7]), turn, CX((eye[0], base[1])) + (0, (eye[1] - base[1]) * KH + Q.get('drop', 0))), turn)
     if len(sys.argv) > 2:
         b = im.astype(np.uint8).copy()
         for k in Q['parts']: cv2.polylines(b, [np.int32(PX(smooth(SET[f'{k}_{POSE}'][0])[0]) * 8)], False, (255, 0, 0), 3, cv2.LINE_AA, 3)
@@ -104,7 +105,7 @@ for q, Q in (('SIT', 'sit'), ('BOW', 'bow')):                      # 头跟站�
     new[f'HEAD_{q}'] = new['HEAD']; new[f'HEAD_GRID_{q}'] = new['HEAD_GRID']; new[f'HEAD_POLY_{q}'] = new['HEAD_POLY']; new[f'HEAD_{q}_AT'] = ' := Vector2(%.1f, %.1f)' % tuple(own[Q][0])
 if 'low_cut' in B: new['HEAD_BOW'] = new['HEAD'].replace('head.png', 'head_low.png')
 new['HEAD_SIT_ROT'] = ' := %.3f' % own['sit'][1]; x5 = lambda k: SET[k][0][5]
-paw = {'FN': x5('fn_sit') - x5('fn'), 'FF': x5('ff_sit') - x5('ff'), 'HF': np.array([SET['back'][0][12][0] - 23 - x5('hf')[0], 0])}      # 坐着时脚在哪（跟站着比）；远侧后脚藏在身体后面
+paw = {'FN': (x5('fn_sit') - x5('fn')) * (1, 0), 'FF': (x5('ff_sit') - x5('ff')) * (1, 0), 'HF': np.array([SET['back'][0][12][0] - 23 - x5('hf')[0], 0])}      # 坐着时脚在哪（跟站着比，地面同一条线）；远侧后脚藏在身体后面
 g = (x5('fn_bow') - x5('fn'))[0] / 274                             # 前脚伸出去多远（中猫 1）
 new['HF_BOW_PTS'] = f': Array[Vector2] = [{v(HFB)}]'
 P = SET['back'][0]; fmt = lambda x: 'Vector2(%.1f, %.1f)' % tuple(x) if isinstance(x, (tuple, np.ndarray)) else '{' + ', '.join(f'"{a}": {fmt(b)}' for a, b in x.items()) + '}' if isinstance(x, dict) else str(x).lower() if isinstance(x, bool) else repr(x)
@@ -114,6 +115,6 @@ if B.get('wipe'):                                               # 胡须改由 c
     face = dict(grin=1.0, calm=1.0, whiskers=[[f(a), 2 * f(c) - (f(a) + f(b)) / 2, f(b)] for a, c, b in B['wipe']])
     fw = '[' + ', '.join('[' + ', '.join('Vector2(%.3f, %.3f)' % tuple(p) for p in w_) + ']' for w_ in face['whiskers']) + ']'
 o = [f'class_name CurveArt{n.capitalize()}', 'extends RefCounted', '## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。眼睛、嘴那些旧的零件借中猫的。']
-o += ['const BODY := {' + ', '.join(f'"{k}": {fmt(x)}' for k, x in body.items()) + (f', "face": {{"grin": 1.0, "calm": 1.0, "whiskers": {fw}}}' if face else '') + '}']
+o += ['const BODY := {' + ', '.join(f'"{k}": {fmt(x)}' for k, x in body.items()) + (', "gap": preload("res://art/curve_old/p_back_gap.png")' if n == 'old' else '') + (f', "face": {{"grin": 1.0, "calm": 1.0, "whiskers": {fw}}}' if face else '') + '}']
 for k in re.findall(r'^const (\w+)', open(G + 'curve_art.gd').read(), re.M): o.append(f'const {k}{new[k]}' if k in new else f'const {k} = CurveArt.{k}')
 open(G + f'curve_art_{n}.gd', 'w').write('\n'.join(o) + '\n'); print(n, 'K %.3f' % K, body)
