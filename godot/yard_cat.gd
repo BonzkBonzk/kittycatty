@@ -90,6 +90,8 @@ func _think(d: float) -> void:
 				player.play("walk_tired" if bed != "" else "walk")
 				arrived = false
 		return
+	if player.walking() and player.queue.is_empty() and not player.act.stopping:
+		player.play("idle")            # 刚要起步就被叫去吃饭：没有要去的地方了，站住，不然会一直走出庭院
 	if not player.now in ["sit", "idle"] or not player.queue.is_empty():
 		return                         # busy
 	if wait > 0.0:
@@ -410,9 +412,25 @@ func _make_grid() -> void:
 				if r > 0:
 					_grid.connect_points(r * _cols + c - 1, (r - 1) * _cols + c)
 
+## patches that come and go: the litter box, poop on the lawn. If the cat stands in one, only the part ahead of it counts, until it has moved on
+func keep_off(list: Array[Rect2]) -> void:
+	_later = []
+	for r in list:
+		if r.has_point(position):
+			var left := r.position.x
+			var right := r.end.x
+			if position.x < r.get_center().x:
+				left = position.x + 1.0
+			else:
+				right = position.x - 1.0
+			r = Rect2(left, r.position.y, right - left, r.size.y)
+		_later.append(r)
+
+var _later: Array[Rect2] = []
+
 ## can the cat stand here? Each thing only blocks the patch of ground under it
 func _free(p: Vector2) -> bool:
-	for b in blocks:
+	for b in blocks + _later:
 		if b.has_point(p):
 			return false
 	return true

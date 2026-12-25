@@ -11,6 +11,7 @@ func _initialize() -> void:
 	await process_frame
 	var cat: YardCat = yard.cat
 	cat.rng.seed = maxi(1, OS.get_environment("YARD_SEED").to_int())
+	seed(cat.rng.seed)
 	var bad := {}
 	var done := {}
 	var spots := {}
@@ -18,8 +19,18 @@ func _initialize() -> void:
 	var last_now := ""
 	var since := 0.0
 	var longest := 0.0
+	var litter_from := MINUTES * 60 * 30
 	var seen := Rect2(cat.position, Vector2.ZERO)
 	for i in MINUTES * 60 * 30:
+		if i == MINUTES * 600:                                 # 前 20 分钟没有盆，之后有盆、草坪也有便便
+			GameSave.d.own.box = 1
+			GameSave.d.poop.list = []
+			for n in 3:
+				GameSave.add_poop("c1", GameSave.now() - 60, "poop", "lawn")
+				GameSave.add_poop("c1", GameSave.now() - 60, "pee", "box")
+			litter_from = i + 60 * 30                            # 给它一分钟走开
+		if i % 600 == 0:
+			cat.keep_off(yard.litter.blocks())
 		cat.live(1.0 / 30.0)
 		var now := cat.player.now
 		if now != last_now:
@@ -33,6 +44,8 @@ func _initialize() -> void:
 		var gap := cat.position - last
 		if gap.length() > 3.0 or absf(gap.y) > absf(gap.x) + 0.01:
 			bad["瞬移或直直往上走"] = bad.get("瞬移或直直往上走", 0) + 1
+		if i > litter_from and _on_litter(yard.litter, cat.position):
+			bad["踩到盆或便便"] = bad.get("踩到盆或便便", 0) + 1
 		if cat.player.walking() and cat.hide_in.is_empty():
 			for it in yard.items:
 				if it.data.has("block") and absf(cat.position.x - it.foot.x) < it.data.block[0] and cat.position.y > it.foot.y - it.data.block[1] * 0.5 and cat.position.y < it.foot.y + (it.data.block[2] if it.data.block.size() > 2 else 0) * 0.8:
@@ -45,6 +58,12 @@ func _initialize() -> void:
 	print("%d 分钟：动作 %s\n躲过 %s\n走过的范围 %s，最长一个动作 %.0f 秒" % [MINUTES, done, spots, seen, longest])
 	print("合格" if bad.is_empty() else "不合格 %s" % bad)
 	quit(0 if bad.is_empty() else 1)
+
+## 脚真的踩在盆里、便便上（从盆后面走过、被盆挡住一点不算）
+func _on_litter(l: YardLitter, p: Vector2) -> bool:
+	if l.box() > 0 and absf(p.x - l.position.x) < 54.0 + YardCat.HALF * 0.5 and p.y > l.position.y - 46.0 and p.y < l.position.y + 3.0:
+		return true
+	return l.list("lawn").any(func(q: Dictionary) -> bool: return absf(p.x - l.at(q).x) < 14.0 and absf(p.y - l.at(q).y) < 10.0)
 
 ## 喂 60 次：随便什么时候叫（走着、坐着、躲着、打瞌睡、睡着），都要走得到、坐得准、吃得完、吃完走得开
 func _meals(yard: Node, bad: Dictionary) -> void:

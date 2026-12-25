@@ -10,7 +10,8 @@ var wide := 430.0                # 画面几点宽、几点高
 var tall := 932.0
 var top := 20.0
 var low := 14.0
-var card := ""                   # 推近以后开着的牌子："bowl" 加食物、"more" 今天吃过了
+var card := ""                   # 开着的牌子：推近以后 "bowl" 加食物、"more" 今天吃过了；不推近 "poop" 这一坨是谁的
+var picked := {}                 # "poop" 牌子说的是哪一坨
 var card_a := 0.0
 var shown := 0.0                 # 金币数字，慢慢变
 var toast := ""
@@ -19,6 +20,7 @@ var clock := 0.0
 var _down := ""                  # 手指按着哪个按钮
 var _snd := {}
 var _empty := false              # 饭盆空了
+var _has := {"box": false, "lawn": false}      # 盆里、草坪上有没有便便
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -29,6 +31,19 @@ func _ready() -> void:
 
 func refresh() -> void:
 	_empty = CatBowl.empty()
+	for w: String in _has:
+		_has[w] = GameSave.count(w) > 0
+
+## 点了一坨便便：是谁几时拉的。{} = 收起来
+func pick(q: Dictionary) -> void:
+	if q.is_empty():
+		if card == "poop":
+			card = ""
+		return
+	picked = q
+	card = "poop"
+	card_a = 0.0
+	play("tap", 1.2)
 
 func fit(vs: Vector2) -> void:
 	unit = minf(vs.x / 430.0, vs.y / 720.0)
@@ -54,9 +69,9 @@ func say(s: String) -> void:
 func _process(d: float) -> void:
 	clock += d
 	toast_t += d
-	shown = move_toward(shown, float(GameSave.d.coins), maxf(20.0, absf(shown - GameSave.d.coins) * 4.0) * d)
-	card_a = move_toward(card_a, 1.0 if card != "" and yard.near >= 0.85 and yard.goal == 1.0 else 0.0, d / 0.16)
-	if card != "" and yard.goal == 0.0 and card_a == 0.0:
+	shown = yard.scoop.shown if yard.scoop.state != "" else move_toward(shown, float(GameSave.d.coins), maxf(20.0, absf(shown - GameSave.d.coins) * 4.0) * d)
+	card_a = move_toward(card_a, 1.0 if card == "poop" or (card != "" and yard.near >= 0.85 and yard.goal == 1.0) else 0.0, d / 0.16)
+	if card != "" and card != "poop" and yard.goal == 0.0 and card_a == 0.0:
 		card = ""
 	queue_redraw()
 
@@ -64,18 +79,22 @@ func _process(d: float) -> void:
 ## 现在看得到的按钮：名字 → 在哪里（点）
 func _buttons() -> Dictionary:
 	var out := {}
+	if yard.scoop.state != "":
+		return out
 	if card != "" and card_a > 0.6:
 		var c := _card_at()
-		if card == "bowl":
+		if card == "poop":
+			out.clean = Rect2(c + Vector2(15, 60), Vector2(206, 44))
+		elif card == "bowl":
 			out.fill = Rect2(c + Vector2(15, 58), Vector2(206, 44))
 		else:
 			out.sure = Rect2(c + Vector2(14, 62), Vector2(100, 40))
 			out.no = Rect2(c + Vector2(122, 62), Vector2(100, 40))
 	if yard.near >= 1.0 and yard.goal == 1.0:
 		out.back = Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40)
-	if _bubble_on():
-		var b := _bubble_at(yard.food.spot)
-		out.bubble = Rect2(b + Vector2(2, -74), Vector2(118, 80))
+	for b: String in _bubbles():
+		var at := _bubble_at(b)
+		out["bubble " + b] = Rect2(at + Vector2(-120 if _flipped(at) else 2, -74), Vector2(118, 80))
 	return out
 
 func press(p: Vector2) -> bool:
@@ -94,7 +113,10 @@ func tap(p: Vector2) -> bool:
 	if _down == "" or not b.has(_down) or not b[_down].grow(12).has_point(p / unit):
 		return card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit)      # 点到牌子空白的地方：不要关掉
 	match _down:
-		"bubble": yard.open_bowl()
+		"bubble food": yard.open_bowl()
+		"bubble box": yard.open_scoop("box")
+		"bubble lawn": yard.open_scoop("lawn")
+		"clean": yard.open_scoop(picked.where)
 		"fill": _fill(false)
 		"sure": _fill(true)
 		"no", "back":
@@ -121,30 +143,58 @@ func _fill(sure: bool) -> void:
 		yard.go_close("")
 
 # ---------------------------------------------------------------- 画
-func _bubble_on() -> bool:
-	return _empty and yard.near < 0.3 and yard.goal == 0.0
+## 现在冒着哪几个小聊天框
+func _bubbles() -> Array[String]:
+	var out: Array[String] = []
+	if yard.near >= 0.3 or yard.goal > 0.0 or yard.scoop.state != "" or card == "poop":
+		return out
+	for w: String in _has:
+		if _has[w]:
+			out.append(w)
+	if _empty:
+		out.append("food")
+	return out
 
 ## 小聊天框的尾巴尖，在东西的右上方
-func _bubble_at(spot: Vector2) -> Vector2:
-	return yard.screen(spot + Vector2(22, -30)) / unit + Vector2(0, 2.0 * sin(clock * 2.4))
+func _bubble_at(b: String) -> Vector2:
+	var p: Vector2 = yard.food.spot + Vector2(22, -30)
+	if b == "box":
+		p = yard.litter.position + Vector2(20, -96)
+	elif b == "lawn":
+		p = yard.litter.at(yard.litter.list("lawn")[0]) + Vector2(8, -20)
+	return yard.screen(p) / unit + Vector2(0, 2.0 * sin(clock * 2.4 + p.x))
+
+## 太靠画面右边就反过来，往左边冒
+func _flipped(at: Vector2) -> bool:
+	return at.x > wide - 118.0 and at.x < wide + 10.0
+
+func _card_for() -> Vector2:
+	return yard.screen(yard.food.spot + Vector2(0, -44) if card != "poop" else yard.litter.at(picked) + Vector2(0, -12)) / unit
 
 func _card_at() -> Vector2:
-	var p: Vector2 = yard.screen(yard.food.spot + Vector2(0, -44)) / unit
+	var p := _card_for()
 	return Vector2(clampf(p.x - 118.0, 12.0, wide - 12.0 - CARD.x), maxf(p.y - 126.0, top + 60.0))
 
 func _draw() -> void:
 	ScoopKit.put(self, "coins", Vector2(16, top))
 	ScoopKit.put(self, "coin", Vector2(40, top + 22))
 	ScoopKit.text(self, str(int(round(shown))), Vector2(62, top + 22), 21)
+	if yard.scoop.state != "":
+		return
 	var who := GameSave.cat_name(yard.food.id)
 	var w := maxf(76.0, ScoopKit.text_w(who, 21) + 34.0)
 	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
 	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
-	if _bubble_on():
-		var p := _bubble_at(yard.food.spot)
+	for b in _bubbles():
+		var p := _bubble_at(b)
 		var a: float = 1.0 - yard.near / 0.3
-		ScoopKit.put(self, "say", p, Vector2.ONE * (0.94 if _down == "bubble" else 1.0), 0.0, Color(1, 1, 1, a))
-		_bowl_icon(p + Vector2(62, -42), 0.13, a)
+		var side := -1.0 if _flipped(p) else 1.0
+		ScoopKit.put(self, "say", p, Vector2(side, 1) * (0.94 if _down == "bubble " + b else 1.0), 0.0, Color(1, 1, 1, a))
+		p += Vector2(62.0 * side, -42)
+		if b == "food":
+			_bowl_icon(p, 0.13, a)
+		else:
+			ScoopKit.put(self, "scoop", p + Vector2(13, -11), Vector2.ONE * 0.46, 0.7, Color(1, 1, 1, a))
 	if card_a > 0.0 and card != "":
 		_draw_card()
 	if yard.near > 0.6 and yard.goal == 1.0:
@@ -157,12 +207,27 @@ func _draw() -> void:
 		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
 		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
 
+## 牌子的底：贴着画面边的时候，下面的尖角往旁边移，还是指着那样东西（切成五段，只拉长没有花纹的两段）
+func _card_back(c: Vector2, move: float, col: Color) -> void:
+	var t := ScoopKit.tex("card")
+	var at := c + ScoopKit.at("card")
+	var high := t.get_height()
+	var from := [0.0, 40.0, 104.0, 148.0, 212.0, t.get_width() / ScoopKit.PX]
+	var to := [0.0, 40.0, 104.0 + move, 148.0 + move, 212.0, from[5]]
+	for i in 5:
+		var w: float = to[i + 1] - to[i]                          # 变窄的那段用裁的，不压扁（压扁会取到模糊的小图）
+		draw_texture_rect_region(t, Rect2(at.x + to[i], at.y, w, high / ScoopKit.PX), Rect2(from[i] * ScoopKit.PX, 0, minf(from[i + 1] - from[i], w) * ScoopKit.PX, high), col)
+
 func _draw_card() -> void:
 	var a := card_a
 	var c := _card_at() + Vector2(0, 8.0 * (1.0 - a))
-	ScoopKit.put(self, "card", c, Vector2.ONE, 0.0, Color(1, 1, 1, a))
-	var b := _buttons()
-	if card == "bowl":
+	_card_back(c, clampf(_card_for().x - c.x - 118.0, -58.0, 58.0), Color(1, 1, 1, a))
+	if card == "poop":
+		ScoopKit.who(self, picked.cat, c + Vector2(38, 34), 19.0, a)
+		ScoopKit.text(self, GameSave.cat_name(picked.cat) + "拉的", c + Vector2(66, 24), 18, Color(ScoopKit.INK, a))
+		ScoopKit.text(self, GameSave.when(picked.at), c + Vector2(66, 44), 15, Color(ScoopKit.SOFT, a))
+		_button("go", Rect2(c + Vector2(15, 60), Vector2(206, 44)), "清理", _down == "clean", a)
+	elif card == "bowl":
 		ScoopKit.text(self, "饭盆空了" if _empty else "饭盆里还有猫粮", c + Vector2(118, 34), 20, Color(ScoopKit.INK, a), true)
 		var r := Rect2(c + Vector2(15, 58), Vector2(206, 44))
 		_button("go", r, "", _down == "fill", a)
