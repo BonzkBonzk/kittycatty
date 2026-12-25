@@ -7,7 +7,7 @@ extends RefCounted
 ## 另外只会加 d.coins（赚、花），和把 d.own 的盆、砂换成更好的（不会换回比较差的）。
 ## 摸、喂、玩猫什么都不给，赚的和升级都来自打理庭院，所以也看不出好感。
 ##
-## 接法：清理完 YardGrow.did("clean")，一天叫几次都只算第一次。铲一坨的金币先过 scoop_coins()；喂过、清理完都叫一次 tend()。
+## 接法：清理完 YardGrow.did("clean")，一天叫几次都只算第一次。铲一坨的金币用 poop_worth()；喂过、清理完都叫一次 tend()。
 ##       打开游戏、过了半夜叫 login()，签到卡用 card()、mend(价钱)、restart()、swap()；任务用 jobs()、job_done(id)；补做用 late()、late_done(id)。
 ##       开游戏时叫 open()；小店用 shop()、why_not()、buy()；预告用 ahead()；新东西提示用 news() 和 saw()。
 
@@ -60,10 +60,57 @@ static func care_more() -> float:
 			sum += g.tend[day]
 	return minf(1.0, sum / GrowTable.CARE_DAYS) * GrowTable.CARE_MORE
 
-## 铲一坨原本几个金币 → 算上几只猫和照顾加成之后几个（有小数，零头由 GameSave.d.frac 存着）
-static func scoop_coins(base: float) -> float:
-	var cats := clampi(GameSave.d.cats.size(), 1, GrowTable.CAT_MOST)
-	return base * (1.0 + GrowTable.CAT_MORE * (cats - 1)) * (1.0 + care_more())
+## 铲一坨几个金币，全部算好了：盆、几只猫、体型、照顾加成。有小数，零头由 GameSave.d.frac 存着
+static func poop_worth() -> float:
+	return GrowTable.POOP[int(GameSave.d.own.box)] * GrowTable.CAT_COIN[_cats() - 1] / _body() * (1.0 + care_more())
+
+## 全部猫加起来一天几坨。胖猫多、每坨少，一天的总数一样
+static func poop_day() -> float:
+	return GrowTable.CAT_POOP[_cats() - 1] * _body()
+
+## 现在的盆放得下几坨，画面用沙盖着；多出来的才放草坪
+static func box_hold() -> int:
+	return GrowTable.BOX_HOLD[int(GameSave.d.own.box)]
+
+## 盆加草坪最多积几坨，满了就不再出现
+static func poop_most() -> int:
+	var lawn: int = 0 if int(GameSave.d.own.box) == 0 else GrowTable.LAWN
+	return mini(box_hold() + lawn, ceili(poop_day() * GrowTable.POOP_DAYS))
+
+## 新的一坨放哪里：true = 草坪，false = 盆里。lawn、box = 现在草坪和盆里各有几坨；love = 那只猫的好感，不知道就 -1
+## 草坪最多 LAWN 坨。每坨的金币跟放哪里没有关系。画面不要说明为什么拉在草坪
+static func to_lawn(lawn: int, box: int, love := -1.0) -> bool:
+	if int(GameSave.d.own.box) == 0 or box >= box_hold():
+		return true
+	return lawn < GrowTable.LAWN and randf() < _stray(love)
+
+## 盆对现在的猫够不够：false 就可以提示「盆有点小了」
+static func box_fits() -> bool:
+	return box_hold() >= poop_day()
+
+## 下一个可以花金币升级的盆 {id, name, price}；没解锁、已经最好就是 {}。只能一级一级升，升了不能退
+static func box_next() -> Dictionary:
+	var g := _open()
+	var n := int(GameSave.d.own.box) + 1
+	var it := item("box%d" % n)
+	if not GrowTable.BOX_BUY or it.is_empty() or g.lv < it.at:
+		return {}
+	return {"id": it.id, "name": it.name, "price": GrowTable.price(it)}
+
+## 花金币换下一个盆，砂会跟着等级一起换。钱不够、还没解锁就是 false
+static func buy_box() -> bool:
+	var next := box_next()
+	if next.is_empty() or int(GameSave.d.coins) < next.price:
+		return false
+	var g := _open()
+	GameSave.d.coins = int(GameSave.d.coins) - int(next.price)
+	g.login.sum.spent += next.price
+	GameSave.d.own.box = int(GameSave.d.own.box) + 1
+	if g.goal == next.id:
+		g.goal = ""
+	_wear(g)
+	GameSave.save()
+	return true
 
 ## 现在用哪一把铲子：GrowTable.SHOVEL 的其中一行 {name, carry, wide, dig}
 static func shovel() -> Dictionary:
@@ -298,9 +345,9 @@ static func buy(id: String) -> bool:
 	_keep(g, id)
 	return true
 
-## 存钱的目标：解锁了、还没买的才可以选；"" = 不要目标
+## 存钱的目标：解锁了、还没买的装饰，或下一个盆，才可以选；"" = 不要目标
 static func aim(id: String) -> bool:
-	if id != "" and not can_try(id):
+	if id != "" and not _can_aim(id):
 		return false
 	_open().goal = id
 	GameSave.save()
@@ -309,10 +356,13 @@ static func aim(id: String) -> bool:
 ## {} = 没有目标；不然 {id, name, price, have, short}
 static func goal() -> Dictionary:
 	var id: String = _open().goal
-	if id == "" or not can_try(id):
+	if id == "" or not _can_aim(id):
 		return {}
 	var it := item(id)
 	return {"id": id, "name": it.name, "price": GrowTable.price(it), "have": int(GameSave.d.coins), "short": short(id)}
+
+static func _can_aim(id: String) -> bool:
+	return can_try(id) or box_next().get("id", "") == id
 
 # ---- 里面 ----
 static func _ready(it: Dictionary) -> bool:
@@ -411,6 +461,26 @@ static func _earn(g: Dictionary, got: Dictionary) -> Dictionary:
 	_wear(g)
 	GameSave.save()
 	return got
+
+static func _cats() -> int:
+	return clampi(GameSave.d.cats.size(), 1, GrowTable.CAT_POOP.size())
+
+static func _stray(love: float) -> float:
+	if love < 0.0 or is_nan(love):
+		return GrowTable.LAWN_ANY
+	var rows: Array = GrowTable.LAWN_LOVE
+	for i in range(1, rows.size()):
+		if love < rows[i][0]:
+			return remap(love, rows[i - 1][0], rows[i][0], rows[i - 1][1], rows[i][1])
+	return rows[-1][1]
+
+## 体型平均拉多少，适中 = 1
+static func _body() -> float:
+	var cats: Array = GameSave.d.cats.values()
+	var sum := 0.0
+	for c: Variant in cats:
+		sum += float(GameSave.PER_DAY.get(c.get("body", "mid") if c is Dictionary else "mid", 6)) / 6.0
+	return sum / cats.size() if not cats.is_empty() else 1.0
 
 static func _job(id: String) -> Dictionary:
 	for j in GrowTable.JOBS:
@@ -549,6 +619,6 @@ static func _wear(g: Dictionary) -> void:
 	for kind: String in ["box", "litter"]:
 		var best := 0
 		for it in GrowTable.LIST:
-			if it.kind == kind and it.at <= g.lv:
+			if it.kind == kind and it.at <= g.lv and not (kind == "box" and GrowTable.BOX_BUY and GrowTable.BOX_PRICE[int(str(it.id).trim_prefix(kind))] > 0):
 				best = maxi(best, int(str(it.id).trim_prefix(kind)))
 		own[kind] = maxi(int(own[kind]), mini(best, int(own.box) if kind == "litter" else best))

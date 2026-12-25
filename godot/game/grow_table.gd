@@ -82,11 +82,22 @@ const SHOVEL: Array[Dictionary] = [
 	{"name": "长柄铲", "carry": 2, "wide": 80.0, "dig": 0.7},
 ]
 
-# ---- 几只猫。大便不会变多（太多不好看），是每坨变贵 ----
-const CAT_MORE := 0.7                                           # 多一只，每坨多几成
-const CAT_MOST := 5                                             # 算到几只为止
+# ---- 几只猫、大便和猫砂盆 ----
+## 第 1 到 5 只猫：全部加起来一天几坨、每坨的金币乘多少。再多就照 5 只算
+const CAT_POOP: Array[float] = [6.0, 8.5, 11.0, 13.5, 16.0]
+const CAT_COIN: Array[float] = [1.0, 1.2, 1.3, 1.4, 1.4]
+## 盆放得下几坨，照 0 到 4 级：草坪、旧纸箱（1 只猫刚好）、塑料盆（2 只）、木边大盆（3 只）、猫厕所（5 只）
+const BOX_HOLD: Array[int] = [5, 6, 9, 12, 16]
+const LAWN := 3                                                 # 盆满了，草坪上最多再露出几坨。再多的不会出现，也就赚不到
+const POOP_DAYS := 1.5                                          # 最多积几天的份，不然隔几天才来反而赚更多
+## 跟人不熟的猫有时不去盆，拉在草坪上：[好感, 拉在草坪的机会]，中间的照比例。不知道好感就用 LAWN_ANY
+const LAWN_LOVE := [[0.0, 0.5], [50.0, 0.2], [80.0, 0.03]]
+const LAWN_ANY := 0.2
+## 盆怎么升级：true = 等级到了可以升级，付金币（BOX_PRICE）才换上，0 的自动换；false = 全部自动换
+static var BOX_BUY := true
+const BOX_PRICE: Array[int] = [0, 0, 300, 600, 1000]
 
-## 每样东西。at = 几级；kind：box / litter / shovel 升到就自动换上，way = 新玩法，deco = 装饰、place = 庭院（这两种用金币买）
+## 每样东西。at = 几级；kind：litter / shovel 升到就自动换上，box 升到就可以花金币升级，way = 新玩法，deco = 装饰、place = 庭院（这两种用金币买）
 ## 要加新的，照样子写一行，放在同等级附近就好；写错了 check_grow 会说哪一行。on = 戴在猫的哪里（neck / head / face / body），没有就是摆在庭院
 ## tier = 上面哪一档；要单独定价就多写 "price"。ready = 图、动作、画面都接好了；false 的不会显示，也不能买
 static var LIST: Array[Dictionary] = [
@@ -107,7 +118,7 @@ static var LIST: Array[Dictionary] = [
 	{"id": "litter2", "name": "豆腐砂", "at": 16, "kind": "litter", "ready": true},
 	{"id": "sign", "name": "木牌", "at": 16, "kind": "deco", "tier": "plain", "ready": false, "say": "上面写着猫的名字"},
 	{"id": "fern", "name": "蕨类盆栽", "at": 18, "kind": "deco", "tier": "plain", "ready": false, "say": "叶子垂下来，猫会坐在旁边"},
-	{"id": "daisy_pot", "name": "小雏菊", "at": 18, "kind": "deco", "tier": "plain", "ready": false, "say": "风一吹就轻轻晃"},
+	{"id": "crab_cactus", "name": "蟹爪兰", "at": 18, "kind": "deco", "tier": "plain", "ready": false, "say": "粉红的花，一串一串垂下来"},
 	{"id": "watering", "name": "浇花", "at": 20, "kind": "way", "ready": false},
 	{"id": "collar", "name": "铃铛项圈", "at": 20, "kind": "deco", "tier": "plain", "on": "neck", "ready": false, "say": "走路会叮铃响"},
 	{"id": "box3", "name": "木边大盆", "at": 22, "kind": "box", "ready": true},
@@ -212,6 +223,8 @@ static func need(level: int) -> int:
 	return NEED[level - 1] if level <= NEED.size() else NEED_LAST
 
 static func price(it: Dictionary) -> int:
+	if it.get("kind", "") == "box":
+		return BOX_PRICE[int(str(it.id).trim_prefix("box"))] if BOX_BUY else 0
 	var out := int(it.get("price", PRICE.get(it.get("tier", ""), 0)))
 	if it.get("tier", "") == "act" and not it.has("price"):
 		for from: int in ACT_UP:

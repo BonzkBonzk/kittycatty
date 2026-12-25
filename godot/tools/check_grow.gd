@@ -90,7 +90,7 @@ func table() -> void:
 	stops.sort()
 	ok("表：最多隔 3 级就有新东西", range(1, stops.size()).all(func(i: int) -> bool: return stops[i] - stops[i - 1] <= 3))
 	ok("表：每次解锁 1 到 2 样", per.values().all(func(n: int) -> bool: return n <= 2))
-	ok("表：要卖的都有价钱，其他没有", GrowTable.LIST.all(func(it: Dictionary) -> bool: return (GrowTable.price(it) > 0) == G.sells(it)))
+	ok("表：要卖的都有价钱，盆免费、300、600、1000，其他没有", GrowTable.LIST.all(func(it: Dictionary) -> bool: return (GrowTable.price(it) > 0) == (G.sells(it) or it.id in ["box2", "box3", "box4"])))
 	ok("表：要卖的都有一句说明，而且没写到好感", GrowTable.LIST.all(func(it: Dictionary) -> bool: return not G.sells(it) or (it.get("say", "") != "" and not "好感" in it.say)))
 	var fine2 := true
 	for kind in ["box", "litter"]:
@@ -134,7 +134,10 @@ func doing() -> void:
 		days[d] = G.level()
 	ok("第 7 天 7 级、第 14 天 10 级", days[7] == 7 and days[14] == 10)
 	ok("20 级在第 47 到 48 天，50 级在第 167 到 168 天", days[46] < 20 and days[48] >= 20 and days[166] < 50 and days[168] >= 50)
-	ok("50 级：盆和砂都最好", S.d.own.box == 4 and S.d.own.litter == 4)
+	S.d.coins = 5000
+	while G.buy_box():
+		pass
+	ok("50 级：盆升完，盆和砂都最好", S.d.own.box == 4 and S.d.own.litter == 4)
 	g = at(300)
 	g.xp = 39
 	G.did("clean")
@@ -163,7 +166,7 @@ func doing() -> void:
 		G.tend(true, [{"fed": true, "fit": true, "love": cat.love}])
 		S.fake_now += D
 		day_all()
-		S.d.coins += int(100 * G.scoop_coins(2.0))
+		S.d.coins += roundi(100 * G.poop_worth() * G.poop_day())
 		out.append([S.d.grow.lv, S.d.grow.xp, S.d.coins, S.d.cats.c1.love == cat.love])
 	ok("好感 0 和 100、照顾一样：等级、金币、加成都一样，好感没被改", out[0] == out[1] and out[0][3])
 
@@ -607,7 +610,7 @@ func jobs() -> void:
 func caring() -> void:
 	var good := [{"fed": true, "fit": true}]
 	fresh()
-	ok("照顾加成：没有人告诉它就是 0，原价", G.care_more() == 0.0 and G.scoop_coins(2.0) == 2.0)
+	ok("照顾加成：没有人告诉它就是 0，原价", G.care_more() == 0.0 and G.poop_worth() == GrowTable.POOP[int(S.d.own.box)])
 	G.tend(true, good)
 	ok("照顾加成：今天照顾好，明天才算，一天里不会变", G.care_more() == 0.0)
 	var got := []
@@ -630,7 +633,7 @@ func caring() -> void:
 	before = S.d.coins
 	ok("  签到不加", G.login().coins == GrowTable.LOGIN[0])
 	S.fake_now += 5 * D
-	ok("照顾加成：几天没来就回到原价，不倒扣", G.care_more() == 0.0 and G.scoop_coins(2.0) == 2.0)
+	ok("照顾加成：几天没来就回到原价，不倒扣", G.care_more() == 0.0 and G.poop_worth() == GrowTable.POOP[int(S.d.own.box)])
 	fresh()
 	G.tend(true, good + [{"fed": false, "fit": false}])
 	S.fake_now += D
@@ -723,14 +726,85 @@ func bowl() -> void:
 			ok("  坏掉的时间：%s" % junk, false)
 
 func more_cats() -> void:
-	at(30)
+	at(40)
+	S.d.own.box = 4
 	var got := []
-	for n in [0, 1, 2, 5, 50]:
-		S.d.cats = {}
-		for i in n:
-			S.d.cats["c%d" % i] = {"body": "mid", "love": i * 20.0}
-		got.append(snappedf(G.scoop_coins(2.0), 0.01))
-	ok("几只猫：每坨变贵，5 只约 3.8 倍，再多也不会涨", str(got) == "[2.0, 2.0, 3.4, 7.6, 7.6]")
+	for n in [0, 1, 2, 3, 4, 5, 50]:
+		_have(n)
+		got.append(snappedf(G.poop_worth() * G.poop_day() / 15.0, 0.01))
+	ok("几只猫：一天的总数慢慢加，5 只约 3.7 倍，再多也不会涨", str(got) == "[1.0, 1.0, 1.7, 2.38, 3.15, 3.73, 3.73]")
+	got = []
+	for body in ["thin", "mid", "fat"]:
+		S.d.cats = {"c1": {"body": body}}
+		got.append(snappedf(G.poop_worth() * G.poop_day(), 0.01))
+	ok("  三种体型一天的总数一样", got[0] == got[1] and got[1] == got[2])
+	var fits := []
+	var most := []
+	for box in 5:
+		S.d.own.box = box
+		S.d.own.litter = 0
+		var n := 0
+		for k in range(1, 6):
+			_have(k)
+			n = k if GrowTable.BOX_HOLD[box] >= G.poop_day() else n
+		fits.append(n)
+		most.append(GrowTable.BOX_HOLD[box] + (GrowTable.LAWN if box > 0 else 0))
+	ok("盆：越高级放得越多，纸箱够 1 只、塑料盆 2 只、木边 3 只、猫厕所 5 只", fits == [0, 1, 2, 3, 5] and most == [5, 9, 12, 15, 19])
+	at(1)
+	_have(5)
+	ok("盆：太小就满了，不会再多，也不会扣钱", G.poop_most() == 5 and S.d.coins == 0)
+	at(5)
+	_have(3)
+	ok("  纸箱养 3 只：盆 6 加草坪 3，一天少 2 坨", G.poop_most() == 9 and not G.box_fits())
+	at(40)
+	_have(1)
+	ok("  盆很大但只有 1 只：最多还是一天半的份", G.poop_most() == 9 and G.box_fits())
+	at(1, 10000)
+	ok("花金币升级盆：没解锁不能换", G.box_next().is_empty() and not G.buy_box())
+	at(12, 100)
+	G.open()
+	ok("  旧纸箱还是免费自动；塑料盆 300，不够钱不能换；砂不会比盆高级", S.d.own.box == 1 and S.d.own.litter == 1 and G.box_next() == {"id": "box2", "name": "塑料盆", "price": 300} and not G.buy_box() and S.d.coins == 100)
+	ok("  可以当存钱目标，下一个以外的盆不行", G.aim("box2") and G.goal().short == 200 and not G.aim("box3") and not G.aim("box1"))
+	S.d.grow.lv = 40
+	S.d.coins = 2000
+	ok("  一级一级换，钱对，砂跟着换", G.buy_box() and S.d.own.box == 2 and S.d.own.litter == 2 and G.buy_box() and G.buy_box() and S.d.own.box == 4 and S.d.coins == 100 and S.d.own.litter == 3 and G.goal().is_empty())
+	ok("  换到最好就没有下一个", G.box_next().is_empty() and not G.buy_box())
+	reopen()
+	ok("  重开还在", S.d.own.box == 4)
+	at(40)
+	G.open()
+	ok("  一直不升：盆停在纸箱，砂也不会超过它", S.d.own.box == 1 and S.d.own.litter == 1)
+	ok("  签到礼物不会是盆", G._gifts(S.d.grow).all(func(i: String) -> bool: return not i.begins_with("box")))
+	GrowTable.BOX_BUY = false
+	at(40)
+	G.open()
+	ok("  关掉开关：等级到了自动换", S.d.own.box == 4 and G.box_next().is_empty())
+	GrowTable.BOX_BUY = true
+	at(40)
+	S.d.own.box = 4
+	var rate := []
+	for love in [0.0, 25.0, 50.0, 80.0, 100.0, -1.0, NAN]:
+		var n := 0
+		for i in 4000:
+			n += 1 if G.to_lawn(0, 0, love) else 0
+		rate.append(n / 4000.0)
+	var want := [0.5, 0.35, 0.2, 0.03, 0.03, 0.2, 0.2]
+	ok("草坪：越熟越会去盆，不知道好感就当中段", range(7).all(func(i: int) -> bool: return absf(rate[i] - want[i]) < 0.03))
+	ok("  草坪有 3 坨就都去盆；盆满了才放草坪", range(200).all(func(_i: int) -> bool: return not G.to_lawn(3, 5, 0.0)) and G.to_lawn(0, 16, 100.0))
+	var pay := []
+	for love in [0.0, 100.0]:
+		S.d.cats = {"c1": {"body": "mid", "love": love}, "c2": {"body": "mid", "love": love}, "c3": {"body": "mid", "love": love}}
+		S.d.own.box = 1
+		pay.append([G.poop_worth(), G.poop_day(), G.poop_most()])
+		var lawn := 0
+		var inside := 0
+		for i in G.poop_most():
+			if G.to_lawn(lawn, inside, love):
+				lawn += 1
+			else:
+				inside += 1
+		pay[-1].append(lawn <= 3 and inside <= 6 and lawn + inside == 9)
+	ok("  好感 0 和 100：坨数、每坨的金币都一样，草坪都不超过 3 坨", pay[0] == pay[1] and pay[0][3])
 	var act := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("tier", "") == "act").map(GrowTable.price)
 	ok("猫会用的：等级越高越贵，从 500 到 900", act[0] == 500 and act[-1] == 900 and range(1, act.size()).all(func(i: int) -> bool: return act[i] >= act[i - 1]))
 	ok("  普通和衣服不涨价", GrowTable.LIST.all(func(it: Dictionary) -> bool: return not it.get("tier", "") in ["plain", "clothes"] or GrowTable.price(it) == GrowTable.PRICE[it.tier]))
@@ -745,6 +819,11 @@ func more_cats() -> void:
 	G.all_ready = true
 	ok("表：可以买的刚好 100 样", GrowTable.LIST.filter(G.sells).size() == 100)
 	ok("表：衣服从 20 几级就有，不会同一级开两件", _clothes().min() < 30 and _clothes().all(func(l: int) -> bool: return _clothes().count(l) == 1))
+
+func _have(n: int) -> void:
+	S.d.cats = {}
+	for i in n:
+		S.d.cats["c%d" % i] = {"body": "mid", "love": i * 20.0}
 
 func _clothes() -> Array:
 	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("tier", "") == "clothes").map(func(it: Dictionary) -> int: return it.at)
