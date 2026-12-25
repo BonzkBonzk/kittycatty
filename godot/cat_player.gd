@@ -68,6 +68,8 @@ func _begin(name: String) -> void:
 
 func step(d: float) -> void:
 	clock += d
+	if now == "walk":
+		d *= cat.mine.pace         # a kitten trots, an old cat takes its time; the paws still move exactly with the floor
 	t += d
 	if act.loop:
 		if act.over():
@@ -133,7 +135,7 @@ func _show(o: Dictionary) -> void:
 	cat.fx = o.fx
 	cat.head_rot = o.head_rot + _look(c - 0.12, 2, 0.5) * calm
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
-	speed = o.speed
+	speed = o.speed * (cat.mine.pace if now == "walk" else 1.0)
 	cat.refresh()
 
 ## where the look is at second c; col = column of LOOKS, take = how long a change takes
