@@ -29,12 +29,13 @@ static func rest(pose: String, own := {}) -> Dictionary:
 		for id in own.get("sit_paws", {}):
 			o.paws[id].off = own.sit_paws[id]
 	if pose == "tired":
-		tire(o, 1.0)
+		tire(o, 1.0, own)
 	return o
 
 ## 累：头和肩沉下来、尾巴和耳朵垂着、眼睛半闭、嘴松开流口水。k = 多累，0 = 平常
-static func tire(o: Dictionary, k: float) -> void:
-	o.tail = lerpf(o.tail, 0.12, k)
+static func tire(o: Dictionary, k: float, own := {}) -> void:
+	if not own.get("tail_arc", false):      # a tail that hangs anyway stays as it is
+		o.tail = lerpf(o.tail, 0.12, k)
 	o.head_off += Vector2(20, 84) * k
 	o.head_rot += 0.13 * k
 	o.chest_y += 20.0 * k

@@ -50,6 +50,7 @@ var mine := {
 	"hind": -59.0,                     # and where its far hind paw steps to
 	"bow_turn": 0.0,                   # how much the head is turned there
 	"lid": 1.0,                        # < 1 = the eyelids always hang a little (old cat)
+	"jaw": [],                         # on the head: where the line of the jaw goes on under the chin, left to right, ending on the drawn line. Shown where the head hangs in front of the chest
 	"face": {}}                        # what cat_face.gd draws differently
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
@@ -589,6 +590,11 @@ func _lines() -> Dictionary:
 					f[i].y = minf(f[i].y, bl[j].y + 4.0 * i)
 					break
 		o.FN = f
+	if bow > 0.0 and not mine.jaw.is_empty():      # paws out in front, chest going down: it stays behind the chin, no tuft between chin and leg
+		var out := smoothstep(0.6, 0.8, paws.FN.off.x / (REST_BOW.FN.x * mine.reach)) * (1.0 - smoothstep(0.8, 0.97, bow)) * (1.0 - smoothstep(0.6, 0.75, paws.FF.off.x / (REST_BOW.FF.x * mine.reach)))
+		var chin_x: float = (_head_xf() * Vector2(mine.jaw[mine.jaw.size() - 2])).x - 25.0
+		for i in range(1, 5):
+			o.chest[i].x = lerpf(o.chest[i].x, minf(o.chest[i].x, chin_x), out)
 	if mine.chest_in > 0.0 and bow > 0.0:      # a round chest: getting up, the top of the far front leg stays behind the chest until the paw reaches out in front of the head
 		var cl := _smooth(o.chest)
 		var f: PackedVector2Array = o.FF
@@ -690,7 +696,7 @@ func _draw() -> void:
 				if not Geometry2D.triangulate_polygon(q).is_empty():
 					draw_polygon(q, cols)
 	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in if art == CurveArt else maxf(mine.belly_in, 0.1 * _w_low()))
-	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low(), mine.chest_in * _w_sit(), 0.15)
+	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low(), mine.chest_in * _w_sit(), 0.15 if art == CurveArt or bow <= 0.0 else 0.03)
 	_fill(bc, fill)
 	if mine.soft > 0.0:
 		var a := bc[bc.size() - 1]
@@ -705,9 +711,45 @@ func _draw() -> void:
 	_leg(ln.FN, "FN", false)
 	if swat > 0.5:
 		_arm()
-	draw_set_transform_matrix(_head_xf())
+	var jaw := _jaw(h, trunk)
+	draw_set_transform_matrix(h)
+	if jaw.size() > 1:          # no gap between the head's soft lower edge and the line
+		var under := jaw.duplicate()
+		for i in range(jaw.size() - 1, -1, -1):
+			under.append(jaw[i] - Vector2(0, 40))
+		_fill(under, fill)
 	_head()
+	if jaw.size() > 1:
+		var us: Array[float] = []
+		for i in jaw.size():
+			us.append(0.6 - (jaw.size() - 1.0 - i) * JAW_STEP / 600.0)
+		_strip(jaw, art.BELLY, us, 40.0, 0.15, 0.05)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+## the part of the jaw line that is not in front of the body, in the head's own places. Empty while the chest reaches the drawn line
+const JAW_STEP := 8.0
+func _jaw(h: Transform2D, trunk: PackedVector2Array) -> PackedVector2Array:
+	var r := PackedVector2Array()
+	if mine.jaw.is_empty() or bow > 0.0:      # bent down, the leg is under the chin
+		return r
+	var c := _smooth(PackedVector2Array(mine.jaw))
+	var past := 0.0            # it runs on a little over the chest, fading
+	var at := c[c.size() - 1]
+	r.append(at)
+	for i in range(c.size() - 2, -1, -1):
+		while at.distance_to(c[i]) >= JAW_STEP:
+			at = at.move_toward(c[i], JAW_STEP)
+			r.append(at)
+			if Geometry2D.is_point_in_polygon(h * at, trunk):
+				past += JAW_STEP
+			if past >= 2.0 * JAW_STEP:
+				break
+		if past >= 2.0 * JAW_STEP:
+			break
+	if r.size() < 7:           # the chest is right there
+		return PackedVector2Array()
+	r.reverse()
+	return r
 
 ## from one tail to the other, turning by `turn` on the way
 func _sweep(a: Vector2, b: Vector2, turn: float, k: float) -> Vector2:
