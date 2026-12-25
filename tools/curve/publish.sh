@@ -19,10 +19,12 @@ sit_down 5
 idle 4
 stretch 7
 walk 6 3
+eat_hungry 17
+eat 40
 all 46
 L
 wait "${J[@]}"
-for a in sit meow doze poke stand_up sit_down idle stretch walk all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
+for a in sit meow doze poke stand_up sit_down idle stretch walk eat_hungry eat all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
 [ ! -e "$T/fail" ] || stop
 mkdir -p "$T/web"; godot4 --headless --path godot --export-release Curve "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }

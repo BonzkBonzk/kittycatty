@@ -21,17 +21,17 @@ area = np.array([poly(np.vstack([P(f['cat']['rump']), P(f['cat']['belly']), P(f[
 STAND = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stand.json'))); area /= STAND['area']; t = np.array([f['t'] for f in fr])
 PO = np.array([[1.] * 6] + STAND['pose']); top_ = lambda i, lim: max(lim, PO[:, i].max() * 1.03); low_ = lambda i, lim: min(lim, PO[:, i].min() * .97)      # 上下限 = 原本的，或用户图里坐 / 趴低本身的样子再放 3%
 # 打瞌睡另外算：我看过说可以的那版，睡着时肩和背会软下来，体型本来就小一点（79%）
-dz = np.array([f['act'] == 'doze' for f in fr])
-for n, a, lo in (('体型', area[~dz], low_(0, .82)), ('体型（打瞌睡）', area[dz], .78)):
+dz = np.array([f['act'] == 'doze' for f in fr]); seen = np.array([f.get('seen', True) for f in fr])      # 吃饭时换成趴着的图，骨架那只没画出来，不量它的身形
+for n, a, lo in (('体型', area[~dz & seen], low_(0, .82)), ('体型（打瞌睡）', area[dz & seen], .78)):
     if len(a): say(a.min() > lo and a.max() < top_(0, 1.08), n, f'站着算 100%，整段在 {a.min()*100:.0f}%–{a.max()*100:.0f}%（要在 {lo*100:.0f}–{top_(0, 1.08)*100:.0f}）')
 # 总面积会骗人（变长 + 变细 = 面积不变）：背的长度、三处身体粗细要分开量
 def shape(f):
     b, u = P(f['cat']['rump']), np.vstack([P(f['cat']['belly']), P(f['cat']['chest'])]); top = b[:int(len(b) * .55)]
     return np.array([np.hypot(*np.diff(top, axis=0).T).sum()] + [np.hypot(*(u - top[int(len(top) * k)]).T).min() for k in (.15, .4, .65)])
-q = np.array([shape(f) for f in fr]) / STAND['shape']
+q = np.array([shape(f) for f in fr if f.get('seen', True)]) / STAND['shape']; ts = t[seen]
 for i, n in enumerate(('背长', '肩膀粗细', '身体中段粗细', '屁股粗细')):
     k = np.abs(q[:, i] - 1).argmax()
-    say(q[:, i].min() > low_(i + 1, .85) and q[:, i].max() < top_(i + 1, 1.15), n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={t[k]:.2f}，要在 {low_(i + 1, .85)*100:.0f}–{top_(i + 1, 1.15)*100:.0f}）')
+    say(q[:, i].min() > low_(i + 1, .85) and q[:, i].max() < top_(i + 1, 1.15), n, f'{q[:, i].min()*100:.0f}%–{q[:, i].max()*100:.0f}%（最离谱在 t={ts[k]:.2f}，要在 {low_(i + 1, .85)*100:.0f}–{top_(i + 1, 1.15)*100:.0f}）')
 rc = [max(f['reach'].values(), default=1) for f in fr if f.get('reach')]
 if rc: say(max(rc) < top_(5, 1.15), '前腿被拉长', f'肩到脚最长 {max(rc)*100:.0f}%（上限 {top_(5, 1.15)*100:.0f}）')
 LIM = 1.32

@@ -5,7 +5,7 @@ func diff(a: Variant, b: Variant) -> float:
 	if a is Dictionary:
 		var m := 0.0
 		for k in a:
-			if not k in ["cyc", "speed", "hold"]:
+			if not k in ["cyc", "speed", "hold", "eat"]:          # eat = 盆和趴着的身体，不是姿势，下面另外看
 				m = maxf(m, diff(a[k], b.get(k, 0.0)))
 		return m
 	if a is Array:              # 小效果：开头和结尾都不能有东西还在画
@@ -35,7 +35,8 @@ func _init() -> void:
 					break
 		var d0 := diff(a, CatAction.rest(act.from))
 		var d1 := diff(b, CatAction.rest(act.to))
-		var ok := d0 < 0.01 and d1 < 0.7 and stopped
+		var own: bool = a.get("eat", {}).get("body", 0.0) == 0.0 and b.get("eat", {}).get("body", 0.0) == 0.0      # 开头和结尾都要是坐着的猫自己
+		var ok := d0 < 0.01 and d1 < 0.7 and stopped and own
 		bad += 0 if ok else 1
 		print("%s  动作 %s：%s → %s，开头差 %.2f，结尾差 %.2f" % ["合格  " if ok else "不合格", n, act.from, act.to, d0, d1])
 	# 打瞌睡：不管什么时候碰它，碰的那一刻都不能跳，醒完要刚好坐好

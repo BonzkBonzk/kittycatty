@@ -190,3 +190,9 @@
 - 小猫（我说可以；做法在 PR 11 分支 tools/age/README.md）：Drive soft_kitten_v1.png 1nXo9by_TtwAQQNO2kYl0rVOgZ-r2JXZb；修好的 soft_kitten_final_v1.png 15lWKkp-QlBm-R0ejfjVxRuJjDdktkNL9。
 - 老猫第 7 版（我 12-25 说「画小猫和老猫的图片可以」）= Canva MAHeq7FgoHU 的身体 + 代码改过的脸。Drive：原图 soft_old_v6.png 1iUGIEms8H8GfmGxgphrml6phjV2uMLRT；完成 soft_old_final_v7.png 1kQ2K9iijr6QhrW4loHIdm_mRD0fLENrx。第 6 版 soft_old_final_v6.png 1dfGJTd3-DTUvKciX-29oQUqI3LFC9m1t 不用。
 - 老猫旧版，不用：第 2 版 soft_old_final_v2.png 1zc3LDPQ7nYviXaRgrUTQFUMebd3rCk59（看不出老）；第 4 版 轻 MAHeqw9wrsg 195_TGteeg2MdAYclYkuA5z8_A0-5_fmv、重 MAHeq0GbMxE 1T8IL6w-1FZvqSlz6v1Pj4LB3yu2Y_U5Y（灰嘴像口罩）；第 5 版 MAHeq5kvyIQ（耳朵太平，头太宽）；第 6 版另一张 MAHeq_9FT3U（没用）。
+
+## 低头吃和舔嘴（2026-12-25）
+- Canva 设计 DAHepiE2Dys 第 6～9 页。参考 = 成年猫坐姿。
+- **现在用的低头吃：MAHettF4ULM**（盆和身体；猫粮用 `tools/curve/eat/levels.py` 重画）。Drive：原图 soft_eat_v3.png 1dOoVAmX8b4msw5YqLGUP-W3o32terouC；换好猫粮 soft_eat_v4_kibble.png 1uiEJse95IBZqBHSmdhjreTrPgy4m2XCx。
+- 舔嘴（参考用，动画的舌头是代码画的）：MAHeq9qpbT0。Drive：soft_lick_v1.png 1JVCJAsP8h9BO_8dmSQmZ2N6-DVqZZ1ia；换好盆 soft_lick_v2.png 1SImP1M-vijaO5CNoLkp3QWsVS6hlzwW2。
+- 不用：低头吃 MAHeq-uraqs（猫粮假）、MAHeto-R2VI（猫粮太圆）、MAHeqwb_QgY（耳朵掉到两侧）。

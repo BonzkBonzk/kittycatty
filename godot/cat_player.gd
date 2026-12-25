@@ -17,10 +17,13 @@ const ACTIONS := {
 	"meow": preload("res://cat_actions/meow.gd"),
 	"pet": preload("res://cat_actions/pet.gd"),
 	"refuse": preload("res://cat_actions/refuse.gd"),
+	"eat": preload("res://cat_actions/eat.gd"),
+	"eat_hungry": preload("res://cat_actions/eat_hungry.gd"),
 }
 const REST := {"sit": "sit", "stand": "idle"}
 
 var cat: CurveCat
+var eat: Node2D            # the bowl and the eating body (CatEat.beside(cat)); only stages with a bowl set it
 var now := ""
 var act: CatAction
 var t := 0.0
@@ -138,6 +141,8 @@ func _show(o: Dictionary) -> void:
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
 	speed = o.speed * (cat.mine.pace if now == "walk" else 1.0)
 	cat.refresh()
+	if eat:
+		eat.show_eat(o.get("eat", {}))
 
 ## where the look is at second c; col = column of LOOKS, take = how long a change takes
 func _look(c: float, col: int, take: float) -> Variant:
