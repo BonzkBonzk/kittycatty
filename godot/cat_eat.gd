@@ -8,7 +8,7 @@ extends Node2D
 const DIR := "res://art/eat/"
 ## 每张图在猫的坐标里的位置
 const AT := {
-	"eat_body": Rect2(-350.75, 258.8, 893.0, 627.0),
+	"eat_body": Rect2(-381.38, 258.8, 954.27, 627.0),
 	"floor": Rect2(901.1, 898.4, 95.5, 81.7), "back": Rect2(425.6, 653.3, 487.3, 147.2), "bowl": Rect2(404.0, 734.3, 528.2, 217.1),
 	"food0": Rect2(451.3, 606.3, 437.0, 242.7), "food1": Rect2(451.3, 621.9, 437.0, 227.0), "food2": Rect2(451.3, 623.8, 437.0, 225.1),
 	"food3": Rect2(451.3, 626.7, 437.0, 222.3), "food4": Rect2(451.3, 628.6, 437.0, 210.9), "food5": Rect2(451.3, 645.7, 437.0, 193.8),
@@ -50,7 +50,7 @@ static func beside(c: CurveCat) -> CatEat:
 
 func _ready() -> void:
 	visible = false
-	for n in ["eat_body", "bite"]:
+	for n in ["eat_body", "eat_chest", "bite"]:
 		_tex[n] = load(DIR + n + ".png")
 	_body = _painter(_draw_body)
 	_sprite("floor")
@@ -193,7 +193,6 @@ func _bent(p: Vector2, shape: PackedVector2Array) -> Vector2:
 	# 里面的线（后腿、前脚）离外框越远动得越少
 	var q := MID + v * lerpf(1.0, k, smoothstep(0.35, 1.0, v.length() / _edge(a)))
 	q.y = lerpf(q.y, p.y, smoothstep(740.0, 800.0, p.y) * smoothstep(60.0, 160.0, p.x))          # 踩在地上的脚不上下动
-	q.x += 24.0 * (1.0 - _s.low) * smoothstep(50.0, 130.0, p.x) * (1.0 - smoothstep(205.0, 250.0, p.x)) * smoothstep(530.0, 610.0, p.y)      # 坐着时大腿的线靠前一点
 	return q
 
 ## 身体的图铺在格子上：外框由坐着的样子变到趴着的样子（s.low 0..1），尾巴跟着尾巴根走、绕着根摇，整个身体绕着前脚压低一点点
@@ -219,6 +218,7 @@ func _draw_body() -> void:
 				var k := y * (NX + 1) + x
 				idx.append_array([k, k + 1, k + NX + 1, k + 1, k + NX + 2, k + NX + 1])
 	_mesh(_body, idx, pts, uv, _tex.eat_body)
+	_mesh(_body, idx, pts, uv, _tex.eat_chest, smoothstep(0.1, 0.6, _s.low))          # 头低下去，胸前那几笔深色的毛淡掉，不然像一根棍子撑在下巴和盆中间
 
 ## 跟曲线猫坐着时画头的方法一样（同一张没有五官的头图，耳朵可以抖）
 func _draw_head() -> void:
@@ -243,10 +243,10 @@ func _draw_head() -> void:
 	_mesh(_head, idx, pts, uv, CurveCat.BLANK.get(art.HEAD_SIT, art.HEAD_SIT))
 	_draw_chin(h)
 
-func _mesh(on: Node2D, idx: PackedInt32Array, pts: PackedVector2Array, uv: PackedVector2Array, tex: Texture2D) -> void:
+func _mesh(on: Node2D, idx: PackedInt32Array, pts: PackedVector2Array, uv: PackedVector2Array, tex: Texture2D, a := 1.0) -> void:
 	var col := PackedColorArray()
 	col.resize(pts.size())
-	col.fill(Color.WHITE)
+	col.fill(Color(1, 1, 1, a))
 	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 ## 坐着时下巴压在胸前，图里那一段没有线；头伸出去以后要补上
