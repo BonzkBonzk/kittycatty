@@ -221,7 +221,7 @@ const engine = new Engine(GODOT_CONFIG);
 #acts button.on{background:#d9772b;color:#fff}</style>
 <script>
 // one button per independent action (godot/cat_actions/)
-[['all','全部连着'],['doze','打瞌睡'],['stand_up','站起来'],['stretch','伸懒腰'],['walk','走路'],['run','跑步'],['walk_tired','累累走去睡'],['sleep_curl','蜷着睡'],['sleep_paws','搁爪睡'],['sleep_flat','趴平睡'],['sleep_side','侧躺睡'],['sleep_belly','肚子朝天'],['sit','坐着'],['idle','站着']].forEach(function(a){
+[['all','全部连着'],['doze','打瞌睡'],['stand_up','站起来'],['stretch','伸懒腰'],['walk','走路'],['run','跑步'],['walk_tired','累累走去睡'],['sleep_curl','蜷着睡'],['sleep_paws','搁爪睡'],['sleep_flat','趴平睡'],['sleep_side','侧躺睡'],['sleep_belly','肚子朝天'],['sit','坐着'],['idle','站着'],['eat','吃饭（平常）'],['eat_hungry','吃饭（很饿）']].forEach(function(a){
 	var b=document.createElement('button');b.textContent=a[1];b.dataset.a=a[0];if(a[0]==='all')b.className='on';
 	b.onclick=function(){if(!window.catPlay)return;window.catPlay(a[0]);document.querySelectorAll('#acts button').forEach(function(x){x.className=x===b?'on':''})};
 	document.getElementById('acts').appendChild(b)});

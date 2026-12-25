@@ -30,10 +30,12 @@ sleep_paws 26 15
 sleep_flat 26 15
 sleep_side 26 15
 sleep_belly 26 15
+eat_hungry 17
+eat 40
 all 100
 L
 wait "${J[@]}"
-for a in sit doze poke meow stand_up sit_down idle stretch walk run walk_tired sleep_curl sleep_paws sleep_flat sleep_side sleep_belly all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
+for a in sit doze poke meow stand_up sit_down idle stretch walk run walk_tired sleep_curl sleep_paws sleep_flat sleep_side sleep_belly eat_hungry eat all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
 [ ! -e "$T/fail" ] || stop
 mkdir -p "$T/web"; godot4 --headless --path godot --export-release Curve "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }

@@ -195,3 +195,9 @@
 - 趴着、头还抬着 MAHeuYcJCgY → `art/soft/lie_down.png`。
 - 翻身翻到一半 MAHeu3NikFU → `art/soft/lie_roll.png`。
 - 参考图：坐着 MAHeuaoHUrI、三种睡姿 MAHeuRHSmVg。导出用的设计 DAHeuZNFvaE（宽 3200）。Drive：art_masters/soft_lie_down_v1.png、soft_lie_roll_v1.png。
+
+## 低头吃和舔嘴（2026-12-25）
+- Canva 设计 DAHepiE2Dys 第 6～9 页。参考 = 成年猫坐姿。
+- **现在用的低头吃：MAHettF4ULM**（盆和身体；猫粮用 `tools/curve/eat/levels.py` 重画）。Drive：原图 soft_eat_v3.png 1dOoVAmX8b4msw5YqLGUP-W3o32terouC；换好猫粮 soft_eat_v4_kibble.png 1uiEJse95IBZqBHSmdhjreTrPgy4m2XCx。
+- 舔嘴（参考用，动画的舌头是代码画的）：MAHeq9qpbT0。Drive：soft_lick_v1.png 1JVCJAsP8h9BO_8dmSQmZ2N6-DVqZZ1ia；换好盆 soft_lick_v2.png 1SImP1M-vijaO5CNoLkp3QWsVS6hlzwW2。
+- 不用：低头吃 MAHeq-uraqs（猫粮假）、MAHeto-R2VI（猫粮太圆）、MAHeqwb_QgY（耳朵掉到两侧）。

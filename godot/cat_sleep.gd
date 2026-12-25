@@ -23,10 +23,11 @@ var _made := {}                         # 用到才做，留着下次用
 func _still(id: String) -> Node2D:
 	if not _made.has(id):
 		var n := Node2D.new()
-		var pic := Sprite2D.new()
+		var pic := MeshInstance2D.new()
 		pic.texture = POSES[id].tex
-		pic.centered = false
+		pic.mesh = ArrayMesh.new()
 		n.add_child(pic)
+		_haunch(pic, id, 0.0)
 		var face := CatFace.new()
 		face.open = 0.0
 		face.slack = 0.8
@@ -39,6 +40,38 @@ func _still(id: String) -> Node2D:
 		add_child(n)
 		_made[id] = n
 	return _made[id]
+
+## 整张图铺在网格上：屁股可以比画的高一点（up = 高几成），脚还踩在地上，头和前脚不动。趴下时屁股慢慢落下来，起来时先撑起来
+func _haunch(pic: MeshInstance2D, id: String, up: float) -> void:
+	if pic.get_meta("up", -1.0) == up:
+		return
+	pic.set_meta("up", up)
+	const NX := 32
+	const NY := 4
+	var size: Vector2 = pic.texture.get_size()
+	var at := PackedVector2Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in NX + 1:
+		for j in NY + 1:
+			var u := Vector2(float(i) / NX, float(j) / NY)
+			var p := u * size
+			var over := _ground(id) - p.y
+			if over > 0.0:
+				p.y = _ground(id) - over * (1.0 + up * (1.0 - smoothstep(0.22, 0.56, u.x)))
+			uv.append(u)
+			at.append(p)
+			if i < NX and j < NY:
+				var a := i * (NY + 1) + j
+				idx.append_array([a, a + 1, a + NY + 1, a + 1, a + NY + 2, a + NY + 1])
+	var m: ArrayMesh = pic.mesh
+	m.clear_surfaces()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = at
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = idx
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 
 func _get_pose(id: String) -> Node2D:
 	if not _made.has(id):
@@ -64,7 +97,7 @@ static func _ground(id: String) -> float:
 	return {"down": 742.0, "roll": 734.0, "curl": 759.0, "paws": 634.0, "flat": 642.0, "side": 776.0, "belly": 757.0}[id]
 
 ## list = 这一格要画的图，后面的盖在前面上：
-##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓, drool 口水, tilt 歪多少（只有没骨骼的图）}
+##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓, drool 口水, haunch 屁股撑高几成（只有没骨骼的图）}
 func show_list(list: Array) -> void:
 	for id in _made:
 		_made[id].visible = false
@@ -79,9 +112,7 @@ func show_list(list: Array) -> void:
 		n.scale = Vector2(side * SIZE * p.wide, SIZE * p.tall)
 		n.position = Vector2(p.x - P.face.x * n.scale.x, FLOOR - _ground(p.id) * n.scale.y)
 		if P.has("tex"):
-			var paw := Vector2(p.x + 230.0, FLOOR)                   # tilt：绕着前脚歪，屁股抬高
-			n.rotation = p.tilt
-			n.position = paw + (n.position - paw).rotated(p.tilt)
+			_haunch(n.get_child(0), p.id, p.haunch)
 			n.get_child(1).rotation = P.rot + p.nod
 			n.get_child(1).drool = p.drool
 			continue
@@ -94,5 +125,6 @@ func show_list(list: Array) -> void:
 		face.rotation = P.rot + side * (p.nod - clampf(p.nod, -p.turn, p.turn))
 		face._fx.modulate.a = p.fx
 		face.drool = p.drool
+		face._process(0.0)                    # 刚换上来的第一格，嘴和口水就要对
 		n.get_node("Zzz").modulate.a = p.z
 		n.get_node("Zzz").scale.x = signf(n.global_transform.determinant())          # 图翻了（或猫朝左），Z 不能翻

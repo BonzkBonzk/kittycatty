@@ -65,7 +65,7 @@ func _draw() -> void:
 		_stroke(_curve(r[0] * D, r[1] * D, r[2] * D, 26), Color("cdb491"), 6.0, 0.95)
 	_muzzle(Vector2(0.03 * turn * D, (0.14 - 0.015 * gape) * D))
 	if drool > 0.03:
-		_drool(face, Vector2(0.03 * turn + 0.085, 0.29) * D)
+		_drool(face, Vector2(0.03 * turn + 0.09, 0.32) * D)
 	_eye(face, Vector2(-0.5 * D, 0), -1.0, 1.0)
 	_eye(face, Vector2(0.5 * D * (1.0 - 0.04 * turn), 0), 1.0, _far)
 	draw_set_transform_matrix(Transform2D.IDENTITY)

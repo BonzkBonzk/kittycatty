@@ -10,6 +10,7 @@ const ALL: Array[String] = ["doze", "stand_up", "stretch", "walk", "run", "walk_
 var player: CatPlayer
 var t := 0.0
 var scroll := 0.0
+var bowl := 0.0             # 1 = room for the bowl
 var floor_x := 0.0          # how far the floor has moved in all
 var last := "all"
 var stop_at := INF
@@ -19,6 +20,7 @@ var _js: JavaScriptObject
 func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	player = CatPlayer.new(cat)
+	player.eat = CatEat.beside(cat)
 	RenderingServer.set_default_clear_color(Color("fdf5e8"))
 	var env := OS.get_environment("CAT_PLAY")
 	show_action(env if env != "" else "all")
@@ -45,9 +47,9 @@ func show_action(name: String) -> void:
 		player.play(a)
 
 func _fit() -> void:
-	var c := player.camera(get_viewport_rect().size, GROUND_Y)
+	var c := player.camera(get_viewport_rect().size, GROUND_Y, 190.0 * bowl)
 	cam.zoom = Vector2(c.z, c.z)
-	cam.position = Vector2(c.x, c.y)
+	cam.position = Vector2(c.x + 160.0 * bowl, c.y)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
@@ -61,13 +63,14 @@ func _process(delta: float) -> void:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
 	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
-		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "feet": player.run_feet(), "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
+		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "feet": player.run_feet(), "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
 	_step(minf(delta, 0.05))
 	_fit()
 	queue_redraw()
 
 func _step(d: float) -> void:
 	t += d
+	bowl = 1.0 if player.now.begins_with("eat") else move_toward(bowl, 0.0, d * 3.0 * float(not player.eat.visible))
 	if t >= stop_at:
 		stop_at = INF
 		player.hurry()

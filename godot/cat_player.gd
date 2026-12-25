@@ -24,10 +24,13 @@ const ACTIONS := {
 	"meow": preload("res://cat_actions/meow.gd"),
 	"pet": preload("res://cat_actions/pet.gd"),
 	"refuse": preload("res://cat_actions/refuse.gd"),
+	"eat": preload("res://cat_actions/eat.gd"),
+	"eat_hungry": preload("res://cat_actions/eat_hungry.gd"),
 }
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
 var cat: CurveCat
+var eat: Node2D            # the bowl and the eating body (CatEat.beside(cat)); only stages with a bowl set it
 var now := ""
 var act: CatAction
 var t := 0.0
@@ -156,6 +159,8 @@ func _show(o: Dictionary) -> void:
 	_lay_down(o.get("lie", []))
 	cat.refresh()
 	_run(o.get("run", {}))
+	if eat:
+		eat.show_eat(o.get("eat", {}))
 
 ## the next action is wanted now: a sleeping cat does not finish its nap first
 func hurry() -> void:
@@ -166,14 +171,15 @@ func hurry() -> void:
 func view() -> Vector2:
 	var v := Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow, 1290.0 + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(455, 1500), act.laid()).lerp(Vector2(450, 1740), act.wide())
+		v = v.lerp(Vector2(450, 1740) if act.path.back() == "belly" else Vector2(455, 1500), act.laid())
 	return v
 
 ## where the camera must be: [x, y, zoom]. The floor stays where it is on the screen when more of the cat has to fit
-func camera(screen: Vector2, ground: float) -> Vector3:
-	var v := view()
+## (extra = more room to the side, for a bowl)
+func camera(screen: Vector2, ground: float, extra := 0.0) -> Vector3:
+	var v := view() + Vector2(0, extra)
 	var z := minf(screen.x / v.y, screen.y / 1500.0)
-	return Vector3(v.x, ground - 325.0 * minf(screen.x / (1290.0 + 120.0 * cat.bow), screen.y / 1500.0) / z, z)
+	return Vector3(v.x, ground - 325.0 * minf(screen.x / (1290.0 + 120.0 * cat.bow + extra), screen.y / 1500.0) / z, z)
 
 ## the shadow on the floor: [middle, half width], and how far the cat is above the floor
 func shadow() -> Vector3:
