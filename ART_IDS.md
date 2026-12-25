@@ -169,9 +169,24 @@
 - 趴平 MAHel17Vch8（prep_pose.py 要加 even）。Drive：soft_sleep_flat_v1.png 1GkG0vIl3FM6V8GhVX7ssdhMQSHbd8lOk。
 - 其他睡姿的参考图（旧图）：肚子朝天 MAHel9ohBO8、侧躺 MAHel_yvAU4、趴平 MAHel8xk9PE、头搁爪上 MAHel3M-MKg。
 
+## 瘦猫和胖猫（2026-12-24，等我看，不是定版）
+- 做法：参考图 = 游戏里的中等猫 MAHepqOMWqo（画风和脸）+ 以前的胖猫 MAHdEHCYa_A 重新上传 MAHepoeTceE（体型）→ generate-image。导出用设计 DAHepiE2Dys。
+- 胖 MAHepv4JgLU。Drive：soft_fat_walk_v1.png 10MUsfc_qEmSIrNoRGFpb4-bsh8CxfWSg。
+- 微胖 MAHepjVKFLo（身体短一点、腿露多一点）。Drive：soft_fat_walk_v2_slimmer.png 12Uj63T4bBo5k1UNb9qdAlhMHJeZfdA8x。
+- 胖 v3 MAHepoKeoEU（头跟中等重合，身体比 v1 短一点、腿露多一点）。Drive：soft_fat_walk_v3.png 1VBhc0pPdE2pRryHMWo-nJpw6eYbGVDXC。不用，留着参考。
+- **现在给我看的胖**：v4 = 胖 MAHepv4JgLU 用软件把头转正、腿拉长一点（没有 Canva 编号）。Drive：soft_fat_walk_v4.png 1erWDLyEPYDOs6MKmVQZ--Knkzw5o46Dc。
+- **现在给我看的瘦**：v7 = MAHep4BRdtc 用软件修右脸颊、身体肥一点点、背线直接接到后脑（没有 Canva 编号）。Drive：soft_thin_walk_v7.png 1aU0tz-pTuK43sCLStU-4lEI_PDF55lQH；背线修之前 soft_thin_walk_v6.png 1JeX8U1bnrSlIEd77VATAY3bMIELNTFpq；修之前 soft_thin_walk_v3.png 1pL43S2PmYG5IbA2PXEYNtYU4d_GukD7u。
+- 瘦的不用：MAHep-A4K8o（太瘦）、收脸的两种（我说太丑、脸四四方方）、重画的 MAHep0vFKAc 和 MAHep3ryABc。
+
 ## 抗拒的反应：举起的前脚、往两边的耳朵（2026-12-24）
 - 做法：平常坐姿（没有脸，1600x1200）当参考 MAHepqRR2cU → 重画整个姿势 → `tools/curve/prep_react.py` 只取要换的部分。导出用的设计 DAHepnoknBA。
 - 举起前脚 MAHepxS14Ik。Drive：art_masters/cream_sit_paw_up_v1.png 1ImYlq0aodeevAknqcuDciiUjT-Yhbr6R。
 - **现在用的：往外张一点的耳朵 MAHeq_umINU**（切图时耳根往中间挪 14 格、耳尖再挪 36 格；同一张图拉高一点 = 半压的耳朵 `c_head_ears_mid.png`，参数 10 36 24）。Drive：art_masters/cream_sit_annoyed_ears_v1.png 1UblxD6LoHtVf9ZREjHrzo_UEwhJYKPMb。
 - 不用了（位置太靠头侧）：往两边的耳朵 MAHep4cC898。Drive：art_masters/cream_sit_airplane_ears_v1.png 1zp7vGR1j55HfaLaDXGeH_P6m9UvAj3O3。
 - 不用的耳朵：MAHep6MHWZ4、MAHep8-_wpc（压太低，像戴帽子）、MAHep8dJwOA、MAHepwCxquI（头顶变平）、MAHeq20k3Nc（太大）、MAHeqzxz8k8、MAHeqzb24ME、MAHeq-Xzn7M、MAHeqxK0gAo、MAHeqxe2lWs、MAHeqyo1TaM、MAHeq1XaAik（太开）、MAHeq-JatHs（太直太长）。
+
+## 小猫和老猫（2026-12-24～25）
+- Canva 设计 DAHepiE2Dys 第 4、5 页；参考 = 成年猫 MAHepqOMWqo。
+- 小猫（我说可以；做法在 PR 11 分支 tools/age/README.md）：Drive soft_kitten_v1.png 1nXo9by_TtwAQQNO2kYl0rVOgZ-r2JXZb；修好的 soft_kitten_final_v1.png 15lWKkp-QlBm-R0ejfjVxRuJjDdktkNL9。
+- 老猫第 7 版（我 12-25 说「画小猫和老猫的图片可以」）= Canva MAHeq7FgoHU 的身体 + 代码改过的脸。Drive：原图 soft_old_v6.png 1iUGIEms8H8GfmGxgphrml6phjV2uMLRT；完成 soft_old_final_v7.png 1kQ2K9iijr6QhrW4loHIdm_mRD0fLENrx。第 6 版 soft_old_final_v6.png 1dfGJTd3-DTUvKciX-29oQUqI3LFC9m1t 不用。
+- 老猫旧版，不用：第 2 版 soft_old_final_v2.png 1zc3LDPQ7nYviXaRgrUTQFUMebd3rCk59（看不出老）；第 4 版 轻 MAHeqw9wrsg 195_TGteeg2MdAYclYkuA5z8_A0-5_fmv、重 MAHeq0GbMxE 1T8IL6w-1FZvqSlz6v1Pj4LB3yu2Y_U5Y（灰嘴像口罩）；第 5 版 MAHeq5kvyIQ（耳朵太平，头太宽）；第 6 版另一张 MAHeq_9FT3U（没用）。

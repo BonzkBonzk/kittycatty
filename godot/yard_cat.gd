@@ -122,7 +122,7 @@ func _new_plan() -> void:
 
 ## 坐着打瞌睡最多，其他睡姿轮着来；肚子朝天是很信任才会睡的，所以少一点（以后照好感度）
 func _nap() -> String:
-	if rng.randf() < 0.4:
+	if not player.can("sleep_curl") or rng.randf() < 0.4:
 		return "doze"
 	return "doze sleep_" + ["curl", "curl", "paws", "paws", "flat", "side", "side", "belly"][rng.randi() % 8]
 

@@ -10,7 +10,7 @@
 | 动作 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |
 |---|---|---|---|
 | **走路（以这套为准）** | 「用庭院的动作」12-25 | `cat_actions/walk.gd`，猫是 `curve_cat.gd`；庭院播快 1.6 倍（`yard_cat.gd` 的 TEMPO） | play/yard/、play/curve/（共用） |
-| 走路（play/ 旧的一套） | 以前定版：tag walk-v1，「可以了，定版」12-04；换新画风后「先暂定」12-24。**12-25 我改选上面那套**，还没换 | `cat_soft.tscn`（`tools/build_cat_soft.gd` 生成），骨架 `tools/build_cat.gd` | play/；PR 8 瘦胖、PR 11 小猫目前照它做 |
+| 走路（play/ 旧的一套） | 以前定版：tag walk-v1，「可以了，定版」12-04；换新画风后「先暂定」12-24。**12-25 我改选上面那套**，还没换 | `cat_soft.tscn`（`tools/build_cat_soft.gd` 生成），骨架 `tools/build_cat.gd` | play/ |
 | 5 种睡姿 | 动作：tag sleep-v1，「好，不错」12-04。换新画风后：「先暂定」12-24 | `soft_sleep*.tscn`、`soft_sleep_face.gd` | play/ |
 | 打瞌睡、碰到惊醒冒「？」 | 样子：「新的可以了」12-24。惊醒：「ok 不错」12-25 | `cat_actions/doze.gd` | play/、play/curve/、play/yard/ |
 | 坐、站起、站着、伸懒腰 | 「先暂定」12-24（看整套录影说的） | `cat_actions/` 的 `sit` `stand_up` `idle` `stretch` | 三个网页；坐姿也是摸头、喵的底（共用） |
@@ -27,8 +27,9 @@
 | 脸 | 「新的可以了」12-24，眼睛不再改 | `cat_face.gd` | 所有动作（共用） |
 | 泡泡、Z、「？」 | 跟着打瞌睡认可 | `cat_fx.gd` | 打瞌睡、睡姿、伸懒腰、摸头（共用） |
 | 曲线猫身体 | 「先暂定」12-24 | `curve_cat.gd`、`curve_art.gd`（peel.py 生成） | 走路和睡姿以外的动作、整个庭院（共用） |
-| 瘦、中、胖的样子 | 「可以了」12-25（静态图 three_bodies_v5） | PR 8：`art/soft_thin/` `art/soft_fat/` | 还没接 |
-| 瘦、胖走路 | **没有认可**；「拉到很奇怪啊」12-25，在改 | PR 8：`cat_soft_thin.tscn` `cat_soft_fat.tscn` | 还没接 |
+| 瘦、中、胖的样子 | 「可以了」12-25（静态图 three_bodies_v5） | `art/curve/src/soft_thin_walk.png` `soft_fat_walk.png` | 还没接 |
+| 体型数目 | 「好，小猫只有一个体型，中猫有三个，老猫也用一个吧」12-25 | 总共 5 只 | 全部（共用） |
+| 瘦、胖、小猫、老猫走路和站 | 「可以，小猫快一点，老猫慢一点」，改好后「好，暂定」12-25 | `curve_art_thin/fat/kitten/old.gd`（`tools/curve/peel_body.py` 生成），快慢 = `BODY` 的 `pace`；用法 `tools/curve/BODIES.md` | 还没接 |
 | 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | PR 11：`art/kitten/src/kitten.png`，做法 `tools/age/README.md` | 还没接 |
 | 老猫 | 图：第 7 版，同上那句 12-25。走路：还没做，用庭院那套 | PR 11：`tools/age/old.png`，做法 `tools/age/README.md` | 还没接 |
 

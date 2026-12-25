@@ -62,6 +62,10 @@ func play(name: String, at_once := false) -> void:
 func fits(name: String) -> bool:
 	return ACTIONS[name].new().from == act.to
 
+## running and lying down are pictures of the middle cat only (cat_run.gd, cat_sleep.gd); the other bodies do not have them yet
+func can(name: String) -> bool:
+	return cat.art == CurveArt or not (name == "run" or name.begins_with("sleep_"))
+
 ## the player touches the cat; false = the running action does not care
 func poke() -> bool:
 	return act.poke()
@@ -74,6 +78,8 @@ func _begin(name: String) -> void:
 
 func step(d: float) -> void:
 	clock += d
+	if now == "walk":
+		d *= cat.mine.pace         # a kitten trots, an old cat takes its time; the paws still move exactly with the floor
 	t += d
 	if act.loop:
 		if act.over():
@@ -140,7 +146,7 @@ func _show(o: Dictionary) -> void:
 	cat.fx = o.fx
 	cat.head_rot = o.head_rot + _look(c - 0.12, 2, 0.5) * calm
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
-	speed = o.speed
+	speed = o.speed * (cat.mine.pace if now == "walk" else 1.0)
 	_lay_down(o.get("lie", []))
 	cat.refresh()
 	_run(o.get("run", {}))
