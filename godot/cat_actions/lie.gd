@@ -52,21 +52,22 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var low := pow(clampf(t / LOW, 0.0, 1.0), 2.2)
 	if up >= 0.0:
 		low = pow(1.0 - clampf(up / RISE, 0.0, 1.0), 2.5)
-		o.merge(rest("stand"), true)
-		tire(o, 1.0 - ss(0.1, 1.0, up))
+		o.merge(rest("stand", body), true)
+		tire(o, 1.0 - ss(0.1, 1.0, up), body)
 		o.face.open = ss(0.45, 0.85, up) * (1.0 - hump(1.0, 1.22, up))          # 站起来了眼睛才睁开，再眨一下
 		o.face.drool = 0.0
 	else:
 		o.face.open *= 1.0 - ss(0.0, 0.2, t)
-	o.hip_y += SINK * low
-	o.chest_y += SINK * low
-	o.head_off += Vector2(-20, 1.15 * SINK) * low
+	var down: float = SINK * body.get("low", 1.0)
+	o.hip_y += down * low
+	o.chest_y += down * low
+	o.head_off += Vector2(-20, 1.15 * down) * low
 
 ## 睡姿换上来 a 秒了、还有 b 秒就换走
 func _picture(a: float, b: float) -> Dictionary:
 	var go := pow(clampf(1.0 - b / 0.2, 0.0, 1.0), 2.0)
-	var tall := 1.0 + 0.08 * (1.0 - ss(0.0, 0.1, a)) - 0.07 * hump(0.03, 0.4, a) + 0.018 * hump(0.4, 0.75, a)
-	tall += 0.10 * go - 0.05 * hump(0.12, 0.45, b)         # 起来以前先缩一下
+	var tall: float = 1.0 + 0.08 * body.get("low", 1.0) * (1.0 - ss(0.0, 0.1, a)) - 0.07 * hump(0.03, 0.4, a) + 0.018 * hump(0.4, 0.75, a)
+	tall += 0.05 * (1.0 + body.get("low", 1.0)) * go - 0.05 * hump(0.12, 0.45, b)         # 起来以前先缩一下
 	return {"id": pose, "t": a, "x": FACE_X, "tall": tall, "wide": 1.0 + 0.5 * (1.0 - tall), "nod": 0.0, "turn": 0.02, "lift": 0.0,
-		"show": 1.0, "z": ss(1.2, 2.4, a) * ss(0.0, 0.5, b), "fx": ss(0.0, 0.4, b),
+		"show": 1.0, "calm": ss(1.3, 3.0, a) * ss(0.0, 0.4, b), "z": ss(1.2, 2.4, a) * ss(0.0, 0.5, b), "fx": ss(0.0, 0.4, b),
 		"drool": 0.0 if pose == "belly" else DROOL * (1.0 - ss(1.3, 3.3, a))}

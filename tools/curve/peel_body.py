@@ -115,6 +115,6 @@ if B.get('wipe'):                                               # 胡须改由 c
     face = dict(grin=1.0, calm=1.0, whiskers=[[f(a), 2 * f(c) - (f(a) + f(b)) / 2, f(b)] for a, c, b in B['wipe']])
     fw = '[' + ', '.join('[' + ', '.join('Vector2(%.3f, %.3f)' % tuple(p) for p in w_) + ']' for w_ in face['whiskers']) + ']'
 o = [f'class_name CurveArt{n.capitalize()}', 'extends RefCounted', '## 由 tools/curve/peel_body.py 生成，不要手改（描线在 tools/curve/bodies.py）。眼睛、嘴那些旧的零件借中猫的。']
-o += ['const BODY := {' + ', '.join(f'"{k}": {fmt(x)}' for k, x in body.items()) + (', "gap": preload("res://art/curve_old/p_back_gap.png")' if n == 'old' else '') + (f', "face": {{"grin": 1.0, "calm": 1.0, "whiskers": {fw}}}' if face else '') + '}']
+o += ['const BODY := {' + f'"bed": "curl_{n}", "bed_scene": preload("res://soft_sleep_{n}.tscn"), ' + ', '.join(f'"{k}": {fmt(x)}' for k, x in body.items()) + (', "gap": preload("res://art/curve_old/p_back_gap.png")' if n == 'old' else '') + (f', "face": {{"grin": 1.0, "calm": 1.0, "whiskers": {fw}}}' if face else '') + '}']
 for k in re.findall(r'^const (\w+)', open(G + 'curve_art.gd').read(), re.M): o.append(f'const {k}{new[k]}' if k in new else f'const {k} = CurveArt.{k}')
 open(G + f'curve_art_{n}.gd', 'w').write('\n'.join(o) + '\n'); print(n, 'K %.3f' % K, body)

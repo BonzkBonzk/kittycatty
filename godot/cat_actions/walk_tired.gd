@@ -31,7 +31,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.look = Vector2.ZERO
 	o.bob *= 1.2
 	var k := ss(0.0, 1.0, t)
-	tire(o, k)
+	tire(o, k, body)
 	var u := fposmod(t, NOD)
 	var on: float = k * o.amp
 	for i in range(1, OPEN.size()):

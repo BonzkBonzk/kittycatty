@@ -20,7 +20,7 @@ c.scale = Vector2.ONE * 你的倍数 * c.mine.size    # 小猫 .78、老猫 .94�
 
 **写新动作时**
 - 用 `art.XXX`，不要写 `CurveArt.XXX`，不然换身形会露出中猫的图。
-- 四只都有站、坐、趴低的图（坐和趴低描线在 `poses.py`）：`walk` `walk_tired` `idle` `sit` `sit_down` `stand_up` `doze` `stretch` 都能用。跑步、睡姿、吃饭、摸头（`run` `sleep_*` `eat*` `pet` `refuse`）只有中猫有图：先问 `player.can("run")`，不行就用 `walk`、`doze`。
+- 四只都有站、坐、趴低的图（坐和趴低描线在 `poses.py`）：`walk` `walk_tired` `idle` `sit` `sit_down` `stand_up` `doze` `stretch` 都能用。蜷着睡 `sleep_curl` 也能用，图在 `art/curve_<身形>/sleep.png`、BODY 的 `bed`；换掉一只猫时要叫 `player.clear()`。跑步、另外四种睡姿、吃饭、摸头（`run` `sleep_paws/flat/side/belly` `eat*` `pet` `refuse`）只有中猫有图：先问 `player.can("run")`，不行就用 `walk`、`doze`。
 - 自己看或录影：`CAT_BODY=fat`；网页 `window.catBody('fat')`。
 
 **重新剥图**：描线在 `bodies.py`，跑 `python3 tools/curve/peel_body.py <名字>`，再 `--import`。`curve_art_<名字>.gd` 是生成的，不要手改。

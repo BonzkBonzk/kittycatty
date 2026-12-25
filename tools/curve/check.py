@@ -121,6 +121,20 @@ def broken(f, i):
     return worst
 br = [(broken(f, im[k - 1]), k - 1) for k, f in enumerate(ALLF) if 0 < k <= len(im) and f.get('by', 'cat') == 'cat' and f.get('seen', True) and 'cam' in f and 'tail' in f['cat']]
 m_ = max(br, default=(0, 0)); say(m_[0] < 12, '屁股外框线', f'最长断 {m_[0]:.0f}（第 {m_[1]} 格，上限 12）')
+# 下巴到胸口（用户看出来两次的毛病：老猫头低下来，下巴的线跟胸口的线接不上）：从背景往猫身上走，碰到毛之前一定要先碰到线
+def bare(f, i):
+    z, cx, cy = f['cam']; ox, oy, s = f['at']; hx, hy, ha = f['cat']['head_at']; q = P([f['cat']['chin']])[0]; c, s_ = np.cos(ha), np.sin(ha)
+    x = int(((q[0] * c - q[1] * s_ + hx) * s + ox - cx) * z + i.shape[1] / 2); y = int(((q[0] * s_ + q[1] * c + hy) * s + oy - cy) * z + i.shape[0] / 2); r = int(110 * z * s)
+    j = i[max(y - r, 0):y + r, max(x - r, 0):x + r].astype(np.uint8); g = cv2.resize(j, None, fx=3, fy=3, interpolation=cv2.INTER_LINEAR).astype(np.int16)
+    air = (np.abs(g - i[20, 5]).max(2) <= 3).astype(np.uint8); n, lb, st_, _ = cv2.connectedComponentsWithStats(air, 4)      # 背景：跟画面角落同一个颜色、连到右边的那一片
+    e = lb[:, -3:][air[:, -3:] > 0]
+    if e.size == 0: return 0
+    air = (lb == np.bincount(e).argmax()).astype(np.uint8); edge = (cv2.dilate(air, np.ones((3, 3), np.uint8)) > 0) & (air == 0); edge[:2] = edge[-2:] = False; edge[:, :2] = edge[:, -2:] = False
+    ink = cv2.dilate((g[..., 0] < INK_ + 15).astype(np.uint8), np.ones((19, 19), np.uint8))      # 3 像素（手机）以内有线就算有
+    n, _, st_, _ = cv2.connectedComponentsWithStats((edge & (ink == 0)).astype(np.uint8), 8)
+    return max([max(q[2], q[3]) / 3 / z for q in st_[1:]], default=0)
+bj = [(bare(f, im[k - 1]), k - 1) for k, f in enumerate(ALLF) if 0 < k <= len(im) and f.get('by', 'cat') == 'cat' and f.get('seen', True) and 'cam' in f and 'head_at' in f['cat']]
+m_ = max(bj, default=(0, 0)); say(m_[0] < 9, '下巴到胸口的线', f'最长断 {m_[0]:.0f}（第 {m_[1]} 格，上限 9）')
 sp = [i for i in range(1, len(d) - 1) if d[i] > 1.7 * max(d[i-1], d[i+1]) + .6]
 say(not sp, '跳帧', f'{sp or "没有"}')
 # 眼睛：闭着的眼（一条线）要跟两只眼的连线同方向，两只眼不能各歪各的；也不能一闭一开地乱闪

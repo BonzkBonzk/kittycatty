@@ -111,7 +111,7 @@ body {
 
 		<script src="../index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../index","mainPack":"index.pck","experimentalVK":false,"fileSizes":{"index.pck":16176796,"../index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"../index","mainPack":"index.pck","experimentalVK":false,"fileSizes":{"index.pck":18441288,"../index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -229,8 +229,8 @@ const engine = new Engine(GODOT_CONFIG);
 	var b=document.createElement('button');b.textContent=a[1];b.dataset.a=a[0];if(a[0]==='all')b.className='on';
 	b.onclick=function(){if(!window.catPlay)return;window.catPlay(a[0]);document.querySelectorAll('#acts button').forEach(function(x){x.className=x===b?'on':''})};
 	document.getElementById('acts').appendChild(b)});
-// 换猫（godot/curve_test.gd 的 show_body）。跑步、睡觉、吃饭只有中猫有图，换别的猫就先收起来
-var MID=/^(run|sleep.*|eat.*)$/;
+// 换猫（godot/curve_test.gd 的 show_body）。跑步、吃饭、另外四种睡姿只有中猫有图，换别的猫就先收起来
+var MID=/^(run|sleep_(paws|flat|side|belly)|eat.*)$/;
 [['kitten','小猫'],['thin','瘦猫'],['mid','中猫'],['fat','胖猫'],['old','老猫']].forEach(function(a){
 	var b=document.createElement('button');b.textContent=a[1];if(a[0]==='mid')b.className='on';
 	b.onclick=function(){if(!window.catBody)return;window.catBody(a[0]);

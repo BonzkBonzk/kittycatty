@@ -1,4 +1,4 @@
-# 瘦、胖、小猫、老猫蜷着睡的图（2026-12-26，暂定，还没接进动作）
+# 瘦、胖、小猫、老猫蜷着睡的图（2026-12-26，图暂定，已接进动作）
 
 图在 `godot/art/curve/src/soft_<名字>_sleep.png`：透明底、没有脸，毛色线色已照 `prep_pose.py` 对好。数字在 `pose.json`：
 
@@ -12,7 +12,7 @@
 - **大小已经对好**：四张跟中猫的 `art/soft/sleep.png` 同一个比例，用同一个 `SIZE`（0.9）就可以，**不要再乘 `mine.size`**（小猫会变太小）。
 - 都朝右，不用翻。脸用 `cat_face.gd`：`open` 0、`slack` .9、`turn` 0、`roll` 0、`blush` .8。
 - 老猫：闭眼、放松的小嘴 = `calm` 1、`gape` 1（跟趴低同一张脸），`blush` .35；长胡须要收短（左边 4 根横 .72、直 .55，右边 3 根是左边的镜像），不然会画到脚上。画法见 `face.gd.txt`、`oldf.gd.txt`。
-- 呼吸、耳朵、尾巴要弯的位置（build_sleep.gd 的 POSES）还没量，接的时候再定。
+- 呼吸、耳朵、尾巴要弯的位置在 `build_sleep.gd` 的 `soft_sleep_<身形>`；换图后重跑它（`ONLY=soft_sleep_fat` 只做一张）。游戏用的图是 `art/curve_<身形>/sleep.png`（从 src 复制）。
 - 头宽（中猫 100）：瘦 91、小猫 71；占整只长度：瘦 51%、小猫 50%、中猫 57%。趴着时身体被头挡住，头要比坐姿的比例略小才不显大。
 
 重做：原图在 Drive（编号在 `ART_IDS.md`），放进同一个工作文件夹，照 `*_v2.py` → `kitten_v3.py` → `headfix.py` → `build.py`（加脸、排图）→ `pack.py`（出图和 `pose.json`）。脚本里的路径是当时云端的，重跑要改。

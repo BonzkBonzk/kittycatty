@@ -47,6 +47,7 @@ func _ready() -> void:
 func show_body(name: String) -> void:
 	if not BODIES.has(name):
 		return
+	player.clear()          # the running / lying picture and the bowl of the cat before would stay on the floor
 	if _stage:
 		_stage.queue_free()
 	_stage = Node2D.new()
@@ -70,7 +71,7 @@ func show_body(name: String) -> void:
 
 func show_action(name: String) -> void:
 	if name == "sleep":                        # 累了去睡觉：随便一种睡姿
-		name = "sleep_" + ["curl", "paws", "flat", "side", "belly"].pick_random()
+		name = "sleep_" + ["curl", "paws", "flat", "side", "belly"].filter(func(p: String) -> bool: return player.can("sleep_" + p)).pick_random()
 	if name != "all" and not (CatPlayer.ACTIONS.has(name) and player.can(name)):
 		return
 	last = name

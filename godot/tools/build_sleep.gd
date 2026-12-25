@@ -14,6 +14,10 @@ const LOOP := BREATH * 6.0
 const FPS := 20
 const RISE := 18.0       # px the top of the body rises on an in-breath (~6 px on a phone)
 
+# the curled-up cat's ears and tail, also for the other bodies
+const EV_L := [[4.5, 0.34, -0.15], [12.2, 0.32, -0.15], [12.55, 0.3, -0.105]]
+const EV_R := [[1.6, 0.32, 0.17], [1.95, 0.3, 0.12], [7.3, 0.34, 0.17]]
+const EV_TAIL := [[9.0, 0.8, 10.0], [9.9, 0.7, 6.0]]
 # events: [start s, duration s, amount]; amount = radians for "rot", px for "slide"
 const POSES := [
 	{
@@ -181,6 +185,75 @@ const POSES := [
 			 "poly": [Vector2(290, 600), Vector2(340, 640), Vector2(440, 705), Vector2(300, 830), Vector2(170, 945),
 					  Vector2(90, 935), Vector2(100, 870), Vector2(215, 705)],
 			 "band": 35.0, "along": [0.1, 0.55], "ev": []},
+		],
+	},
+	# 另外四只蜷着睡（tools/curve/sleep_bodies/）：同一副骨架，只有位置照它们的图量。小猫的尾巴在后面翘着，用转的；其他三只收在前面，用滑的
+	{
+		"name": "soft_sleep_thin", "tex": "res://art/curve_thin/sleep.png", "rise": 15.0,
+		"back_y": 155.0, "body_x": [-INF, INF],
+		"head_c": Vector2(815, 335), "head_r": 262.0, "neck": Vector2(595, 540),
+		"face": Vector2(819.3, 372), "face_rot": 0.075, "face_scale": 0.963, "zzz": Vector2(842, 35),
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(722, 175), "tip": Vector2(690, 30),
+			 "poly": [Vector2(610, 215), Vector2(650, 0), Vector2(720, 0), Vector2(810, 160)],
+			 "ev": EV_L},
+			{"name": "EarR", "parent": "Head", "base": Vector2(966, 175), "tip": Vector2(1018, 50),
+			 "poly": [Vector2(880, 150), Vector2(1008, 20), Vector2(1063, 30), Vector2(1063, 235)],
+			 "ev": EV_R},
+			{"name": "Tail", "parent": "Base", "base": Vector2(425, 625), "tip": Vector2(575, 625),
+			 "poly": [Vector2(415, 575), Vector2(545, 585), Vector2(615, 605), Vector2(615, 690), Vector2(415, 690)],
+			 "band": 30.0, "along": [0.0, 1.0], "type": "slide", "dir": Vector2(-1, 0), "ev": EV_TAIL},
+		],
+	},
+	{
+		"name": "soft_sleep_fat", "tex": "res://art/curve_fat/sleep.png", "rise": 20.0,
+		"back_y": 50.0, "body_x": [-INF, INF],
+		"head_c": Vector2(888, 370), "head_r": 288.0, "neck": Vector2(650, 590),
+		"face": Vector2(889.3, 420.1), "face_rot": 0.122, "face_scale": 1.075, "zzz": Vector2(925, 45),
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(795, 185), "tip": Vector2(765, 35),
+			 "poly": [Vector2(680, 230), Vector2(720, 0), Vector2(800, 0), Vector2(895, 165)],
+			 "ev": EV_L},
+			{"name": "EarR", "parent": "Head", "base": Vector2(1070, 200), "tip": Vector2(1125, 78),
+			 "poly": [Vector2(975, 175), Vector2(1110, 45), Vector2(1172, 55), Vector2(1172, 265)],
+			 "ev": EV_R},
+			{"name": "Tail", "parent": "Base", "base": Vector2(205, 690), "tip": Vector2(345, 690),
+			 "poly": [Vector2(195, 625), Vector2(300, 640), Vector2(385, 675), Vector2(385, 754), Vector2(195, 754)],
+			 "band": 30.0, "along": [0.0, 1.0], "type": "slide", "dir": Vector2(-1, 0), "ev": EV_TAIL},
+		],
+	},
+	{
+		"name": "soft_sleep_kitten", "tex": "res://art/curve_kitten/sleep.png", "rise": 11.0,
+		"back_y": 170.0, "body_x": [-INF, INF],
+		"head_c": Vector2(645, 275), "head_r": 212.0, "neck": Vector2(480, 430),
+		"face": Vector2(652.8, 306.6), "face_rot": -0.115, "face_scale": 0.726, "zzz": Vector2(650, 25),
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(490, 165), "tip": Vector2(430, 70),
+			 "poly": [Vector2(400, 240), Vector2(400, 40), Vector2(450, 40), Vector2(565, 125)],
+			 "ev": EV_L},
+			{"name": "EarR", "parent": "Head", "base": Vector2(755, 135), "tip": Vector2(788, 30),
+			 "poly": [Vector2(685, 115), Vector2(770, 0), Vector2(835, 5), Vector2(840, 190)],
+			 "ev": EV_R},
+			{"name": "Tail", "parent": "Base", "base": Vector2(125, 455), "tip": Vector2(45, 360),
+			 "poly": [Vector2(0, 330), Vector2(85, 330), Vector2(85, 405), Vector2(125, 412), Vector2(125, 500), Vector2(0, 500)],
+			 "ev": [[9.0, 0.9, 0.07], [9.9, 0.8, 0.05]]},
+		],
+	},
+	{
+		"name": "soft_sleep_old", "tex": "res://art/curve_old/sleep.png", "rise": 15.0,
+		"back_y": 95.0, "body_x": [-INF, INF],
+		"head_c": Vector2(820, 310), "head_r": 265.0, "neck": Vector2(600, 495),
+		"face": Vector2(820, 374), "face_rot": 0.078, "face_scale": 1.165, "zzz": Vector2(850, 30),
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(692, 175), "tip": Vector2(657, 32),
+			 "poly": [Vector2(585, 225), Vector2(620, 0), Vector2(695, 0), Vector2(790, 160)],
+			 "ev": EV_L},
+			{"name": "EarR", "parent": "Head", "base": Vector2(1000, 185), "tip": Vector2(1055, 62),
+			 "poly": [Vector2(905, 160), Vector2(1045, 35), Vector2(1097, 45), Vector2(1097, 245)],
+			 "ev": EV_R},
+			{"name": "Tail", "parent": "Base", "base": Vector2(395, 585), "tip": Vector2(530, 585),
+			 "poly": [Vector2(385, 535), Vector2(480, 550), Vector2(575, 570), Vector2(575, 647), Vector2(385, 647)],
+			 "band": 30.0, "along": [0.0, 1.0], "type": "slide", "dir": Vector2(-1, 0), "ev": EV_TAIL},
 		],
 	},
 ]
@@ -544,6 +617,8 @@ func build(P: Dictionary) -> void:
 func _init() -> void:
 	var only := OS.get_environment("ONLY")          # e.g. ONLY=soft_sleep: build just that scene
 	for P in POSES:
+		if P.name.begins_with("soft_sleep_"):
+			P = P.merged({"face_script": "res://soft_sleep_face.gd", "zzz_color": SOFT_INK, "story": "bubble", "sink": [12.9, 13.7, 14.4, 15.5, P.rise * 0.4]})
 		if only in ["", P.name]:
 			build(P)
 		if SOFT.has(P.name) and only in ["", "soft_" + P.name]:
