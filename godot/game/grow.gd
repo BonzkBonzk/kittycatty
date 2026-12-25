@@ -305,10 +305,10 @@ static func ahead(n := 5) -> Array:
 	levels.sort()
 	return levels.slice(0, n).map(func(l: int) -> Dictionary: return {"level": l, "away": l - lv, "items": by[l]})
 
-## 已经解锁、但还没给玩家看过的。包括升过那一级之后才做好的东西
+## 已经解锁、但还没给玩家看过的。不锁等级的一开始就在小店，不算新东西。包括升过那一级之后才做好的东西
 static func news() -> Array:
 	var g := _open()
-	return (GrowTable.LIST + GrowTable.BOX_MORE).filter(func(it: Dictionary) -> bool: return open_for(it.id) and not g.seen.has(it.id))
+	return (GrowTable.LIST + GrowTable.BOX_MORE).filter(func(it: Dictionary) -> bool: return it.get("at", 1) > 0 and open_for(it.id) and not g.seen.has(it.id))
 
 static func saw(id: String) -> void:
 	var g := _open()
@@ -331,7 +331,7 @@ static func item(id: String) -> Dictionary:
 static func sells(it: Dictionary) -> bool:
 	return it.get("kind", "") in ["deco", "place"]
 
-## 小店摆出来的：解锁了的装饰和庭院，买了的也在里面
+## 小店摆出来的：解锁了的和不锁等级的，买了的也在里面
 static func shop() -> Array:
 	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return sells(it) and open_for(it.id))
 
@@ -368,7 +368,8 @@ static func buy(id: String) -> bool:
 	_keep(g, id)
 	return true
 
-## 存钱的目标：解锁了、还没买的装饰，或下一个盆，才可以选；"" = 不要目标
+## 标成「想要」，存起来，一次一样：现在买得到、还没买的装饰，或下一个盆；"" = 不要了。买到（或签到送到）就自动拿掉
+## 画面写「还差多少金币」就好，不要写建议几级买
 static func aim(id: String) -> bool:
 	if id != "" and not _can_aim(id):
 		return false
@@ -376,7 +377,7 @@ static func aim(id: String) -> bool:
 	GameSave.save()
 	return true
 
-## {} = 没有目标；不然 {id, name, price, have, short}
+## 想要的那样：{id, name, price, have, short 还差多少}；没有就是 {}
 static func goal() -> Dictionary:
 	var id: String = _open().goal
 	if id == "" or not _can_aim(id):
@@ -434,7 +435,7 @@ static func _new_card(g: Dictionary) -> void:
 ## 现在可以当礼物的
 static func _gifts(g: Dictionary) -> Array:
 	return GrowTable.LIST.filter(func(it: Dictionary) -> bool:
-		return sells(it) and it.tier in GrowTable.LOGIN_GIFT and _ready(it) and g.lv >= it.at and not g.own.has(it.id)).map(func(it: Dictionary) -> String: return it.id)
+		return sells(it) and GrowTable.price(it) in GrowTable.LOGIN_GIFT and _ready(it) and g.lv >= it.at and not g.own.has(it.id)).map(func(it: Dictionary) -> String: return it.id)
 
 ## 定好这张卡送什么。还有效就不动，马上存档，所以重开、改时间都不能重抽；自己买了那一样才换
 static func _draw_prize(g: Dictionary) -> void:

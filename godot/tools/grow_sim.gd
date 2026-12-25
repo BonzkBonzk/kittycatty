@@ -14,6 +14,7 @@ static var trick := false                              # 买完东西后先补�
 ## 好感的简单算法，数字照 PR 23 的 care.gd：摸 2.2、玩 1.2、喂 0.5，再加盆的；吃饱撑 25 小时，之后每小时掉 0.05。play_too = 逗猫棒做好了
 static var play_too := true
 static var buy_box := "first"                           # first 先存钱升盆、last 装饰买光才升、never 一直不升
+static var want := ""                                   # 只存钱买这一样，买到之前不买别的，也不换盆
 static var many := true
 static var good := true                                 # 猫照顾得好不好（吃饱、干净、体型适中）
 
@@ -99,6 +100,11 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 			out.weeks.append(G.week())
 		if day <= 30 * 5:
 			out.at30 = [out.earn, out.mend, out.free, out.worth]
+		if want != "" and not G.has(want):
+			if G.buy(want):
+				out.buy[want] = day
+				break
+			continue
 		var next := G.box_next()
 		if buy_box == "first" or (buy_box == "last" and G.shop().all(func(it: Dictionary) -> bool: return G.has(it.id))):
 			if G.buy_box():
@@ -196,22 +202,22 @@ func show(title: String, every: Variant, jobs: int) -> void:
 	print("  第 2 只起第几天来：%s，那时几级：%s" % [all[0].cats, all[0].cat_lv])
 	print("  大便放不下、没出现的共 %d 坨；换盆第几天：%s" % [all[0].lost, all[0].box])
 	print("  来了却没东西可买 %d 次，那时最多存着 %d" % [m.call(func(o: Dictionary) -> int: return o.idle), m.call(func(o: Dictionary) -> int: return o.most)])
-	var small := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.kind == "deco" and it.at <= 50)
+	var small := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.kind == "deco")
 	var total: int = small.map(GrowTable.price).reduce(func(x: int, y: int) -> int: return x + y)
-	print("  签满 %d 张卡，拿到装饰 %d 样（其他张是 %d 金币），值 %d；50 级前的装饰共 %d 样，值 %d，送的占 %d%%" % [all[0].weeks.size(), all[0].free, GrowTable.LOGIN_NONE, all[0].worth, small.size(), total, 100 * all[0].worth / total])
+	print("  签满 %d 张卡，拿到装饰 %d 样（其他张是 %d 金币），值 %d；装饰共 %d 样，值 %d，送的占 %d%%" % [all[0].weeks.size(), all[0].free, GrowTable.LOGIN_NONE, all[0].worth, small.size(), total, 100 * all[0].worth / total])
 	if every is Array or every > 1:
 		print("  补签花了 %d，花完剩下能买东西的（连免费拿的）一天 %.0f" % [all[0].mend, (coin - all[0].mend + all[0].worth) / float(days - 1)])
 	if every is int and every == 1 and not quiet:
 		for part: Array in [["头 4 张卡", 0, 4], ["第 8 到 11 张", 7, 11], ["第 20 到 23 张", 19, 23]]:
 			var w: Array = all[0].weeks.slice(part[1], part[2])
 			print("  签满一张卡平均赚（", part[0], "）：", ", ".join([["共", "total"], ["签到", "login"], ["铲屎", "scoop"], ["任务", "jobs"], ["升级送", "level"]].map(func(k: Array) -> String: return "%s %d" % [k[0], w.reduce(func(x: int, o: Dictionary) -> int: return x + o[k[1]], 0) / maxi(1, w.size())])))
-		print("  猫会用的（几级解锁、多少钱、照那时候赚的扣掉猫粮要存几天）：", ", ".join(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("tier", "") == "act" and all[0].lv.has(it.at)).map(func(it: Dictionary) -> String:
+		print("  猫会用的（几级解锁、多少钱、照那时候赚的扣掉猫粮要存几天）：", ", ".join(GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.get("act", false) and all[0].lv.has(it.at)).map(func(it: Dictionary) -> String:
 			var d: int = clampi(all[0].lv[it.at], 8, days - 15)
 			return "%s %d级 %d %.1f天" % [it.name, it.at, GrowTable.price(it), GrowTable.price(it) / (float(all[0].net[d + 14] - all[0].net[maxi(1, d - 7)]) / (d + 14 - maxi(1, d - 7)))])))
 		print("  买光：第 ", all[0].buy.values().max() if GrowTable.LIST.filter(YardGrow.sells).size() == all[0].buy.size() else "还没", " 天；共拿到 ", all[0].buy.size(), " 样")
 		print("  第几天买到：", ", ".join(GrowTable.LIST.filter(YardGrow.sells).map(func(it: Dictionary) -> String: return "%s %s" % [it.name, str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0))).replace("0", "还没") if m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)) == 0 else str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)))])))
 
-## 参数：--long 看 450 天  --act 第 7 天送连互动档  --all 也看隔几天来的
+## 参数：--long 看 800 天  --want 只存一样几天买到  --act 第 7 天连 500 的也送  --all 也看隔几天来的
 ##       --bad 猫照顾不好  --one 一直只有 1 只猫  --noplay 逗猫棒还没做好  --boxlast 先买装饰后升盆  --boxnever 一直不升盆  --boxauto 盆自动换  --lawn 没来几天草坪上几坨  --three 只看做 3 个任务的  --fat 胖猫  --nofood 不付猫粮  --trick 先补猫粮再领金币  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
 ## 补签划不划算：平均一个月（头 5 个月）
 func compare() -> void:
@@ -228,9 +234,9 @@ func _init() -> void:
 	YardGrow.all_ready = true
 	var arg := OS.get_cmdline_user_args()
 	if "--act" in arg:
-		GrowTable.LOGIN_GIFT = ["first", "plain", "act"]
+		GrowTable.LOGIN_GIFT = [300, 500]
 	if "--long" in arg:
-		days = 451
+		days = 801
 		seeds = 1
 	good = not "--bad" in arg
 	body = "fat" if "--fat" in arg else "mid"
@@ -246,6 +252,15 @@ func _init() -> void:
 		return
 	if "--mend" in arg:
 		compare()
+		quit()
+		return
+	if "--want" in arg:                                   # 从第一天起只存一样，第几天买到
+		for id: String in ["crown", "dino", "autumn"]:
+			want = id
+			var row := []
+			for who: Array in [["每天来不做任务", 1, 0], ["每天来 3 个任务", 1, 3], ["每天来 6 个任务", 1, 6], ["两天一次 3 个任务", 2, 3]]:
+				row.append("%s 第 %d 天" % [who[0], mid(range(seeds).map(func(i: int) -> int: return run(who[1], who[2], i).buy.get(want, 0)))])
+			print(YardGrow.item(id).name, " ", GrowTable.price(YardGrow.item(id)), "：", "，".join(row))
 		quit()
 		return
 	if "--three" in arg:
