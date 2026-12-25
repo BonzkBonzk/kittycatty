@@ -3,7 +3,7 @@ extends Node2D
 ## "all" plays them one after the other. The actions live in cat_actions/, one file each.
 
 const GROUND_Y := 885.0
-const ALL: Array[String] = ["doze", "stand_up", "stretch", "walk"]
+const ALL: Array[String] = ["doze", "stand_up", "stretch", "walk", "run", "walk_tired", "sleep_curl"]
 
 @onready var cat: CurveCat = $Cat
 @onready var cam: Camera2D = $Camera
@@ -36,19 +36,22 @@ func _ready() -> void:
 	_fit()
 
 func show_action(name: String) -> void:
+	if name == "sleep":                        # 累了去睡觉：随便一种睡姿
+		name = "sleep_" + ["curl", "paws", "flat", "side", "belly"].pick_random()
 	if name != "all" and not CatPlayer.ACTIONS.has(name):
 		return
 	last = name
 	var list: Array[String] = ALL if name == "all" else ([name] as Array[String])
+	if name.begins_with("sleep_"):
+		list.push_front("walk_tired")          # 睡觉以前先累累地走过去
 	player.play(list[0], true)
 	for a in list.slice(1):
 		player.play(a)
 
 func _fit() -> void:
-	var vs := get_viewport_rect().size
-	var z: float = min(vs.x / (1290.0 + 120.0 * cat.bow + 190.0 * bowl), vs.y / 1500.0)
-	cam.zoom = Vector2(z, z)
-	cam.position = Vector2(500.0 + lerpf(-385.0, 0.0, cat.fwd) + 45.0 * cat.bow + 160.0 * bowl, 560)
+	var c := player.camera(get_viewport_rect().size, GROUND_Y, 190.0 * bowl)
+	cam.zoom = Vector2(c.z, c.z)
+	cam.position = Vector2(c.x + 160.0 * bowl, c.y)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
@@ -62,7 +65,7 @@ func _process(delta: float) -> void:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
 	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
-		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
+		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "feet": player.run_feet(), "floor": floor_x, "reach": cat.reach, "cat": cat.report}))
 	_step(minf(delta, 0.05))
 	_fit()
 	queue_redraw()
@@ -72,7 +75,8 @@ func _step(d: float) -> void:
 	bowl = 1.0 if player.now.begins_with("eat") else move_toward(bowl, 0.0, d * 3.0 * float(not player.eat.visible))
 	if t >= stop_at:
 		stop_at = INF
-		player.play("idle")
+		player.hurry()
+		player.play("sit" if player.act.to == "sit" else "idle")
 	if t >= poke_at:
 		poke_at = INF
 		player.poke()
@@ -85,11 +89,4 @@ func _draw() -> void:
 	for i in range(-20, 22):
 		var x := i * 160.0 - scroll
 		draw_line(Vector2(x, GROUND_Y + 40), Vector2(x + 50, GROUND_Y + 40), Color("f0dfc8"), 6.0, true)
-	var c := lerpf(100.0, 470.0, cat.fwd) + 95.0 * cat.bow
-	var rx := lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow
-	for k in 8:                         # soft edge
-		var pts := PackedVector2Array()
-		for i in 48:
-			var a := TAU * i / 48.0
-			pts.append(Vector2(c - 25.0, GROUND_Y - 26) + Vector2(cos(a) * (rx + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0)))
-		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
+	player.draw_shadow(self, GROUND_Y)

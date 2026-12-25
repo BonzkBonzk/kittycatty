@@ -1,9 +1,11 @@
+class_name WalkAction
 extends CatAction
 ## 走路：站着开始，走到叫停为止；叫停后每只脚走完自己那一步，站好才算结束。
 ## Step numbers = the approved walk (tools/build_cat.gd, walk-v1).
-const STRIDE := 56.0
-const DUTY := 0.6
-const PERIOD := 0.9
+var stride := 56.0
+var duty := 0.6
+var period := 0.9
+var high := 1.0            # how high the paws go
 const LEGS := {
 	"HN": {"phase": 0.0, "curl": 0.15, "lift": 24.0},
 	"HF": {"phase": 0.5, "curl": 0.15, "lift": 24.0},
@@ -16,7 +18,7 @@ var stopping := false
 var legs := {}
 
 func _init() -> void:
-	length = PERIOD
+	length = period
 	loop = true
 
 func start() -> void:
@@ -40,21 +42,21 @@ func at_rest() -> bool:
 func apply(o: Dictionary, _t: float, d: float) -> void:
 	amp = move_toward(amp, 0.0 if stopping else 1.0, d / 0.6)
 	var a := smoothstep(0.0, 1.0, amp)
-	cyc += d / PERIOD
-	var speed := a * STRIDE / (DUTY * PERIOD)
+	cyc += d / period
+	var speed := a * stride / (duty * period)
 	for id in LEGS:
 		var L: Dictionary = LEGS[id]
 		var W: Dictionary = legs[id]
 		var ph := fposmod(cyc + L.phase, 1.0)
-		if ph < DUTY:
+		if ph < duty:
 			# on the floor: moves exactly with the floor
 			if W.swing:
-				W.x = a * STRIDE / 2.0
+				W.x = a * stride / 2.0
 			W.swing = false
 			W.x -= speed * d
 		else:
-			var v := (ph - DUTY) / (1.0 - DUTY)
-			var goal := a * STRIDE / 2.0
+			var v := (ph - duty) / (1.0 - duty)
+			var goal := a * stride / 2.0
 			if not W.swing:
 				W.swing = true
 				W.from = W.x
@@ -63,8 +65,8 @@ func apply(o: Dictionary, _t: float, d: float) -> void:
 				W.big = clampf(absf((0.0 if stopping else maxf(goal, 14.0)) - W.x) / 40.0, 0.0, 1.0)
 			var k: float = (v - W.v0) / (1.0 - W.v0)
 			W.x = lerpf(W.from, goal, smoothstep(0.0, 1.0, k))
-			o.paws[id].off.y -= W.big * L.lift * sin(PI * k)
-			o.paws[id].turn += W.big * L.curl * sin(PI * k)
+			o.paws[id].off.y -= W.big * high * L.lift * sin(PI * k)
+			o.paws[id].turn += W.big * high * L.curl * sin(PI * k)
 		o.paws[id].off.x += W.x
 	o.amp = a
 	o.cyc = cyc

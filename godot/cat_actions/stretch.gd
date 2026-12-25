@@ -1,3 +1,4 @@
+class_name StretchAction
 extends CatAction
 ## 伸懒腰：前脚一步步伸出去 → 胸口趴低、屁股和尾巴翘高 → 打哈欠、发抖 → 前脚不动，身体往前收、后脚跟上 → 站好。
 ## 身体只由脊椎弯（curve_cat.gd 的 _bend），长度和粗细不变；不要再用"把线拉到另一张图"的做法。

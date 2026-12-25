@@ -24,6 +24,7 @@ const STORIES := {
 
 @export var story := "bubble"
 
+var drool := 0.0            # 刚睡着时嘴边还有口水
 var _face: CatFace
 var _fx: CatFx
 
@@ -62,6 +63,7 @@ func _process(_d: float) -> void:
 		slack *= 1.0 - 0.8 * sin(PI * clampf((t - at) / 0.36, 0.0, 1.0))
 	slack *= 1.0 - 0.7 * smoothstep(S.press[0], S.press[0] + 0.25, t) * (1.0 - smoothstep(S.press[1], S.press[1] + 0.9, t))
 	_face.slack = slack
+	_face.drool = drool
 	_face.gape = 0.0 if S.yawn.is_empty() else 0.4 * smoothstep(S.yawn[0], S.yawn[1], t) * (1.0 - smoothstep(S.yawn[2], S.yawn[3], t))
 	_face.sniff = 0.0
 	for at in S.sniff:
