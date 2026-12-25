@@ -60,6 +60,7 @@ func _init() -> void:
 	summing()
 	jobs()
 	caring()
+	bowl()
 	late()
 	broken()
 	G.all_ready = false
@@ -526,13 +527,13 @@ func summing() -> void:
 			reopen()
 	mine.total = mine.values().reduce(func(a: int, b: int) -> int: return a + b)
 	ok("小总结：签满时每一项都对，买了东西也不会算少", r.cell == 7 and mine.keys().all(func(k: String) -> bool: return r.week[k] == mine[k]) and mine.level > 0)
-	ok("  没有写到好感", not "love" in str(r.week) and r.week.keys().size() == 5)
+	ok("  没有写到好感", not "love" in str(r.week) and r.week.keys().size() == 6)
 	S.d.coins += 20
 	ok("  签满那天后来赚的，再叫一次就算进去", G.week().scoop == mine.scoop + 20)
 	ok("  还没签满就没有小总结", G.login().week.is_empty())
 	S.fake_now += D
 	G.login()
-	ok("  新卡从 0 开始", G.week() == {"login": 5, "jobs": 0, "level": 0, "scoop": 0, "total": 5})
+	ok("  新卡从 0 开始", G.week() == {"login": 5, "jobs": 0, "level": 0, "food": 0, "scoop": 0, "total": 5})
 	G.job_done(G.jobs()[0].id)
 	G.swap()
 	ok("  换礼物：从 0 开始", G.week().total == 0)
@@ -649,6 +650,76 @@ func caring() -> void:
 	fresh().tend = {"zzz": 5, "2026-01-01": 1.0, "2099-01-01": 1.0, 3: "x"}
 	S.d.grow.frac = NAN
 	ok("照顾加成：坏掉的存档不会坏，也不会多给", G.care_more() == 0.0 and S.d.grow.tend.is_empty() and S.d.grow.frac == 0.0)
+
+func bowl() -> void:
+	var B := CatBowl
+	fresh(100)
+	S.fake_now = T + 9 * D
+	ok("饭盆：还没养猫就不会空", not B.empty() and not B.fill(B.price()).ok and S.d.coins == 100)
+	fresh(100)
+	S.d.cats = {"c1": {"name": "测试", "body": "mid", "love": 50.0}}
+	ok("饭盆：一开始是满的，不能补", not B.empty() and not B.fill(6).ok and S.d.coins == 100)
+	S.fake_now = T + GrowTable.BOWL_HOURS * 3600 - 1
+	ok("  差 1 秒还没空", not B.empty())
+	S.fake_now += 1
+	ok("  时间到就空，价钱 6；只看不会扣", B.empty() and B.price() == 6 and S.d.coins == 100)
+	reopen()
+	ok("  重开还是空的", B.empty())
+	ok("  价钱跟写的不一样就不扣", not B.fill(5).ok and S.d.coins == 100)
+	# 画面照 ok 才叫照顾规则的喂食，所以连点也只喂一次
+	var fed := 0
+	for i in 5:
+		if B.fill(6).ok:
+			fed += 1
+	ok("  连点 5 下：只扣一次、只喂一次", fed == 1 and S.d.coins == 94 and not B.empty())
+	var g: Dictionary = S.d.grow
+	ok("  补猫粮不给金币、经验，也不动猫的资料", g.xp == 0 and g.lv == 1 and S.d.cats.c1 == {"name": "测试", "body": "mid", "love": 50.0})
+	S.fake_now += 60 * D
+	ok("  60 天没来：只空一盆，只扣一次", B.fill(B.price()).ok and S.d.coins == 88 and not B.empty())
+	S.fake_now += D
+	for few in [5, 1, 0]:
+		S.d.coins = few
+		S.fake_now += D
+		ok("  只剩 %d 金币：免费补满，不扣、不变负" % few, B.price() == 0 and B.fill(0) == {"ok": true, "coins": 0} and S.d.coins == few and not B.empty())
+	S.d.coins = 6
+	S.fake_now += D
+	ok("  刚好够就照付", B.fill(6).ok and S.d.coins == 0)
+	S.d.coins = 100
+	var bill := []
+	for list in [["thin"], ["fat"], ["mid", "mid", "mid", "mid", "mid"], ["fat", "mid"], ["odd"]]:
+		S.d.cats = {}
+		for i in list.size():
+			S.d.cats["c%d" % i] = {"body": list[i]}
+		bill.append(B.price())
+	ok("饭盆：瘦 6、胖 8；5 只跟 1 只一样，胖加中 7；不认识的体型当适中", bill == [6, 8, 6, 7, 6])
+	var out := []
+	for love in [0.0, 100.0]:
+		S.d.cats = {"c1": {"body": "mid", "love": love}}
+		out.append(B.price())
+	ok("  好感 0 和 100 价钱一样", out[0] == out[1])
+	S.fake_now += D
+	var now: int = S.fake_now
+	B.fill(6)
+	S.fake_now = now - 400 * D
+	ok("饭盆：时间调回去不会坏，当作刚补满", not B.empty())
+	S.fake_now += D
+	ok("  隔天照样空，不会卡住", B.empty())
+	at(20, 1000)
+	S.d.cats = {"c1": {"body": "fat"}}
+	G.login()
+	G.open()
+	B.empty()
+	S.fake_now += D
+	G.login()
+	S.d.coins += 30
+	B.fill(8)
+	var w := G.week()
+	ok("小总结：猫粮另外列，赚的总数和铲屎不会算少", w.food == 8 and w.scoop == 30 and w.total == w.login + w.scoop + w.jobs + w.level)
+	for junk: Variant in ["x", NAN, -5, 9.0e14, null]:
+		S.d.grow.bowl = junk
+		B.empty()
+		if B.empty():
+			ok("  坏掉的时间：%s" % junk, false)
 
 func late() -> void:
 	fresh()

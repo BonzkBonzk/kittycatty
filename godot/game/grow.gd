@@ -3,7 +3,7 @@ extends RefCounted
 ## 庭院等级和装饰：升级解锁东西，金币只买装饰。只算数，没有画面。数值全部在 grow_table.gd。
 ## 资料放在自己的一格 GameSave.d.grow = {lv, xp, days, upto, day:{date, did:[], ups, jobs:[id], done, last},
 ##   late:[id], login:{date 上次签到, n 签了几格, mends 补了几格, prize 这张卡的礼物, before 上一样, flip 上次换礼物, sum 这张卡赚的}, own:[id], goal, seen:[id],
-##   tend:{日期: 那天照顾得多好 0 到 1}, frac 任务加成的零头}，
+##   tend:{日期: 那天照顾得多好 0 到 1}, frac 任务加成的零头, bowl 饭盆上次补满的时间}，
 ## 另外只会加 d.coins（赚、花），和把 d.own 的盆、砂换成更好的（不会换回比较差的）。
 ## 摸、喂、玩猫什么都不给，赚的和升级都来自打理庭院，所以也看不出好感。
 ##
@@ -138,12 +138,12 @@ static func login_prize() -> Dictionary:
 	var it := item(l.prize)
 	return {"item": it, "coins": GrowTable.LOGIN_NONE if it.is_empty() else 0}
 
-## 小总结：这张卡开始到现在赚了多少金币 {total, login 签到, scoop 铲屎, jobs 任务和补做, level 升级送的}
+## 小总结：这张卡开始到现在赚了多少金币 {total, login 签到, scoop 铲屎, jobs 任务和补做, food 猫粮花掉的（不算进 total）, level 升级送的}
 ## 花掉的不会扣掉。断卡、换礼物、换新卡都从 0 开始；签满那天可以晚一点再叫一次，当天后来赚的也会算进去
 ## 铲屎的金币是别的档案加的，所以用「金币总数的变化 + 花掉的 - 其他几项」算；这里以外花金币的话会算少
 static func week() -> Dictionary:
 	var m: Dictionary = _open().login.sum
-	var out := {"login": int(m.login), "jobs": int(m.jobs), "level": int(m.level)}
+	var out := {"login": int(m.login), "jobs": int(m.jobs), "level": int(m.level), "food": int(m.food)}
 	out.scoop = maxi(0, int(GameSave.d.coins) - int(m.from) + int(m.spent) - out.login - out.jobs - out.level)
 	out.total = out.login + out.jobs + out.level + out.scoop
 	return out
@@ -343,7 +343,7 @@ static func _add_login(g: Dictionary, n: int) -> int:
 	return n
 
 static func _new_sum() -> Dictionary:
-	return {"from": int(GameSave.d.coins), "spent": 0, "login": 0, "jobs": 0, "level": 0}
+	return {"from": int(GameSave.d.coins), "spent": 0, "login": 0, "jobs": 0, "level": 0, "food": 0}
 
 static func _new_card(g: Dictionary) -> void:
 	g.login.merge({"n": 0, "mends": 0, "before": g.login.prize, "prize": "", "sum": _new_sum()}, true)
@@ -471,6 +471,7 @@ static func _mend(g: Dictionary) -> void:
 	g.login.sum = sum
 	g.login.mends = _whole(g.login.get("mends"), 0, GrowTable.MEND.size(), 0)
 	g.frac = float(g.get("frac", 0.0)) if g.get("frac") is float and g.frac >= 0.0 and g.frac < 1.0 else 0.0
+	g.bowl = _whole(g.get("bowl"), 0, 1000000000000, 0)
 	var tended := {}
 	if g.get("tend") is Dictionary:
 		for day: Variant in g.tend:                       # 太旧的、日期还没到的都丢掉

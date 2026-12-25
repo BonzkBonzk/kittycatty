@@ -28,6 +28,10 @@ const GIFT := 10                                                # 升到没有�
 const CARE_DAYS := 3
 const CARE_MORE := 0.3
 
+# ---- 猫粮：饭盆空了点一下补满（game/bowl.gd） ----
+const FOOD := {"thin": 6, "mid": 6, "fat": 8}                  # 补一盆多少，照体型；几只猫取平均
+const BOWL_HOURS := 20                                          # 一盆吃多久。比一天短一点，每天差不多时间来才会刚好空
+
 # ---- 任务：想多玩一下的人，多赚一点金币。不给经验 ----
 const JOB_SHOW := 3                                             # 一次看到几个
 const JOB_MAX := 6                                              # 一天最多做几个

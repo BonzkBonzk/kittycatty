@@ -8,6 +8,9 @@ const SEEDS := 5
 ## every = 几天来一次，或一星期里哪几天不来 [4]、[3, 5]；jobs = 每次做几个任务；补做的事都会做完
 static var mends := false                                # 断了、钱够、有东西送，就补签
 static var quiet := false
+static var body := "mid"
+static var food := true                                 # 要不要付猫粮
+static var trick := false                              # 买完东西后先补猫粮、再领今天的金币，看能省多少
 static var good := true                                 # 猫照顾得好不好（吃饱、干净、体型适中）
 
 func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
@@ -19,7 +22,9 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 	while S.day_of(S.fake_now) == S.day_of(S.fake_now + 3 * 3600):
 		S.fake_now += 60
 	S.d = S.fresh()
-	var out := {"lv": {}, "new": [], "buy": {}, "idle": 0, "most": 0, "earn": 0, "acts": 0, "visits": 0, "last": 1, "at30": [], "weeks": [], "free": 0, "mend": 0, "worth": 0}
+	S.d.cats = {"c1": {"body": body}}
+	CatBowl.empty()
+	var out := {"lv": {}, "new": [], "buy": {}, "idle": 0, "most": 0, "earn": 0, "acts": 0, "visits": 0, "last": 1, "at30": [], "weeks": [], "free": 0, "mend": 0, "worth": 0, "food": 0, "gratis": 0}
 	var pile := 1
 	var frac := 0.0
 	var spent := 0
@@ -32,6 +37,8 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 		out.visits += 1
 		out.acts += pile + 4                              # 摸、喂、玩、铲完
 		var fresh := false
+		if trick:
+			spent += _feed(out)
 		var sign := G.login()
 		if not sign.ask.is_empty():
 			if mends and sign.ask.can and not sign.ask.item.is_empty():
@@ -53,7 +60,7 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 		S.d.coins += int(frac)
 		frac -= int(frac)
 		pile = 0
-		G.tend(good, [{"fed": good, "fit": good}])
+		G.tend(good, [{"fed": good, "fit": good and body == "mid"}])
 		var got := []
 		for w in G.DOES:
 			got.append(G.did(w))
@@ -68,6 +75,8 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 			for u: Dictionary in r.ups:
 				out.lv[u.level] = day
 				fresh = fresh or not u.items.is_empty()
+		if not trick:
+			spent += _feed(out)
 		out.earn = int(S.d.coins) + spent
 		if G.card().full:
 			out.weeks.append(G.week())
@@ -89,6 +98,14 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 			out.new.append(day)
 	out.last = G.level()
 	return out
+
+func _feed(out: Dictionary) -> int:
+	if not food or not CatBowl.empty():
+		return 0
+	var paid: int = CatBowl.fill(CatBowl.price()).coins
+	out.food += paid
+	out.gratis += 1 if paid == 0 else 0
+	return paid
 
 func _order(it: Dictionary) -> int:
 	return GrowTable.price(it)
@@ -113,6 +130,7 @@ func show(title: String, every: Variant, jobs: int) -> void:
 	print("\n== ", title)
 	print("  级数（第几天）：", ", ".join([5, 7, 10, 20, 30, 50].map(func(l: int) -> String: return "%d级 %s" % [l, all[0].lv.get(l, "还没")])), "；最后 ", all[0].last, " 级")
 	print("  全部共赚 %d，平均一天 %.0f，每次来 %.0f；存 300 要 %.1f 天，存 500 要 %.1f 天" % [coin, a, float(coin) / visits, 300 / a, 500 / a])
+	print("  猫粮共 %d，一个月 %.0f，占赚的 %.0f%%；免费补了 %d 次；扣掉之后存 300 要 %.1f 天，存 500 要 %.1f 天" % [all[0].food, 30.0 * all[0].food / (days - 1), 100.0 * all[0].food / coin, all[0].gratis, 300 / (a - float(all[0].food) / (days - 1)), 500 / (a - float(all[0].food) / (days - 1))])
 	print("  每次来约 %.0f 个操作，全部共 %d 个" % [float(all[0].acts) / visits, all[0].acts])
 	print("  头 7 天有新东西 %d 天；最久几天没新东西：头 30 天 %d，30 到 90 天 %d，90 天以后 %d" % [m.call(func(o: Dictionary) -> int: return o.new.filter(func(d: int) -> bool: return d <= 7).size()), m.call(func(o: Dictionary) -> int: return gap(o.new, 1, 29)), m.call(func(o: Dictionary) -> int: return gap(o.new, 30, 89)), m.call(func(o: Dictionary) -> int: return gap(o.new, 90, 169))])
 	print("  来了却没东西可买 %d 次，那时最多存着 %d" % [m.call(func(o: Dictionary) -> int: return o.idle), m.call(func(o: Dictionary) -> int: return o.most)])
@@ -128,7 +146,7 @@ func show(title: String, every: Variant, jobs: int) -> void:
 		print("  第几天买到：", ", ".join(GrowTable.LIST.filter(YardGrow.sells).map(func(it: Dictionary) -> String: return "%s %s" % [it.name, str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0))).replace("0", "还没") if m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)) == 0 else str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)))])))
 
 ## 参数：--long 看 400 天  --act 第 7 天送连互动档  --all 也看隔几天来的
-##       --bad 猫照顾不好  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
+##       --bad 猫照顾不好  --fat 胖猫  --nofood 不付猫粮  --trick 先补猫粮再领金币  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
 ## 补签划不划算：平均一个月（头 5 个月）
 func compare() -> void:
 	quiet = true
@@ -148,6 +166,9 @@ func _init() -> void:
 	if "--long" in arg:
 		days = 401
 	good = not "--bad" in arg
+	body = "fat" if "--fat" in arg else "mid"
+	food = not "--nofood" in arg
+	trick = "--trick" in arg
 	if "--mend" in arg:
 		compare()
 		quit()
