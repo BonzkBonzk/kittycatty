@@ -61,6 +61,21 @@ func play(n: String, pitch := 1.0) -> void:
 	_snd[n].pitch_scale = pitch
 	_snd[n].play()
 
+## 冒一个字，往上飘一下就不见。at = 庭院的点
+var _pops := []
+func pop(s: String, at: Vector2) -> void:
+	_pops.append([s, at, 0.0])
+
+func _draw_pops() -> void:
+	for q: Array in _pops:
+		var a := 1.0 - smoothstep(0.55, 0.9, q[2])
+		var size := 1.0 + 0.35 * sin(PI * minf(q[2] / 0.22, 1.0))
+		draw_set_transform(yard.screen(q[1]) / unit + Vector2(0, -16.0 * smoothstep(0.0, 0.5, q[2])), 0.0, Vector2(size, size))
+		var at := Vector2(-ScoopKit.text_w(q[0], 24) / 2.0, 8)
+		draw_string_outline(ScoopKit.font(), at, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(Color("fffaf0"), a))
+		draw_string(ScoopKit.font(), at, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(ScoopKit.INK, a))
+	draw_set_transform(Vector2.ZERO)
+
 ## 画面下面一行小字，过一会儿自己不见
 func say(s: String) -> void:
 	toast = s
@@ -69,6 +84,9 @@ func say(s: String) -> void:
 func _process(d: float) -> void:
 	clock += d
 	toast_t += d
+	for q: Array in _pops:
+		q[2] += d
+	_pops = _pops.filter(func(q: Array) -> bool: return q[2] < 0.9)
 	shown = yard.scoop.shown if yard.scoop.state != "" else move_toward(shown, float(GameSave.d.coins), maxf(20.0, absf(shown - GameSave.d.coins) * 4.0) * d)
 	card_a = move_toward(card_a, 1.0 if card == "poop" or (card != "" and yard.near >= 0.85 and yard.goal == 1.0) else 0.0, d / 0.16)
 	if card != "" and card != "poop" and yard.goal == 0.0 and card_a == 0.0:
@@ -185,6 +203,7 @@ func _draw() -> void:
 	var w := maxf(76.0, ScoopKit.text_w(who, 21) + 34.0)
 	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
 	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
+	_draw_pops()
 	for b in _bubbles():
 		var p := _bubble_at(b)
 		var a: float = 1.0 - yard.near / 0.3

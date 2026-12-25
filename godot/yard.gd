@@ -22,6 +22,7 @@ var cat: YardCat
 var food := CatBowlView.new()
 var litter := YardLitter.new()
 var pet := YardPet.new()
+var touch := YardTouch.new()       # small things that move when tapped
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
@@ -73,6 +74,8 @@ func _ready() -> void:
 	if food.waiting():                               # 上次加了还没吃完就关掉
 		cat.plan = ["wait 1.5"]
 	pet.setup(cat, food.id)
+	touch.yard = self
+	ground.add_child(touch)
 	cat.keep_off(litter.blocks())
 	add_child(scoop)
 	scoop.done.connect(_scooped)
@@ -120,10 +123,11 @@ func _place(it: Dictionary) -> void:
 	var foot := Vector2(it.x, it.y)
 	var flip: bool = it.get("flip", false)
 	var flat: bool = k.layer != "stand"
+	var nodes: Array[Node2D] = []
 	if k.has("at_s"):
 		_sprite(it.kind + "_s", k.at_s, foot, flip, 0.0, ground if flat else shadows)
 	if k.has("at_b"):
-		_sprite(it.kind + "_b", k.at_b, foot, flip, k.hide.y - 1.0, stand)
+		nodes.append(_sprite(it.kind + "_b", k.at_b, foot, flip, k.hide.y - 1.0, stand))
 	var n := _sprite(it.kind, k.at, foot, flip, 0.0, ground if flat else stand)
 	if k.has("sway"):
 		var up := Vector2(0, k.pivot * 1.4)
@@ -131,7 +135,8 @@ func _place(it: Dictionary) -> void:
 		n.get_child(0).position -= up
 		n.y_sort_enabled = false
 		_sway.append({"node": n, "by": k.sway})
-	items.append({"kind": it.kind, "foot": foot, "flip": flip, "data": k})
+	nodes.append(n)
+	items.append({"kind": it.kind, "foot": foot, "flip": flip, "data": k, "nodes": nodes})
 
 ## the node sits on the line that decides who is in front; the picture hangs on it
 func _sprite(name_: String, at: Array, foot: Vector2, flip: bool, line: float, to: Node2D) -> Node2D:
@@ -278,6 +283,8 @@ func _tap(p: Vector2) -> void:
 		q = litter.hit(at, 200.0)
 	litter.picked = q
 	talk.pick(q)
+	if q.is_empty():
+		touch.tap(at)
 
 func food_rect() -> Rect2:
 	var c := screen(food.spot)
@@ -335,6 +342,7 @@ func _process(delta: float) -> void:
 	for s in _sway:
 		s.node.rotation = deg_to_rad(s.by) * sin(clock * 1.5) * (0.7 + 0.3 * sin(clock * 0.37))
 	litter.live(delta)
+	touch.live(delta)
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
 		cat.modulate.a = 1.0 - smoothstep(0.0, 0.4, scoop.zoom)          # it sits beside the box in the close picture: never two cats
