@@ -1086,7 +1086,7 @@ func preview() -> void:
 	at(200)
 	ok("预告：表走完就是空的，不会坏", G.ahead().is_empty())
 	at(6)
-	ok("新东西：解锁了还没看的", ids(G.news()) == ["box1", "crate", "arrange", "pinwheel", "litter1", "cushion"])
+	ok("新东西：解锁了还没看的", ids(G.news()) == ["box1", "crate", "pinwheel", "litter1", "cushion"])
 	G.saw("crate")
 	G.saw("tent")
 	reopen()

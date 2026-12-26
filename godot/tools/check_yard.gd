@@ -24,6 +24,19 @@ func _initialize() -> void:
 			yard.goods.live(0.05)
 		if not yard.goods._wait.is_empty():
 			print("还没挡路的：", yard.goods._wait.map(func(it: Dictionary) -> String: return it.kind))
+	if OS.get_environment("YARD_MOVED") != "":                             # 玩家用小铲子乱搬 80 次
+		if cat.rng.seed % 2 == 0:
+			GameSave.d.own.box = 1
+		var some: Array = yard.items.filter(yard.mover.can)
+		var n := 0
+		for i in 2000:
+			var it: Dictionary = some[cat.rng.randi() % some.size()]
+			var to := Vector2(cat.rng.randf_range(80, yard.size.x - 80), cat.rng.randf_range(355, 900))
+			if n < 80 and yard.mover.fits(it, to):
+				yard.mover.shift(it, to - it.foot)
+				n += 1
+		yard.mover._settle()
+		print("乱搬了 %d 次" % n)
 	var bad := {}
 	var done := {}
 	var spots := {}

@@ -22,9 +22,9 @@
   };
   const setOff = ms => { off = ms; write(CLOCK, String(ms)); };
 
-  // 歌放在正式庭院的文件夹；浏览器读不懂 ogg、改由游戏自己放时，会照这一页的网址去找
+  // 歌都放在测试版自己的文件夹（新歌先只在这里）
   const ask = window.fetch.bind(window);
-  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/\/yard-test\/(bgm_\w+\.ogg)/, '/yard/$1') : u, o);
+  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/^(bgm_\w+\.ogg)$/, '../yard-test/$1') : u, o);
 
   const sec = () => Math.floor(Date.now() / 1000);
   const load = () => { try { return JSON.parse(read(MINE)); } catch (e) { return null; } };
@@ -103,14 +103,14 @@
   let line, said = '', noteTill = 0;
   function note(s) { said = s; noteTill = realNow() + 5000; }
   function status() {
-    const d = new Date(), h = d.getHours();
-    const part = h < 5 ? '半夜' : h < 12 ? '早上' : h < 17 ? '下午' : h < 19 ? '傍晚' : '晚上';
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+    const part = h < 5 ? '半夜' : h < 6 ? '天快亮' : h < 10 ? '早上' : h < 17 ? '白天' : h < 19.5 ? '傍晚' : '晚上';
     const s = window.catMusic ? catMusic.state() : '', save = load();
     const song = save && save.music === false ? '音乐关掉了' : !window.catMusic || !catMusic.touched ? '点一下画面才有音乐' :
-      s.includes('night') ? '♪ 晚上那首' : s.includes('day') ? '♪ 白天那首' : catMusic.bad ? (h >= 7 && h < 19 ? '♪ 白天那首' : '♪ 晚上那首') : '音乐下载中';
+      (['morning 早上', 'day 白天', 'evening 傍晚', 'night 晚上'].map(x => x.split(' ')).filter(x => s.includes('_' + x[0])).map(x => '♪ ' + x[1] + '那首')[0]) || (catMusic.bad ? '♪ 这个时段那首' : '音乐下载中');
     if (realNow() < noteTill) { line.textContent = said; return; }
     sure = false;
-    line.textContent = (off ? '假装现在 ' : '真实时间 ') + part + ' ' + h + ':' + String(d.getMinutes()).padStart(2, '0') + '　' + song;
+    line.textContent = (off ? '假装现在 ' : '真实时间 ') + part + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '　' + song;
   }
   function build() {
     const st = document.createElement('style');

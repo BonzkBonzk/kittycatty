@@ -29,6 +29,7 @@ var _new := []                    # 刚买的 [那一份, 过了多久]：镜头
 var _spin := {}                   # 会自己转、自己晃的 {节点: [哪一种, 被碰了多少]}
 var _glow := {}                   # id → 灯光那张图
 var _clock := 0.0
+var _dark := night()              # 天黑、天亮那一刻灯自己开关，之后点了照你的
 
 func setup(y: Node2D) -> void:
 	yard = y
@@ -74,7 +75,8 @@ func put(id: String, fresh := false) -> void:
 		return
 	if not SPOTS.has(id):
 		return
-	var foot := Vector2(SPOTS[id][0], SPOTS[id][1])
+	var home := Vector2(SPOTS[id][0], SPOTS[id][1])
+	var foot: Vector2 = home if id == "goldfish" else yard.mover.spot(id, home)
 	var it := {}
 	if id == "goldfish":
 		var nodes: Array[Node2D] = []
@@ -86,7 +88,9 @@ func put(id: String, fresh := false) -> void:
 		it = {"kind": id, "foot": foot, "flip": false, "data": {"layer": "ground"}, "nodes": nodes}
 		yard.items.append(it)
 	elif kinds.has(id):
-		it = yard._place({"kind": id, "x": foot.x, "y": foot.y}, _data(id), DIR)
+		it = yard._place({"kind": id, "x": foot.x, "y": foot.y, "name": id, "home": home}, _data(id), DIR)
+		if fresh:
+			yard.mover.room_for(it)
 		yard.ground.move_child(yard.touch, -1)          # 水纹、咚都在新东西上面
 		_extra(id, it)
 	else:
@@ -153,6 +157,11 @@ func live(d: float) -> void:
 			"pinwheel": n.rotation += d * (0.5 + 11.0 * s[1] * s[1])
 			"chime": n.rotation = sin(_clock * 1.3) * 0.03 + sin(_clock * 9.0) * 0.28 * s[1] * s[1]
 			"fish": n.position = s[2] + Vector2(sin(_clock * 0.5 + s[2].x) * 9.0, sin(_clock * 0.8 + s[2].x) * 2.5)
+	if _dark != night():
+		_dark = night()
+		for id: String in _glow:
+			if placed.has(id):
+				placed[id].on = _dark
 	for id: String in _glow:
 		var it: Dictionary = placed.get(id, {})
 		if it.is_empty():

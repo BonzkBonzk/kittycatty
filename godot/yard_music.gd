@@ -1,15 +1,14 @@
 class_name YardMusic
 extends Node
-## 背景音乐：从头到尾一直循环，比点击声、铲屎声小。白天和晚上可以放不同的歌（SONGS），换歌只改这里。
+## 背景音乐：从头到尾一直循环，比点击声、铲屎声小。四个时间段各一首（SONGS），几点换看 YardSky.PARTS，跟画面的光一起换。换歌只改这里。
 ## 歌不打包进 pck，开机不会变慢：publish.sh 把 godot/music/ 的歌放到网页旁边，庭院打开后才下载。
 ## 网页用浏览器自己的声音（WebAudio）放：头尾接得上，画面卡一下声音也不断；浏览器读不懂 ogg（旧 iPhone）才由 Godot 放。
 ## 手机规定玩家第一次点画面才可以出声，所以等那一下。开关记在存档的 music。
 
-const SONGS := {"day": "bgm_day.ogg", "night": "bgm_night.ogg"}      # 晚上那首本来就小声一点，不用调
-const DAY := [7, 19]             # 几点到几点算白天
+const SONGS := {"morning": "bgm_morning.ogg", "day": "bgm_day.ogg", "evening": "bgm_evening.ogg", "night": "bgm_night.ogg"}      # 早上、傍晚两首是【暂定】。晚上那首本来就小声一点，不用调
 const LOUD := 0.13               # 整首平均约 -33 dB；点击声约 -23 dB
 const FADE := 1.2                # 开、关时慢慢变大变小（秒）；循环的接口不变
-const CHANGE := 5.0              # 玩到一半天黑、天亮：两首重叠着换过去
+const CHANGE := 3.0              # 玩到一半换时间段：旧的淡出、新的淡入，重叠着换过去
 ## 制作名单。乐器音色那几行是授权要求附上的，不能拿掉；MIT 授权全文在 godot/music/，跟着网页一起放
 const CREDITS := [["音乐", "KittyCatty Day"], ["", "KittyCatty Night"], ["创作", "BonzkBonzk"], ["乐器音色", "MuseScore_General SoundFont"], ["", "© S. Christian Collins, Frank Wen,"], ["", "Michael Cowgill（MIT License）"]]
 
@@ -78,8 +77,7 @@ func _process(d: float) -> void:
 static func song() -> String:
 	if not on():
 		return ""
-	var h: int = GameSave._local(GameSave.now()).hour
-	return SONGS.day if h >= DAY[0] and h < DAY[1] else SONGS.night
+	return SONGS[YardSky.part()]
 
 func _choose() -> void:
 	var s := song()
