@@ -13,7 +13,7 @@
 
 ## 仓库里有什么
 - `godot/`：**现在的主力**。Godot 4 工程，猫的动画都在这里做（骨骼、换图、代码脸、毛色着色器）。`godot/tools/build_*.gd` 生成各个场景，`godot/art/` 是游戏用的图。
-- `play/`：Godot 导出的网页版，网址 https://bonzkbonzk.github.io/kittycatty/play/ 。我在 iPhone 看的就是这个。改完动画先给我看录影，我说可以才重新导出到这里、合并到 main。
+- `play/`：Godot 导出的网页版，网址 https://bonzkbonzk.github.io/kittycatty/play/ 。我在 iPhone 看的就是这个。动画检查合格就开 PR、重新导出到这里，我直接在网页看，不用录影给我；我说不行再改。
 - `index.html` + `assets/cats/`：旧的纯网页版（第②阶段第一版：领养、饱肚、好感、撸猫、喂食，存 localStorage）。网址 https://bonzkbonzk.github.io/kittycatty/ 。动画不再在这里做；Godot 版做好后再决定怎么合并。
 - `tools/art/`：处理图片的小工具（C#，例如 HistMatch、FillMatch、Fit、Legs）。
 - `.claude/skills/`：项目 skill（cat-anim-check 逐帧检查等）；`.claude/settings.json`：给我看图、用 Canva 画图前自动提醒检查清单。
@@ -30,7 +30,7 @@
 ## 做法
 - 玩法已定（GAME_DESIGN.md），按阶段做；一个阶段我玩过说可以，才做下一个。
 - 一条 thread 只做一件事，从最新 main 开分支、开 PR，不直接 push 到 main。
-- 画面或玩法有变：先给我看录影或截图，我说可以才合并。纯笔记、检查工具、不影响画面的修正：检查通过后 AI 可以自己合并，再告诉我；改检查标准要先问我。
+- 动作：检查合格就开 PR 合并、放上网页给我看，不用录影给我。其他画面或玩法有变：先给我看截图，我说可以才合并。纯笔记、检查工具、不影响画面的修正：检查通过后 AI 可以自己合并，再告诉我；改检查标准要先问我。
 - 一次只合并一条；合并前先并入最新 main、重跑检查。合并后确认网页真的更新了，才给我网址。
 - 我的想法有问题（太复杂、手机不好玩、会卡），直接说"我不建议"和原因，再给替代做法。决定由我做。
 - 动画给我看之前，先照 GAME_NOTES.md 的检查清单自己逐帧检查（用 cat-anim-check），跑完自动检查（check.py、shape.py；曲线猫用 publish.sh），再用 cat-animation-review 盲看。缺一项都不能说"完成"。
