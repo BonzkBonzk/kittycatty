@@ -6,8 +6,8 @@ param(
   [string]$Godot = "E:\SteamLibrary\steamapps\common\Godot Engine\godot.windows.opt.tools.64.exe",
   [string]$Project = (Join-Path $PSScriptRoot "..\..\..\..\godot"),
   [string]$OutRoot = (Join-Path $env:TEMP "kitty_renders"),
-  [string]$Scene = "main",          # main = the real game; rig_view = the cut-out cat test stage (cat2)
-  [string]$Anim = ""                # CAT_ANIM: animation to play (rig_view, or the walk cat in main)
+  [string]$Scene = "main",          # main = the real game
+  [string]$Anim = ""                # CAT_ANIM: animation to play (in main)
 )
 # Records the real game (main.tscn) frame by frame, taps locked, then checks the recording:
 #  - engine errors (SCRIPT ERROR, failed triangulation) are listed

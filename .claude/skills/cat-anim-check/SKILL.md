@@ -77,7 +77,7 @@ python3 tools/curve/shape.py like run <mp4> --out check.png                     
 7. **On model (do this FIRST, before rigging or animating any new art):** put the new art next to the approved walk cat
    (`art/cat.png`) at the same scale. Same round chubby body, SHORT thick legs, head size, thick rope stroke? Fur in the right places (chest ruff in front, cheek fluff at the face sides, flow away from the
    face) and does the blank-faced head clearly face the right way? If not, stop:
-   don't build on it. Prefer cutting new parts / poses out of the approved art (as `tools/build_cat2.gd` does).
+   don't build on it. Prefer cutting new parts / poses out of the approved art.
 8. Feet: a planted paw never slides (it only moves in a step: lift - swing - set down), never sinks under the floor
    line, never floats (the build prints `ik_miss`: anything over ~10 px is a floating paw - fix the pose).
 9. Complete action: every stage a real cat goes through is there (no stage skipped by a cut), and the end pose meets the
