@@ -8,7 +8,7 @@ import os,sys
 import numpy as np
 import art
 from art import *
-C=art.C;SAND='#ecd0a8';SAND2='#d8b184';GOLD='#f2b184';GOLD2='#e39a6c'
+C=art.C;SAND='#ecd0a8';SAND2='#d8b184';GOLD='#f9a468';GOLD2='#e8884f'
 P_=lambda x,y,q:[(x+a,y+b) for a,b in q]
 def paw(x,y,k,c,q=.7):
     s=f'<ellipse cx={x} cy={y+2.4*k*q:.1f} rx={4.6*k:.1f} ry={3.8*k*q:.1f} fill="{c}"/>'
@@ -60,6 +60,12 @@ def cushion():
         s+=f'<circle cx={a*61.5} cy=-9 r=2.4 fill="#e9b777"/>'
     return s+paw(0,-28,1.8,C['cream'])
 # ---- 池塘金鱼：两条，大尾巴，比池塘原本的小鱼漂亮
+WET='<filter id=wet color-interpolation-filters=sRGB x=-20% y=-20% width=140% height=140%><feFlood flood-color="#bfe0de" flood-opacity=".2" /><feComposite in2=SourceAlpha operator=in result=t /><feMerge><feMergeNode in=SourceGraphic /><feMergeNode in=t /></feMerge></filter><filter id=deep color-interpolation-filters=sRGB x=-40% y=-40% width=180% height=180%><feFlood flood-color="#6ea3a6" /><feComposite in2=SourceAlpha operator=in /><feGaussianBlur stdDeviation=2.4 /></filter>'
+def sunk(s,x=0,y=0,k=1):
+    """在水里面：底下有影子，身上盖一层水色，背上有水光"""
+    w=lambda P,o,t=1.2:f'<path d="{P}" fill=none stroke="#f6fcf9" stroke-width={t} stroke-linecap=round opacity={o} />'
+    return at(x,y,WET+f'<g transform="translate(4 9) scale(.94)" opacity=.42><g filter="url(#deep)">{s}</g></g><g opacity=.9 filter="url(#wet)">{s}</g>'
+      +w('M-13 1.5Q-7-1.5-1 1',.6)+w('M-27 4Q-20 1-13 4',.65)+w('M-20 12Q-13 9.5-6 12',.45),k)
 def gold(c,d,patch,pc):
     s=''
     for q,o in(([(-13,0),(-22,-12),(-35,-17),(-33,-8),(-37,-1),(-26,1)],1),([(-13,1),(-24,3),(-36,5),(-34,12),(-30,18),(-20,11)],1)):
@@ -72,7 +78,7 @@ def gold(c,d,patch,pc):
     else:e+=soft(smooth([(-2,-14),(-10,-10),(-8,0),(-1,3),(3,-5)]),pc,1,.6)
     s+=shape(smooth([(19,0),(14,-8),(4,-12),(-7,-9),(-15,-2),(-15,3),(-7,9),(4,12),(14,8)]),c,d,(-3,-4),1.95,2,.15,e)
     s+=stroke([(8,-6),(5,0),(8,6)],1,d)+shape(smooth([(1,2),(-6,5),(-9,10),(-2,9),(3,5)]),'#fbdcc6' if patch!='cap' else '#fdeee4',w=1.50,amp=.1)
-    return at(0,0,s+'<circle cx=13 cy=-2.4 r=2.1 fill="#7a4d33"/><circle cx=13.6 cy=-3 r=.65 fill="#fff"/>'+f'<ellipse cx=11.5 cy=2.6 rx=2 ry=1.2 fill="#f0a48e" opacity=.7 />',.72)      # 只比池塘原本的小鱼大一点
+    return sunk(at(0,0,s+'<circle cx=13 cy=-2.4 r=2.1 fill="#7a4d33"/><circle cx=13.6 cy=-3 r=.65 fill="#fff"/>'+f'<ellipse cx=11.5 cy=2.6 rx=2 ry=1.2 fill="#f0a48e" opacity=.7 />',.72))      # 只比池塘原本的小鱼大一点
 # ---- 猫抓板：瓦楞纸做的扁扁一块，够猫整只趴上去伸懒腰
 def scratcher():
     w=66;s=sh(3,-2,w+5,12)
@@ -132,13 +138,119 @@ def diary():
     m=even(cathead(0,0,20)/20*[9,6.6]+[2.4,-15.4],.5);s+=shape(m,C['cream'],w=1.3,amp=.05)
     s+='<circle cx=-1 cy=-15.4 r=.9 fill="#7a4d33"/><circle cx=5.8 cy=-15.4 r=.9 fill="#7a4d33"/><circle cx=2.4 cy=-13.6 r=.7 fill="#e58f80"/>'
     return s+shape(poly([(12,-2),(15.6,-2),(16,6),(13.8,4.3),(11.8,6)],.5),'#a9cdcb',w=1,amp=.05)
+# ==== 第二批 ====
+# ---- 石板路：一段四块，头尾可以接下一段
+def path():
+    s=''
+    for x,y,a in((-72,-13,23),(-25,-20,21),(23,-11,23),(70,-19,21)):
+        s+=art.stone(x,y,a,x in(-72,23),.5)
+    for x,y in((-48,-8),(-2,-6),(47,-8),(-50,-29),(46,-29)):s+=tuft(x,y,.65)
+    return s+blossom(1,-32,2.6,'cream',False)+blossom(-94,-3,2.4,'pink',False)
+# ---- 木栅栏：矮矮一段圆木桩，猫躲后面露出半只
+def wood_fence():
+    s=sh(3,1,60,7);rail=lambda y:plank(-60,60,y,y+7,0,'#cb9f7a','#b78a65')
+    s+=rail(-38)+rail(-16)
+    for i,h in enumerate((49,43,47,41,46,42,48)):
+        x=-51+i*17;w=6.8;t=np.linspace(np.pi,2*np.pi,9)
+        s+=shape(poly([(x-w,0)]+[(x+w*np.cos(a),-h+w*.7*np.sin(a)) for a in t]+[(x+w,0)],1.5),C['wood'],C['wood2'],(-3,-2),1.7,2,.5)
+        s+=shape(ell(x,-h-.5,w*.72,3,10),'#ecc9a5',w=1.1,amp=.1)+stroke([(x-1.5,-h+9),(x-.8,-h+17),(x-2,-h+25)],1,GRAIN)
+        for y in(-34.5,-12.5):s+=f'<circle cx={x+2} cy={y} r=1.2 fill="{C["line"]}"/>'
+    s+=stroke([(-58,-2),(-60,-14),(-52,-24),(-55,-36),(-46,-42)],1.7,GR)      # 一条小藤
+    for x,y,a in((-60,-14,3.4),(-52,-24,.3),(-55,-34,3),(-47,-42,.2),(-57,-7,.2)):s+=leaf(x,y,a,.95,C['leaf'],True)
+    s+=blossom(-53,-29,2.7,'pink',False)+blossom(-46,-45,2.7,'cream',False)
+    for x in(-34,8,44):s+=tuft(x,3,.75)
+    return s
+# ---- 猫草盆：矮矮的盆，草弯弯的，有几根咬过
+def cat_grass():
+    s=sh(2,1,27,6);g=''
+    for j,(m,c,w,lift) in enumerate(((13,'#9db473',3.6,1),(12,'#b2c487',3.8,.86),(9,'#cbdba2',3.4,.66))):   # 三排草，后面深前面浅
+        for i in range(m):
+            x=-19+38*(i+.5*(j%2))/(m-1+.5*(j%2));h=(27+4.5*np.sin(i*2.3+j))*lift*(.55 if j<2 and .1<x/19<.5 else 1);b=x*.5+3*np.sin(i*1.9+j)
+            q=smooth([(x,-19),(x+b*.25,-19-h*.5),(x+b,-19-h)],False);n_=len(q);d=np.gradient(q,axis=0);N=np.c_[-d[:,1],d[:,0]]/(np.hypot(*d.T)[:,None]+1e-6)
+            W=(w*.5*np.clip(1.15-np.linspace(0,1,n_)**2.6-.15,0,1))[:,None]
+            g+=f'<polygon points="{f(np.vstack([q+N*(W+.75*np.clip(W/.6,0,1)),(q-N*(W+.75*np.clip(W/.6,0,1)))[::-1]]))}" fill="#87a05f"/><polygon points="{f(np.vstack([q+N*W,(q-N*W)[::-1]]))}" fill="{c}"/>'
+    s+=shape(ell(0,-20,23.5,6),C['wood2'],w=1.4,amp=.2)+g
+    s+=shape(smooth([(-25,-20),(-24,-8),(-19,0),(0,2.5),(19,0),(24,-8),(25,-20),(13,-16.5),(0,-15.5),(-13,-16.5)]),C['cream'],C['cream2'],(-4,-4),1.7,2.5,.3)
+    s+='<circle cx=-6 cy=-9 r=1.4 fill="#7a4d33"/><circle cx=6 cy=-9 r=1.4 fill="#7a4d33"/><path d="M-3.2-6.6Q-1.8-4.4 0-6Q1.8-4.4 3.2-6.6" fill=none stroke="#a8734f" stroke-width=1 stroke-linecap=round />'
+    return s+''.join(f'<ellipse cx={a*11} cy=-6.3 rx=2.6 ry=1.4 fill="#f3beb1" opacity=.8 />' for a in(-1,1))
+# ---- 长椅：座位够高，猫趴得进去；椅背另外一层，猫也可以坐上去
+def bench_back():
+    s=''
+    for a in(-1,1):s+=shape(poly([(a*62,-88),(a*55,-88),(a*55,-6),(a*62,-6)],2),'#cb9f7a','#b78a65',(-2,-2),1.6,1.5,.4)
+    s+=soft(ell(0,-3,58,7),'#a9ba7c',.45,3)
+    for y in(-86,-72):s+=plank(-66,66,y,y+11,0)
+    for a,b,c in((-50,-81,20),(18,-80,22),(-30,-67,24),(28,-66,16)):s+=stroke([(a,b),(a+c/2,b+1.4),(a+c,b)],1,GRAIN)
+    return s+shape(cathead(0,-74,8),C['cream'],C['cream2'],(-1.5,-2),1.4,1,.1)+'<circle cx=-2.8 cy=-74 r=1 fill="#7a4d33"/><circle cx=2.8 cy=-74 r=1 fill="#7a4d33"/>'
+def bench():
+    s=sh(3,1,72,8)
+    for a in(-1,1):s+=shape(poly([(a*65,-50),(a*57,-50),(a*57,2),(a*64,2)],2),C['wood'],C['wood2'],(-2,-3),1.7,1.5,.4)
+    s+=shape(poly([(-62,-62),(62,-62),(70,-50),(-70,-50)],2.5),'#e8c39d',C['wood'],(-3,-3),1.6,2,.4)
+    for v in(.36,.68):s+=stroke([(-62-8*v,-62+12*v),(0,-62+12*v+.4),(62+8*v,-62+12*v)],1.2,C['wood2'])
+    s+=plank(-70,70,-50.5,-43,0)
+    for a in(-61,61):s+=f'<circle cx={a} cy=-47 r=1.4 fill="{C["line"]}"/>'
+    return s
+# ---- 庭院小灯：没亮的一张 + 亮的光另外一张（晚上才盖上去）
+LY=-76
+def lamp():
+    s=sh(2,1,13,3.6)+shape(poly([(-3,LY+14),(3,LY+14),(3.4,0),(-3.4,0)],1.5),C['wood'],C['wood2'],(-2,0),1.6,1,.3)+shape(ell(0,0,10,3.6),'#e8decd','#cdbfa9',(-2,-2),1.5,1,.3)
+    s+=shape(poly([(-10,LY-12),(10,LY-12),(13,LY+12),(-13,LY+12)],3),'#fdf1d6','#f1d7a4',(-3,-4),1.7,2,.3,soft(ell(-5,LY-2,2.6,7),'#fffdf6',1,1))
+    s+=shape(smooth([(0,LY+7),(-3.6,LY+3),(0,LY-5),(3.6,LY+3)]),'#f4c983',w=1.1,amp=.1)
+    for a in(-1,1):s+=stroke([(a*4.6,LY-12),(a*6,LY+12)],1.2)
+    s+=shape(poly([(-14.5,LY+10.5),(14.5,LY+10.5),(13,LY+16),(-13,LY+16)],2),C['wood'],C['wood2'],(-2,-2),1.5,1,.2)
+    for a in(-1,1):s+=shape(poly([(a*14.5,LY-13),(a*14,LY-27),(a*4,LY-19)],2),C['roof'],C['roof2'],(-2,-2),1.5,1,.2)     # 灯顶有猫耳
+    return s+shape(poly([(-9,LY-21),(9,LY-21),(17,LY-11),(-17,LY-11)],3),C['roof'],C['roof2'],(-3,-3),1.6,1.5,.3)+tuft(-13,4,.65)+tuft(12,4,.6)
+def lamp_glow():
+    return soft(ell(0,LY,46,44),'#ffe3a0',.3,14)+soft(ell(0,LY,20,20),'#fff0bf',.5,6)+soft(ell(0,LY+1,6,8),'#fffbe8',.95,2.5)+soft(ell(0,2,52,13),'#ffe3a0',.4,8)
+# ---- 多肉小盆栽
+def rosette(x,y,r,c,d,tip):
+    s=''
+    for k,(q,m) in enumerate(((1,7),(.66,5),(.34,3))):
+        for i in range(m):
+            t=i*2*np.pi/m+k*.45+.3;P=smooth([(0,0),(.3,-.36),(.76,-.33),(1.04,0),(.76,.33),(.3,.36)])*r*q
+            P=P@np.array([[np.cos(t),np.sin(t)],[-np.sin(t),np.cos(t)]])*[1,.8]
+            s+=shape(P+[x,y],c,d,(-1.4,-1.8),1.2,.9,.08,soft(ell(x+r*q*np.cos(t),y+.8*r*q*np.sin(t),r*.16,r*.14,8),tip,.9,.7))
+    return s
+def succulent():
+    s=sh(2,1,19,5)+shape(poly([(-15,-20),(15,-20),(11.5,0),(-11.5,0)],4),C['roof'],C['roof2'],(-3,-3),1.7,2,.4,soft(ell(-7,-9,2,6),'#f9dcc8',1,1))
+    s+=shape(poly([(-18,-25),(18,-25),(18,-17.5),(-18,-17.5)],3),C['roof'],C['roof2'],(-2,-3),1.6,1.5,.3)
+    s+=rosette(-13,-28.5,9.5,'#c9dcb6','#a3bf96','#f0b3a6')+rosette(13.5,-28.5,9,'#f3cfc5','#dda698','#e58f80')+rosette(0,-35.5,15.5,'#c2dccb','#97b9a8','#f0b3a6')
+    return s
+# ---- 向日葵：比猫高，三朵，猫坐在下面
+def sunhead(x,y,r,tilt=0):
+    s=''
+    for k,(q,m,c) in enumerate(((1,14,'#eebb62'),(.88,13,'#f8d27f'))):
+        for i in range(m):
+            t=i*2*np.pi/m+k*.24+tilt;P=smooth([(.3,-.1),(.66,-.17),(1.02,0),(.66,.17),(.3,.1)])*r*q
+            P=P@np.array([[np.cos(t),np.sin(t)],[-np.sin(t),np.cos(t)]])*[1,.95];s+=shape(P+[x,y],c,'#dd9f4b' if k==0 else '#eebb62',(-1.5,-2),1.2,1,.1)
+    s+=shape(ell(x,y,r*.47,r*.45,12),'#b98258','#99653f',(-2,-3),1.5,1.5,.2)
+    for i in range(16):
+        a=i*2.4;d=r*.36*np.sqrt((i+.5)/16);s+=f'<circle cx={x+d*np.cos(a):.1f} cy={y+d*.95*np.sin(a):.1f} r=.95 fill="#7f5233" opacity=.75 />'
+    return s
+def bigleaf(x,y,a,k):
+    P=smooth([(0,0),(7,-7),(17,-7),(28,0),(17,6),(7,5)])*k;m=np.array([[np.cos(a),np.sin(a)],[-np.sin(a),np.cos(a)]]);V=np.array([(2,0),(13,-.6),(24,0)])*k
+    return shape(P@m+[x,y],C['leaf'],C['leaf2'],(-2,-3),1.5,1.5,.2)+stroke(V@m+[x,y],1.1,GR)
+def sunflower():
+    s=sh(3,1,36,7);T=((-23,-84,17,-.1),(25,-72,14.5,.2),(2,-118,21,0))
+    for x,y,r,_ in T:s+=line(smooth([(x*.22,0),(x*.35,y*.4),(x*.85,y*.75),(x,y)],False),4.6,False,col='#93a968')+line(smooth([(x*.22,0),(x*.35,y*.4),(x*.85,y*.75),(x,y)],False),2.6,False,col='#b5c787')
+    for x,y,a,k in((-6,-34,3.5,.95),(6,-30,-.35,1),(-12,-54,3.75,.75),(13,-48,-.55,.7),(2,-74,3.6,.75),(3,-82,-.5,.75)):s+=bigleaf(x,y,a,k)
+    for q in T:s+=sunhead(*q)
+    s+=shape(smooth([(-27,-1),(-17,-8),(0,-10),(18,-8),(28,-1),(14,4),(-13,4)]),'#d9b48f',C['wood2'],(-3,-3),1.6,2,.4)
+    return s+tuft(-22,5,.8)+tuft(6,6,.7)+tuft(24,4,.8)
 art.S={
+ 'path':(path,None,dict(layer='ground')),
+ 'wood_fence':(wood_fence,None,dict(block=[86,10],hide=art.hide(0,-14,'half'),cat=dict(x=0,y=-10,act=['sit']))),
+ 'cat_grass':(cat_grass,None,dict(block=[34,12])),
+ 'bench':(bench,bench_back,dict(block=[98,22],hide=art.hide(0,-10,'half'),cat=dict(x=0,y=-3,act=['sleep_flat','sleep_paws']),seat=dict(x=0,y=-76,act=['sit','doze']))),
+ 'lamp':(lamp,None,dict(block=[14,8])),
+ 'lamp_glow':(lamp_glow,None,dict(part='lamp')),
+ 'succulent':(succulent,None,dict(block=[24,10])),
+ 'sunflower':(sunflower,None,dict(block=[36,12],cat=dict(x=0,y=12,act=['sit']))),
  'crate':(crate_front,crate_inside,dict(block=[76,26],hide=art.hide(0,-14,'half'),cat=dict(x=-8,y=-12,act=['sit','doze']))),
  'pinwheel':(stick,None,dict(block=[8,6],pivot=[0,round(WY*art.K,1)])),
  'pinwheel_wheel':(wheel,None,dict(part='pinwheel',pivot=[0,0])),
  'cushion':(cushion,None,dict(layer='ground',cat=dict(x=0,y=-24,act=['doze','sleep_curl','sit']))),
  'goldfish1':(lambda:gold(GOLD,GOLD2,'side','#fff6ec'),None,dict(part='goldfish',layer='ground')),
- 'goldfish2':(lambda:gold('#fff6ec','#ecd0bd','cap','#ee9a80'),None,dict(part='goldfish',layer='ground')),
+ 'goldfish2':(lambda:gold('#fff6ec','#ecd0bd','cap','#f08a6a'),None,dict(part='goldfish',layer='ground')),
  'scratcher':(scratcher,None,dict(layer='ground',cat=dict(x=0,y=-20,act=['stretch','sit']))),
  'blanket':(blanket,None,dict(layer='ground',cat=dict(x=0,y=-36,act=['sleep_side','sleep_flat','sleep_paws','sleep_belly','sleep_curl']))),
  'mailbox':(mailbox,None,dict(block=[14,8])),
