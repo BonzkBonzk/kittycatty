@@ -241,3 +241,6 @@
 
 ## 小店的图（2026-12-27，「可以了」）
 - 棚子、矮栅栏、面板、格子、爱心，程式画的（`tools/yard/shop_art.py`），没有 Canva 编号。整包在 Drive「KittyCatty 素材」：shop_art_2026-12-27.tgz 1kdWpBFG4kYQmv4TMoeXgAXTxYFC57wL4。
+
+## 音乐（2026-12-27）
+- Drive「KittyCatty 素材/音乐」1cRndQqjXcy_LO1Xou3qu7K0PDYI2dpUr：bgm_day 1f7xMaY0uzXEtdSnMxuvFW9tTouXi8rqI、bgm_night 1J98wxlpf4NakIyYzLx7PdcnGAbAUDD2x、bgm_night 旧版 1MO0nns_mOir1QMhZJuP4pUtTxhFrYtkb、bgm_warm_quiet 1BnRY62NLojzl5Ial9HA5ZKfZ__oExTxh、bgm_warm_warm 1b2DEI7ZWPdeM1W7gi2fhkxPanDPSaiiE、bgm_warm_full 19lAg-5utMdd8_WiyJNdiYnlxzQLj59v0。
