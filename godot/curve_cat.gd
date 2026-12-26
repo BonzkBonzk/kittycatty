@@ -639,6 +639,8 @@ func _lines() -> Dictionary:
 		for i in mine.eat.back.size() if hunch > 0.0 else 0:
 			o.back[i] = o.back[i].lerp(mine.eat.back[i] + Vector2(0, bob - 5.0 * breath), hunch)
 		o.chest[4] += chin
+		if not mine.ears.is_empty():          # its cheek is rubbed and the chin goes up: the chest line follows it further in, or there is a hole between the two
+			o.chest[4] += h.basis_xform(Vector2(0, -56)) * clampf(-head_rot / 0.09, 0.0, 1.0) * _w_sit()
 		o.chest[3] += chin * 0.4 * (1.0 - hold)
 		if bow <= 0.0:           # head hanging low: the line stops under the head instead of curling back (the fill would break)
 			o.chest[3].y = minf(o.chest[3].y, o.chest[2].y - 14.0)

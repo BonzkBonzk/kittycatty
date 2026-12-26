@@ -235,3 +235,6 @@
 
 ## 物品图第三批（2026-12-27，「可以」）
 - 程式画的，没有 Canva 编号。整包在 Drive「KittyCatty 素材」：items_batch3_2026-12-27.tgz 1E-h-A6af0v_i7TZngkaAFqC4gdiUAsWS。
+
+## 小猫张开的耳朵、吃饭（2026-12-27）
+- 张开的耳朵 MAHe2R8EXt4（用了，`godot/art/curve_kitten/head_ears*.png`）；趴着吃 MAHe2b3wDxI（没用）。设计 DAHepiE2Dys 第 2 页。Drive：soft_kitten_ears_v1.png 1FuBf55k3jBKDNQ7hgYUqXV1hWtuw1MSl、soft_kitten_eat_v1.png 1oOVHv4UxERufZgXds40e3-RDaQ21fRTF。
