@@ -3,6 +3,7 @@ extends Node2D
 ## 猫的动作里用到的东西（玩家的手 …），跟曲线猫放在同一个坐标里。动作在 o.props 里说每一格要画什么、在哪；没说的就不画。
 ## 分两层：back 画在猫后面，front 画在猫前面。这里不记状态，每一格都能单独重画。
 ##   {"bush": [中间在哪, 歪多少, 多浓]}     猫躲在后面的草丛（hide.gd）
+##   {"drops": [头在哪, 秒, 甩多久]}       甩水：水珠从猫后面往两边飞，不挡脸
 ##   {"hand": [指尖在哪, 多浓（0 = 没有）, 转多少]}
 
 const INK := Color("d39a78")            # 跟 cat_fx.gd 同一支浅棕彩铅
@@ -10,6 +11,9 @@ const SKIN := Color("fbdcc6")
 const SKIN_LOW := Color("f3c3a8")
 const CUFF := Color("bfdcea")
 const CUFF_LOW := Color("a3c8dc")
+
+const BLUE := Color("b9def2")            # 跟 cat_fx.gd 的泡泡同一种蓝
+const BLUE_INK := Color("7fb6d6")
 
 const BUSH: Texture2D = preload("res://art/yard/back_low3.png")          # 矮的那丛，盖得住小猫的身体，露得出眼睛
 const BUSH_SHADE: Texture2D = preload("res://art/yard/bush2_s.png")
@@ -29,8 +33,9 @@ static func beside(c: CurveCat) -> CatProps:
 
 func _ready() -> void:
 	_back = Node2D.new()
-	_back.z_index = -1
-	add_child(_back)
+	cat.add_sibling(_back)
+	cat.get_parent().move_child(_back, cat.get_index())
+	tree_exited.connect(_back.queue_free)
 	_back.draw.connect(_draw_back)
 	_front = Node2D.new()
 	add_child(_front)
@@ -43,11 +48,42 @@ func show_props(s: Dictionary) -> void:
 	visible = not s.is_empty()
 	transform = cat.transform
 	position.y -= cat.sunk * cat.scale.y
+	_back.transform = transform
+	_back.visible = visible
 	_back.queue_redraw()
 	_front.queue_redraw()
 
 func _draw_back() -> void:
-	pass
+	if _s.has("drops"):
+		_drops(_s.drops[0], _s.drops[1], _s.drops[2])
+
+## 每一滴的出发时间、方向是固定的（看第几滴），所以每一格都能重画
+func _drops(at_head: Vector2, t: float, long: float) -> void:
+	for i in 34:
+		var born := long * i / 34.0
+		var u := (t - born) / 0.62
+		if u <= 0.0 or u >= 1.0:
+			continue
+		var side := -1.0 if i % 2 else 1.0
+		var back := smoothstep(0.25, 1.0, born / long)                 # 先从头飞出去，后来从身体、屁股
+		var r1 := fposmod(i * 0.618, 1.0)
+		var r2 := fposmod(i * 0.377, 1.0)
+		var from := at_head + Vector2(0.0, -40.0).lerp(Vector2(-190.0, 130.0), back) + Vector2(side * lerpf(190.0, 230.0, back), lerpf(-130.0, 60.0, r1))      # 从轮廓外面飞出去，不挡脸
+		var v := Vector2(side * lerpf(260.0, 560.0, r2), lerpf(-430.0, -120.0, r1)) * lerpf(1.0, 0.8, back)
+		var s := u * 0.62
+		var at := from + v * s + Vector2(0, 620.0 * s * s)
+		var go := v + Vector2(0, 1240.0 * s)
+		var r := lerpf(14.0, 24.0, r2) * (1.0 - 0.5 * u)
+		var a := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.7, 1.0, u))
+		_back.draw_set_transform(at, go.angle())
+		var p := PackedVector2Array()
+		for k in 21:                       # 水滴：前面圆、后面尖
+			var g := TAU * k / 20.0
+			p.append(Vector2(cos(g) * r * (1.0 if cos(g) > 0.0 else 1.9), sin(g) * r * (1.0 if cos(g) > 0.0 else 1.0 + 0.75 * cos(g))))
+		_back.draw_colored_polygon(p.slice(0, 20), Color(BLUE, a))
+		_back.draw_polyline(p, Color(BLUE_INK, a), 3.0, true)
+		_back.draw_circle(Vector2(r * 0.3, -r * 0.3), r * 0.22, Color(1, 1, 1, a), true, -1.0, true)
+	_back.draw_set_transform(Vector2.ZERO)
 
 func _draw_front() -> void:
 	_front.modulate.a = 1.0

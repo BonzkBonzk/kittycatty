@@ -25,13 +25,13 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var h: float = w.call(0.0) * head
 	var c: float = w.call(0.055) * chest
 	var p: float = w.call(0.11) * hip
-	o.head_rot = 0.10 * ready_ + 0.05 * head + 0.21 * h
-	o.head_off = Vector2(4, 24) * ready_ + Vector2(0, 14) * head + Vector2(15.0 * h, -5.0 * absf(h))
-	o.lean = 0.020 * c
-	o.chest_y = 5.0 * ready_ + 6.0 * absf(c)
-	o.hip_y = 4.0 * ready_ + 5.0 * absf(p)
-	o.belly = 7.0 * p
-	o.bob = 6.0 * ready_ + 5.0 * maxf(head, hip)
+	o.head_rot = 0.10 * ready_ + 0.05 * head + 0.19 * h
+	o.head_off = Vector2(4, 24) * ready_ + Vector2(0, 14) * head + Vector2(11.0 * h, -5.0 * absf(h))
+	o.lean = 0.014 * c
+	o.chest_y = 5.0 * ready_ + 15.0 * c
+	o.hip_y = 4.0 * ready_ + 14.0 * p
+	o.belly = 13.0 * p
+	o.bob = 6.0 * ready_ + 9.0 * maxf(head, hip)
 	o.wag = 0.42 * w.call(0.17) * tip
 	o.ears = 0.16 * w.call(0.05) * head                               # 耳朵甩到飞
 	o.droop = 0.10 * head * (0.5 + 0.5 * w.call(0.12)) + 0.05 * ready_
@@ -45,19 +45,20 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.look = Vector2(17.0 * cos(turn * 1.35), 11.0 * sin(turn * 1.35)) * dizzy
 	# ---- 毛蓬起来，停一下，再慢慢落平 ----
 	var puff := ss(1.80, 2.0, t) * (1.0 - ss(2.45, 3.2, t))
-	o.fat = 0.42 * puff
+	o.fat = 0.55 * puff
 	o.fluff = 0.9 * puff
 	# ---- 脸：挤紧 → 有点晕 → 清爽睁大、笑 ----
-	var shut := ss(0.36, 0.48, t) * (1.0 - ss(1.62, 1.76, t))
+	var shut := ss(0.38, 0.45, t) * (1.0 - ss(1.66, 1.73, t))
 	var fresh := ss(2.50, 2.66, t) * out
 	o.face.open = (1.0 - 0.10 * dizzy + 0.22 * fresh) * (1.0 - shut)
 	o.face.puff = 0.8 * shut + 0.3 * dizzy
 	o.face.slack = 0.35 * dizzy
 	o.face.worry = 0.5 * shut
 	o.smile = 0.0
-	o.face.joy = ss(2.86, 2.98, t) * (1.0 - ss(3.3, 3.45, t))
+	o.face.joy = ss(2.86, 2.98, t) * (1.0 - ss(3.32, 3.39, t))
 	o.face.blush = 0.55 + 0.35 * fresh
 	o.sleepy = ss(0.0, 0.1, t) * out
-	o.wet = (1.0 if wet_now else ss(0.0, 0.25, t)) * (1.0 - ss(0.8, 1.9, t))
+	o.wet = (1.0 if wet_now else ss(0.0, 0.25, t)) * (1.0 - ss(0.9, 2.0, t))
 	if t > 0.6 and t < 2.7:
-		o.fx = [["drops", t - 0.6, 1.25]]
+		o.wet = maxf(o.wet, 0.05)                    # 水珠飞完才全干
+		o.props = {"drops": [Vector2(690, 300), t - 0.6, 1.25]}

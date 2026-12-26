@@ -34,7 +34,7 @@ const ACTIONS := {
 }
 ## the story of the first cat: made and checked for the kitten only
 const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off"]
-const WET := Color(0.905, 0.885, 0.875)        # wet fur is darker
+const WET := Color(0.975, 0.95, 0.925)        # wet fur is darker
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
 var cat: CurveCat

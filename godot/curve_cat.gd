@@ -824,6 +824,11 @@ func _draw() -> void:
 		for i in range(jaw.size() - 1, -1, -1):
 			under.append(jaw[i] - Vector2(0, 40))
 		_fill(under, fill)
+	if self_modulate != Color.WHITE and not mine.jaw.is_empty() and bow <= 0.0:      # wet fur is darker than the page: the soft edge must not let it through
+		var under := _smooth(PackedVector2Array([Vector2(700, 478)] + mine.jaw + [Vector2(888, 455), Vector2(914, 430)]))
+		for i in range(under.size() - 1, -1, -1):
+			under.append(under[i] - Vector2(0, 70))
+		_fill(under, fill)
 	_head()
 	if jaw.size() > 1:
 		var us: Array[float] = []
