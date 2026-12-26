@@ -349,5 +349,283 @@
    -24.6,
    -8.8
   ]
+ },
+ "umbrella": {
+  "layer": "stand",
+  "block": [
+   14,
+   10
+  ],
+  "cat": {
+   "x": 0,
+   "y": 8,
+   "act": [
+    "sit",
+    "doze"
+   ]
+  },
+  "at": [
+   -100.0,
+   -210.8
+  ],
+  "at_s": [
+   -68.4,
+   -17.6
+  ]
+ },
+ "tent": {
+  "layer": "stand",
+  "block": [
+   104,
+   22
+  ],
+  "hide": {
+   "x": 0,
+   "y": -10,
+   "shows": "half"
+  },
+  "cat": {
+   "x": -30,
+   "y": -4,
+   "act": [
+    "sleep_paws",
+    "sleep_curl"
+   ]
+  },
+  "at": [
+   -108.4,
+   -210.8
+  ],
+  "at_s": [
+   -110.0,
+   -18.8
+  ],
+  "at_b": [
+   -90.0,
+   -156.0
+  ]
+ },
+ "cat_tree": {
+  "layer": "stand",
+  "block": [
+   72,
+   22
+  ],
+  "cat": {
+   "x": 6,
+   "y": -144,
+   "act": [
+    "sit",
+    "doze",
+    "sleep_curl"
+   ]
+  },
+  "at": [
+   -80.8,
+   -170.0
+  ],
+  "at_s": [
+   -80.0,
+   -24.4
+  ]
+ },
+ "wand": {
+  "layer": "stand",
+  "part": "toy",
+  "at": [
+   -77.6,
+   -126.0
+  ]
+ },
+ "wand_stick": {
+  "layer": "stand",
+  "part": "wand",
+  "pivot": [
+   31,
+   -120
+  ],
+  "at": [
+   -77.6,
+   -125.6
+  ]
+ },
+ "wand_fish": {
+  "layer": "stand",
+  "part": "wand",
+  "at": [
+   -36.0,
+   -16.8
+  ]
+ },
+ "chime": {
+  "layer": "stand",
+  "block": [
+   14,
+   8
+  ],
+  "pivot": [
+   28.0,
+   -145.6
+  ],
+  "at": [
+   -50.8,
+   -168.0
+  ],
+  "at_s": [
+   -47.2,
+   -10.4
+  ]
+ },
+ "chime_bell": {
+  "layer": "stand",
+  "part": "chime",
+  "pivot": [
+   0,
+   0
+  ],
+  "at": [
+   -25.6,
+   -0.4
+  ]
+ },
+ "hammock": {
+  "layer": "stand",
+  "block": [
+   136,
+   14
+  ],
+  "hide": {
+   "x": 0,
+   "y": -27,
+   "shows": "half"
+  },
+  "cat": {
+   "x": 0,
+   "y": -26,
+   "act": [
+    "sleep_curl",
+    "sleep_side",
+    "sleep_flat"
+   ]
+  },
+  "at": [
+   -149.6,
+   -85.2
+  ],
+  "at_s": [
+   -112.8,
+   -17.6
+  ],
+  "at_b": [
+   -139.2,
+   -123.2
+  ]
+ },
+ "bridge": {
+  "layer": "stand",
+  "block": [
+   146,
+   20
+  ],
+  "hide": {
+   "x": 0,
+   "y": -62,
+   "shows": "half"
+  },
+  "cat": {
+   "x": 0,
+   "y": -61,
+   "act": [
+    "walk",
+    "sit"
+   ]
+  },
+  "walk": {
+   "half": 138,
+   "ends": -14,
+   "top": -61
+  },
+  "at": [
+   -162.0,
+   -84.8
+  ],
+  "at_s": [
+   -167.6,
+   -7.6
+  ],
+  "at_b": [
+   -147.2,
+   -115.6
+  ]
+ },
+ "cabin": {
+  "layer": "stand",
+  "block": [
+   88,
+   26
+  ],
+  "hide": {
+   "x": 0,
+   "y": -12,
+   "shows": "half"
+  },
+  "cat": {
+   "x": -14,
+   "y": -7,
+   "act": [
+    "sleep_curl",
+    "sleep_paws"
+   ]
+  },
+  "at": [
+   -112.4,
+   -184.4
+  ],
+  "at_s": [
+   -106.0,
+   -20.4
+  ],
+  "at_b": [
+   -75.2,
+   -95.2
+  ]
+ },
+ "fountain": {
+  "layer": "stand",
+  "block": [
+   92,
+   26
+  ],
+  "at": [
+   -102.4,
+   -149.6
+  ],
+  "at_s": [
+   -100.8,
+   -24.4
+  ]
+ },
+ "star_lights": {
+  "layer": "stand",
+  "block": [
+   136,
+   8
+  ],
+  "at": [
+   -152.8,
+   -163.2
+  ],
+  "at_s": [
+   -154.8,
+   -10.4
+  ]
+ },
+ "star_lights_glow": {
+  "layer": "stand",
+  "part": "star_lights",
+  "at": [
+   -158.0,
+   -166.0
+  ]
  }
 }
