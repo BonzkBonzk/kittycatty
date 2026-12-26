@@ -516,6 +516,19 @@ func _leg(p: PackedVector2Array, id: String, far: bool) -> void:
 		y = maxf(y, p[i].y)
 	report[id] = [p[0], p[11], Vector2(x, y)]
 
+## sitting with the far front paw pulled back behind the near one (eat.gd): the leg that closed the chest is gone, so the chest gets a line of its own down to the near leg
+func _under_chest(edge: PackedVector2Array, far: PackedVector2Array, near: PackedVector2Array) -> void:
+	var leg := _smooth(far)
+	var from := 0.5 * (near[0].x + near[near.size() - 1].x)
+	var line := PackedVector2Array()
+	var cols := PackedColorArray()
+	for q in edge:
+		if q.x > from:
+			line.append(q)
+			cols.append(Color(Color("cf9c70"), 0.0 if Geometry2D.is_point_in_polygon(q + Vector2(0, 6), leg) else 1.0))
+	if line.size() > 1:
+		draw_polyline_colors(line, cols, 9.0, true)
+
 func _w_sit() -> float:
 	return 1.0 - smoothstep(0.15, 0.7, rise)
 
@@ -730,6 +743,8 @@ func _draw() -> void:
 					draw_polygon(q, cols)
 	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in if art == CurveArt else maxf(mine.belly_in, 0.1 * _w_low()))
 	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low() if art == CurveArt else smoothstep(0.97, 1.0, bow), mine.chest_in * _w_sit(), 0.15 if art == CurveArt or bow <= 0.0 else 0.03)
+	if paws.FF.off.x < -4.0 and not mine.eat.is_empty() and _w_sit() > 0.0:
+		_under_chest(bl, ln.FF, ln.FN)
 	_fill(bc, fill)
 	if mine.soft > 0.0:
 		var a := bc[bc.size() - 1]

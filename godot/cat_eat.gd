@@ -119,8 +119,12 @@ func show_eat(s: Dictionary) -> void:
 			n.visible = true
 	_s = s
 	visible = true
-	modulate.a = move_toward(modulate.a, s.bowl, d * 5.0) if _own.is_empty() else s.bowl          # 头由这里画的时候盆一定已经在了
 	transform = cat.transform
+	if _own.is_empty():
+		modulate.a = move_toward(modulate.a, s.bowl, d * 5.0)
+	else:                                                  # 盆从地上长出来、缩回去，不变半透明：贴着小猫的下巴，透明的盆边会跟胸口的线混在一起。头由这里画的时候盆一定是满的
+		modulate.a = float(s.bowl > 0.02)
+		transform *= Transform2D(0.0, Vector2.ONE * maxf(s.bowl, 0.02), 0.0, _own.bowl) * Transform2D(0.0, -_own.bowl)
 	var down: bool = s.body > 0.01
 	if _own.is_empty():
 		cat.visible = s.cat > 0.01

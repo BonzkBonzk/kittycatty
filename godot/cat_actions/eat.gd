@@ -176,11 +176,14 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.head_off = _reach(at, rot)
 
 	# 远的那只前脚：盆在的时候收到近的那只后面，不然只露出一条深色的边，夹在猫和盆中间。盆淡掉以后再踏回去
-	var out := AFTER - (0.65 if _own.is_empty() else 0.72)        # 小猫的盆小，没有挡住胸口下面，盆一淡就要踏回去，不然那里没有线
-	var done := AFTER - (0.05 if _own.is_empty() else 0.60)
-	var tuck := ss(0.0, 0.24, t) * (1.0 - ss(out, done, w))
-	o.paws.FF.off += Vector2(_own.get("tuck", TUCK) * tuck, -10.0 * (hump(0.0, 0.24, t) + hump(out, done, w)))
-	e.bowl = ss(0.12, 0.34, t) * (1.0 - ss(AFTER - 0.85, AFTER - (0.45 if _own.is_empty() else 0.58), w))
+	# 小猫的盆小，挡不住胸口下面，所以反过来：盆先收走，脚才慢慢踏回去
+	var mid := _own.is_empty()
+	var tucked := 0.24 if mid else 0.36
+	var out := AFTER - (0.65 if mid else 0.76)
+	var done := AFTER - (0.05 if mid else 0.02)
+	var tuck := ss(0.0, tucked, t) * (1.0 - ss(out, done, w))
+	o.paws.FF.off += Vector2(_own.get("tuck", TUCK) * tuck, -10.0 * (hump(0.0, tucked, t) + hump(out, done, w)))
+	e.bowl = ss(0.12, 0.34, t) * (1.0 - ss(AFTER - 0.85, AFTER - 0.45, w)) if mid else ss(0.36, 0.56, t) * (1.0 - ss(AFTER - 1.12, AFTER - 0.78, w))
 
 	# ---- 身体 ----
 	e.body = 1.0 if k > SWAP else 0.0
