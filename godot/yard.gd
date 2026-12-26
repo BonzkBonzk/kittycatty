@@ -30,6 +30,7 @@ var pet := YardPet.new()
 var shop := YardShop.new()           # 围栏外的小店：棚子和面板
 var goods := YardGoods.new()         # 小店买回来的东西
 var touch := YardTouch.new()       # small things that move when tapped
+var sky := YardSky.new()             # 早上、白天、傍晚、晚上的光
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
@@ -105,6 +106,7 @@ func _ready() -> void:
 	pet.setup(cat, food.id)
 	keep_off()
 	cat.appear()
+	add_child(sky)
 	add_child(scoop)
 	scoop.done.connect(_scooped)
 	add_child(hud)
@@ -114,6 +116,7 @@ func _ready() -> void:
 	hud.add_child(shop)
 	shop.bought.connect(_bought)
 	add_child(music)
+	sky.setup(self)
 	if TestPanel.wanted():                  # 只有 play/yard-test/
 		var t := TestPanel.new()
 		t.yard = self
@@ -487,6 +490,7 @@ func _process(delta: float) -> void:
 	tree.live(delta)
 	touch.live(delta)
 	goods.live(delta)
+	sky.live(delta)
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
 		cat.modulate.a = 1.0 - smoothstep(0.0, 0.4, scoop.zoom)          # it sits beside the box in the close picture: never two cats

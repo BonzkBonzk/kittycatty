@@ -8,6 +8,7 @@ for s in 1 2 3 4; do (YARD_SEED=$s godot4 --headless --path godot --script res:/
 # 小店的东西全部摆出来再走一遍，和小店本身的检查
 for s in 5 6 7; do (YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done
 (godot4 --headless --path godot --script res://tools/check_hide.gd --fixed-fps 30 >"$T/hide.log" 2>&1 || touch "$T/fail") &
+(godot4 --headless --path godot --script res://tools/check_sky.gd >"$T/sky.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_talk.gd >"$T/talk.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_shop.gd --fixed-fps 60 >"$T/shop.log" 2>&1 || touch "$T/fail") & wait
 grep -hE "^合格$|全部合格|不合格|躲过|ERROR" "$T"/*.log; [ ! -e "$T/fail" ] && ! grep -q ERROR "$T"/*.log || { echo '没有导出。先修好再来。'; exit 1; }
@@ -17,10 +18,11 @@ cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引�
 (cd "$T" && YARD_SAVE=kittycatty_test_pck timeout 60 godot4 --headless --main-pack "$T/web/index.pck" --quit-after 60 >"$T/pck.log" 2>&1) || true
 ! grep -q "SCRIPT ERROR" "$T/pck.log" || { grep -m2 "SCRIPT ERROR" "$T/pck.log"; echo '没有导出。打包漏了东西。'; exit 1; }
 cp "$T/web/index.pck" $D/index.pck
+cp godot/music/*.ogg godot/music/*License.md play/yard-test/          # 音乐不打包，庭院打开后才下载
+[ "$D" = play/yard-test ] || cp godot/music/*.ogg godot/music/*License.md $D/
 if [ "$D" = play/yard-test ]; then                       # 测试版的页面是拿正式版那一页改的，这里只有游戏和 test.js
   sed -i -E "s/PCK_SIZE = [0-9]+/PCK_SIZE = $(stat -c %s $D/index.pck)/" $D/index.html; ls -la $D; exit
 fi
 cp "$T/web/index.pck" play/yard-test/index.pck; sed -i -E "s/PCK_SIZE = [0-9]+/PCK_SIZE = $(stat -c %s $D/index.pck)/" play/yard-test/index.html
-cp godot/music/*.ogg godot/music/*License.md $D/          # 音乐不打包，庭院打开后才下载
 sed -i -E "s/\"index.pck\":[0-9]+/\"index.pck\":$(stat -c %s $D/index.pck)/" $D/index.html
 ls -la $D
