@@ -100,13 +100,15 @@ if any(f.get('bowl') for f in fr):
         ln = (r - b)[int(im[0].shape[0] / 2 + 40 * z):int(im[0].shape[0] / 2 + 80 * z)] > 62          # 尾巴上面那几行，身体最左的线
         return x / z, y / z, x / z - np.median([np.argmax(q[int(50 * z):]) for q in ln]) / z - 50
     gone = [k for k, f in enumerate(fr) if not f.get('seen', True)]      # 趴着的那一段，前后多量 8 格（坐好舔嘴不量：舌头会被当成鼻子）
-    N = {k: neck(im[k]) for k in range(max(gone[0] - 8, 0), min(gone[-1] + 8, len(im)))}; N = {k: v for k, v in N.items() if v}
-    x0, y0, b0 = N[min(N)]; far = {}; lng = {}
-    for k, (x, y, b) in N.items():
-        u = (y - y0) / 254
-        if u < .97: far[k] = x - x0 - 205 * max(u, 0); lng[k] = b - b0 - 135 * max(u, 0)
-    k = max(far, key=lambda k: abs(far[k])); say(abs(far[k]) < 25, '头离身体', f'最多离开 {far[k]:.0f}（第 {k} 帧，上限 25）')
-    k = max(lng, key=lng.get); say(lng[k] < 30, '屁股到头被拉长', f'最多长出 {lng[k]:.0f}（第 {k} 帧，上限 30）')
+    if gone:      # 小猫坐着吃，没有换成趴着的图，没有这条路可以量（shape.py 也还没有它的标准，靠看）
+        N = {k: neck(im[k]) for k in range(max(gone[0] - 8, 0), min(gone[-1] + 8, len(im)))}; N = {k: v for k, v in N.items() if v}
+        x0, y0, b0 = N[min(N)]; far = {}; lng = {}
+        for k, (x, y, b) in N.items():
+            u = (y - y0) / 254
+            if u < .97: far[k] = x - x0 - 205 * max(u, 0); lng[k] = b - b0 - 135 * max(u, 0)
+        k = max(far, key=lambda k: abs(far[k])); say(abs(far[k]) < 25, '头离身体', f'最多离开 {far[k]:.0f}（第 {k} 帧，上限 25）')
+        k = max(lng, key=lng.get); say(lng[k] < 30, '屁股到头被拉长', f'最多长出 {lng[k]:.0f}（第 {k} 帧，上限 30）')
+    else: print('没量过  头离身体、屁股到头被拉长：这只坐着吃，没有换成趴着的图')
 # 屁股外框线（用户看出来的毛病：累累走时尾巴垂下来，尾巴根那段空的线露出来）：沿着背到脚跟一点一点看，没被尾巴、头盖住的地方都要有线
 INK_ = 165 if os.environ.get('CAT_BODY') else 142      # 多深才算有线；小猫的线在手机大小本来就细、淡一点
 def broken(f, i):
@@ -146,7 +148,8 @@ def eyes(i):
     for j in k:
         y, x = np.where(lb == j); o.append(np.degrees(np.arctan(np.polyfit(x, y, 1)[0])) - base if st_[j, 2] > 2.2 * st_[j, 3] or (st_[j, 2] > 1.4 * st_[j, 3] and st_[j, 4] < .62 * st_[j, 2] * st_[j, 3]) else None)
     return o
-ey = [eyes(i) for i in im]
+big = 2 if os.environ.get('CAT_BODY') == 'kitten' and any(f.get('bowl') for f in ALLF) else 1      # 小猫吃饭时镜头远，眼睛不到 8 像素宽会找不到、把嘴当成眼；放大了再找，标准不变
+ey = [eyes(i if big == 1 else cv2.resize(i, None, fx=big, fy=big, interpolation=cv2.INTER_CUBIC)) for i in im]
 # 新脸（cat_face.gd）：睁多大、嘴张多大由动作直接写出来，不用猜。半闭眼不是一条线、张开的嘴会被当成眼，所以只在眼睛真的闭着、嘴没张大时量角度
 BYI = list(BY) + [BY[-1]] * (len(im) - len(BY)); pic = [b == 'pic' for b in BYI[1:] + BYI[-1:]]; fr = ALLF      # 从这里起每一帧画面对一行数据；「现在是不是睡姿的图」在数据里晚一格，所以往前挪一格
 fc = [f['cat'].get('face') or {} for f in fr]; fc += [fc[-1]] * (len(ey) - len(fc))

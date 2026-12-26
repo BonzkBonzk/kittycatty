@@ -88,7 +88,20 @@ func _fit() -> void:
 	cam.zoom = Vector2(c.z, c.z)
 	cam.position = Vector2(c.x + 160.0 * bowl, c.y)
 
+## 被摸头：手指在哪，猫就跟着反应（PetAction）
+func _pet(e: InputEvent) -> void:
+	var a: PetAction = player.act
+	if e is InputEventMouseButton:
+		a.down = e.pressed
+		a.seen = e.pressed or not DisplayServer.is_touchscreen_available()
+	if e is InputEventMouse:
+		a.finger = cat.get_global_transform().affine_inverse() * (get_canvas_transform().affine_inverse() * e.position)
+		a.seen = a.seen or e is InputEventMouseMotion
+
 func _unhandled_input(e: InputEvent) -> void:
+	if player.act is PetAction:
+		_pet(e)
+		return
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
 		if player.now == "doze" and cat.hit(cat.get_global_mouse_position()):
 			player.poke()          # touching the dozing cat wakes it

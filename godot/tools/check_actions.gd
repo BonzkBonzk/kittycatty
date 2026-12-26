@@ -20,6 +20,8 @@ func _all() -> Array:
 	for b in ["thin", "fat", "kitten", "old"]:
 		for n in ["sit", "doze", "stand_up", "sit_down", "idle", "stretch", "walk"]:
 			list.append([n, load("res://curve_art_%s.gd" % b).BODY, "（%s）" % b])
+	for n in ["eat", "eat_hungry"]:
+		list.append([n, load("res://curve_art_kitten.gd").BODY, "（kitten）"])
 	return list
 
 func _init() -> void:

@@ -3,6 +3,7 @@ extends Node2D
 ## 吃饭时多出来的东西：盆、猫粮、低头趴着的身体。跟曲线猫（curve_cat.gd）放在同一个坐标里，动作（cat_actions/eat.gd）每一格说要画成怎样。
 ## 头和脸就是坐着那只猫的头（同一张图、同一个位置算法），所以低头时不会变成另一只猫；只有身体在头往下冲得最快时换成趴着的图。
 ## 由后到前：身体 → 盆的后沿 → 头和脸 → 盆的前面 → 猫粮 → 舌头、碎屑。头夹在盆的前后中间，嘴才埋得进去。
+## 小猫（BODY 的 eat 有东西）：本来就矮，坐着把头伸过去就够得到，所以身体还是曲线猫自己画（curve_cat.gd 的 hunch），这里只画盆和头；盆小一号。
 ## 图从哪里来：tools/curve/eat/（body.py 身体，levels.py 盆和猫粮）。换身形时，这张身体图和盆还只有中猫的。
 
 const DIR := "res://art/eat/"
@@ -23,6 +24,7 @@ const LEVELS := 25                      # food0 = 堆成小山 … food12 = 半�
 const PAW := Vector2(243, 863)          # 前脚踩着不动，身体绕着这里拉宽、压低
 const TAIL := Vector2(-120, 745)        # 尾巴根
 const D := CatFace.D
+const FOOT := Vector2(668, 923)         # 盆底中间
 ## 趴着的图的外框：从 MID 往外，每个角度多远（从正下方开始，顺时针转一圈；尾巴不算）
 const MID := Vector2(110, 640)
 const EDGE: Array[float] = [221.0, 220.5, 220.5, 221.5, 222.5, 223.5, 226.0, 227.5, 232.0, 233.5, 238.5, 236.0, 240.0, 235.5, 240.5, 238.0, 239.0, 240.0, 241.0, 242.0, 243.0, 244.0, 245.0, 246.0, 247.0, 248.0, 249.0, 250.0, 254.0, 256.0, 258.0, 260.0, 263.0, 265.0, 268.5, 273.5, 276.5, 282.5, 287.0, 289.5, 298.5, 304.0, 305.5, 315.0, 320.5, 326.5, 336.5, 343.5, 349.0, 353.5, 362.5, 369.0, 380.0, 387.0, 391.5, 402.5, 408.0, 416.0, 423.0, 426.0, 430.0, 433.0, 435.5, 438.5, 438.5, 439.0, 435.0, 432.0, 426.0, 416.5, 408.5, 397.0, 386.0, 377.0, 366.0, 359.5, 353.0, 348.0, 344.0, 344.0, 351.0, 357.5, 358.0, 344.5, 327.0, 307.5, 284.5, 252.0, 216.5, 221.0, 227.0, 227.0, 227.0, 225.5, 224.5, 223.0]
@@ -33,6 +35,8 @@ const FRONT := 5.27                     # 胸口的线到这里为止，再下�
 
 var cat: CurveCat
 var _s := {}
+var _own := {}                          # 不换趴着的图的身形：cat.mine.eat
+var _put := Transform2D.IDENTITY        # 盆放在哪、多大
 var _body: Node2D
 var _head: Node2D
 var _face: CatFace
@@ -50,6 +54,9 @@ static func beside(c: CurveCat) -> CatEat:
 
 func _ready() -> void:
 	visible = false
+	_own = cat.mine.eat
+	if not _own.is_empty():
+		_put = Transform2D(0.0, Vector2.ONE * _own.bowl_size, 0.0, _own.bowl) * Transform2D(0.0, -FOOT)
 	for n in ["eat_body", "eat_chest", "bite"]:
 		_tex[n] = load(DIR + n + ".png")
 	_body = _painter(_draw_body)
@@ -71,7 +78,7 @@ func _draw() -> void:
 	for k in 8:
 		var pts := PackedVector2Array()
 		for i in 48:
-			pts.append(Vector2(668, 923) + Vector2.from_angle(TAU * i / 48.0) * Vector2(285.0 - k * 9.0, 48.0 - k * 4.0))
+			pts.append(_put * (FOOT + Vector2.from_angle(TAU * i / 48.0) * Vector2(285.0 - k * 9.0, 48.0 - k * 4.0)))
 		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
 
 func _painter(f: Callable) -> Node2D:
@@ -84,8 +91,8 @@ func _sprite(id: String) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = load(DIR + id + ".png")
 	s.centered = false
-	s.position = AT[id].position
-	s.scale = AT[id].size / s.texture.get_size()
+	s.position = _put * AT[id].position
+	s.scale = AT[id].size / s.texture.get_size() * _put.get_scale()
 	add_child(s)
 	return s
 
@@ -97,6 +104,9 @@ func show_eat(s: Dictionary) -> void:
 	if s.is_empty():                                      # 没在吃：猫照常画，盆慢慢淡掉
 		if visible:
 			cat.visible = true
+			cat.hunch = 0.0
+			cat.headless = false
+			cat.refresh()
 			cat.modulate.a = 1.0
 			for n: Node2D in [_body, _head, _face, _shade, _top]:
 				n.visible = false
@@ -109,18 +119,27 @@ func show_eat(s: Dictionary) -> void:
 			n.visible = true
 	_s = s
 	visible = true
-	modulate.a = move_toward(modulate.a, s.bowl, d * 5.0)
 	transform = cat.transform
-	cat.visible = s.cat > 0.01
-	cat.modulate.a = s.cat
+	if _own.is_empty():
+		modulate.a = move_toward(modulate.a, s.bowl, d * 5.0)
+	else:                                                  # 盆从地上长出来、缩回去，不变半透明：贴着小猫的下巴，透明的盆边会跟胸口的线混在一起。头由这里画的时候盆一定是满的
+		modulate.a = float(s.bowl > 0.02)
+		transform *= Transform2D(0.0, Vector2.ONE * maxf(s.bowl, 0.02), 0.0, _own.bowl) * Transform2D(0.0, -_own.bowl)
 	var down: bool = s.body > 0.01
-	_body.visible = down
+	if _own.is_empty():
+		cat.visible = s.cat > 0.01
+		cat.modulate.a = s.cat
+	else:                                                  # 头由这里画，夹在盆的前后中间；同一张图、同一个位置，看不出换
+		cat.hunch = s.low
+		cat.headless = down
+		cat.refresh()
+	_body.visible = down and _own.is_empty()
 	_body.modulate.a = s.body
 	_face.visible = down
 	if down:
 		_face.transform = _face_xf()
 		var f: Dictionary = cat.new_face
-		_face.open = f.open
+		_face.open = f.open * cat.mine.lid
 		_face.look = cat.look
 		_face.sniff = s.sniff
 		for k in ["slack", "gape", "oh", "blush", "joy", "puff"]:
@@ -134,7 +153,8 @@ func show_eat(s: Dictionary) -> void:
 		_food[i].modulate.a = a
 		if i == int(lv) and lv > i:                      # 上一层等下一层盖好才淡掉
 			_food[i].modulate.a = 1.0 - smoothstep(0.5, 1.0, lv - i)
-	_body.queue_redraw()
+	if _body.visible:
+		_body.queue_redraw()
 	_head.queue_redraw()
 	_shade.queue_redraw()
 	_top.queue_redraw()
@@ -254,7 +274,20 @@ const CHIN: Array[Vector2] = [Vector2(612, 496), Vector2(660, 501), Vector2(710,
 func _draw_chin(h: Transform2D) -> void:
 	if _s.chin < 0.02:
 		return
-	var line := cat._smooth(PackedVector2Array(CHIN))
+	var line := cat._smooth(PackedVector2Array(_own.get("chin", CHIN)))
+	if not _own.is_empty():                                # 头图的下沿是淡掉的，后面是盆的时候要补满
+		var under := PackedVector2Array()
+		var full := PackedColorArray()
+		var rungs := PackedInt32Array()
+		for i in line.size():
+			var c := Color(cat.fill, _s.chin * smoothstep(line[0].x, line[0].x + 60.0, line[i].x) * (1.0 - smoothstep(line[-1].x - 25.0, line[-1].x, line[i].x)))          # 两边是腮毛，不盖
+			for up in [0.0, 30.0, 60.0]:
+				under.append(h * (line[i] - Vector2(0, up)))
+				full.append(Color(c, c.a if up < 60.0 else 0.0))
+			if i > 0:
+				var q := i * 3
+				rungs.append_array([q - 3, q - 2, q, q - 2, q + 1, q, q - 2, q - 1, q + 1, q - 1, q + 2, q + 1])
+		RenderingServer.canvas_item_add_triangle_array(_head.get_canvas_item(), rungs, under, full)
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
@@ -276,6 +309,8 @@ func _draw_chin(h: Transform2D) -> void:
 const HOLE := Vector2(665, 731)         # 盆口的中心
 const HOLE_R := Vector2(200, 64)
 func _draw_shade() -> void:
+	if not _own.is_empty() and _s.body > 0.02:
+		_draw_rim()
 	if _s.body < 0.02 or _s.deep < 0.02:
 		return
 	var pts := PackedVector2Array()
@@ -289,13 +324,26 @@ func _draw_shade() -> void:
 		var edge := HOLE + Vector2(cos(a), sin(a)) * HOLE_R
 		var up := 30.0 * pow(sin(a), 0.7) + 1.6 * sin(i * 0.9) + 1.1 * sin(i * 2.3)          # 下巴离盆边多高
 		for e in [[0.0, wall], [up - 3.5, wall], [up - 3.5, line], [up + 3.5, line], [up + 5.0, Color(clear, 0.35 * _s.deep * smoothstep(0.1, 0.5, sin(a)))], [up + 46.0 * sin(a), clear]]:
-			pts.append(edge - Vector2(0, maxf(0.0, e[0])))
+			pts.append(_put * (edge - Vector2(0, maxf(0.0, e[0]))))
 			cols.append(e[1])
 		if i < 80:
 			for j in 5:
 				var k := i * 6 + j
 				idx.append_array([k, k + 1, k + 6, k + 1, k + 7, k + 6])
 	RenderingServer.canvas_item_add_triangle_array(_shade.get_canvas_item(), idx, pts, cols)
+
+## 腮帮靠在盆的左沿上：盆前面那张图在这里是淡掉的，头盖过去时补一条毛毛的边
+const RIM: Array[Vector2] = [Vector2(433, 743), Vector2(443, 738), Vector2(459, 736), Vector2(474, 740)]
+func _draw_rim() -> void:
+	var h := _head_xf()
+	var low := -INF                                        # 下巴的线在盆沿那里有多低
+	for p in cat._smooth(PackedVector2Array(_own.chin)):
+		var q := _put.affine_inverse() * (h * p)
+		if absf(q.x - 455.0) < 8.0:
+			low = maxf(low, q.y)
+	var a := smoothstep(738.0, 752.0, low)
+	if a > 0.0:
+		_shade.draw_polyline(_put * cat._smooth(PackedVector2Array(RIM)), Color(Color("cf9c70"), a), 6.0, true)
 
 func _draw_top() -> void:
 	for b in _s.bits:
