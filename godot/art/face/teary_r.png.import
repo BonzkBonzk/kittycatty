@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/teary_r.png-10608cf4c4228c04f893e6a31722d538.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

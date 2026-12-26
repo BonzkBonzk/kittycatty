@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sand2.png-d1feec4f1c2bf3b4a4b57a901c4123ce.ct
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.92
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

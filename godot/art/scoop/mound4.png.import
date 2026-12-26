@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/mound4.png-f3d5343af0853f62cd8dab222bfc7f03.c
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.92
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
