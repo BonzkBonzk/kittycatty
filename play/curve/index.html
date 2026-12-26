@@ -220,13 +220,13 @@ const engine = new Engine(GODOT_CONFIG);
 <style>#bodies{position:fixed;left:0;right:0;top:calc(14px + env(safe-area-inset-top));display:flex;gap:8px;justify-content:center;padding:0 10px;z-index:9}
 #bodies button{font:16px -apple-system,sans-serif;padding:10px 13px;border:0;border-radius:20px;background:#fff;color:#7a4a22;box-shadow:0 1px 4px #0002;touch-action:manipulation}
 #bodies button.on{background:#d9772b;color:#fff}
-#acts{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 10px;z-index:9}
+#acts{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px 10px;z-index:9;max-height:31vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #acts button{font:16px -apple-system,sans-serif;padding:11px 15px;border:0;border-radius:20px;background:#fff;color:#7a4a22;box-shadow:0 1px 4px #0002;touch-action:manipulation}
 #acts button.on{background:#d9772b;color:#fff}</style>
 <script>
 // one button per independent action (godot/cat_actions/)
 [['all','全部连着'],['sleep','累了去睡觉'],['doze','打瞌睡'],['stand_up','站起来'],['stretch','伸懒腰'],['walk','走路'],['run','跑步'],['walk_tired','累累走'],['sleep_curl','蜷着睡'],['sleep_paws','搁爪睡'],['sleep_flat','趴平睡'],['sleep_side','侧躺睡'],['sleep_belly','肚子朝天'],['sit','坐着'],['idle','站着'],['eat','吃饭（平常）'],['eat_hungry','吃饭（很饿）'],['pet','被摸头（手指在头上滑）'],['sniff','闻你的手（信你）'],['sniff_shy','闻你的手（还不熟）'],['hide','躲起来（探头时点它）'],['back_off','退后躲开'],['wash','洗澡被擦'],['shake_off','甩水'],['litter','上猫砂盆']].forEach(function(a){
-	var b=document.createElement('button');b.textContent=a[1];b.dataset.a=a[0];if(a[0]==='all')b.className='on';if(/^(sniff|hide|back_off|wash|shake_off|litter)/.test(a[0]))b.style.display='none';
+	var b=document.createElement('button');b.textContent=a[1];b.dataset.a=a[0];if(a[0]==='all')b.className='on';if(/^(sniff|hide|back_off|wash|shake_off|litter)/.test(a[0])){b.style.display='none';b.style.order=-1}
 	b.onclick=function(){if(!window.catPlay)return;window.catPlay(a[0]);document.querySelectorAll('#acts button').forEach(function(x){x.className=x===b?'on':''})};
 	document.getElementById('acts').appendChild(b)});
 // 换猫（godot/curve_test.gd 的 show_body）。跑步、另外四种睡姿只有中猫有图，吃饭和被摸头只有中猫和小猫有，换别的猫就先收起来
