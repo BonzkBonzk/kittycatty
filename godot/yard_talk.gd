@@ -263,7 +263,7 @@ func _draw_credits() -> void:
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(22)
 	var c := Vector2(wide / 2.0, tall * 0.42 + 8.0 * (1.0 - credits_a))
-	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 208)))
+	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 233)))
 	ScoopKit.text(self, "制作名单", c + Vector2(0, -74), 20, Color(ScoopKit.INK, credits_a), true)
 	for i in YardMusic.CREDITS.size():
 		var y := -34.0 + i * 25.0
