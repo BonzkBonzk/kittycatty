@@ -30,6 +30,7 @@ var turning := 0.0
 var bed := ""                     # 正累累地走去睡觉：到了以后用哪种睡姿
 var hide_in := {}                 # the thing it sits behind
 var hide_at := ""                # 指定躲哪一种，"tree" 或 "bush"（测试版的按钮）；"" = 它自己选
+var hold := false                # 玩家在搬东西：不做作息的事，坐着看
 var finding := false             # 刚被找到，正走出来跟你打招呼
 var hid := 0.0                   # 躲好多久了
 var called := false               # 有饭吃了：睡着也起来，不等睡够
@@ -225,6 +226,9 @@ func _think(d: float) -> void:
 
 func _new_plan() -> void:
 	called = false
+	if hold:
+		plan.assign(["wait 1"] if player.now == "sit" else ["seat", "wait 1"])
+		return
 	if yard.food.waiting():                      # 盆里有还没吃的
 		feed(yard.food.hungry())
 		return
@@ -292,7 +296,7 @@ func appear() -> void:
 
 func _routine(d: float) -> void:
 	_ask -= d
-	if not by_clock or _ask > 0.0 or petting() or finding or yard.focus == "cat":
+	if not by_clock or _ask > 0.0 or petting() or finding or hold or yard.focus == "cat":
 		return
 	_ask = 0.5
 	player.drowsy = CatRoutine.drowsy(id)
@@ -424,6 +428,21 @@ func feed(how: float) -> void:
 		way = []
 		if player.now == "doze":
 			player.poke()
+
+## 玩家要搬东西：躲着的走出来，坐着看。睡着的不吵它
+func stay() -> void:
+	hold = true
+	finding = false
+	if player.act is LieAction or player.now == "doze" or bed != "":
+		return
+	_tries = 0
+	plan = ["pet_out", "seat"]
+	_drop()
+
+## 东西放到它站的地方：起来走开几步
+func step_aside() -> void:
+	if not (player.act is LieAction or player.now == "doze"):
+		plan = ["up", "stroll", "seat"]
 
 ## 点了它：停下来、坐好，让人摸。睡着的会醒，躲在东西后面的会走出来
 func come_pet() -> void:

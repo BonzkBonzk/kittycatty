@@ -8,6 +8,8 @@ for s in 1 2 3 4; do (YARD_SEED=$s godot4 --headless --path godot --script res:/
 # 小店的东西全部摆出来再走一遍，和小店本身的检查
 for s in 5 6 7; do (YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done
 (godot4 --headless --path godot --script res://tools/check_hide.gd --fixed-fps 30 >"$T/hide.log" 2>&1 || touch "$T/fail") &
+(YARD_MOVED=1 YARD_FULL=1 YARD_SEED=8 godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/8.log" 2>&1 || touch "$T/fail") &
+(godot4 --headless --path godot --script res://tools/check_move.gd --fixed-fps 30 >"$T/move.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_sky.gd >"$T/sky.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_talk.gd >"$T/talk.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_shop.gd --fixed-fps 60 >"$T/shop.log" 2>&1 || touch "$T/fail") & wait

@@ -102,6 +102,11 @@ func _buttons() -> Dictionary:
 	var out := {}
 	if yard.scoop.state != "":
 		return out
+	if yard.mover.on:
+		if yard.mover.held.is_empty():
+			out.move_reset = Rect2(wide / 2.0 - 150, tall - low - 52, 168, 44)
+			out.move_done = Rect2(wide / 2.0 + 30, tall - low - 52, 120, 44)
+		return out
 	out.music = _music_rect()
 	if yard.near == 0.0:
 		out.credits = _credits_rect()
@@ -157,6 +162,8 @@ func tap(p: Vector2) -> bool:
 		"credits":
 			play("tap")
 			credits = true
+		"move_done": yard.mover.stop()
+		"move_reset": yard.mover.reset()
 		"no", "back":
 			play("tap")
 			yard.go_close("")
@@ -185,7 +192,7 @@ func _fill(sure: bool) -> void:
 ## 现在冒着哪几个小聊天框
 func _bubbles() -> Array[String]:
 	var out: Array[String] = []
-	if yard.near >= 0.3 or yard.goal > 0.0 or yard.scoop.state != "" or card == "poop":
+	if yard.near >= 0.3 or yard.goal > 0.0 or yard.scoop.state != "" or card == "poop" or yard.mover.on:
 		return out
 	for w: String in _has:
 		if _has[w]:
@@ -236,6 +243,11 @@ func _draw() -> void:
 			draw_set_transform_matrix(at * q[1])
 			draw_texture(q[0], Vector2.ZERO, Color(1, 1, 1, a))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if yard.mover.on:
+		var b := _buttons()
+		if b.has("move_done"):
+			_button("chip", b.move_reset, "真的全部放回？" if yard.mover.sure > 0.0 else "全部放回原位", _down == "move_reset")
+			_button("chip_on", b.move_done, "完成", _down == "move_done")
 	if card_a > 0.0 and card != "":
 		_draw_card()
 	if yard.near > 0.6 and yard.goal == 1.0 and yard.focus != "shop":

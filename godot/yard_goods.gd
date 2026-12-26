@@ -75,7 +75,8 @@ func put(id: String, fresh := false) -> void:
 		return
 	if not SPOTS.has(id):
 		return
-	var foot := Vector2(SPOTS[id][0], SPOTS[id][1])
+	var home := Vector2(SPOTS[id][0], SPOTS[id][1])
+	var foot: Vector2 = home if id == "goldfish" else yard.mover.spot(id, home)
 	var it := {}
 	if id == "goldfish":
 		var nodes: Array[Node2D] = []
@@ -87,7 +88,9 @@ func put(id: String, fresh := false) -> void:
 		it = {"kind": id, "foot": foot, "flip": false, "data": {"layer": "ground"}, "nodes": nodes}
 		yard.items.append(it)
 	elif kinds.has(id):
-		it = yard._place({"kind": id, "x": foot.x, "y": foot.y}, _data(id), DIR)
+		it = yard._place({"kind": id, "x": foot.x, "y": foot.y, "name": id, "home": home}, _data(id), DIR)
+		if fresh:
+			yard.mover.room_for(it)
 		yard.ground.move_child(yard.touch, -1)          # 水纹、咚都在新东西上面
 		_extra(id, it)
 	else:

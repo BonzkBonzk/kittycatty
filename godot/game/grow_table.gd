@@ -110,7 +110,6 @@ const BOX_PRICE: Array[int] = [0, 0, 300, 600, 1000]
 static var LIST: Array[Dictionary] = [
 	{"id": "box1", "name": "旧纸箱", "at": 2, "kind": "box", "ready": true},
 	{"id": "crate", "name": "水果木箱", "at": 2, "kind": "deco", "price": 80, "act": true, "ready": true, "say": "猫会躲在后面，露出半只", "note": "水果吃完了，箱子归猫猫了"},
-	{"id": "arrange", "name": "布置庭院", "at": 4, "kind": "way", "ready": false},
 	{"id": "pinwheel", "name": "小风车", "at": 4, "kind": "deco", "price": 80, "ready": true, "say": "点一下就会转", "note": "风来了，它就转呀转"},
 	{"id": "litter1", "name": "普通砂", "at": 6, "kind": "litter", "ready": true},
 	{"id": "cushion", "name": "软坐垫", "at": 6, "kind": "deco", "price": 500, "act": true, "ready": true, "say": "猫会在上面打瞌睡", "note": "软绵绵的，坐下去就不想起来"},
@@ -144,6 +143,7 @@ static var LIST: Array[Dictionary] = [
 	{"id": "bridge", "name": "小拱桥", "at": 74, "kind": "deco", "price": 500, "ready": false, "say": "猫会走过去", "note": "过了桥，就是池塘的另一边"},
 	# 一开始就能玩的
 	{"id": "hide_seek", "name": "躲猫猫", "at": 0, "kind": "way", "ready": true},
+	{"id": "arrange", "name": "移东西", "at": 0, "kind": "way", "ready": true},          # 点园艺小铲子
 	# 只换样子的（skin）：不锁等级
 	{"id": "bowl", "name": "新花色饭碗", "at": 0, "kind": "deco", "skin": true, "price": 450, "ready": true, "say": "换个样子吃饭", "note": "换了新碗，饭好像更香了"},
 	{"id": "wand", "name": "新款逗猫棒", "at": 0, "kind": "deco", "skin": true, "price": 900, "act": true, "ready": false, "say": "尾端是一条小鱼", "note": "换个样子，又是全新的猎物"},
