@@ -74,13 +74,13 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 		# ---- 缩回去，小嘴抿住，先看别的地方，再偷偷看你一眼 ----
 		var shy := ss(_then - 0.15, _then + 0.25, t) * calm
 		var peek := ss(_then + 0.95, _then + 1.1, t)
-		o.lean -= 0.022 * shy
-		o.head_off += Vector2(-13, 14) * shy
+		o.lean -= 0.018 * shy
+		o.head_off += Vector2(-13, 5) * shy
 		o.head_rot -= 0.05 * shy
-		o.chest_y += 5.0 * shy
+		o.chest_y += 2.0 * shy
 		var dip := hump(_then + 1.0, _then + 1.5, t)       # 一对上眼，又缩一下
 		o.face.at += lerp(Vector2(-15, 6), Vector2(1, 2), peek) * shy
-		o.head_off += Vector2(-3, 5) * dip
+		o.head_off += Vector2(-3, 3) * dip
 		o.head_rot += (0.045 * peek - 0.03 * dip) * shy
 		o.face.worry = 0.75 * shy
 		o.face.blush = 0.55 + 0.35 * shy

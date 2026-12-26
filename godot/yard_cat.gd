@@ -360,11 +360,11 @@ func _drop() -> void:
 			var near_ := position + Vector2(14.0 * face, 0)
 			var on: Array[Vector2] = []
 			var from := position
-			if _covered(near_):                 # 正走过树后面：照原路走，一走出来就躺；整条路都被挡住就走到底
+			if _covered(near_) or _covered(near_ + Vector2(40.0 * face, 0)):                 # 正走过树后面：照原路走，一走出来就躺；整条路都被挡住就走到底
 				for p in way:
 					var leg := p - from
 					var far := 14.0
-					while far < leg.length() and _covered(from + leg.normalized() * far):
+					while far < leg.length() and (_covered(from + leg.normalized() * far) or _covered(from + leg.normalized() * (far + 40.0))):          # 躺下还会往前一点
 						far += 10.0
 					if far < leg.length():
 						on.append(from + leg.limit_length(minf(far + 14.0, leg.length())))
