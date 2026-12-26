@@ -17,6 +17,7 @@
 - `index.html` + `assets/cats/`：旧的纯网页版（第②阶段第一版：领养、饱肚、好感、撸猫、喂食，存 localStorage）。网址 https://bonzkbonzk.github.io/kittycatty/ 。动画不再在这里做；Godot 版做好后再决定怎么合并。
 - `tools/art/`：处理图片的小工具（C#，例如 HistMatch、FillMatch、Fit、Legs）。
 - `.claude/skills/`：项目 skill（cat-anim-check 逐帧检查等）；`.claude/settings.json`：给我看图、用 Canva 画图前自动提醒检查清单。
+- `ACTION_NOTES.md`：还没做的 30 个动作怎么动；做动作前先读那一个。
 - `ART_IDS.md`：所有 Canva 图的编号和 Drive 备份位置。
 - `old/`：不再用但不删的东西（测试页、草稿图、spine-test、ludo_keys、seethrough）。git 也有历史。
 - 原图母档在仓库外：`D:\Kitty\art_masters\`，定版图另存 Google Drive「KittyCatty 素材」。
