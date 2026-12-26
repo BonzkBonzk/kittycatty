@@ -7,9 +7,10 @@
 ## 现在的状态
 最后更新 2026-12-27 02:00（马来西亚时间）：**庭院、喂食、铲屎、摸猫、作息已合成一个游戏（中猫），在 play/yard/**，已换成加长、中央有大树的庭院。**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版。**
 - https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走、跑、站、5 种睡姿、打瞌睡（`main.gd`）。
-- https://bonzkbonzk.github.io/kittycatty/play/curve/ ：换猫、单独看动作。
+- play/curve/ ：换猫、单独看动作。
 - https://bonzkbonzk.github.io/kittycatty/play/yard/ ：庭院（第②阶段主画面）。
-- https://bonzkbonzk.github.io/kittycatty/play/scoop/ ：铲屎样片。
+- play/yard-test/ ：庭院测试版，可调时间和状态，存档分开。
+- play/scoop/ ：铲屎样片。
 
 - **所有网页只有一套动作**（我说的，12-25）：`cat_player.gd` 用名字播。睡姿 = `cat_actions/lie.gd` + `cat_sleep.gd`（放图） ；跑步 = `run.gd` + `cat_run.gd`。四只只有蜷着睡（BODY 的 `bed`），小猫还能吃饭、被摸头；先问 `player.can(名字)`。
 - 打瞌睡：**一直睡、冒 ZZZ，碰到才惊醒，冒「？」、左右看、再看你**（我说的，12-25）。没人碰睡 20 秒自己醒。**睡觉是另一回事**：累累地走过去（`walk_tired`，流口水），到了不伸懒腰、直接换成睡姿，一次只有一种睡姿（我说的，12-25）。
