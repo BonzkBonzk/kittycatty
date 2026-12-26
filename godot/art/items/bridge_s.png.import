@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da75ykiis03mg"
-path="res://.godot/imported/heart_off.png-493f21ba5b8941ab70c5f86a9099fdb8.ctex"
+uid="uid://bvexr2ifmdcq8"
+path="res://.godot/imported/bridge_s.png-68f6aff6e579071291be2eca0039578f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/shop/heart_off.png"
-dest_files=["res://.godot/imported/heart_off.png-493f21ba5b8941ab70c5f86a9099fdb8.ctex"]
+source_file="res://art/items/bridge_s.png"
+dest_files=["res://.godot/imported/bridge_s.png-68f6aff6e579071291be2eca0039578f.ctex"]
 
 [params]
 

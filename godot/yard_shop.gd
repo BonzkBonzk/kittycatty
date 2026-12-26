@@ -15,8 +15,8 @@ const SOFT := Color("a57f61")
 const TABS := [["cat", "猫会用"], ["look", "摆设"], ["plant", "植物"], ["wear", "戴的"], ["cloth", "衣服"], ["place", "庭院"]]
 const CARD := Vector2(120, 176)
 const STEP := Vector2(127, 185)
-const SPOT := Vector2(1800, 262)          # 棚子的脚在庭院哪里：围栏后面，第一屏的右边外面
-const TOP := 312.0                        # 面板从哪里开始，上面留给棚子
+const SPOT := Vector2(1765, 262)          # 棚子的脚在庭院哪里：围栏后面，第一屏的右边只露出一点点
+const TOP := 272.0                        # 面板从哪里开始，上面留给棚子
 
 static var _tex := {}
 static var _at := {}
@@ -87,7 +87,7 @@ func open() -> void:
 		tab = _tabs()[0][0] if not _tabs().is_empty() else "cat"
 	for it: Dictionary in YardGrow.shop():
 		YardGrow.saw(it.id)
-	yard.go_close("shop", SPOT + Vector2(0, 120), 1.75)
+	yard.go_close("shop", SPOT + Vector2(0, 120), 1.45)
 
 func close() -> void:
 	on = false
@@ -102,7 +102,10 @@ static func tab_of(it: Dictionary) -> String:
 		return "place"
 	if it.get("act", false):
 		return "cat"
-	return "plant" if int(it.at) == 0 else "look"
+	return "plant" if int(it.at) == 0 and _plants() >= 4 else "look"          # 植物还很少的时候跟摆设放一起，不要空空一页
+
+static func _plants() -> int:
+	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.kind == "deco" and int(it.at) == 0 and not it.has("on") and YardGrow._ready(it)).size()
 
 ## 图做好了的都摆出来：能买的在前面，还没到等级的在后面，一格一格看得到以后会有什么
 static func goods(t := "") -> Array:
@@ -152,7 +155,6 @@ func _buttons() -> Dictionary:
 		var y := p.end.y - 66
 		var why := YardGrow.why_not(pick)
 		if why == "" or why == "coins":
-			out.want = Rect2(p.position.x + 338, p.position.y + 82, 44, 44)
 			out.go = Rect2(p.position.x + 20, y, 236, 48)
 			out.back = Rect2(p.position.x + 270, y, 116, 48)
 		else:
@@ -216,9 +218,6 @@ func _press(b: String) -> void:
 		"back":
 			yard.talk.play("tap")
 			pick = ""
-		"want":
-			yard.talk.play("tap")
-			YardGrow.aim("" if _wanted(pick) else pick)
 		"go":
 			if YardGrow.why_not(pick) == "coins":
 				yard.talk.play("tap")
@@ -302,6 +301,8 @@ static func parts(id: String) -> Array:
 		_kinds = _json(ITEMS + "kinds.json")
 	if id == "goldfish":
 		return [[DIR + "water", at("water")], [ITEMS + "goldfish1", Vector2(-38, -20) + _v(_kinds.goldfish1.at)], [ITEMS + "goldfish2", Vector2(40, 10) + _v(_kinds.goldfish2.at)]]
+	if id == "bowl":
+		return [[ITEMS + "bowl_mint", -tex(ITEMS + "bowl_mint").get_size() / PX / 2.0]]
 	var k: Dictionary = _kinds.get(id, {})
 	if k.is_empty():
 		return []
@@ -311,6 +312,8 @@ static func parts(id: String) -> Array:
 			out.append([ITEMS + id + x, _v(k["at" + x])])
 	if id == "pinwheel":
 		out.append([ITEMS + "pinwheel_wheel", _v(k.pivot) + _v(_kinds.pinwheel_wheel.at)])
+	elif id == "chime":
+		out.append([ITEMS + "chime_bell", _v(k.pivot) + _v(_kinds.chime_bell.at)])
 	return out
 
 static func _v(x: Array) -> Vector2:
@@ -350,7 +353,9 @@ func _draw_list() -> void:
 		var want := _wanted(it.id)
 		_pic(_list, DIR + ("card_off" if locked else "card_want" if want else "card"), Vector2(c, p.y), at("card_off" if locked else "card_want" if want else "card"))
 		var up := 3.0 if _down == "item " + it.id else 0.0
-		draw_item(_list, it.id, Rect2(p + Vector2(12, 16 + up), Vector2(96, 86)), 1.0, Color(1, 1, 1, 0.42 if locked else 1.0))
+		draw_item(_list, it.id, Rect2(p + Vector2(12, 16 + up), Vector2(96, 86)), 1.0)
+		if locked:                                       # 盖一层纸色变淡；直接调透明会看穿前后两层
+			_list.draw_rect(Rect2(p + Vector2(7, 8), Vector2(106, 100)), Color(Color("f6efdf"), 0.45))
 		ScoopKit.text(_list, it.name, Vector2(c, p.y + 124), 18, Color(INK, 0.75) if locked else INK, true)
 		if have:
 			ScoopKit.text(_list, "在庭院里了", Vector2(c, p.y + 150), 15, SOFT, true)
@@ -359,7 +364,15 @@ func _draw_list() -> void:
 		else:
 			_coins(_list, GrowTable.price(it), Vector2(c, p.y + 150), 18)
 		if want:
-			_pic(_list, DIR + "heart", p + Vector2(CARD.x - 17, 18), at("heart"))
+			_pic(_list, DIR + "heart", p + Vector2(CARD.x - 21, 20), at("heart"))
+
+	for q in [[0.0, 1.0], [_box.size.y, -1.0]]:          # 上下边淡出，不会像被剪断
+		var y: float = q[0]
+		var w := _box.size.x
+		var c0 := Color("fffaf0")
+		var c1 := Color(c0, 0.0)
+		if (roll > 0.0) if y == 0.0 else (roll < _longest()):
+			_list.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(w, y), Vector2(w, y + 22.0 * q[1]), Vector2(0, y + 22.0 * q[1])]), PackedColorArray([c0, c0, c1, c1]))
 
 func _draw() -> void:
 	_paper(self, "panel", _panel(), Vector2(406, 580))
@@ -425,12 +438,14 @@ func _draw_one() -> void:
 	var why := YardGrow.why_not(pick)
 	var c := p.position.x + 203.0
 	ScoopKit.text(self, it.name, Vector2(c, p.position.y + 37), 24, INK, true)
-	var high := minf(264.0, p.size.y - 316.0)
+	var high := minf(300.0, p.size.y - 306.0)
 	var pic := Rect2(p.position.x + 16, p.position.y + 72, 374, high)
 	_paper(self, "big", pic, Vector2(374, 264))
 	var hop := 14.0 * absf(sin(_happy * TAU)) * _happy
-	draw_item(self, pick, Rect2(pic.position + Vector2(52, 30 - hop), Vector2(270, high - 60)), 1.35, Color(1, 1, 1, 0.5 if why == "locked" else 1.0))
-	var y := pic.end.y
+	draw_item(self, pick, Rect2(pic.position + Vector2(38, 30 - hop), Vector2(298, high - 60)), 1.6)
+	if why == "locked":
+		draw_rect(pic.grow(-14), Color(Color("e6e9c0"), 0.4))
+	var y := pic.end.y + maxf(0.0, (p.size.y - 306.0 - high) / 2.0)
 	ScoopKit.text(self, it.note, Vector2(c, y + 32), 18, INK, true)
 	var b := _buttons()
 	if why == "have":
@@ -440,13 +455,14 @@ func _draw_one() -> void:
 		ScoopKit.text(self, "庭院 %d 级会有，现在 %d 级" % [it.at, YardGrow.level()], Vector2(c, y + 108), 17, SOFT, true)
 	else:
 		var want := _wanted(pick)
-		_pic(self, DIR + ("heart" if want else "heart_off"), b.want.get_center(), at("heart" if want else "heart_off"), 1.35)
+		if want:
+			_pic(self, DIR + "heart", pic.position + Vector2(346, 30), at("heart"), 1.35)
 		_coins(self, GrowTable.price(it), Vector2(c, y + 74), 24)
 		if why == "coins":
 			_bar(Rect2(c - 120, y + 96, 240, 12), float(GameSave.d.coins) / GrowTable.price(it))
 			ScoopKit.text(self, "还差 %d 金币" % YardGrow.short(pick), Vector2(c, y + 126), 17, SOFT, true)
-			_chip("go", b.go, "已经标成想要" if want else "标成想要", 20, _down == "go")
+			_chip("chip" if want else "go", b.go, "先不想要了" if want else "标成想要", 20, _down == "go")
 		else:
-			ScoopKit.text(self, "金币够了，可以带它回家", Vector2(c, y + 108), 17, SOFT, true)
+			ScoopKit.text(self, "存够了！可以带它回家了", Vector2(c, y + 108), 17, SOFT, true)
 			_chip("go", b.go, "带回家", 21, _down == "go")
 	_chip("chip", b.back, "再看看", 18, _down == "back")

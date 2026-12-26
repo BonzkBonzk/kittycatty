@@ -6,8 +6,8 @@ import os,sys
 import art
 from art import *
 C=art.C;PAPER='#fffaf0';INK='#cf9d78'
-def rect(w,h,r,fill,shade=None,y0=0,col=None,lw=1.7):
-    """左上角在 (-w/2, y0) 的圆角纸片"""
+def rect(w,h,r,fill,shade=None,y0=-300,col=None,lw=1.7):
+    """左上角在 (-w/2, y0) 的圆角纸片（图纸下半边不够高，所以往上画，存好以后 kinds.json 里再搬回原点）"""
     a=w/K/2;b=h/K;t=y0/K
     P=poly([(-a,t),(a,t),(a,t+b),(-a,t+b)],r/K);s=f'<polygon points="{f(P+[0,2.4])}" fill="#a0784f" opacity=.2 style="filter:blur(2.4px)"/>'
     old=C['line'];C['line']=col or INK;s+=shape(P,fill,shade,(-3,-4),lw,3,.7);C['line']=old
@@ -45,8 +45,13 @@ art.S={
  'strip':(lambda:rect(374,66,22,'#fdf0df',C['cream2']),None,{}),
  'round':(lambda:rect(42,42,21,PAPER),None,{}),
  'heart':(lambda:heart(1,'#ee9f90','#dd8172'),None,{}),
- 'heart_off':(lambda:heart(1,PAPER,None),None,{}),
+
  'water':(water,None,{}),
 }
 art.OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/art/shop')
 if __name__=='__main__':sys.argv[1:]=[a for a in sys.argv[1:] if a in art.S] or list(art.S);art.main()
+if __name__=='__main__':
+    p=f'{art.OUT}/kinds.json';k=json.load(open(p))
+    for n in sys.argv[1:]:
+        if n not in('stall','heart','heart_off','water'):k[n]['at'][1]=round(k[n]['at'][1]+(500 if n=='panel' else 300),2)
+    json.dump(k,open(p,'w'),ensure_ascii=False,indent=1)
