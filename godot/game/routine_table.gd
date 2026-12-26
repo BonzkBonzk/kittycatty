@@ -50,7 +50,7 @@ const LIVELY: Array[float] = [6.5, 18.5]    # 最有精神的两段的中间，�
 # ---- 动作 ----
 ## 地方 → 庭院里的物品（yard_layout.json 的 kind）。空的 = 不是物品：near 画面前面的草地，far 后面远一点
 const SPOTS := {
-	"food": ["food"], "box": ["litter"], "pond": ["pond"], "tree": ["tree"], "flowers": ["flowerbed"], "fence": ["fence"],
+	"food": ["food"], "box": ["litter"], "pond": ["pond"], "tree": ["tree"], "flowers": ["flowerbed", "daisy_pink"], "fence": ["fence"],
 	"hide": ["bush1", "bush3", "bush4", "bush5", "laundry"], "near": [], "far": []}
 
 ## id 名字；do = 照顺序播 cat_player.gd 的哪些动作（站起、坐下由画面自己补）；at = 可以在哪里做，空的 = 不用走开
