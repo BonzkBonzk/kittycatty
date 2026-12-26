@@ -5,10 +5,11 @@
 **开工前先看 [APPROVED.md](APPROVED.md)**（认可版本表：每样东西我认可哪一版、源文件、谁在用）。要改表上的共用东西，先通知协调者；我说了新的话就更新它。
 
 ## 现在的状态
-最后更新 2026-12-26 10:40（马来西亚时间）：**在把庭院、喂食、铲屎、摸猫合成一个游戏（第一版，用中猫），直接更新 play/yard/**。喂食、铲屎、摸猫、小动作、作息都接好了，旧档清了，剩压缩图（要我先看过）。**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版。**
+最后更新 2026-12-26 15:50（马来西亚时间）：**庭院、喂食、铲屎、摸猫、作息已合成一个游戏（中猫），在 play/yard/**。压缩图我说可以（原图要留备份），在换。**新画风 + 新脸已接进网页，我说「先暂定」= 可以往下走，不是定版。**
 - https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走、跑、站、5 种睡姿、打瞌睡（`main.gd`）。
 - https://bonzkbonzk.github.io/kittycatty/play/curve/ ：可以换猫、单独看每个动作。
 - https://bonzkbonzk.github.io/kittycatty/play/yard/ ：庭院（第②阶段主画面）。
+- 同上 play/yard-long/ ：加长、减大件的试玩版（存档分开），等我试。
 - https://bonzkbonzk.github.io/kittycatty/play/scoop/ ：铲屎样片。
 
 - **所有网页只有一套动作**（我说的，12-25）：`cat_player.gd` 用名字播。睡姿 = `cat_actions/lie.gd` + `cat_sleep.gd`（放图） ；跑步 = `run.gd` + `cat_run.gd`。四只只有蜷着睡（BODY 的 `bed`），先问 `player.can(名字)`。

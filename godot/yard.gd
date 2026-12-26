@@ -1,15 +1,15 @@
 extends Node2D
-## 庭院：一条长长的院子（1960 x 932 点，手机画面 430 x 932），手指左右滑着看。
+## 庭院：一条长长的院子（1960 x 932 点，手机画面 430 x 932；试玩的加长版 2940 点，见 yard_layout_long.json），手指左右滑着看。
 ## 每件东西 = 一张图 + 一份资料：东西长什么样在 art/yard/kinds.json（tools/yard/art.py 生成），摆在哪里在 yard_layout.json。
 ## 镜头：平时看整个庭院；点了会影响养成的东西（饭盆……）整个镜头推近（near），普通的东西镜头不动。
 ## 谁盖住谁由脚底线决定（y 越大越前面），所以以后玩家移动东西，前后会自己对。
 
-const SIZE := Vector2(1960, 932)
 const PX := 2.5                  # the pictures have 2.5 pixels per yard point
-const START_X := 915.0           # what the opening screen looks at
-const GLIDE := 2.6               # how fast a swipe dies out: speed * e^(-GLIDE * t)
-const TOP_SPEED := 5200.0
+const GLIDE := 3.4               # how fast a swipe dies out: speed * e^(-GLIDE * t)
+const TOP_SPEED := 2600.0        # 用力一划大约滑两个画面，不会一下就到边
 
+var size := Vector2(1960, 932)
+var rest := 0.0                  # the camera comes to rest this far inside the ends; a finger can pull it out this far
 var kinds := {}
 var items: Array[Dictionary] = []
 var world := Node2D.new()
@@ -31,7 +31,7 @@ var aim := Vector2.ZERO
 var close := 2.0                 # how much bigger things are when close
 var focus := ""                  # what it is close to
 var zoom := 1.0
-var look_x := START_X
+var look_x := 915.0             # what the opening screen looks at
 var speed := 0.0                 # yard points per second
 var clock := 0.0
 var _drag := false
@@ -48,16 +48,23 @@ func _ready() -> void:
 	stand.y_sort_enabled = true
 	for n in [ground, shadows, stand]:
 		world.add_child(n)
-	var lawn := Sprite2D.new()
-	lawn.texture = load("res://art/yard/ground.png")
-	lawn.centered = false
-	ground.add_child(lawn)
+	var plan := _json("res://yard_layout_long.json" if is_long() else "res://yard_layout.json")
+	_measure(plan)
+	for i in ceili(size.x / 1960.0):                   # the lawn picture, every second one mirrored so that the ends meet
+		var lawn := Sprite2D.new()
+		lawn.texture = load("res://art/yard/ground.png")
+		lawn.centered = false
+		lawn.flip_h = i % 2 == 1
+		lawn.position.x = 1959.0 * i
+		ground.add_child(lawn)
 	kinds = _json("res://art/yard/kinds.json")
-	for it in _json("res://yard_layout.json").get("items", []):
-		if it.get("kind", "") == "fence":          # everything behind the fence is paler: far away and quiet
+	var pale := false
+	for it in plan.get("items", []):
+		if it.get("kind", "") == "fence" and not pale:          # everything behind the fence is paler: far away and quiet
+			pale = true
 			var haze := ColorRect.new()
 			haze.color = Color(0.89, 0.915, 0.75, 0.42)
-			haze.size = Vector2(SIZE.x, 274)
+			haze.size = Vector2(size.x, 274)
 			haze.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ground.add_child(haze)
 		if kinds.has(it.get("kind", "")):          # an unknown thing is skipped, it must not break the yard
@@ -89,12 +96,28 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
+## 加长版（play/yard-long/ 试玩用）：同一套程式，换一份摆放，存档也分开
+static func is_long() -> bool:
+	return OS.has_feature("long") or OS.get_environment("YARD_LONG") != ""
+
+func _measure(plan: Dictionary) -> void:
+	size.x = plan.get("long", 1960.0)
+	rest = plan.get("rest", 0.0)
+	look_x = plan.get("start", 915.0)
+	YardCat.ROOM = Rect2(100 + rest, 335, size.x - 200 - 2 * rest, 460)
+	var c: Array = plan.get("cat", [800, 950])
+	YardCat.HOME = Vector2(c[0], c[1])
+	var l: Array = plan.get("lawn", [1078, 560])
+	YardLitter.lawn = Vector2(l[0], l[1])
+
 func _json(path: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return d if d is Dictionary else {}
 
 ## the only save. A new player starts with one grown cat (the story that brings the first kitten comes later) and an empty bowl
 func _open_save() -> void:
+	if is_long():                                      # 试玩版不能动到正在玩的那一份
+		GameSave.key = "kittycatty_long"
 	if OS.get_environment("YARD_SAVE") != "":          # checks and recordings must not touch the real one
 		GameSave.key = OS.get_environment("YARD_SAVE")
 	if OS.get_environment("YARD_NOW") != "":
@@ -128,10 +151,11 @@ func _place(it: Dictionary) -> void:
 	var flat: bool = k.layer != "stand"
 	var nodes: Array[Node2D] = []
 	if k.has("at_s"):
-		_sprite(it.kind + "_s", k.at_s, foot, flip, 0.0, ground if flat else shadows)
+		_cut(_sprite(it.kind + "_s", k.at_s, foot, flip, 0.0, ground if flat else shadows), it)
 	if k.has("at_b"):
 		nodes.append(_sprite(it.kind + "_b", k.at_b, foot, flip, k.hide.y - 1.0, stand))
 	var n := _sprite(it.kind, k.at, foot, flip, 0.0, ground if flat else stand)
+	_cut(n, it)
 	if k.has("sway"):
 		var up := Vector2(0, k.pivot * 1.4)
 		n.position += up
@@ -140,6 +164,15 @@ func _place(it: Dictionary) -> void:
 		_sway.append({"node": n, "by": k.sway})
 	nodes.append(n)
 	items.append({"kind": it.kind, "foot": foot, "flip": flip, "data": k, "nodes": nodes})
+
+## "cut" = only these picture columns: two fences meet in the middle of a rail
+func _cut(n: Node2D, it: Dictionary) -> void:
+	if not it.has("cut"):
+		return
+	var s: Sprite2D = n.get_child(0)
+	s.region_enabled = true
+	s.region_rect = Rect2(it.cut[0], 0, it.cut[1] - it.cut[0], s.texture.get_height())
+	s.position.x += it.cut[0] / PX
 
 ## the node sits on the line that decides who is in front; the picture hangs on it
 func _sprite(name_: String, at: Array, foot: Vector2, flip: bool, line: float, to: Node2D) -> Node2D:
@@ -158,7 +191,7 @@ func _sprite(name_: String, at: Array, foot: Vector2, flip: bool, line: float, t
 
 func _fit() -> void:
 	var vs := get_viewport_rect().size
-	zoom = maxf(vs.y / SIZE.y, vs.x / SIZE.x)
+	zoom = maxf(vs.y / size.y, vs.x / size.x)
 	_look(look_x)
 	talk.fit(vs)
 	var k := maxf(minf(vs.x / 430.0, vs.y / 800.0), vs.y / 932.0)
@@ -166,24 +199,45 @@ func _fit() -> void:
 	scoop.top = ((talk.top + 22.0) * talk.unit - scoop.base.origin.y) / k - 22.0
 
 func _look(x: float) -> void:
-	var vs := get_viewport_rect().size / zoom
-	var half := vs.x / 2.0
-	look_x = clampf(x, half, SIZE.x - half)
+	var e := _ends()
+	look_x = clampf(x, e.x, e.y)
 	if look_x != x:
 		speed = 0.0                        # the edge
 	_frame()
 
+## how far left and right the camera may rest
+func _ends() -> Vector2:
+	var half := get_viewport_rect().size.x / zoom / 2.0
+	var r := minf(rest, maxf(0.0, size.x / 2.0 - half))
+	return Vector2(half + r, size.x - half - r)
+
+## the finger pulls the yard. Past the end it gives less and less, and never shows what is behind the yard
+func _pull(by: float) -> void:
+	var e := _ends()
+	var over := maxf(e.x - look_x, look_x - e.y)
+	if over > 0.0 and (by > 0.0) == (look_x > e.y):
+		by *= pow(1.0 - minf(over / maxf(rest, 1.0), 1.0), 2.0) * 0.5
+	elif over <= 0.0 and rest > 0.0:
+		var room := e.y - look_x if by > 0.0 else look_x - e.x
+		if absf(by) > room:
+			by = signf(by) * (room + minf((absf(by) - room) * 0.4, rest * 0.5))
+	look_x = clampf(look_x + by, e.x - _give(), e.y + _give())
+	_frame()
+
+func _give() -> float:
+	return _ends().x - get_viewport_rect().size.x / zoom / 2.0
+
 ## puts the whole picture where the camera wants it. On the way in and out one point stands still: a straight zoom, no swing
 func _frame() -> void:
 	var vs := get_viewport_rect().size
-	var from := -Vector2(look_x - vs.x / zoom / 2.0, (SIZE.y - vs.y / zoom) / 2.0) * zoom
+	var from := -Vector2(look_x - vs.x / zoom / 2.0, (size.y - vs.y / zoom) / 2.0) * zoom
 	var z := zoom * pow(close, smoothstep(0.0, 1.0, near))
 	world.scale = Vector2(z, z)
 	world.position = from
 	if near > 0.0:
 		var big := zoom * close
 		var to := vs * Vector2(0.5, 0.56) - aim * big
-		to = to.clamp(vs - SIZE * big, Vector2.ZERO)          # never past the edge of the yard
+		to = to.clamp(vs - size * big, Vector2.ZERO)          # never past the edge of the yard
 		world.position = from.lerp(to, (z - zoom) / (big - zoom))
 
 ## the camera goes close to a thing; "" = back to the whole yard
@@ -257,7 +311,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		pet.move(e.position)
 	if e is InputEventMouseMotion and _drag:
-		_look(look_x - e.relative.x / zoom)
+		_pull(-e.relative.x / zoom)
 		if _trail[-1].x == clock:
 			_trail.pop_back()                 # several moves within one frame count as one
 		_trail.append(Vector2(clock, e.position.x))
@@ -337,10 +391,15 @@ func _let_go() -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
-	if not _drag and speed != 0.0:
-		var half := get_viewport_rect().size.x / zoom / 2.0
-		var room := SIZE.x - half - look_x if speed > 0.0 else look_x - half
-		speed = signf(speed) * minf(absf(speed), room * 7.0 + 12.0)      # comes softly to rest at the edge
+	var home := clampf(look_x, _ends().x, _ends().y)
+	if not _drag and home != look_x:                                   # pulled past the end: it springs back
+		speed = 0.0
+		look_x = home if absf(home - look_x) < 0.3 else lerpf(look_x, home, 1.0 - exp(-9.0 * delta))
+		_frame()
+	elif not _drag and speed != 0.0:
+		var ends := _ends()
+		var room := maxf(0.0, ends.y - look_x if speed > 0.0 else look_x - ends.x)
+		speed = signf(speed) * minf(absf(speed), room * 4.5 + 12.0)      # comes softly to rest at the edge
 		var k := exp(-GLIDE * delta)
 		_look(look_x + speed * (1.0 - k) / GLIDE)
 		speed *= k

@@ -5,7 +5,7 @@ extends Node2D
 
 const FEET := Vector2(215, 845)         # 近景里，盆底中间在哪
 const SIZE := {"box": 0.27, "lawn": 0.4}
-const LAWN := Vector2(1078, 560)        # 草坪上的便便都在这附近（开场就看得到，离饭盆远，两个聊天框不会叠）
+static var lawn := Vector2(1078, 560)        # 草坪上的便便都在这附近（开场就看得到，离饭盆远，两个聊天框不会叠）
 var spot := {"box": Vector2.ZERO, "lawn": Vector2.ZERO}       # 近景的左上角在庭院的哪里
 var picked := {}                        # 点着的那一坨，跳一跳
 var green := 0.0                        # 草坪刚浇过
@@ -16,7 +16,7 @@ var _lawn := Node2D.new()
 func setup(at: Vector2, ground: Node2D) -> void:
 	position = at
 	spot.box = at - FEET * SIZE.box
-	spot.lawn = LAWN - (ScoopLayer.AREA.get_center()) * SIZE.lawn
+	spot.lawn = lawn - (ScoopLayer.AREA.get_center()) * SIZE.lawn
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_lawn.texture_filter = texture_filter
 	ground.add_child(_lawn)

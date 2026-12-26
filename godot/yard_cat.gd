@@ -8,7 +8,8 @@ const MID := 470.0               # in the cat drawing: middle of the standing ca
 const FLOOR := 872.0
 const SIT_BACK := 120.0 * SCALE  # a cat that sits down ends up this far behind the spot it stopped at
 const TEMPO := 1.6               # walking only
-const ROOM := Rect2(100, 335, 1760, 460)     # where it strolls; the front strip (y 755-795) is always free
+static var ROOM := Rect2(100, 335, 1760, 460)     # where it strolls; the front strip (y 755-795) is always free
+static var HOME := Vector2(800, 950)   # 刚打开时猫在这一段（开场的画面中间），由摆放表给
 const STEP := Vector2(40, 24)    # way-finding grid; one step sideways may go one row up or down
 const STEEP := 0.7              # it is drawn from the side, so it never walks straight up or down
 const LIE_AHEAD := 40.0          # 睡觉时身体中间比站着的位置往前多少
@@ -41,7 +42,7 @@ func setup(y: Node2D) -> void:
 	var s := OS.get_environment("YARD_SEED")
 	if s != "":
 		rng.seed = s.to_int()
-	position = Vector2(925, 662)
+	position = Vector2(HOME.y - 25.0, 662)
 	body.scale = Vector2(SCALE, SCALE)
 	body.position = -Vector2(MID, FLOOR) * SCALE
 	add_child(body)
@@ -239,7 +240,7 @@ func appear() -> void:
 		return
 	_n = r.n
 	for i in 200:
-		var p := Vector2(rng.randf_range(800, 950), rng.randf_range(610, 710))          # 不会被便便的聊天框挡住脸
+		var p := Vector2(rng.randf_range(HOME.x, HOME.y), rng.randf_range(610, 710))          # 不会被便便的聊天框挡住脸
 		if _free(p) and _free(p + Vector2(LIE_AHEAD, 0)) and not _covered(p):
 			position = p
 			break
