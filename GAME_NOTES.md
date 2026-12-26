@@ -24,14 +24,13 @@
 - **吃饭**：动作和速度我说可以（平常 38 秒，很饿 15 秒）。脖子被拉长已修，等我再看。
 - **庭院**：在 iPhone 试加长版、大树、音乐，会不会卡。
 
-不用再看：**摸头和奶凶**我说「好，暂定」12-25；**铲屎样片**试过，「可以不错」12-26（叫声以后才加）。
 
 **总共 5 只**（我定的，12-25）：小猫 1、普通猫 3（瘦中胖）、老猫 1。换身形：`curve_cat.gd` 的 `art`；描线 `tools/curve/bodies.py`，剥图 `peel_body.py`。
 
 ## 庭院
 - **我定的**：长条场景左右滑，门外的庭院，看不到房子；简单但有一点点细节，跟猫同画风，不要 AI 生图的感觉；石头少一点、后面的树要不同形状；不显示好感；以后玩家能自己移动石头和物品。
 - 大树（`yard_tree.gd`）：跟庭院等级长，50 级后不变粗；猫躲树后，小树也躲。摆法、四个阶段「都暂定」12-27。
-- 摆放改 `yard_layout.json`，每件的图和挡路范围在 `art/yard/kinds.json`，图用 `tools/yard/art.py` 程式画。
+- 摆放改 `yard_layout.json`，每件的图和挡路范围在 `art/yard/kinds.json`，图用 `tools/yard/art.py` 程式画。小店物品 `items.py` → `art/items/`，没接。
 - 导出只用 `tools/yard/publish.sh`；铲屎用 `tools/scoop/publish.sh`，猫砂好不好铲在 `game/items.gd`，价钱、金币、等级只在 `game/grow_table.gd`，存档只有 `game/save.gd`。
 - 合并（12-26 起）：饭盆空了冒聊天框 → 镜头推近 → 按钮付金币 → 猫走去吃（`yard_food.gd`、`yard_talk.gd`）。盆里或草坪有便便也冒聊天框 → 直接进铲屎（`yard_litter.gd` 画庭院里的盆和便便，`scoop/scoop.gd` 是小游戏）；点一坨便便看是谁几时拉的。点猫 → 推近，滑 = 摸（`yard_pet.gd`；给不给摸问 `care.gd`，画面不写好感）。**推近的互动，短短点一下旁边就退出**（我说的，12-27），滑动、长按不算；铲到一半的留着。普通东西点了自己动、镜头不动（`yard_touch.gd` 的 HOW）。什么时候睡、去哪里照真实时间（`routine.gd` 决定，`yard_cat.gd` 演）。背景音乐 `yard_music.gd`：晚上先照播白天那首（我选的，12-27），晚上版来了改 SONGS、CREDITS（创作写 BonzkBonzk）。还没接：移动物品、太晚劝睡、生物钟画面。弱点：转身只是快速翻面。
 
