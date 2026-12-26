@@ -13,6 +13,9 @@ func _initialize() -> void:
 	cat.rng.seed = maxi(1, OS.get_environment("YARD_SEED").to_int())
 	seed(cat.rng.seed)
 	cat.by_clock = false
+	YardGrow._open().lv = [1, 10, 20, 50, 5][(cat.rng.seed - 1) % 5]          # 大树每个大小都走一遍
+	yard.tree.refresh()
+	yard.keep_off()
 	var bad := {}
 	var done := {}
 	var spots := {}
@@ -31,7 +34,7 @@ func _initialize() -> void:
 				GameSave.add_poop("c1", GameSave.now() - 60, "pee", "box")
 			litter_from = i + 60 * 30                            # 给它一分钟走开
 		if i % 600 == 0:
-			cat.keep_off(yard.litter.blocks())
+			yard.keep_off()
 		cat.live(1.0 / 30.0)
 		var now := cat.player.now
 		if now != last_now:
@@ -47,6 +50,8 @@ func _initialize() -> void:
 			bad["瞬移或直直往上走"] = bad.get("瞬移或直直往上走", 0) + 1
 		if i > litter_from and _on_litter(yard.litter, cat.position):
 			bad["踩到盆或便便"] = bad.get("踩到盆或便便", 0) + 1
+		if cat.player.walking() and absf(cat.position.x - yard.tree.position.x) < yard.tree.now.half * yard.tree.size and absf(cat.position.y - yard.tree.position.y + 4.0) < 5.0:
+			bad["穿过大树"] = bad.get("穿过大树", 0) + 1
 		if cat.player.walking() and cat.hide_in.is_empty():
 			for it in yard.items:
 				if it.data.has("block") and absf(cat.position.x - it.foot.x) < it.data.block[0] and cat.position.y > it.foot.y - it.data.block[1] * 0.5 and cat.position.y < it.foot.y + (it.data.block[2] if it.data.block.size() > 2 else 0) * 0.8:
@@ -58,6 +63,7 @@ func _initialize() -> void:
 	_day(yard, bad)
 	if longest > 60.0:
 		bad["一个动作停了 %.0f 秒" % longest] = 1
+	print("大树 %d 级" % yard.tree.level)
 	print("%d 分钟：动作 %s\n躲过 %s\n走过的范围 %s，最长一个动作 %.0f 秒" % [MINUTES, done, spots, seen, longest])
 	print("合格" if bad.is_empty() else "不合格 %s" % bad)
 	quit(0 if bad.is_empty() else 1)

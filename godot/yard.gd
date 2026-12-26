@@ -1,5 +1,5 @@
 extends Node2D
-## 庭院：一条长长的院子（1960 x 932 点，手机画面 430 x 932；试玩的加长版 2940 点，见 yard_layout_long.json），手指左右滑着看。
+## 庭院：一条长长的院子（2940 x 932 点，手机画面 430 x 932），手指左右滑着看。
 ## 每件东西 = 一张图 + 一份资料：东西长什么样在 art/yard/kinds.json（tools/yard/art.py 生成），摆在哪里在 yard_layout.json。
 ## 镜头：平时看整个庭院；点了会影响养成的东西（饭盆……）整个镜头推近（near），普通的东西镜头不动。
 ## 谁盖住谁由脚底线决定（y 越大越前面），所以以后玩家移动东西，前后会自己对。
@@ -22,6 +22,7 @@ var talk: YardTalk               # coins, name, bubbles, cards: everything writt
 var cat: YardCat
 var food := CatBowlView.new()
 var litter := YardLitter.new()
+var tree := YardTree.new()          # 中央的大树，跟着等级长
 var pet := YardPet.new()
 var touch := YardTouch.new()       # small things that move when tapped
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
@@ -49,7 +50,7 @@ func _ready() -> void:
 	stand.y_sort_enabled = true
 	for n in [ground, shadows, stand]:
 		world.add_child(n)
-	var plan := _json("res://yard_layout_long.json" if is_long() else "res://yard_layout.json")
+	var plan := _json("res://yard_layout.json")
 	_measure(plan)
 	for i in ceili(size.x / 1960.0):                   # the lawn picture, every second one mirrored so that the ends meet
 		var lawn := Sprite2D.new()
@@ -74,6 +75,10 @@ func _ready() -> void:
 			elif it.kind == "litter":
 				litter.setup(Vector2(it.x, it.y), ground)
 				stand.add_child(litter)
+			elif it.kind == "tree":
+				tree.setup(Vector2(it.x, it.y), kinds, shadows)
+				stand.add_child(tree)
+				items.append(tree.item)
 			else:
 				_place(it)
 	cat = YardCat.new()
@@ -86,7 +91,7 @@ func _ready() -> void:
 	pet.setup(cat, food.id)
 	touch.yard = self
 	ground.add_child(touch)
-	cat.keep_off(litter.blocks())
+	keep_off()
 	cat.appear()
 	add_child(scoop)
 	scoop.done.connect(_scooped)
@@ -97,10 +102,6 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
-## 加长版（play/yard-long/ 试玩用）：同一套程式，换一份摆放，存档也分开
-static func is_long() -> bool:
-	return OS.has_feature("long") or OS.get_environment("YARD_LONG") != ""
-
 func _measure(plan: Dictionary) -> void:
 	size.x = plan.get("long", 1960.0)
 	rest = plan.get("rest", 0.0)
@@ -108,9 +109,10 @@ func _measure(plan: Dictionary) -> void:
 	glide = plan.get("glide", glide)
 	top_speed = plan.get("top_speed", top_speed)
 	brake = plan.get("brake", brake)
-	YardCat.ROOM = Rect2(100 + rest, 335, size.x - 200 - 2 * rest, 460)
-	var c: Array = plan.get("cat", [800, 950])
-	YardCat.HOME = Vector2(c[0], c[1])
+	var up: float = plan.get("top", 335.0)                # 大树后面也走得过去
+	YardCat.ROOM = Rect2(100 + rest, up, size.x - 200 - 2 * rest, 795.0 - up)
+	var c: Array = plan.get("cat", [800, 950, 610, 710])
+	YardCat.HOME = Rect2(c[0], c[2], c[1] - c[0], c[3] - c[2])
 	var l: Array = plan.get("lawn", [1078, 560])
 	YardLitter.lawn = Vector2(l[0], l[1])
 
@@ -120,8 +122,6 @@ func _json(path: String) -> Dictionary:
 
 ## the only save. A new player starts with one grown cat (the story that brings the first kitten comes later) and an empty bowl
 func _open_save() -> void:
-	if is_long():                                      # 试玩版不能动到正在玩的那一份
-		GameSave.key = "kittycatty_long"
 	if OS.get_environment("YARD_SAVE") != "":          # checks and recordings must not touch the real one
 		GameSave.key = OS.get_environment("YARD_SAVE")
 	if OS.get_environment("YARD_NOW") != "":
@@ -334,7 +334,7 @@ func _tap(p: Vector2) -> void:
 	if food_rect().has_point(p):
 		open_bowl()
 		return
-	if cat.hit(at):
+	if cat.hit(at) and not (cat.hide_in.get("kind", "") == "tree" and touch.on_tree(at)):      # 躲在树后面：要点露出来的地方
 		talk.pick({})
 		litter.picked = {}
 		open_pet()
@@ -346,6 +346,10 @@ func _tap(p: Vector2) -> void:
 	talk.pick(q)
 	if q.is_empty():
 		touch.tap(at)
+
+## 会变的东西：猫砂盆、便便、长大的树
+func keep_off() -> void:
+	cat.keep_off(litter.blocks() + ([tree.block()] as Array[Rect2]))
 
 ## what the cat should know when it decides what to do next
 func _tell() -> void:
@@ -384,7 +388,10 @@ func _scooped() -> void:
 		talk.play("find")
 		talk.say("有一个旧纸箱了，以后它有地方上厕所" if litter.box() == 1 else "换了一个更大的猫砂盆")
 	talk.refresh()
-	cat.keep_off(litter.blocks())
+	if tree.refresh():
+		talk.play("find")
+		talk.say("庭院 %d 级了！" % tree.level if litter.box() == had else "庭院 %d 级了！有纸箱给它上厕所了" % tree.level if litter.box() == 1 else "庭院 %d 级了！猫砂盆也变大了" % tree.level)
+	keep_off()
 
 ## the yard keeps the speed the finger had in its last tenth of a second; a finger that rested first gives none
 func _let_go() -> void:
@@ -412,6 +419,7 @@ func _process(delta: float) -> void:
 	for s in _sway:
 		s.node.rotation = deg_to_rad(s.by) * sin(clock * 1.5) * (0.7 + 0.3 * sin(clock * 0.37))
 	litter.live(delta)
+	tree.live(delta)
 	touch.live(delta)
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
@@ -435,7 +443,7 @@ func _process(delta: float) -> void:
 		_tick = 0.0
 		GameSave.settle()
 		CatCare.open_all()
-		cat.keep_off(litter.blocks())
+		keep_off()
 		_tell()
 		food.refresh()
 		talk.refresh()

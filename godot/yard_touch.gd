@@ -6,7 +6,7 @@ extends Node2D
 ## 名字开头 → [怎么动, 歪多少]
 const HOW := {"bush": ["shake", 0.13], "tree": ["shake", 0.03], "back_": ["shake", 0.045], "reeds": ["shake", 0.10], "grass": ["shake", 0.28], "tuft": ["shake", 0.28],
 	"daisy": ["shake", 0.20], "flowerbed": ["shake", 0.05], "pot_": ["shake", 0.08], "veg": ["shake", 0.02], "clothesline": ["shake", 0.035], "laundry": ["shake", 0.04],
-	"swing": ["shake", 0.12], "stone": ["dong", 0.0], "pond": ["ring", 0.0]}
+	"swing": ["shake", 0.12], "chest": ["shake", 0.03], "trowel": ["shake", 0.16], "stone": ["dong", 0.0], "pond": ["ring", 0.0]}
 const LONG := 1.1
 var yard: Node2D
 var _on := []                    # 正在动的 [节点们, 歪多少, 过了多久]
@@ -44,6 +44,10 @@ static func how(kind: String) -> Array:
 		if kind.begins_with(k):
 			return HOW[k]
 	return []
+
+## 点在大树上（不是旁边露出来的地方）
+func on_tree(p: Vector2) -> bool:
+	return _over(yard.tree.item, p)
 
 func _front(it: Dictionary) -> float:
 	return it.foot.y + {"stand": 2000.0, "ground": 1000.0}.get(it.data.layer, 0.0)
