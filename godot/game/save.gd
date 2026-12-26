@@ -103,6 +103,21 @@ static func settle() -> void:
 static func count(where: String) -> int:
 	return d.poop.list.filter(func(p: Dictionary) -> bool: return p.where == where).size()
 
+## 铲完了还没洗干净的脏印：[[x, y, 多脏], …]，中途退出时留着，下次接着洗
+static func left(where: String) -> Array:
+	var all: Variant = d.poop.get("left", {})
+	var l: Variant = all.get(where, []) if all is Dictionary else []
+	return l.filter(func(s: Variant) -> bool: return s is Array and s.size() == 3 and s.all(_num)) if l is Array else []
+
+static func leave(where: String, l: Array) -> void:
+	if not d.poop.get("left") is Dictionary:
+		d.poop.left = {}
+	d.poop.left[where] = l
+
+## 到处都干净了：没有便便，也没有没洗完的
+static func tidy() -> bool:
+	return d.poop.list.is_empty() and left("box").is_empty() and left("lawn").is_empty()
+
 static func add_poop(cat: String, at: int, what := "poop", where := "") -> void:
 	if where == "":
 		where = _usual()
@@ -141,7 +156,7 @@ static func earn_poop(what := "poop") -> int:
 ## 清理完一次。盆和草坪全部干净了才算：每天第一次有好感（不显示）。回传是不是全部干净了
 static func cleaned() -> bool:
 	new_day()
-	var all: bool = d.poop.list.is_empty()
+	var all := tidy()
 	if all:
 		d.poop.clean = now()
 		if not d.day.clean:
