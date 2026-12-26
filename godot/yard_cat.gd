@@ -9,7 +9,7 @@ const FLOOR := 872.0
 const SIT_BACK := 120.0 * SCALE  # a cat that sits down ends up this far behind the spot it stopped at
 const TEMPO := 1.6               # walking only
 static var ROOM := Rect2(100, 335, 1760, 460)     # where it strolls; the front strip (y 755-795) is always free
-static var HOME := Vector2(800, 950)   # 刚打开时猫在这一段（开场的画面中间），由摆放表给
+static var HOME := Rect2(800, 610, 150, 100)   # 刚打开时猫在这一段（开场的画面中间），由摆放表给
 const STEP := Vector2(40, 24)    # way-finding grid; one step sideways may go one row up or down
 const STEEP := 0.7              # it is drawn from the side, so it never walks straight up or down
 const LIE_AHEAD := 40.0          # 睡觉时身体中间比站着的位置往前多少
@@ -42,7 +42,7 @@ func setup(y: Node2D) -> void:
 	var s := OS.get_environment("YARD_SEED")
 	if s != "":
 		rng.seed = s.to_int()
-	position = Vector2(HOME.y - 25.0, 662)
+	position = HOME.get_center()
 	body.scale = Vector2(SCALE, SCALE)
 	body.position = -Vector2(MID, FLOOR) * SCALE
 	add_child(body)
@@ -147,7 +147,12 @@ func _think(d: float) -> void:
 			if x < ROOM.position.x - 40.0 and face < 0.0 or x > ROOM.end.x + 40.0 and face > 0.0:
 				turning = 0.001                      # not into the edge of the yard: first turn round
 				plan.push_front("sit")
+			elif hide_in.is_empty() and _free(position) and not _free(position + Vector2(SIT_STEP * face, 0)) and _free(position - Vector2(SIT_STEP * face, 0)):
+				turning = 0.001                      # 坐下会往前一点：前面是盆就先转身
+				plan.push_front("sit")
 			else:
+				if hide_in.get("kind", "") == "tree" and position.distance_to(_tree_stop(face)) < 16.0:
+					nudge = _tree_stop(face) - position
 				player.play("sit_down")
 		"stroll":
 			for i in 8:                   # a walk that turns back and forth looks lost: rather go somewhere else
@@ -240,7 +245,7 @@ func appear() -> void:
 		return
 	_n = r.n
 	for i in 200:
-		var p := Vector2(rng.randf_range(HOME.x, HOME.y), rng.randf_range(610, 710))          # 不会被便便的聊天框挡住脸
+		var p := Vector2(rng.randf_range(HOME.position.x, HOME.end.x), rng.randf_range(HOME.position.y, HOME.end.y))          # 不会被便便的聊天框挡住脸
 		if _free(p) and _free(p + Vector2(LIE_AHEAD, 0)) and not _covered(p):
 			position = p
 			break
@@ -296,7 +301,11 @@ func _drop() -> void:
 	if player.act is LieAction or bed != "":
 		called = true                       # 不睡了；走去睡的路上：就地躺一下就起来（累累走只接得上躺下）
 		if not way.is_empty() and not arrived:
-			way = [position + Vector2(14.0 * face, 0)]
+			var leg := way[0] - position
+			var far := 14.0
+			while far < leg.length() and _covered(position + leg.normalized() * far):          # 正走过树后面：一走出来就躺
+				far += 10.0
+			way = [position + Vector2(14.0 * face, 0) if far == 14.0 else position + leg.limit_length(far)]
 		return
 	way = []
 	if player.now in ["idle", "stand_up", "stretch"] or player.walking():
@@ -448,8 +457,13 @@ func _hide(kind := "") -> void:
 	for it in yard.items:
 		if it.data.has("hide") and (kind == "" or it.kind == kind) and absf(it.foot.x - position.x) < 700.0 and _free(_hole(it)):
 			near.append(it)
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.kind == "tree" and b.kind != "tree")
 	while not near.is_empty():
-		var it: Dictionary = near.pop_at(rng.randi() % near.size())
+		var it: Dictionary = near.pop_at(0 if near[0].kind == "tree" and rng.randf() < 0.6 else rng.randi() % near.size())      # 最爱躲大树
+		if it.kind == "tree":
+			if _hide_tree(it):
+				return
+			continue
 		var at := _hole(it)
 		_go(at)
 		if way.is_empty() or _turns() > 2:
@@ -461,8 +475,30 @@ func _hide(kind := "") -> void:
 		way[way.size() - 1].x += SIT_BACK * signf(at.x - from.x)
 		return
 
+## 躲大树要坐得准，不然不是整只不见就是整只露出来：坐下前要停在哪里
+func _tree_stop(dir: float) -> Vector2:
+	return yard.tree.hole(dir, _peek) - Vector2(SIT_STEP * dir, 0)
+var _peek := false
+
+func _hide_tree(it: Dictionary) -> bool:
+	_peek = rng.randf() < 0.5
+	var first := 1.0 if position.x < it.foot.x else -1.0
+	for dir: float in [first, -first]:
+		var at := _tree_stop(dir)
+		_go(at)
+		if way.is_empty() or _turns() > 2:
+			continue
+		var from := position if way.size() == 1 else way[way.size() - 2]
+		if signf(at.x - from.x) == dir:
+			hide_in = it
+			return true
+	way = []
+	return false
+
 ## where the cat sits when it hides in this thing: moves along with the thing
 func _hole(it: Dictionary) -> Vector2:
+	if it.kind == "tree":
+		return _tree_stop(1.0 if position.x < it.foot.x else -1.0)
 	return it.foot + Vector2(it.data.hide.x * (-1 if it.flip else 1), it.data.hide.y)
 
 # --- walking --------------------------------------------------------------------
@@ -516,6 +552,15 @@ func _go(to: Vector2) -> void:
 	way = []
 	if to == position:
 		return
+	var side: Vector2 = position - yard.food.spot
+	if side.x > 0.0 and side.x < 70.0 and absf(side.y) < 20.0 and not _free(position):      # 就在盆边：先往外走，不跨过盆
+		var here := position
+		position.x += 70.0
+		_go(to)
+		position = here
+		if not way.is_empty():
+			way.insert(0, here + Vector2(70, 0))
+		return
 	if _straight(position, to):
 		way = [to]
 		return
@@ -560,6 +605,8 @@ func _first(from: Vector2) -> int:
 	for id in _grid.get_point_ids():
 		var gap := _grid.get_point_position(id) - from
 		var far := gap.length()
+		if far < best and not _straight(from, _grid.get_point_position(id)):          # 不要跨过饭盆去接最近的格子
+			far += 400.0
 		if far < best and absf(gap.y) <= STEEP * absf(gap.x) and not _grid.is_point_disabled(id):
 			best = far
 			found = id
@@ -630,10 +677,12 @@ func _free(p: Vector2) -> bool:
 
 ## would something tall hide it here? (only wanted when it really hides)
 func _covered(p: Vector2) -> bool:
+	if yard.tree.covers(p):
+		return true
 	for it in yard.items:
+		if it.kind == "tree":
+			continue
 		if it.data.layer == "stand" and it.foot.y > p.y and it.data.has("hide") and absf(p.x - it.foot.x) < 110.0 and it.foot.y - p.y < 130.0:
-			return true
-		if it.kind == "tree" and it.foot.y > p.y and absf(p.x - it.foot.x) < 230.0 and it.foot.y - p.y > 40.0:
 			return true
 	return false
 

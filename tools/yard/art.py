@@ -301,6 +301,68 @@ def ground():
     for x,y,a,b,c in((330,440,130,40,0),(620,520,150,40,0),(840,380,130,34,0),(1000,560,150,40,0),(1320,400,90,34,0),(120,600,120,30,0),(480,390,110,26,1),(720,360,110,24,1),(900,490,110,26,1),(380,570,110,26,1),(1180,600,110,22,1)):s+=soft(wob(ell(x,y,a,b),6,160),'#eff0cf' if c else C['lawn2'],.75,7)
     return s
 F={'fixed':True}
+
+# ---- 中央的大树：从小树枝长到老树，每个阶段一张图。数字和升级的叶子由 yard_tree.gd 画上去，这里只刻猫头 ----
+DK='#a8734f'
+def cathead(x,y,r):
+    P=[(-.98,.1),(-.93,-.45),(-.86,-1.12),(-.38,-.78),(0,-.83),(.38,-.78),(.86,-1.12),(.93,-.45),(.98,.1),(.62,.68),(0,.86),(-.62,.68)]
+    return smooth([(x+a*r,y+b*r) for a,b in P])
+def carve(x,y,r):
+    P=cathead(x,y,r);return line(P+[.9,1.2],2.2,col='#efcba6')+f'<polygon points="{f(P)}" fill="#c9966f" opacity=.55 />'+line(P,2.4,col=DK)
+def plaque(x):
+    s=sh(1,1,11,3)+shape(poly([(-2.6,-26),(2.6,-26),(2.6,1),(-2.6,1)],1.5),C['wood'],C['wood2'],(-1.5,0),1.4,1,.2)
+    return at(x,13,s+shape(cathead(0,-36,17),'#e8c39d',C['wood2'],(-3,-3),1.7,2,.3))
+def sapling(h,w,boughs,leaves):
+    s=sh(3,2,16+w,5)+shape(ell(0,1,11+w,5),'#d9b48f',C['wood2'],(-2,-2),1.4,1.5,.4)
+    s+=shape(smooth([(-w,0),(-w*.8,-h*.45),(-w*.3,-h),(w*.45,-h),(w*.75,-h*.45),(w,0)]),C['wood'],C['wood2'],(-1.6,0),1.6,1,.3)
+    for q in boughs:s+=stroke(q,3,C['line'])
+    for x,y,a,k in leaves:s+=leaf(x,y,a,k,C['leaf'],True)
+    return s+tuft(-10-w,4,.7)+tuft(9+w,5,.8)+plaque(43)
+def trunk_(w,h,root,top=.86):
+    P=smooth([(-w*top,-h),(-w*.93,-h*.55),(-w,-h*.22),(-w*1.12,-16),(-w-root,2),(-w*.62,-1),(-w*.25,5),(w*.2,0),(w*.55,6),(w+root,1),(w*1.12,-18),(w,-h*.22),(w*.93,-h*.55),(w*top,-h)])
+    b=soft(smooth([(w*.45,-h),(w*1.1,-h),(w*1.2,-14),(w*.62,-8)]),C['wood2'],.75,3+w*.06)
+    s=sh(8,4,w*1.32+root,8+w*.12)+shape(P,C['wood'],C['wood2'],(-6-w*.18,-3),2.1,4+w*.04,.8,b)
+    for i in range(int(w/6)):                       # 树皮的纹，越老越多越深
+        x=R.uniform(-.82,.8)*w;y=-R.uniform(8,h*.9);l=R.uniform(14,20+w*.5)
+        if abs(x)<w*.62 and -132<y-l/2<-38:continue        # 不划到刻字
+        s+=stroke([(x,y),(x+R.uniform(1,4),y-l/2),(x-R.uniform(0,3),y-l)],R.uniform(1.3,1.5+w*.012),C['wood2'] if i%3 else '#bd8a66')
+    return s
+def crown(y,rx,ry,bl):
+    return leafy(cloud(0,y,rx,ry,9,.085,0,.35),0,y,rx,ry,[(-.36,-.36,.42),(.34,-.12,.38),(-.4,.32,.28),(.12,.45,.26)])+''.join(blossom(a*rx,y+b*ry,2.9,'cream',False) for a,b in bl)
+BL=((-.63,-.26),(.28,-.54),(.59,.17),(-.37,.5))
+def moss(P):return shape(tufted(smooth(P),1.6,9,.7),C['leaf'],C['leaf2'],(-3,-4),1.4,2,.4)
+def hollow(k=1):
+    P=smooth([(28,-206),(42,-190),(44,-168),(30,-152),(14,-160),(10,-184),(16,-200)])
+    return at(0,0,shape(P,'#b98a66','#8f6245',(4,6),3,4,.4)+stroke([(4,-198),(2,-172),(12,-148)],1.5,C['wood2'])+stroke([(50,-200),(53,-172),(44,-146)],1.5,C['wood2']),k)
+def feet_moss(w,n):
+    s=moss([(-w-26,3),(-w-9,-12),(-w+6,-20),(-w+18,-9),(-w+30,-13),(-w+34,2),(-w+4,5)])
+    return s+(moss([(w-20,4),(w-8,-9),(w+6,-13),(w+26,1),(w+4,6)]) if n>1 else '')
+def side_moss(w):return moss([(-w+9,-168),(-w+18,-176),(-w+32,-170),(-w+36,-158),(-w+28,-150),(-w+21,-138),(-w+12,-146)])
+def shroom(x,y,k,c='pink'):
+    s=shape(poly([(-2.6,-9),(2.6,-9),(3.2,1),(-3.2,1)],1.5),C['cream'],C['cream2'],(-1.5,0),1.3,1,.2)
+    s+=shape(smooth([(-10,-8),(-7,-15),(0,-18),(7,-15),(10,-8),(0,-6)]),C[c],C['roof2'],(-2,-3),1.5,1.5,.3)
+    for a,b in((-4,-12),(2,-14),(5,-10)):s+=f'<circle cx={a} cy={b} r=1.2 fill="#fff6ee"/>'
+    return at(x,y,s,k)
+def big(w,root,r,extra='',top=300):return trunk_(w,top,root)+extra+carve(-w*.05,-92+(26-r)*.6 if w>25 else -52,r)
+# 几级开始用: (怎么画, 树干半宽, 刻字 x,y,r, 到下一张之前再长大多少)
+TREE={
+ 1:(lambda:sapling(62,3.4,[[(0,-26),(10,-35),(17,-45)],[(-1,-38),(-9,-46),(-13,-55)]],[(0,-62,1.9,1.5),(1,-61,.75,1.5),(17,-45,.55,1.4),(-13,-55,2.3,1.4),(11,-36,-.3,1.1)]),4,(43,-23,17),1.18),
+ 3:(lambda:sapling(88,4.4,[[(0,-36),(12,-47),(20,-60)],[(-1,-50),(-12,-60),(-18,-72)],[(1,-66),(9,-74),(12,-84)]],[(0,-88,1.9,1.6),(1,-87,.8,1.6),(20,-60,.6,1.5),(20,-59,-.4,1.3),(-18,-72,2.4,1.5),(-17,-70,3.3,1.3),(12,-84,.4,1.4),(-9,-57,1.6,1.2),(11,-46,-.2,1.2)]),5,(43,-23,17),1.12),
+ 5:(lambda:sapling(112,6,[[(0,-48),(12,-58),(19,-70)],[(-1,-56),(-12,-66),(-17,-76)]],[])+crown(-104,42,34,()),7,(43,-23,17),1.18),
+ 7:(lambda:sapling(134,9,[],[])+crown(-132,60,48,BL[:2]),10,(43,-23,17),1.18),
+ 10:(lambda:trunk_(23,130,17,.9)+crown(-158,92,70,BL)+carve(0,-52,16),23,(0,-52,16),1.2),
+ 14:(lambda:trunk_(33,170,20,.88)+crown(-212,120,82,BL)+carve(-1,-70,20),33,(-1,-70,20),1.12),
+ 17:(lambda:trunk_(41,230,22,.86)+crown(-272,140,84,BL)+carve(-2,-86,23),41,(-2,-86,23),1.1),
+ 20:(lambda:trunk_(50,300,24,.84)+carve(-2,-92,26),50,(-2,-92,26),1.16),
+ 30:(lambda:trunk_(62,300,27,.85)+feet_moss(62,1)+carve(-3,-92,30),62,(-3,-92,30),1.1),
+ 40:(lambda:trunk_(71,300,29,.86)+hollow()+feet_moss(71,1)+carve(-4,-92,32),71,(-4,-92,32),1.07),
+ 50:(lambda:trunk_(78,300,30,.86)+hollow()+feet_moss(78,2)+side_moss(78)+carve(-4,-92,34),78,(-4,-92,34),1),
+ 100:(lambda:trunk_(78,300,30,.86)+hollow()+feet_moss(78,2)+side_moss(78)+shroom(-52,-4,1.15)+shroom(-36,1,.8,'cream')+shroom(66,-1,.95)+carve(-4,-92,34),78,(-4,-92,34),1),
+}
+def chest():return at(0,0,shape(poly([(-37,-44),(37,-44),(42,-29),(-42,-29)],3),'#e8c39d',C['wood'],(-3,-3),1.6,2,.4)+stroke([(-36,-36),(0,-35),(38,-36)],1,GRAIN),.88)+crate(0,-21,.88,False)
+def trowel():
+    s=sh(2,1,10,3)+shape(smooth([(-6,-15),(6,-15),(7,-5),(3,2),(-3,2),(-7,-5)]),'#d5dbd3','#aab5ad',(-2,-2),1.5,1,.2)+stroke([(0,-14),(0,-22)],3.2,'#9aa69e')
+    return s+shape(poly([(-3.4,-40),(3.4,-40),(2.8,-21),(-2.8,-21)],3),'#e9b777','#cf9550',(-1.5,0),1.5,1,.2)+shape(ell(0,2,11,3.6),'#d9b48f',C['wood2'],(-2,-1),1.3,1,.3)
 def hide(x,y,shows):return {'x':x,'y':y,'shows':shows}
 # 名字: (怎么画, 后片, 资料)。资料：layer ground/stand；block=[半宽,深] 脚底挡路的范围（庭院点）；hide=猫坐进去的位置（离脚底线多远）
 S={
@@ -343,6 +405,8 @@ S={
  'back_pop':(t_pop,None,dict(F,layer='back')),'back_twin':(t_twin,None,dict(F,layer='back')),'back_flower':(t_flower,None,dict(F,layer='back')),
  'back_low1':(lambda:t_low(66,50,0),None,dict(F,layer='back')),'back_low2':(lambda:t_low(52,40,1),None,dict(F,layer='back')),'back_low3':(lambda:t_low(80,44,1),None,dict(F,layer='back')),
 }
+S.update({f'tree{l}':(q[0],None,dict(F,stage=l,half=round(q[1]*K,1),carve=[round(v*K,1) for v in q[2]],to=q[3])) for l,q in TREE.items()})
+S.update({'chest':(chest,None,dict(block=[52,22])),'trowel':(trowel,None,dict(block=[12,8]))})
 SVG='<svg width=0 height=0 style=position:absolute><filter id=b x=-5% y=-5% width=110% height=110%><feTurbulence type=fractalNoise baseFrequency=.28 numOctaves=2 seed=9 /><feDisplacementMap in=SourceGraphic scale=1.05 /></filter></svg>'
 def seed(name):
     global R;R=np.random.default_rng(zlib.crc32(name.encode())%9973)
