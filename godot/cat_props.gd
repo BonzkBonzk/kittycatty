@@ -4,6 +4,7 @@ extends Node2D
 ## 分两层：back 画在猫后面，front 画在猫前面。这里不记状态，每一格都能单独重画。
 ##   {"bush": [中间在哪, 歪多少, 多浓]}     猫躲在后面的草丛（hide.gd）
 ##   {"drops": [头在哪, 秒, 甩多久]}       甩水：水珠从猫后面往两边飞，不挡脸
+##   {"box": [中间在哪, 多浓, 盖了多少砂, 掉下来几秒了, 飞起来的砂 [[第几下, 0 到 1], …]]}    猫砂盆（litter.gd），猫站在里面
 ##   {"dirt": [[在哪, 多大, 多浓, 在头上吗], …]}   身上的脏印子（wash.gd）；在头上的跟着头走
 ##   {"foam": [[在哪, 多大, 在头上吗], …]}        泡泡堆     {"cloth": [在哪, 多浓, 转多少]}   擦身的海绵
 ##   {"drip": [[在哪, 滑了多远, 多浓, 在头上吗], …]}   毛上滑下来的水珠
@@ -68,6 +69,11 @@ func show_props(s: Dictionary) -> void:
 	_top.queue_redraw()
 
 func _draw_back() -> void:
+	if _s.has("box"):
+		_back.modulate.a = _s.box[1]
+		_box_back(_s.box)
+	else:
+		_back.modulate.a = 1.0
 	if _s.has("drops"):
 		_drops(_s.drops[0], _s.drops[1], _s.drops[2])
 
@@ -101,6 +107,9 @@ func _drops(at_head: Vector2, t: float, long: float) -> void:
 
 func _draw_front() -> void:
 	_front.modulate.a = 1.0
+	if _s.has("box"):
+		_front.modulate.a = _s.box[1]
+		_box_front(_s.box)
 	if _s.has("bush") and _s.bush[2] > 0.0:
 		_front.modulate.a = _s.bush[2]
 		_front.draw_set_transform(Vector2(_s.bush[0], BUSH_FOOT), 0.0)
@@ -218,3 +227,85 @@ func _cloth(c: Vector2, turn: float) -> void:
 		_top.draw_circle(Vector2(q[0], q[1]), q[2], CUFF_LOW, true, -1.0, true)
 	_line(_top, p, 5.0, true, CUFF_LOW.lerp(INK, 0.45))
 	_top.draw_set_transform(Vector2.ZERO)
+
+## 猫砂盆：跟庭院那个一样，蜜桃色的椭圆盆。后面的边和砂画在猫后面，前面的边画在猫前面
+const BOX := Color("f3c5a9")
+const BOX_LOW := Color("e6ac8c")
+const BOX_LIP := Color("f9d8c3")
+const SAND := Color("f3dfc0")
+const SAND_LOW := Color("e2c79f")
+const POO := Color("a9805f")
+const BOX_Y := 636.0                     # 盆口的中间多高
+const BOX_R := Vector2(465, 74)
+const BOX_H := 104.0
+
+func _oval(c: Vector2, r: Vector2, a := 0.0, b := TAU, n := 72) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for i in n + 1:
+		var g := lerpf(a, b, i / float(n))
+		p.append(c + Vector2(signf(cos(g)) * pow(absf(cos(g)), 0.72), signf(sin(g)) * pow(absf(sin(g)), 0.88)) * r)
+	return p
+
+## 两条线中间涂满（点数一样多）
+func _between(on: Node2D, a: PackedVector2Array, b: PackedVector2Array, col: Color) -> void:
+	for i in a.size() - 1:
+		for t in [[a[i], a[i + 1], b[i]], [a[i + 1], b[i + 1], b[i]]]:
+			if absf((t[1] - t[0]).cross(t[2] - t[0])) > 0.01:
+				on.draw_primitive(PackedVector2Array(t), PackedColorArray([col, col, col]), PackedVector2Array())
+
+func _box_back(q: Array) -> void:
+	var c := Vector2(q[0], BOX_Y)
+	var rim := _oval(c, BOX_R)
+	_back.draw_colored_polygon(rim, BOX_LIP)
+	_line(_back, rim, 5.0, true)
+	var sand := _oval(c + Vector2(0, 5), BOX_R - Vector2(26, 13))
+	_back.draw_colored_polygon(sand, SAND)
+	for i in 5:                          # 里面靠后的地方有一点影子
+		var top := _oval(c + Vector2(0, 5), BOX_R - Vector2(26, 13), PI, TAU)
+		var low := _oval(c + Vector2(0, 5 + 5.0 * (i + 1)), BOX_R - Vector2(26, 13), PI, TAU)
+		_between(_back, top, low, Color(SAND_LOW, 0.16))
+	_line(_back, sand, 3.0, true, INK.lerp(SAND_LOW, 0.5))
+	for i in 26:
+		var g := i * 2.4
+		_back.draw_circle(c + Vector2(cos(g) * 0.84, sin(g) * 0.7) * (BOX_R - Vector2(26, 13)) * sqrt((i + 0.5) / 26.0) + Vector2(0, 5), 3.0 + i % 3, Color(SAND_LOW, 0.8), true, -1.0, true)
+	if q[3] < 90.0:                      # 掉下来的，和盖上去的砂
+		var at := Vector2(q[0] - 262.0, BOX_Y + 26.0 - 60.0 * pow(1.0 - minf(q[3] / 0.16, 1.0), 2.0))
+		for k in [[Vector2(0, 0), Vector2(34, 15)], [Vector2(3, -14), Vector2(24, 13)], [Vector2(-1, -27), Vector2(12, 10)]]:
+			var p := _oval(at + k[0], k[1], 0.0, TAU, 28)
+			_back.draw_colored_polygon(p, POO)
+			_line(_back, p, 3.5, true, POO.darkened(0.25))
+		if q[2] > 0.0:
+			var h: float = 52.0 * q[2]
+			var m := _smooth([Vector2(-78, 12), Vector2(-46, 4 - h * 0.65), Vector2(0, 2 - h), Vector2(48, 4 - h * 0.6), Vector2(80, 12), Vector2(0, 22)])
+			for i in m.size():
+				m[i] += Vector2(q[0] - 262.0, BOX_Y + 26.0)
+			_back.draw_colored_polygon(m, SAND.lerp(SAND_LOW, 0.35))
+			_line(_back, m, 3.0, true, INK.lerp(SAND_LOW, 0.4))
+
+func _box_front(q: Array) -> void:
+	var c := Vector2(q[0], BOX_Y)
+	for s in q[4]:                       # 飞起来的砂
+		for i in 14:
+			var r := fposmod(i * 0.618 + s[0] * 0.37, 1.0)
+			var v := Vector2(lerpf(-300.0, -640.0, r), lerpf(-380.0, -720.0, fposmod(i * 0.377, 1.0)))
+			var u: float = s[1] * 0.45
+			var at := c + Vector2(80, 8) + v * u + Vector2(0, 1500.0 * u * u)
+			_front.draw_circle(at, 9.5 - 3.0 * r, INK.lerp(SAND_LOW, 0.15), true, -1.0, true)
+			_front.draw_circle(at, 7.0 - 3.0 * r, SAND_LOW, true, -1.0, true)
+	# 前面的盆壁：盆口的前半圈往下
+	var lip := _oval(c, BOX_R, 0.0, PI)
+	var base := _oval(c + Vector2(0, BOX_H), BOX_R - Vector2(46, 22), 0.0, PI)
+	_between(_front, lip, base, BOX)
+	for i in 6:                          # 底下深一点
+		var k := 0.10 + 0.09 * i
+		var low := PackedVector2Array()
+		for j in base.size():
+			low.append(base[j].lerp(lip[j], k))
+		_between(_front, low, base, Color(BOX_LOW, 0.15))
+	var inner := _oval(c + Vector2(0, 5), BOX_R - Vector2(26, 13), 0.0, PI)      # 盆口的前边：猫的脚在它后面
+	_between(_front, lip, inner, BOX_LIP)
+	_line(_front, inner, 3.0, false, INK.lerp(SAND_LOW, 0.5))
+	_line(_front, lip, 4.5)
+	_line(_front, PackedVector2Array([lip[0]]) + base + PackedVector2Array([lip[lip.size() - 1]]), 5.0)
+	for k in [[0, 0, 17], [-20, -19, 7], [-7, -28, 7], [9, -28, 7], [22, -18, 7]]:       # 猫掌印
+		_front.draw_circle(c + Vector2(k[0], 134 + k[1] * 0.8), k[2] * 0.85, Color(BOX_LIP, 0.95), true, -1.0, true)

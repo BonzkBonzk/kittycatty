@@ -27,11 +27,11 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var p: float = w.call(0.11) * hip
 	o.head_rot = 0.10 * ready_ + 0.05 * head + 0.19 * h
 	o.head_off = Vector2(4, 24) * ready_ + Vector2(0, 14) * head + Vector2(11.0 * h, -5.0 * absf(h))
-	o.lean = 0.010 * c
-	o.chest_y = 5.0 * ready_ + 9.0 * c
-	o.hip_y = 4.0 * ready_ + 9.0 * p
+	o.lean = 0.013 * c
+	o.chest_y = 5.0 * ready_ + 14.0 * c
+	o.hip_y = 4.0 * ready_ + 14.0 * p
 	o.belly = 13.0 * p
-	o.bob = 6.0 * ready_ + 11.0 * maxf(head, hip)
+	o.bob = 6.0 * ready_ + 9.0 * maxf(head, hip)
 	o.wag = 0.42 * w.call(0.17) * tip
 	o.ears = 0.16 * w.call(0.05) * head                               # 耳朵甩到飞
 	o.droop = 0.10 * head * (0.5 + 0.5 * w.call(0.12)) + 0.05 * ready_
@@ -44,7 +44,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.head_rot += 0.075 * sin(turn) * dizzy
 	o.look = Vector2(17.0 * cos(turn * 1.35), 11.0 * sin(turn * 1.35)) * dizzy
 	# ---- 毛蓬起来，停一下，再慢慢落平 ----
-	var puff := ss(1.80, 2.0, t) * (1.0 - ss(2.45, 3.2, t))
+	var puff := ss(2.12, 2.32, t) * (1.0 - ss(2.65, 3.3, t))
 	o.fat = 0.55 * puff
 	o.fluff = 0.9 * puff
 	# ---- 脸：挤紧 → 有点晕 → 清爽睁大、笑 ----
