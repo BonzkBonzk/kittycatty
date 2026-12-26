@@ -7,6 +7,7 @@ extends Node2D
 ## 用法（见 yard_demo.gd）：
 ##   layer.base = 庭院「点 → 萤幕」的转换；layer.open(spot, size, 哪里)，spot/size = 这个近景（430x932）放在庭院的哪里、多大
 ##   每一格 layer.view = 庭院镜头该用的转换（跟着它拉近，两边才对得上）；结束时发 done
+## 旁边空的地方短短点一下 = 先不铲了，回庭院：铲好的和金币都算，没铲完、没洗完的留到下次。
 ## 铲的时候手指全部由这一层收，庭院不会跟着滑。
 
 signal done
@@ -46,6 +47,9 @@ var lean := 0.0
 var finger := Vector2.ZERO
 var down := false
 var near := false                     # 铲子已经跟上手指
+var place_ := "box"                   # 这次清哪里
+var tap_at := Vector2.INF             # 手指按下去的地方；滑开了就不算点一下
+var tap_t := 0                        # 几时按的（毫秒）
 var trail: Array = []                 # 最近的手指位置，算甩的速度
 var inside: Array[String] = []           # 桶里有什么，越丢越满
 var pail_hit := 0.0
@@ -124,6 +128,7 @@ func open(at: Vector2, k: float, place := "") -> void:
 	size = k
 	if place == "":
 		place = "box" if int(GameSave.d.own.box) > 0 else "lawn"
+	place_ = place
 	box = int(GameSave.d.own.box) if place == "box" else 0
 	litter = int(GameSave.d.own.litter) if box > 0 else 0
 	poops.clear()
@@ -140,6 +145,8 @@ func open(at: Vector2, k: float, place := "") -> void:
 	shown = GameSave.d.coins
 	for e: Dictionary in GameSave.d.poop.list.filter(func(q: Dictionary) -> bool: return q.where == place):
 		poops.append({"p": where(e), "kind": int(e.kind), "dug": 0.0, "st": "ground", "t": 0.0, "d": e, "from": Vector2.ZERO, "to": Vector2.ZERO, "wob": 0.0})
+	for q: Array in GameSave.left(place):                   # 上次没洗完的
+		stains.append({"p": Vector2(q[0], q[1]), "a": float(q[2]), "was": 1.0})
 	var s := 0.30 if box != 4 else 0.238
 	_cat.scale = Vector2(s, s)
 	if box == 4:
@@ -182,23 +189,60 @@ func _input(e: InputEvent) -> void:
 			near = false
 			finger = p
 			trail = [[real, p]]
+			tap_at = p
+			tap_t = Time.get_ticks_msec()
 			if state == "end" and since > 0.5:
 				_go("out")
 		elif down:
 			finger = p
 			trail.append([real, p])
 			down = false
-			if state == "scoop":
+			if tap_at.distance_to(p) < 12.0 and Time.get_ticks_msec() - tap_t < 450 and _can_leave() and _beside(p):
+				_leave()
+			elif state == "scoop":
 				_flick()
 	elif e is InputEventMouseMotion:
 		get_viewport().set_input_as_handled()
 		if down:
 			finger = base.affine_inverse() * e.position
+			if finger.distance_to(tap_at) > 12.0:
+				tap_at = Vector2.INF
 			trail.append([real, finger])
 			if trail.size() > 24:
 				trail.pop_front()
 	elif e is InputEventScreenTouch or e is InputEventScreenDrag:
 		get_viewport().set_input_as_handled()        # 庭院不要跟着滑（手指会同时变成滑鼠事件）
+
+## 旁边空的地方：不是要清的那一块、不是桶、不是猫
+func _beside(p: Vector2) -> bool:
+	var work := AREA.grow(24.0) if box == 0 else Rect2(30, 440, 370, 330)
+	return not work.has_point(p) and not Rect2(PAIL + Vector2(-52, -112), Vector2(104, 124)).has_point(p) and not _cat.hit(_cat.transform.affine_inverse() * p, 40.0)
+
+## 洗完的那一刻不能退，会漏算「清干净」
+func _can_leave() -> bool:
+	return state == "scoop" or state == "clean" and stains.any(func(s: Dictionary) -> bool: return s.a > 0.0)
+
+## 先不铲了，回庭院
+func _leave() -> void:
+	for q in poops:
+		if q.st == "fly":                              # 正飞向桶的：算进桶了
+			_in_pail(q)
+		elif q.st in ["hop", "held"]:                  # 铲子上的：掉回原来的地方
+			q.st = "roll"
+			q.t = 0.0
+			q.from = q.p
+			q.to = where(q.d)
+	held.clear()
+	_keep()
+	play("tap")
+	_go("out")
+
+## 没洗完的脏印记进存档。那一坨还在原地的不用记，下次铲起来会再有
+func _keep() -> void:
+	var rest: Array = GameSave.d.poop.list
+	var l := stains.filter(func(s: Dictionary) -> bool: return s.a > 0.0 and not rest.any(func(e: Dictionary) -> bool: return s.has("d") and is_same(e, s.d)))
+	GameSave.leave(place_, l.map(func(s: Dictionary) -> Array: return [snappedf(s.p.x, 0.1), snappedf(s.p.y, 0.1), snappedf(s.a, 0.01)]))
+	GameSave.save()
 
 func _speed() -> Vector2:
 	var end: float = trail[-1][0]
@@ -376,6 +420,7 @@ func _scoop(dt: float) -> void:
 			_throw(false)
 	if poops.all(func(q: Dictionary) -> bool: return q.st == "gone"):
 		held.clear()
+		_keep()
 		_go("turn")
 
 func _lift(q: Dictionary) -> void:
@@ -388,7 +433,7 @@ func _lift(q: Dictionary) -> void:
 		var sand: Dictionary = ShopItems.LITTER[litter]
 		lifted += 1
 		if ceili(lifted * sand.spots) > ceili((lifted - 1) * sand.spots):      # 好的砂只有几坨留脏印，第一坨一定留
-			stains.append({"p": q.p, "a": sand.mess, "was": 1.0})
+			stains.append({"p": q.p, "a": sand.mess, "was": 1.0, "d": q.d})
 		_spray(q.p, Vector2(0, -90), 12)
 		if q.d.hide != "":
 			_find(q)
@@ -548,6 +593,7 @@ func _bag() -> Vector2:
 	return Vector2(lerpf(96, 350, smoothstep(0.08, 0.95, since / _pour())), 520 - 30 * sin(since * 7.0))
 
 func _finish() -> void:
+	GameSave.leave(place_, [])
 	GameSave.cleaned()
 	play("done")
 	_said = 0
@@ -646,7 +692,7 @@ func _draw_over() -> void:
 		ScoopKit.put(ci, "box%d" % box, Vector2.ZERO)
 	else:
 		var dirty := 1.0 if stains.is_empty() or state in ["in", "scoop", "turn"] else 0.0
-		if state == "clean":
+		if state == "clean" or state == "out" and not GameSave.left("lawn").is_empty():
 			for s in stains:
 				dirty += s.was / stains.size()
 		green = lerpf(green, 1.0 - dirty, 0.08)

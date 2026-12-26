@@ -78,8 +78,12 @@ func _init() -> void:
 	S.d.own = {"box": 2, "litter": 1}
 	S.d.coins = 780
 	S.d.poop.list = []
-	S.add_poop("c1", S.fake_now)
 	S.d.poop.clean = 5
+	S.d.poop.left = {"lawn": [[100.5, 600.0, 0.8], "乱写", [1, 2]], "box": 3}
+	ok("没洗完的：读得回来，乱写的不要，还不算清干净", S.left("lawn").size() == 1 and S.left("box").is_empty() and not S.tidy() and not S.cleaned() and S.d.poop.clean == 5)
+	S.leave("lawn", [])
+	S.d.poop.erase("left")
+	S.add_poop("c1", S.fake_now)
 	ok("还没清完：不算，没有好感", not S.cleaned() and S.d.poop.clean == 5 and not S.d.day.clean)
 	S.d.poop.list = []
 	S.d.day.date = ""
