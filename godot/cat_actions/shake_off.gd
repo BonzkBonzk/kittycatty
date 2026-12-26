@@ -28,7 +28,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.head_rot = 0.10 * ready_ + 0.05 * head + 0.19 * h
 	o.head_off = Vector2(4, 24) * ready_ + Vector2(0, 14) * head + Vector2(11.0 * h, -5.0 * absf(h))
 	o.lean = 0.013 * c
-	o.chest_y = 5.0 * ready_ + 14.0 * c
+	o.chest_y = 5.0 * ready_ + 8.0 * c
 	o.hip_y = 4.0 * ready_ + 14.0 * p
 	o.belly = 13.0 * p
 	o.bob = 6.0 * ready_ + 9.0 * maxf(head, hip)
