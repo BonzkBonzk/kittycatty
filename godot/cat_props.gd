@@ -2,7 +2,7 @@ class_name CatProps
 extends Node2D
 ## 猫的动作里用到的东西（玩家的手 …），跟曲线猫放在同一个坐标里。动作在 o.props 里说每一格要画什么、在哪；没说的就不画。
 ## 分两层：back 画在猫后面，front 画在猫前面。这里不记状态，每一格都能单独重画。
-##   {"hand": [指尖在哪, 多大（0 = 没有）, 转多少]}
+##   {"hand": [指尖在哪, 多浓（0 = 没有）, 转多少]}
 
 const INK := Color("d39a78")            # 跟 cat_fx.gd 同一支浅棕彩铅
 const SKIN := Color("fbdcc6")
@@ -44,7 +44,8 @@ func _draw_back() -> void:
 
 func _draw_front() -> void:
 	if _s.has("hand") and _s.hand[1] > 0.02:
-		_hand(_s.hand[0], _s.hand[1], _s.hand[2])
+		_front.modulate.a = _s.hand[1]
+		_hand(_s.hand[0], lerpf(0.8, 1.0, _s.hand[1]), _s.hand[2])
 
 func _smooth(p: Array, closed := true) -> PackedVector2Array:
 	var o := PackedVector2Array()
@@ -81,5 +82,5 @@ func _hand(tip: Vector2, size: float, turn: float) -> void:
 	_line(_front, _smooth([Vector2(130, -14), Vector2(112, 2), Vector2(94, 6)], false), 4.0)            # 大拇指
 	_front.draw_colored_polygon(cuff, CUFF)
 	_line(_front, _smooth([Vector2(236, -38), Vector2(232, 10), Vector2(236, 58)], false), 3.5, false, CUFF_LOW)
-	_line(_front, cuff, 5.0, true, Color("86b1c9"))
+	_line(_front, cuff, 5.0, true)
 	_front.draw_set_transform(Vector2.ZERO)
