@@ -154,7 +154,9 @@ func _next() -> void:
 			push_error("cat: %s cannot follow %s (it starts in another pose)" % [name, now])
 	_begin(name)
 
+var _shade := 1.0           # 地上的影子多浓：站在盆里就没有
 func _show(o: Dictionary) -> void:
+	_shade = o.get("shade", 1.0)
 	var quiet: float = lively * (1.0 - o.get("busy", 0.0))      # an action can ask for quiet
 	var still: float = (1.0 - o.amp) * quiet
 	cat.fwd = o.fwd
@@ -262,7 +264,7 @@ func draw_shadow(on: CanvasItem, ground: float) -> void:
 		for i in 48:
 			var a := TAU * i / 48.0
 			pts.append(Vector2(s.x, ground - 26) + Vector2(cos(a) * (s.y + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0) * (1.0 - 0.3 * s.z)))
-		on.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028 - 0.009 * s.z))
+		on.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, (0.028 - 0.009 * s.z) * _shade))
 	if now == "run" and act.amp >= 1.0:
 		CatRun.dust(on, act.cyc, ground)
 

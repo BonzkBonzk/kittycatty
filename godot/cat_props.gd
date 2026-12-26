@@ -23,8 +23,8 @@ const DIRT := Color("b08259")
 const FOAM := Color("fdfeff")
 const CLOTH := Color("cfe6f0")
 
-const BUSH: Texture2D = preload("res://art/yard/back_low3.png")          # 矮的那丛，盖得住小猫的身体，露得出眼睛
-const BUSH_SHADE: Texture2D = preload("res://art/yard/bush2_s.png")
+static var BUSH: Texture2D          # 矮的那丛，盖得住小猫的身体，露得出眼睛
+static var BUSH_SHADE: Texture2D
 const BUSH_SIZE := Vector2(1090, 398)
 const BUSH_FOOT := 752.0
 
@@ -111,6 +111,9 @@ func _draw_front() -> void:
 		_front.modulate.a = _s.box[1]
 		_box_front(_s.box)
 	if _s.has("bush") and _s.bush[2] > 0.0:
+		if not BUSH:                      # 要用才读：没有草丛图的那几份网页（play/、铲屎）也开得了
+			BUSH = load("res://art/yard/back_low3.png")
+			BUSH_SHADE = load("res://art/yard/bush2_s.png")
 		_front.modulate.a = _s.bush[2]
 		_front.draw_set_transform(Vector2(_s.bush[0], BUSH_FOOT), 0.0)
 		_front.draw_texture_rect(BUSH_SHADE, Rect2(-530, -44, 1060, 70), false)
@@ -269,7 +272,7 @@ func _box_back(q: Array) -> void:
 		var g := i * 2.4
 		_back.draw_circle(c + Vector2(cos(g) * 0.84, sin(g) * 0.7) * (BOX_R - Vector2(26, 13)) * sqrt((i + 0.5) / 26.0) + Vector2(0, 5), 3.0 + i % 3, Color(SAND_LOW, 0.8), true, -1.0, true)
 	if q[3] < 90.0:                      # 掉下来的，和盖上去的砂
-		var at := Vector2(q[0] - 262.0, BOX_Y + 26.0 - 60.0 * pow(1.0 - minf(q[3] / 0.16, 1.0), 2.0))
+		var at := Vector2(q[0] - 222.0, BOX_Y + 26.0 - 34.0 * pow(1.0 - minf(q[3] / 0.16, 1.0), 2.0))
 		for k in [[Vector2(0, 0), Vector2(34, 15)], [Vector2(3, -14), Vector2(24, 13)], [Vector2(-1, -27), Vector2(12, 10)]]:
 			var p := _oval(at + k[0], k[1], 0.0, TAU, 28)
 			_back.draw_colored_polygon(p, POO)
@@ -278,20 +281,26 @@ func _box_back(q: Array) -> void:
 			var h: float = 52.0 * q[2]
 			var m := _smooth([Vector2(-78, 12), Vector2(-46, 4 - h * 0.65), Vector2(0, 2 - h), Vector2(48, 4 - h * 0.6), Vector2(80, 12), Vector2(0, 22)])
 			for i in m.size():
-				m[i] += Vector2(q[0] - 262.0, BOX_Y + 26.0)
-			_back.draw_colored_polygon(m, SAND.lerp(SAND_LOW, 0.35))
-			_line(_back, m, 3.0, true, INK.lerp(SAND_LOW, 0.4))
+				m[i] += Vector2(q[0] - 222.0, BOX_Y + 26.0)
+			_back.draw_colored_polygon(m, SAND.lerp(SAND_LOW, 0.75))
+			_line(_back, m, 3.5, true, INK.lerp(SAND_LOW, 0.15))
 
 func _box_front(q: Array) -> void:
 	var c := Vector2(q[0], BOX_Y)
-	for s in q[4]:                       # 飞起来的砂
-		for i in 14:
-			var r := fposmod(i * 0.618 + s[0] * 0.37, 1.0)
-			var v := Vector2(lerpf(-300.0, -640.0, r), lerpf(-380.0, -720.0, fposmod(i * 0.377, 1.0)))
-			var u: float = s[1] * 0.45
-			var at := c + Vector2(80, 8) + v * u + Vector2(0, 1500.0 * u * u)
-			_front.draw_circle(at, 9.5 - 3.0 * r, INK.lerp(SAND_LOW, 0.15), true, -1.0, true)
-			_front.draw_circle(at, 7.0 - 3.0 * r, SAND_LOW, true, -1.0, true)
+	for s in q[4]:                       # 飞起来的砂：每一颗的方向、快慢、大小各不相同（看第几颗，所以每一格都能重画）
+		for i in 11:
+			var r: Array[float] = []
+			for k in 4:
+				r.append(fposmod(sin(i * 12.99 + k * 78.2 + s[0] * 37.7) * 4375.8, 1.0))
+			var u: float = s[1] * 0.45 - 0.06 * r[3]
+			if u <= 0.0:
+				continue
+			var at := c + Vector2(60.0 + 50.0 * r[2], 24) + Vector2(lerpf(-150.0, -1150.0, r[0]), lerpf(-260.0, -900.0, r[1])) * u + Vector2(0, 1900.0 * u * u)
+			if at.y > c.y + 40.0:
+				continue
+			var big := lerpf(6.0, 11.0, r[2])
+			_front.draw_circle(at, big + 2.0, INK.lerp(SAND_LOW, 0.45), true, -1.0, true)
+			_front.draw_circle(at, big, SAND_LOW, true, -1.0, true)
 	# 前面的盆壁：盆口的前半圈往下
 	var lip := _oval(c, BOX_R, 0.0, PI)
 	var base := _oval(c + Vector2(0, BOX_H), BOX_R - Vector2(46, 22), 0.0, PI)
