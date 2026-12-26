@@ -66,7 +66,15 @@
     Object.assign(n, { up: up ? t + up : t - 1, own: false, debt: 0, shift: 0, seen: t, visit: t, touch: 0, woke: 0, met: true });
     if (n.act) n.act.id = '';
   }, up ? '' : 'sleep');
+  const hide = where => {
+    if (!window.catYard) return note('等庭院打开了再按');
+    catYard('save');
+    if (window.catBusy) return note('先退出铲屎再按');
+    catYard('hide', where);
+    note('它去躲了，收起面板去找它，点到就算找到');
+  };
   const DO = {
+    hideTree: () => hide('tree'), hideBush: () => hide('bush'),
     m: () => forward(8), a: () => forward(14), e: () => forward(18), n: () => forward(21), z: () => forward(2.5), real,
     sleep: () => night(0), tired: () => night(40),
     hungry: () => edit((d, c) => { if (c.care) { c.care.full = 0; c.care.at = sec(); }
@@ -87,6 +95,7 @@
   const TABS = {
     '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['real', '真实时间']],
     '猫': [['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
+    '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
     '等级': [['lv1', '1 级'], ['lv10', '10 级'], ['lv20', '20 级'], ['lv50', '50 级']],
     '重来': [['fresh', '清掉测试进度']],

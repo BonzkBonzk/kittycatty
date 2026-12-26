@@ -361,6 +361,9 @@ func _tap(p: Vector2) -> void:
 	if food_rect().has_point(p):
 		open_bowl()
 		return
+	if cat.hiding() and cat.hit(at):
+		_found()
+		return
 	if cat.hit(at) and not (cat.hide_in.get("kind", "") == "tree" and touch.on_tree(at)):      # 躲在树后面：要点露出来的地方
 		talk.pick({})
 		litter.picked = {}
@@ -428,9 +431,31 @@ func _scooped() -> void:
 		talk.play("find")
 		talk.say("有一个旧纸箱了，以后它有地方上厕所" if litter.box() == 1 else "换了一个更大的猫砂盆")
 	talk.refresh()
+	_level_up(had)
+	keep_off()
+
+## 升级了就说一声。had = 之前的猫砂盆几级
+func _level_up(had: int) -> void:
 	if tree.refresh():
 		talk.play("find")
 		talk.say("庭院 %d 级了！" % tree.level if litter.box() == had else "庭院 %d 级了！有纸箱给它上厕所了" % tree.level if litter.box() == 1 else "庭院 %d 级了！猫砂盆也变大了" % tree.level)
+	keep_off()
+
+## 躲猫猫：点到躲着的猫就算找到。没找到也没关系，它躲一阵子会自己走出来
+func _found() -> void:
+	var had := litter.box()
+	talk.pick({})
+	litter.picked = {}
+	talk.play("find")
+	touch.stir(cat.hide_in, 1.0)
+	cat.found()
+	for i in 4:
+		pet._heart(0.3 + 0.16 * i, [-60.0, 40.0, -10.0, 80.0][i])
+	var got := YardGrow.found_cat()
+	talk.say("找到 %s 了！%s" % [GameSave.cat_name(cat.id), "+%d 经验" % got.xp if got.xp > 0 else ""])
+	talk.pop("+%d 经验" % got.xp if got.xp > 0 else "！", cat.middle() + Vector2(0, -70))
+	_level_up(had)
+	talk.refresh()
 	keep_off()
 
 ## the yard keeps the speed the finger had in its last tenth of a second; a finger that rested first gives none

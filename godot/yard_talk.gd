@@ -231,13 +231,11 @@ func _draw() -> void:
 	for b in _bubbles():
 		var p := _bubble_at(b)
 		var a: float = 1.0 - yard.near / 0.3
-		var side := -1.0 if _flipped(p) else 1.0
-		ScoopKit.put(self, "say", p, Vector2(side, 1) * (0.94 if _down == "bubble " + b else 1.0), 0.0, Color(1, 1, 1, a))
-		p += Vector2(62.0 * side, -42)
-		if b == "food":
-			_bowl_icon(p, 0.13, a)
-		else:
-			ScoopKit.put(self, "scoop", p + Vector2(13, -11), Vector2.ONE * 0.46, 0.7, Color(1, 1, 1, a))
+		var at := Transform2D(0.0, Vector2.ONE * (0.94 if _down == "bubble " + b else 1.0), 0.0, p)
+		for q: Array in bubble_parts(b, _flipped(p)):
+			draw_set_transform_matrix(at * q[1])
+			draw_texture(q[0], Vector2.ZERO, Color(1, 1, 1, a))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if card_a > 0.0 and card != "":
 		_draw_card()
 	if yard.near > 0.6 and yard.goal == 1.0 and yard.focus != "shop":
@@ -340,11 +338,25 @@ func _button(pic: String, r: Rect2, s: String, held: bool, a := 1.0) -> void:
 	if s != "":
 		ScoopKit.text(self, s, r.get_center(), 18, Color(ScoopKit.INK, a), true)
 
-## 空的饭盆，小小一个
-func _bowl_icon(p: Vector2, k: float, a: float) -> void:
-	for n in ["back", "bowl"]:
-		var r: Rect2 = CatEat.AT[n]
-		draw_texture_rect(_eat(n), Rect2(p + (r.position - Vector2(668, 800)) * k, r.size * k), false, Color(1, 1, 1, a))
+## 小聊天框由哪几张图叠成：[[图, 图的左上角和大小（尾巴尖是原点，点）]]，第一张是框，后面是图示。check_talk.gd 照这个量图示有没有碰到框线
+const BUBBLE_MID := Vector2(62.0, -46.8)           # 框里空白的正中
+static func bubble_parts(b: String, flipped: bool) -> Array:
+	var side := -1.0 if flipped else 1.0
+	var say := ScoopKit.tex("say")
+	var out := [[say, Transform2D(0.0, Vector2(side, 1) / ScoopKit.PX, 0.0, ScoopKit.at("say") * Vector2(side, 1))]]
+	var mid := BUBBLE_MID * Vector2(side, 1)
+	if b == "food":
+		var all: Rect2 = CatEat.AT.back.merge(CatEat.AT.bowl)
+		for n in ["back", "bowl"]:
+			var r: Rect2 = CatEat.AT[n]
+			out.append([_eat(n), Transform2D(0.0, r.size / _eat(n).get_size() * BOWL_SIZE, 0.0, mid + (r.position - all.get_center()) * BOWL_SIZE)])
+	else:
+		var t := ScoopKit.tex("scoop")
+		var turn := Transform2D(0.9, Vector2.ONE * SCOOP_SIZE / ScoopKit.PX, 0.0, Vector2.ZERO)
+		out.append([t, turn.translated(mid + Vector2(-1.8, 2.5) - turn * (t.get_size() / 2.0))])
+	return out
+const BOWL_SIZE := 0.115
+const SCOOP_SIZE := 0.3
 
 static var _pics := {}
 static func _eat(n: String) -> Texture2D:

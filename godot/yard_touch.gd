@@ -45,6 +45,11 @@ func tap(p: Vector2) -> bool:
 			yard.talk.play("dig%d" % (randi() % 3), 1.5)
 	return true
 
+## 有猫躲在后面：自己轻轻动一下，没有声音
+func stir(it: Dictionary, much: float) -> void:
+	if it.has("nodes") and not _on.any(func(o: Array) -> bool: return o[0] == it.nodes):
+		_on.append([it.nodes, (how(it.kind) + ["", 0.03])[1] * much, 0.0])
+
 static func how(kind: String) -> Array:
 	for k: String in HOW:
 		if kind.begins_with(k):

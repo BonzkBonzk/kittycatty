@@ -3,10 +3,12 @@
 <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 <title>KittyCatty 庭院（测试版）</title></head>
 <body style="margin:0;background:#e6e9c0"><script>
-// 测试版没有自己的游戏：打开时拿正式庭院（../yard/）那一页来用，只多加 test.js（小面板、另一份存档、可以调的时钟）。
-// 所以正式庭院更新，这里自动跟着更新；正式庭院完全没有面板。
+// 测试版：打开时拿正式庭院（../yard/）那一页来用，换成这里自己的 index.pck（新东西先放这里），再加 test.js（小面板、另一份存档、可以调的时钟）。
+// 正式庭院完全没有面板，也不会被这里影响。
+const PCK_SIZE = 10999860;
 fetch('../yard/index.html', {cache: 'no-cache'}).then(r => { if (!r.ok) throw r.status; return r.text(); }).then(t => {
-  const out = t.replace('<head>', () => '<head><base href="../yard/"><script src="../yard-test/test.js"><\/script>').replace('庭院</title>', '庭院（测试版）</title>');
+  const out = t.replace('<head>', () => '<head><base href="../yard/"><script src="../yard-test/test.js"><\/script>').replace('"mainPack":"index.pck"', '"mainPack":"../yard-test/index.pck"').replace(/"index\.pck":\d+/, '"../yard-test/index.pck":' + PCK_SIZE)
+    .replace('庭院</title>', '庭院（测试版）</title>');
   document.open(); document.write(out); document.close();
 }).catch(() => { document.body.textContent = '打不开，检查一下网络再重新整理。'; });
 </script></body></html>
