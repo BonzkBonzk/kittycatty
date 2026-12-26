@@ -143,7 +143,7 @@ func _day(yard: Node, bad: Dictionary) -> void:
 					bad["作息说%s，猫在 %s %s，计划 %s" % [r.act, cat.player.now, cat.position.round(), cat.plan]] = 1
 					stuck = -999.0
 				if r.asleep and cat.player.act is LieAction and cat._covered(cat.position):
-					bad["睡在看不到的地方"] = 1
+					bad["睡在看不到的地方 %s" % cat.position.round()] = 1
 			if not Rect2(-60, 300, yard.size.x + 120, 660).has_point(cat.position):
 				bad["走出庭院"] = 1
 	print("照时间过一天：%s，该睡 %d 秒，躺或打瞌睡 %d 秒" % [acts, asleep, lying])
