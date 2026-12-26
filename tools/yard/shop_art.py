@@ -18,8 +18,11 @@ def heart(k,fill,shade):
 def stall():
     W2,T,B=66,-116,-84;n_=8;s=''
     s+=shape(poly([(-W2+6,B-6),(W2-6,B-6),(W2-6,0),(-W2+6,0)],3),'#c99b74','#ad8059',(0,9),1.6,5,.6)      # 店里面，暗一点
-    s+=shape(poly([(-W2+2,-40),(W2-2,-40),(W2-4,0),(-W2+4,0)],3),C['wood'],C['wood2'],(-4,-5),1.7,3,.6)     # 柜台
+    s+=shape(poly([(-W2+4,-48),(W2-4,-48),(W2-4,0),(-W2+4,0)],3),C['wood'],C['wood2'],(-4,-5),1.7,3,.6)     # 柜台，一块一块的木板
+    for y in(-32,-16):s+=stroke([(-W2+7,y),(0,y+.8),(W2-7,y)],1.4)
+    for x,y,c in((-44,-38,22),(12,-40,28),(-20,-25,26),(28,-23,18),(-46,-9,20)):s+=stroke([(x,y),(x+c/2,y+1.2),(x+c,y)],1,GRAIN)
     for a in(-1,1):s+=shape(poly([(a*(W2-3),B-6),(a*(W2-9),B-6),(a*(W2-9),0),(a*(W2-3),0)],2),'#e8c39d',C['wood'],(-2,0),1.6,1.5,.4)
+    s+=shape(poly([(-W2-3,-55),(W2+3,-55),(W2+3,-46),(-W2-3,-46)],3),'#f0d0ab','#dcb28a',(0,-3),1.7,2,.4)     # 台面，伸出来一点
     for i in range(n_):                                                              # 一条一条的布，下面是圆边
         a,b=i/n_*2-1,(i+1)/n_*2-1;t=W2-12;e=W2+6;m=(a+b)/2*e;w=(b-a)*e/2
         P=[(a*t,T),(b*t,T),(b*e,B)]+[(m+w*np.cos(q),B+12*np.sin(q)) for q in np.linspace(.12,np.pi-.12,9)]+[(a*e,B)]
@@ -30,13 +33,22 @@ def stall():
     s+=''.join(f'<ellipse cx={a} cy={T+5} rx=1.9 ry=2.4 fill="#8a5a3c"/>' for a in(-6.5,6.5))+stroke([(-3,T+10),(-1.4,T+11.6),(0,T+10.2),(1.4,T+11.6),(3,T+10)],1.2,'#8a5a3c')
     for a in(-13,13):s+=f'<ellipse cx={a} cy={T+10} rx=3 ry=1.7 fill="{C["pink"]}" opacity=.8 />'
     return s
+LOW=38                                                                               # 棚子前面那段矮栅栏多高（旁边的是 72）
+def low_fence():
+    """跟 art.fence 同一种木片，只有一半高；原点 = 棚子前第一片左边的缝，地上那条线"""
+    y=0;s=shape(poly([(-9,y-26),(133,y-26),(133,y-17),(-9,y-17)],2),C['wood'],C['wood2'],(0,-4),1.4,1.5,.8)      # 横木跟旁边的下面那条接着
+    for i in range(4):
+        x=5.5+31*i;t=y-LOW+R.uniform(-1.5,1.5);b=y+R.uniform(-1,2);w=20
+        s+=shape(poly([(x,t+9),(x+w/2,t-2),(x+w,t+9),(x+w,b),(x,b)],3.5),C['cream'],C['cream2'],(-5,-5),1.6,2.5,.6)
+        s+=stroke([(x+6,t+13),(x+7,t+20),(x+6,t+27)],1.05,'#e3c3a0')+f'<circle cx={x+w/2} cy={y-21.6} r=1.4 fill="{C["line"]}"/>'
+    return s
 def water():
     P=smooth([(-66,-8),(-52,-30),(-18,-39),(24,-38),(56,-27),(67,-4),(52,20),(16,31),(-24,30),(-56,16)])
     e=soft(ell(0,2,44,20),C['water2'],.9,8)
     for x,y in((-40,-20),(30,-26),(2,20)):e+=stroke([(x-8,y+2),(x,y),(x+8,y+2)],1.5,'#f1faf6')
     return shape(P,C['water'],'#a6cccb',(-4,-5),1.8,4,.5,e)
 art.S={
- 'stall':(stall,None,{}),
+ 'stall':(stall,None,{}),'low_fence':(low_fence,None,{}),
  'panel':(lambda:rect(406,580,30,PAPER,y0=-500,lw=2.1),None,{}),
  'card':(lambda:rect(120,176,20,'#fdf0df',C['cream2']),None,{}),
  'card_off':(lambda:rect(120,176,20,'#f6efdf',None,col='#e2cbb0'),None,{}),
@@ -53,5 +65,5 @@ if __name__=='__main__':sys.argv[1:]=[a for a in sys.argv[1:] if a in art.S] or 
 if __name__=='__main__':
     p=f'{art.OUT}/kinds.json';k=json.load(open(p))
     for n in sys.argv[1:]:
-        if n not in('stall','heart','heart_off','water'):k[n]['at'][1]=round(k[n]['at'][1]+(500 if n=='panel' else 300),2)
+        if n not in('stall','low_fence','heart','heart_off','water'):k[n]['at'][1]=round(k[n]['at'][1]+(500 if n=='panel' else 300),2)
     json.dump(k,open(p,'w'),ensure_ascii=False,indent=1)

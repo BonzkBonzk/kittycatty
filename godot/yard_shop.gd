@@ -16,6 +16,8 @@ const TABS := [["cat", "猫会用"], ["look", "摆设"], ["plant", "植物"], ["
 const CARD := Vector2(120, 176)
 const STEP := Vector2(127, 185)
 const SPOT := Vector2(1765, 262)          # 棚子的脚在庭院哪里：围栏后面，第一屏的右边只露出一点点
+const GAP := Vector2(1671, 1856)          # 高栅栏在这两个 x 切断：刚好贴着旁边两片木片
+const LOW_X := 1676.5                     # 矮栅栏从哪里开始
 const TOP := 272.0                        # 面板从哪里开始，上面留给棚子
 
 static var _tex := {}
@@ -73,6 +75,35 @@ func setup(y: Node2D, fence: Node) -> void:
 	s.position = SPOT + at("stall")
 	fence.get_parent().add_child(s)
 	fence.get_parent().move_child(s, fence.get_index())
+	_lower(s)
+
+## 棚子前面那几片栅栏换成矮一半的，柜台才看得到。高的那条在两边切断，中间放 low_fence
+func _lower(stall: Node) -> void:
+	var ground := stall.get_parent()
+	for n in ground.get_children():
+		var s: Sprite2D = n.get_child(0) if n.get_child_count() > 0 and n.get_child(0) is Sprite2D else null
+		if s == null or not s.texture.resource_path.ends_with("yard/fence.png"):
+			continue
+		var from: float = n.position.x + s.position.x
+		var r := s.region_rect if s.region_enabled else Rect2(Vector2.ZERO, s.texture.get_size())
+		if from > GAP.x or from + r.size.x / PX < GAP.y:
+			continue
+		var low := Sprite2D.new()
+		low.texture = tex(DIR + "low_fence")
+		low.centered = false
+		low.scale = Vector2.ONE / PX
+		low.position = Vector2(LOW_X, 274) + at("low_fence")
+		ground.add_child(low)
+		ground.move_child(low, n.get_index())          # 在地上的影子上面
+		var right: Sprite2D = s.duplicate()
+		var cut := (GAP.y - from) * PX
+		s.region_enabled = true
+		s.region_rect = Rect2(r.position, Vector2((GAP.x - from) * PX, r.size.y))
+		right.region_enabled = true
+		right.region_rect = Rect2(r.position + Vector2(cut, 0), Vector2(r.size.x - cut, r.size.y))
+		right.position.x += cut / PX
+		n.add_child(right)
+		return
 
 ## 点到棚子了吗（庭院的点）
 func hit(p: Vector2) -> bool:
