@@ -29,6 +29,9 @@ var arrived := false             # this walk is over, the last step is still bei
 var turning := 0.0
 var bed := ""                     # 正累累地走去睡觉：到了以后用哪种睡姿
 var hide_in := {}                 # the thing it sits behind
+var hide_at := ""                # 指定躲哪一种，"tree" 或 "bush"（测试版的按钮）；"" = 它自己选
+var finding := false             # 刚被找到，正走出来跟你打招呼
+var hid := 0.0                   # 躲好多久了
 var called := false               # 有饭吃了：睡着也起来，不等睡够
 var nudge := Vector2.ZERO        # 坐下时顺便补上走到盆边差的那几点
 var rng := RandomNumberGenerator.new()
@@ -73,11 +76,34 @@ func live(d: float) -> void:
 		_turn(d)
 	else:
 		_think(d)
+	_clue(d)
 	visible = yard.near > 0.0 or yard.sees(position.x, 130.0)
 	shade.visible = visible and not yard.goods.soft(position)          # 影子是草地的颜色，在垫子上不画
 	var on := player.shadow()
 	shade.position = position + Vector2(face * (on.x - 445.0) * SCALE, 0)
 	shade.scale.x = on.y / 430.0
+
+## 躲好了没有
+func hiding() -> bool:
+	return not hide_in.is_empty() and player.now in ["sit", "doze"]
+
+## 躲着的时候，前面的草丛会动一动；越久没找到动得越勤、越大。没有箭头，也没有声音
+func _clue(d: float) -> void:
+	if not hiding():
+		hid = 0.0
+		return
+	var every := 5.0 if hid < 15.0 else 3.0
+	if fmod(hid + 2.0, every) + d >= every:
+		yard.touch.stir(hide_in, 0.6 if hid < 15.0 else 1.0)
+	hid += d
+
+## 被找到了：先抬头叫一声，再走出来坐好（坐下来又被挡住就再走一次）
+func found() -> void:
+	_tries = 0
+	finding = true
+	plan = ["seat", "meow", "pet_out", "pet_sit", "pet_out", "pet_sit", "wait 2", "found_end"]
+	CatRoutine.touch(id)
+	_drop()
 
 # --- what next ------------------------------------------------------------------
 
@@ -194,6 +220,7 @@ func _think(d: float) -> void:
 			if player.now != "sit":
 				plan.push_front("sit")
 		"pet": yard.pet.play_pet()
+		"found_end": finding = false
 		"hide": _hide(todo.trim_prefix("hide").strip_edges())
 
 func _new_plan() -> void:
@@ -265,7 +292,7 @@ func appear() -> void:
 
 func _routine(d: float) -> void:
 	_ask -= d
-	if not by_clock or _ask > 0.0 or petting() or yard.focus == "cat":
+	if not by_clock or _ask > 0.0 or petting() or finding or yard.focus == "cat":
 		return
 	_ask = 0.5
 	player.drowsy = CatRoutine.drowsy(id)
@@ -305,7 +332,8 @@ func _steps(r: Dictionary) -> Array[String]:
 		out.append_array(["seat", "wait 7", "nap"])
 		return out
 	if r.at == "hide" and not r.asleep:
-		out.assign(["up", "hide", "seat", "there"])
+		out.assign(["up", "hide " + hide_at, "seat", "there"])
+		hide_at = ""
 	elif r.at != "":
 		out.assign(["up", "go " + r.at, "there"])
 	for a: String in r.do:
@@ -380,6 +408,7 @@ func feed(how: float) -> void:
 	if busy_eating():
 		return
 	hunger = how
+	finding = false
 	CatRoutine.touch(id)                 # 睡着的被叫起来吃，晚点会补觉
 	called = true
 	_tries = 0
@@ -401,6 +430,7 @@ func come_pet() -> void:
 	if petting():
 		return
 	_tries = 0
+	finding = false
 	plan = ["pet_out", "pet_sit", "pet"]
 	CatRoutine.touch(id)
 	if player.now == "doze":
@@ -514,22 +544,23 @@ func _go_on(at: Vector2, ahead: float) -> bool:
 	way = []
 	return false
 
-## behind something near; `kind` = only this one (for recordings)
+## 躲到附近的东西后面。kind = 只躲名字这样开头的，多远都去，先找最近的
 func _hide(kind := "") -> void:
+	var bend := 2 if kind == "" else 5          # 平常转来转去才走得到的就不去
 	var near: Array[Dictionary] = []
 	for it in yard.items:
-		if it.data.has("hide") and not it.data.get("no_hide", false) and (kind == "" or it.kind == kind) and absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0) and _free(_hole(it)):
+		if it.data.has("hide") and not it.data.get("no_hide", false) and it.kind.begins_with(kind) and (kind != "" or absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0)) and _free(_hole(it)):
 			near.append(it)
-	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.kind == "tree" and b.kind != "tree")
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a.foot.x - position.x) < absf(b.foot.x - position.x) if kind != "" else a.kind == "tree" and b.kind != "tree")
 	while not near.is_empty():
-		var it: Dictionary = near.pop_at(0 if near[0].kind == "tree" and rng.randf() < 0.6 else rng.randi() % near.size())      # 最爱躲大树
+		var it: Dictionary = near.pop_at(0 if kind != "" or near[0].kind == "tree" and rng.randf() < 0.6 else rng.randi() % near.size())      # 最爱躲大树
 		if it.kind == "tree":
-			if _hide_tree(it):
+			if _hide_tree(it, bend):
 				return
 			continue
 		var at := _hole(it)
 		_go(at)
-		if way.is_empty() or _turns() > 2:
+		if way.is_empty() or _turns() > bend:
 			way = []
 			continue
 		hide_in = it
@@ -543,16 +574,26 @@ func _tree_stop(dir: float) -> Vector2:
 	return yard.tree.hole(dir, _peek) - Vector2(SIT_STEP * dir, 0)
 var _peek := false
 
-func _hide_tree(it: Dictionary) -> bool:
+func _hide_tree(it: Dictionary, bend: int) -> bool:
 	_peek = rng.randf() < 0.5
 	var first := 1.0 if position.x < it.foot.x else -1.0
 	for dir: float in [first, -first]:
 		var at := _tree_stop(dir)
 		_go(at)
-		if way.is_empty() or _turns() > 2:
+		if way.is_empty() or _turns() > bend:
 			continue
 		var from := position if way.size() == 1 else way[way.size() - 2]
 		if signf(at.x - from.x) == dir:
+			hide_in = it
+			return true
+	for dir: float in [first, -first]:          # 走过去的方向不对：绕到另一边再走进来
+		var at := _tree_stop(dir)
+		var from := at - Vector2(110.0 * dir, 0)
+		if not range(0, 111, 10).all(func(x: int) -> bool: return _free(from + Vector2(x * dir, 0))):
+			continue
+		_go(from)
+		if not way.is_empty() and _turns() <= bend:
+			way.append(at)
 			hide_in = it
 			return true
 	way = []

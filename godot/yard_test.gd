@@ -2,6 +2,8 @@ extends Node
 ## 只给测试版 play/yard-test/ 用：那里的面板（test.js）改了测试存档，叫这里当场更新画面，不用重新打开。正式的庭院不会有这个节点。
 ##   catYard("save") 先把现在的进度存好，面板才去改（正在铲屎时 catBusy = true，先不要改）
 ##   catYard("load", 猫) 改好了，重新读存档、更新画面。猫 = "sleep" 马上躺着睡，"" 照作息自己来
+##   catYard("hide", "tree" 或 "bush") 猫马上去躲起来，睡着的会醒
+##   catYard("where") 把猫在画面哪里写进 window.catAt（自动检查用）
 ##   catYard("tick") 时间跳了，马上重算，不等下一个 20 秒
 
 var yard: Node2D
@@ -22,6 +24,11 @@ func _from_page(a: Array) -> void:
 			if not busy:
 				GameSave.save()
 		"load": _load(str(a[1]))
+		"hide": _hide(str(a[1]))
+		"where":
+			var p: Vector2 = yard.screen(yard.cat.middle())
+			var k: float = DisplayServer.screen_get_scale()
+			JavaScriptBridge.get_interface("window").catAt = "%d,%d,%s" % [p.x / k, p.y / k, yard.cat.hiding()]
 		"tick": yard._tick = 100.0
 
 func _load(cat: String) -> void:
@@ -45,6 +52,27 @@ func _load(cat: String) -> void:
 	var c: YardCat = yard.cat
 	if cat == "sleep" or c.busy_eating() or not c._free(c.position) or c._covered(c.position) and c.hide_in.is_empty():
 		_put(c)
+
+func _hide(where: String) -> void:
+	yard.go_close("")
+	while yard.near > 0.0:
+		await get_tree().process_frame
+	var c: YardCat = yard.cat
+	if c.player.act is LieAction or c.busy_eating() or c.bed != "":
+		_put(c)
+	var all: Array = yard.items.filter(func(it: Dictionary) -> bool: return it.kind.begins_with(where) and it.data.has("hide") and not it.data.get("no_hide", false))
+	all.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return absf(x.foot.x - yard.look_x) < absf(y.foot.x - yard.look_x))
+	var it: Dictionary = all.slice(0, 2).pick_random()                # 直接放到那附近，不用等它从很远走过来
+	for i in 200:
+		var p: Vector2 = it.foot + Vector2(randf_range(-300, 300), randf_range(-60, 160))
+		if absf(p.x - it.foot.x) > 170.0 and YardCat.ROOM.has_point(p) and c._free(p) and not c._covered(p):
+			_put(c)
+			c.position = p
+			break
+	c.finding = false
+	c.hide_at = where
+	YardGrow._open().day.found = 0        # 每次按都当作今天还没找到过，才看得到加经验
+	CatRoutine.hide(c.id)
 
 ## 猫马上换姿势：睡着的躺着睡，其他的坐着
 func _put(c: YardCat) -> void:
