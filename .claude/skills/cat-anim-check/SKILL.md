@@ -120,8 +120,9 @@ python3 tools/curve/shape.py like run <mp4> --out check.png                     
 
 - Fix everything found, then re-run steps 1-2 on what changed.
 - Export: `godot.exe --headless --path godot --export-release "Web" D:/Kitty/kittycatty/play/index.html`.
-- Update GAME_NOTES.md (CRLF file: use the Edit tool, then grep that the new lines are there), commit, push to main.
-- Send the user one phone-size sheet of the whole action. Say honestly what is a known limit (for example a swap with
+- Update GAME_NOTES.md (CRLF file: use the Edit tool, then grep that the new lines are there), commit on a branch and open a PR (never push to main).
+- The user looks at the action on the web page (play/), not in a recording: once the checks pass, merge the PR and send
+  the link. Say honestly what is a known limit (for example a swap with
   no in-between drawing), not as a hidden flaw.
 
 ## Known traps
