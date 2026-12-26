@@ -73,6 +73,7 @@ var hold := 0.0          # 1 = the body keeps its resting outline, only the head
 var lean := 0.0          # weight to one side: the whole cat tips a very little over its paws, they stay where they are
 var fluff := 0.0         # 0..1 the tail puffs up
 var hunch := 0.0         # 0..1 head stretched forward and down to a bowl (sitting): the back rounds up instead of being dragged down by the head. mine.eat.back = where its first points go
+var sunk := 0.0          # crouching behind something: the whole cat is this much lower, and cut off at the floor. set with sink()
 var headless := false    # somebody else draws the head (cat_eat.gd: it is between the back and the front of the bowl)
 var swat := 0.0          # > 0.5: the far front paw is lifted to bat (sitting only); the near one stays on the floor, so the body keeps its outline
 var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.65)
@@ -152,6 +153,22 @@ func _ready() -> void:
 	for id in ["HN", "HF", "FN", "FF"]:
 		paws[id] = {"off": Vector2.ZERO, "turn": 0.0}
 	_keys()
+
+## crouching behind something in front of it: it goes down, nothing of it is drawn below the floor
+var _cut: ShaderMaterial
+func sink(v: float) -> void:
+	position.y += (v - sunk) * scale.y
+	if v > 0.0:
+		if _cut == null:
+			_cut = ShaderMaterial.new()
+			_cut.shader = Shader.new()
+			_cut.shader.code = "shader_type canvas_item; uniform float floor_y; varying float y; void vertex() { y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y; } void fragment() { if (y > floor_y) discard; }"
+		_cut.set_shader_parameter("floor_y", (get_global_transform() * Vector2(0, mine.foot + 14.0 - 90.0 * smoothstep(60.0, 200.0, v) - v)).y)
+	if (v > 0.0) != (material != null):
+		material = _cut if v > 0.0 else null
+		for n: CanvasItem in [_face, _new, _fx]:
+			n.use_parent_material = v > 0.0
+	sunk = v
 
 func refresh() -> void:
 	var h := _head_xf()
@@ -452,7 +469,12 @@ func _head() -> void:
 			var k := y * n + x
 			idx.append_array([k, k + 1, k + n, k + 1, k + n + 1, k + n])
 	var w := smoothstep(0.35, 0.65, m)
-	for q in [[art.HEAD, uva, minf(1.0, 2.0 - 2.0 * w)], [art.HEAD_SIT if sit else art.HEAD_BOW, uvb, minf(1.0, 2.0 * w)]]:
+	var set_: Array = [[art.HEAD, uva, minf(1.0, 2.0 - 2.0 * w)], [art.HEAD_SIT if sit else art.HEAD_BOW, uvb, minf(1.0, 2.0 * w)]]
+	if ear_flat >= 0.3 and bow <= 0.0 and not mine.ears.is_empty():      # standing with its ears back: the sitting head with those ears, its grid laid on the standing one
+		for i in art.HEAD_GRID.size():
+			uvb[i] = (art.HEAD_GRID_SIT[i] - r.position) / r.size
+		set_ = [[mine.ears[int(ear_flat >= 0.7)], uvb, 1.0]]
+	for q in set_:
 		if q[2] > 0.0:
 			var tex: Texture2D = q[0] if new_face.is_empty() else BLANK.get(q[0], q[0])
 			var col := PackedColorArray()

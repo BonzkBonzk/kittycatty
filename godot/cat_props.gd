@@ -2,6 +2,7 @@ class_name CatProps
 extends Node2D
 ## 猫的动作里用到的东西（玩家的手 …），跟曲线猫放在同一个坐标里。动作在 o.props 里说每一格要画什么、在哪；没说的就不画。
 ## 分两层：back 画在猫后面，front 画在猫前面。这里不记状态，每一格都能单独重画。
+##   {"bush": [中间在哪, 歪多少, 多浓]}     猫躲在后面的草丛（hide.gd）
 ##   {"hand": [指尖在哪, 多浓（0 = 没有）, 转多少]}
 
 const INK := Color("d39a78")            # 跟 cat_fx.gd 同一支浅棕彩铅
@@ -9,6 +10,11 @@ const SKIN := Color("fbdcc6")
 const SKIN_LOW := Color("f3c3a8")
 const CUFF := Color("bfdcea")
 const CUFF_LOW := Color("a3c8dc")
+
+const BUSH: Texture2D = preload("res://art/yard/back_low3.png")          # 矮的那丛，盖得住小猫的身体，露得出眼睛
+const BUSH_SHADE: Texture2D = preload("res://art/yard/bush2_s.png")
+const BUSH_SIZE := Vector2(1090, 398)
+const BUSH_FOOT := 752.0
 
 var cat: CurveCat
 var _s := {}
@@ -36,6 +42,7 @@ func show_props(s: Dictionary) -> void:
 	_s = s
 	visible = not s.is_empty()
 	transform = cat.transform
+	position.y -= cat.sunk * cat.scale.y
 	_back.queue_redraw()
 	_front.queue_redraw()
 
@@ -43,6 +50,14 @@ func _draw_back() -> void:
 	pass
 
 func _draw_front() -> void:
+	_front.modulate.a = 1.0
+	if _s.has("bush") and _s.bush[2] > 0.0:
+		_front.modulate.a = _s.bush[2]
+		_front.draw_set_transform(Vector2(_s.bush[0], BUSH_FOOT), 0.0)
+		_front.draw_texture_rect(BUSH_SHADE, Rect2(-530, -44, 1060, 70), false)
+		_front.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-_s.bush[1], 1), Vector2(_s.bush[0], BUSH_FOOT)))      # 摇：底下不动，上面歪
+		_front.draw_texture_rect(BUSH, Rect2(-BUSH_SIZE.x / 2.0, -BUSH_SIZE.y, BUSH_SIZE.x, BUSH_SIZE.y), false)
+		_front.draw_set_transform(Vector2.ZERO)
 	if _s.has("hand") and _s.hand[1] > 0.02:
 		_front.modulate.a = _s.hand[1]
 		_hand(_s.hand[0], lerpf(0.8, 1.0, _s.hand[1]), _s.hand[2])

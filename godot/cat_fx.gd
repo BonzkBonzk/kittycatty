@@ -8,6 +8,7 @@ extends Node2D
 ##   ["ask", 出来几秒, 还剩几秒]   头顶的「？」：弹出来、轻轻晃，最后淡掉
 ##   ["star", 秒, 第几颗]         头顶跳出来的小星星
 ##   ["puff", 秒, 大小]           哈气的一小口气，从嘴边飘出去
+##   ["drops", 秒, 甩多久]        甩水：水珠从头和身体往两边飞
 ##   ["swipe", 秒]               拍手的两道弧
 ## 位置只用空的地方：泡泡在嘴的右下边（不碰眼睛），Z 在头的左上方，星星在两只耳朵中间的上面。
 
@@ -53,6 +54,7 @@ func _draw() -> void:
 			"star": _star(f[1], f[2])
 			"puff": _puff(f[1], f[2])
 			"swipe": _swipe(f[1])
+			"drops": _drops(f[1], f[2])
 
 ## 猫朝左时整只翻过来，字不能跟着翻
 func _upright() -> Vector2:
@@ -143,6 +145,34 @@ func _puff(t: float, big: float) -> void:
 	draw_colored_polygon(shape, Color(CREAM, a))
 	shape.append(shape[0])
 	draw_polyline(shape, Color(INK, a), 3.5, true)
+	draw_set_transform(Vector2.ZERO)
+
+## 每一滴的出发时间、方向是固定的（看第几滴），所以每一格都能重画
+func _drops(t: float, long: float) -> void:
+	for i in 34:
+		var born := long * i / 34.0
+		var u := (t - born) / 0.62
+		if u <= 0.0 or u >= 1.0:
+			continue
+		var side := -1.0 if i % 2 else 1.0
+		var back := smoothstep(0.25, 1.0, born / long)                 # 先从头飞出去，后来从身体、屁股
+		var r1 := fposmod(i * 0.618, 1.0)
+		var r2 := fposmod(i * 0.377, 1.0)
+		var from := nose + Vector2(-20.0, -90.0).lerp(Vector2(-250.0, 120.0), back) + Vector2(side * lerpf(170.0, 130.0, back), lerpf(-110.0, 70.0, r1))
+		var v := Vector2(side * lerpf(260.0, 560.0, r2), lerpf(-430.0, -120.0, r1)) * lerpf(1.0, 0.75, back)
+		var s := u * 0.62
+		var at := from + v * s + Vector2(0, 620.0 * s * s)
+		var go := v + Vector2(0, 1240.0 * s)
+		var r := lerpf(9.0, 15.0, r2) * (1.0 - 0.5 * u)
+		var a := smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.7, 1.0, u))
+		draw_set_transform(at, go.angle())
+		var p := PackedVector2Array()
+		for k in 21:                       # 水滴：前面圆、后面尖
+			var g := TAU * k / 20.0
+			p.append(Vector2(cos(g) * r * (1.0 if cos(g) > 0.0 else 1.9), sin(g) * r * (1.0 if cos(g) > 0.0 else 1.0 + 0.75 * cos(g))))
+		draw_colored_polygon(p.slice(0, 20), Color(BLUE, a))
+		draw_polyline(p, Color(BLUE_INK, a), 3.0, true)
+		draw_circle(Vector2(r * 0.3, -r * 0.3), r * 0.22, Color(1, 1, 1, a), true, -1.0, true)
 	draw_set_transform(Vector2.ZERO)
 
 func _swipe(t: float) -> void:

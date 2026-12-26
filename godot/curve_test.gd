@@ -26,6 +26,7 @@ func _ready() -> void:
 	player = CatPlayer.new(cat)
 	player.eat = CatEat.beside(cat)
 	player.props = CatProps.beside(cat)
+	player.bare = OS.get_environment("CAT_PROPS") == "0"
 	if OS.get_environment("CAT_BODY") != "":
 		show_body(OS.get_environment("CAT_BODY"))
 	RenderingServer.set_default_clear_color(Color("fdf5e8"))
@@ -64,6 +65,7 @@ func show_body(name: String) -> void:
 	player = CatPlayer.new(cat)
 	player.eat = CatEat.beside(cat)
 	player.props = CatProps.beside(cat)
+	player.bare = OS.get_environment("CAT_PROPS") == "0"
 	bowl = 0.0
 	if last != "all" and not player.can(last):
 		last = "idle"
@@ -105,8 +107,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pet(e)
 		return
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
-		if player.now == "doze" and cat.hit(cat.get_global_mouse_position()):
-			player.poke()          # touching the dozing cat wakes it
+		if player.now in ["doze", "hide"] and cat.hit(cat.get_global_mouse_position()):
+			player.poke()          # touching the dozing cat wakes it, the hiding one is found
 		else:
 			show_action(last)
 

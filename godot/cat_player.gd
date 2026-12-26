@@ -28,14 +28,19 @@ const ACTIONS := {
 	"eat_hungry": preload("res://cat_actions/eat_hungry.gd"),
 	"sniff": preload("res://cat_actions/sniff.gd"),
 	"sniff_shy": preload("res://cat_actions/sniff_shy.gd"),
+	"hide": preload("res://cat_actions/hide.gd"),
+	"back_off": preload("res://cat_actions/back_off.gd"),
+	"shake_off": preload("res://cat_actions/shake_off.gd"),
 }
 ## the story of the first cat: made and checked for the kitten only
-const KITTEN: Array[String] = ["sniff", "sniff_shy"]
+const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off"]
+const WET := Color(0.905, 0.885, 0.875)        # wet fur is darker
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
 var cat: CurveCat
 var eat: Node2D            # the bowl and the eating body (CatEat.beside(cat)); only stages with a bowl set it
 var props: CatProps        # things the action needs (a hand, …); only stages that show them set it
+var bare := false          # for the automatic check: only the cat, nothing in front of it and not hiding
 var now := ""
 var act: CatAction
 var t := 0.0
@@ -178,6 +183,8 @@ func _show(o: Dictionary) -> void:
 	cat.arm = o.get("arm", 0.0)
 	cat.fluff = o.get("fluff", 0.0)
 	cat.lean = o.get("lean", 0.0)
+	cat.body_fat = 1.0 + o.get("fat", 0.0)
+	cat.self_modulate = Color.WHITE.lerp(WET, o.get("wet", 0.0))
 	cat.hold = o.get("hold", 0.0)
 	cat.new_face = o.face
 	cat.new_face.open *= 1.0 - cat.shut
@@ -193,11 +200,12 @@ func _show(o: Dictionary) -> void:
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
 	speed = o.speed * (cat.mine.pace if act is WalkAction else 1.0)
 	_lay_down(o.get("lie", []))
+	cat.sink(0.0 if bare else o.get("sink", 0.0))
 	cat.refresh()
 	_run(o.get("run", {}))
 	if eat:
 		eat.show_eat(o.get("eat", {}))
-	if props:
+	if props and not bare:
 		props.show_props(o.get("props", {}))
 
 ## the next action is wanted now: a sleeping cat does not finish its nap first
