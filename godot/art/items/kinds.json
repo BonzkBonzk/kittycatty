@@ -1,0 +1,353 @@
+{
+ "crate": {
+  "layer": "stand",
+  "block": [
+   76,
+   26
+  ],
+  "hide": {
+   "x": 0,
+   "y": -14,
+   "shows": "half"
+  },
+  "cat": {
+   "x": -8,
+   "y": -12,
+   "act": [
+    "sit",
+    "doze"
+   ]
+  },
+  "at": [
+   -77.6,
+   -62.0
+  ],
+  "at_s": [
+   -84.8,
+   -17.6
+  ],
+  "at_b": [
+   -78.4,
+   -82.4
+  ]
+ },
+ "pinwheel": {
+  "layer": "stand",
+  "block": [
+   8,
+   6
+  ],
+  "pivot": [
+   0,
+   -109.2
+  ],
+  "at": [
+   -17.2,
+   -110.4
+  ],
+  "at_s": [
+   -16.4,
+   -10.4
+  ]
+ },
+ "pinwheel_wheel": {
+  "layer": "stand",
+  "part": "pinwheel",
+  "pivot": [
+   0,
+   0
+  ],
+  "at": [
+   -42.8,
+   -43.6
+  ]
+ },
+ "cushion": {
+  "layer": "ground",
+  "cat": {
+   "x": 0,
+   "y": -24,
+   "act": [
+    "doze",
+    "sleep_curl",
+    "sit"
+   ]
+  },
+  "at": [
+   -96.8,
+   -78.0
+  ],
+  "at_s": [
+   -91.2,
+   -34.4
+  ]
+ },
+ "goldfish1": {
+  "layer": "ground",
+  "part": "goldfish",
+  "at": [
+   -39.6,
+   -21.2
+  ]
+ },
+ "goldfish2": {
+  "layer": "ground",
+  "part": "goldfish",
+  "at": [
+   -39.6,
+   -21.6
+  ]
+ },
+ "scratcher": {
+  "layer": "ground",
+  "cat": {
+   "x": 0,
+   "y": -20,
+   "act": [
+    "stretch",
+    "sit"
+   ]
+  },
+  "at": [
+   -94.4,
+   -54.8
+  ],
+  "at_s": [
+   -102.0,
+   -27.2
+  ]
+ },
+ "blanket": {
+  "layer": "ground",
+  "cat": {
+   "x": 0,
+   "y": -36,
+   "act": [
+    "sleep_side",
+    "sleep_flat",
+    "sleep_paws",
+    "sleep_belly",
+    "sleep_curl"
+   ]
+  },
+  "at": [
+   -119.6,
+   -106.8
+  ],
+  "at_s": [
+   -124.4,
+   -106.4
+  ]
+ },
+ "mailbox": {
+  "layer": "stand",
+  "block": [
+   14,
+   8
+  ],
+  "at": [
+   -41.6,
+   -134.8
+  ],
+  "at_s": [
+   -27.6,
+   -12.4
+  ]
+ },
+ "mailbox_letter": {
+  "layer": "stand",
+  "block": [
+   14,
+   8
+  ],
+  "part": "mailbox",
+  "at": [
+   -41.6,
+   -134.4
+  ],
+  "at_s": [
+   -27.6,
+   -12.4
+  ]
+ },
+ "diary": {
+  "layer": "stand",
+  "on": "chest",
+  "at": [
+   -30.8,
+   -37.6
+  ],
+  "at_s": [
+   -35.2,
+   -12.0
+  ]
+ },
+ "path": {
+  "layer": "ground",
+  "at": [
+   -139.2,
+   -52.8
+  ],
+  "at_s": [
+   -137.2,
+   -29.6
+  ]
+ },
+ "wood_fence": {
+  "layer": "stand",
+  "block": [
+   86,
+   10
+  ],
+  "hide": {
+   "x": 0,
+   "y": -14,
+   "shows": "half"
+  },
+  "cat": {
+   "x": 0,
+   "y": -10,
+   "act": [
+    "sit"
+   ]
+  },
+  "at": [
+   -98.8,
+   -77.2
+  ],
+  "at_s": [
+   -86.4,
+   -16.0
+  ]
+ },
+ "cat_grass": {
+  "layer": "stand",
+  "block": [
+   34,
+   12
+  ],
+  "at": [
+   -40.8,
+   -71.2
+  ],
+  "at_s": [
+   -41.6,
+   -14.8
+  ]
+ },
+ "bench": {
+  "layer": "stand",
+  "block": [
+   98,
+   22
+  ],
+  "hide": {
+   "x": 0,
+   "y": -10,
+   "shows": "half"
+  },
+  "cat": {
+   "x": 0,
+   "y": -3,
+   "act": [
+    "sleep_flat",
+    "sleep_paws"
+   ]
+  },
+  "seat": {
+   "x": 0,
+   "y": -76,
+   "act": [
+    "sit",
+    "doze"
+   ]
+  },
+  "at": [
+   -98.8,
+   -89.6
+  ],
+  "at_s": [
+   -103.2,
+   -17.6
+  ],
+  "at_b": [
+   -94.0,
+   -124.4
+  ]
+ },
+ "lamp": {
+  "layer": "stand",
+  "block": [
+   14,
+   8
+  ],
+  "at": [
+   -26.4,
+   -145.2
+  ],
+  "at_s": [
+   -22.0,
+   -11.2
+  ]
+ },
+ "lamp_glow": {
+  "layer": "stand",
+  "part": "lamp",
+  "at": [
+   -95.6,
+   -199.6
+  ]
+ },
+ "succulent": {
+  "layer": "stand",
+  "block": [
+   24,
+   10
+  ],
+  "at": [
+   -32.4,
+   -68.4
+  ],
+  "at_s": [
+   -30.4,
+   -13.2
+  ]
+ },
+ "sunflower": {
+  "layer": "stand",
+  "block": [
+   36,
+   12
+  ],
+  "cat": {
+   "x": 0,
+   "y": 12,
+   "act": [
+    "sit"
+   ]
+  },
+  "at": [
+   -57.2,
+   -194.8
+  ],
+  "at_s": [
+   -52.8,
+   -16.0
+  ]
+ },
+ "paper_ball": {
+  "layer": "stand",
+  "block": [
+   16,
+   8
+  ],
+  "at": [
+   -21.8,
+   -36.0
+  ],
+  "at_s": [
+   -24.6,
+   -8.8
+  ]
+ }
+}

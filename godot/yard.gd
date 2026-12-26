@@ -6,6 +6,8 @@ extends Node2D
 
 const PX := 2.5                  # the pictures have 2.5 pixels per yard point
 
+const SHORT := 450               # 按下到放开不超过这么久（毫秒）才算点一下：点旁边会退出
+
 var size := Vector2(1960, 932)
 var glide := 2.6                 # how fast a swipe dies out: speed * e^(-glide * t)
 var top_speed := 5200.0
@@ -41,6 +43,7 @@ var _drag := false
 var _trail: Array[Vector2] = []  # (time, finger x) of the last moments, to know how fast it let go
 var _sway: Array[Dictionary] = []
 var _press := Vector2.INF        # where the finger went down; INF once it has moved: then it is no tap
+var _pressed := 0                # 几时按下去的（毫秒）
 var _tick := 0.0
 
 func _ready() -> void:
@@ -290,6 +293,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
 				_press = e.position
+				_pressed = Time.get_ticks_msec()
 				if talk.press(e.position):
 					pass
 				elif focus == "cat":
@@ -329,7 +333,7 @@ func _tap(p: Vector2) -> void:
 	if talk.tap(p):
 		return
 	if near > 0.0:
-		if near >= 1.0 and not (focus == "cat" and cat.hit((p - world.position) / world.scale.x)):
+		if near >= 1.0 and Time.get_ticks_msec() - _pressed < SHORT and not (focus == "cat" and cat.hit((p - world.position) / world.scale.x)):
 			go_close("")                          # beside everything: back
 		return
 	var at := (p - world.position) / world.scale.x
@@ -368,7 +372,7 @@ func open_bowl() -> void:
 
 ## the scooping game at the box or on the lawn. One zoom only: it starts from the camera as it is now
 func open_scoop(place: String) -> void:
-	if scoop.state != "" or near > 0.0 or litter.list(place).is_empty():
+	if scoop.state != "" or near > 0.0 or litter.list(place).is_empty() and GameSave.left(place).is_empty():
 		return
 	talk.play("tap")
 	talk.pick({})
@@ -380,10 +384,10 @@ func open_scoop(place: String) -> void:
 
 func _scooped() -> void:
 	cat.modulate.a = 1.0
-	litter.green = 1.0 if litter.list("lawn").is_empty() else 0.0
+	litter.green = 1.0 if litter.list("lawn").is_empty() and GameSave.left("lawn").is_empty() else 0.0
 	_frame()
 	var had := litter.box()
-	if GameSave.d.poop.list.is_empty():
+	if GameSave.tidy():
 		YardGrow.did("clean")
 		YardGrow.tend(true, GameSave.d.cats.values().map(func(x: Dictionary) -> Dictionary: return {"fed": not CatBowl.empty(), "fit": x.get("body", "mid") == "mid"}))
 	if litter.box() > had:
@@ -426,7 +430,7 @@ func _process(delta: float) -> void:
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
 		cat.modulate.a = 1.0 - smoothstep(0.0, 0.4, scoop.zoom)          # it sits beside the box in the close picture: never two cats
-		if scoop.state in ["clean", "sand", "end"] and scoop.box == 0:
+		if scoop.state in ["clean", "end"] and scoop.box == 0:
 			litter.green = 1.0
 		return
 	cat.live(minf(delta, 0.05))
