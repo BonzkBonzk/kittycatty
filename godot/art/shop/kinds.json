@@ -1,0 +1,79 @@
+{
+ "stall": {
+  "layer": "stand",
+  "at": [
+   -102.8,
+   -188.0
+  ]
+ },
+ "panel": {
+  "layer": "stand",
+  "at": [
+   -209.2,
+   -503.2
+  ]
+ },
+ "card": {
+  "layer": "stand",
+  "at": [
+   -66.0,
+   -2.8
+  ]
+ },
+ "card_off": {
+  "layer": "stand",
+  "at": [
+   -66.0,
+   -3.2
+  ]
+ },
+ "card_want": {
+  "layer": "stand",
+  "at": [
+   -66.0,
+   -3.2
+  ]
+ },
+ "big": {
+  "layer": "stand",
+  "at": [
+   -193.2,
+   -3.2
+  ]
+ },
+ "strip": {
+  "layer": "stand",
+  "at": [
+   -193.2,
+   -3.2
+  ]
+ },
+ "round": {
+  "layer": "stand",
+  "at": [
+   -26.8,
+   -2.4
+  ]
+ },
+ "heart": {
+  "layer": "stand",
+  "at": [
+   -15.2,
+   -13.2
+  ]
+ },
+ "heart_off": {
+  "layer": "stand",
+  "at": [
+   -14.8,
+   -13.2
+  ]
+ },
+ "water": {
+  "layer": "stand",
+  "at": [
+   -94.4,
+   -58.8
+  ]
+ }
+}
