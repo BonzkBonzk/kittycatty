@@ -9,7 +9,8 @@ const SONGS := {"day": "bgm_day.ogg", "night": "bgm_day.ogg"}      # 晚上版�
 const DAY := [7, 19]             # 几点到几点算白天
 const LOUD := 0.13               # 整首平均约 -33 dB；点击声约 -23 dB
 const FADE := 1.2                # 开、关、换歌时慢慢变大变小（秒）；循环的接口不变
-const CREDIT := ["音乐音色：MuseScore_General SoundFont", "© S. Christian Collins, Frank Wen, Michael Cowgill, MIT License"]
+## 制作名单。乐器音色那几行是授权要求附上的，不能拿掉；MIT 授权全文在 godot/music/，跟着网页一起放
+const CREDITS := [["音乐", "KittyCatty Day"], ["创作", "BonzkBonzk"], ["乐器音色", "MuseScore_General SoundFont"], ["", "© S. Christian Collins, Frank Wen,"], ["", "Michael Cowgill（MIT License）"]]
 
 const JS := """
 (() => {

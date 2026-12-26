@@ -108,5 +108,5 @@ func fill(price: int, sure := false) -> Dictionary:
 		_hunger = clampf(1.0 - full / 60.0, 0.0, 1.0)
 		for k: Variant in GameSave.d.cats:
 			CatCare.feed(str(k))
-		YardGrow.tend(GameSave.d.poop.list.is_empty(), GameSave.d.cats.values().map(func(x: Dictionary) -> Dictionary: return {"fed": true, "fit": x.get("body", "mid") == "mid"}))
+		YardGrow.tend(GameSave.tidy(), GameSave.d.cats.values().map(func(x: Dictionary) -> Dictionary: return {"fed": true, "fit": x.get("body", "mid") == "mid"}))
 	return got

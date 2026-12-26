@@ -66,7 +66,7 @@ func _draw() -> void:
 		_stroke(_curve(r[0] * D, r[1] * D, r[2] * D, 26), Color("cdb491"), 6.0, 0.95)
 	_muzzle(Vector2(0.03 * turn * D, (0.14 - 0.015 * gape) * D))
 	if drool > 0.03:
-		_drool(face, Vector2(0.03 * turn + 0.09, 0.32) * D)
+		_drool(face)
 	_eye(face, Vector2(-0.5 * D, 0), -1.0, 1.0)
 	_eye(face, Vector2(0.5 * D * (1.0 - 0.04 * turn), 0), 1.0, _far)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -223,20 +223,46 @@ func _hiss(o: Vector2, line: Color) -> void:
 	p.append(p[0])
 	draw_polyline(p, line, 4.5, true)
 
-## 口水：从嘴角垂下来，上面细、下面圆圆一滴；头再歪也是往地上垂
-func _drool(face: Transform2D, at: Vector2) -> void:
+## 口水：从嘴里面流出来。顶端在嘴里是透明的，过了嘴边才慢慢看得见，所以没有封口的边；上面细，越往下越圆，尾端一小滴。
+## 半透明，看得到后面的毛，边是软的。头再歪也是往地上垂
+const WET := Color("f1f5f3")
+const WET_EDGE := Color("b3c0c4")
+func _drool(face: Transform2D) -> void:
+	var s := maxf(slack, smoothstep(0.0, 0.25, gape))
+	var m := Vector2(0.03 * turn, 0.255 - 0.039 * gape)                     # 跟 _muzzle 同一个嘴；嘴松开多少，嘴角就跟到哪
+	var at := m + Vector2(0.080 * _far, 0.015).lerp(Vector2(lerpf(0.030, 0.078, s) * 0.60, lerpf(0.112 * s, 0.405, gape) * 0.70), smoothstep(0.0, 0.45, s))
 	var down := get_global_transform().affine_inverse().basis_xform(Vector2.DOWN)
-	draw_set_transform_matrix(Transform2D(down.angle() - PI / 2.0, face * at))
-	var long := lerpf(0.05, 0.34, drool) * D
-	var r := lerpf(0.022, 0.062, minf(drool * 1.6, 1.0)) * D
-	var p := PackedVector2Array([Vector2(-0.020 * D, 0)])
-	for i in 25:
-		var a := lerpf(PI + 0.5, -0.5, i / 24.0)
-		p.append(Vector2(cos(a) * r, long - r + sin(a) * r))
-	p.append(Vector2(0.020 * D, 0))
-	draw_colored_polygon(p, Color(CatFx.BLUE, 0.92))
-	draw_polyline(p, CatFx.BLUE_INK, 3.6, true)
-	draw_circle(Vector2(-0.3 * r, long - 1.2 * r), 0.28 * r, Color(1, 1, 1, 0.95), true, -1.0, true)
+	draw_set_transform_matrix(Transform2D(down.angle() - PI / 2.0, face * (at * D)))
+	var show := smoothstep(0.03, 0.25, drool)
+	var long := (0.065 + 0.125 * pow(drool, 1.4)) * show * D
+	var r := lerpf(0.024, 0.036, drool) * show * D
+	var rim := PackedVector2Array()
+	for i in 14:                                              # 从嘴里到水滴的肩，慢慢变宽
+		var u := i / 14.0
+		rim.append(Vector2(lerpf(0.014 * show * D, r, smoothstep(0.1, 1.0, u)), (long - r) * u))
+	for i in 13:
+		var a := PI / 2.0 * i / 12.0
+		rim.append(Vector2(cos(a) * r, long - r + sin(a) * r))
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for side: float in [-1.0, 1.0]:
+		for i in rim.size():
+			var c := rim[i]
+			var n := (rim[mini(i + 1, rim.size() - 1)] - rim[maxi(i - 1, 0)]).normalized().orthogonal()
+			if i == rim.size() - 1:
+				n = Vector2.DOWN
+			var seen := smoothstep(0.012 * D, 0.045 * D, c.y)
+			var dark := lerpf(0.55, 0.95, float(side > 0.0) * smoothstep(0.3, 1.0, c.y / long))        # 右下那边深一点，才像圆的
+			for q in [[c + n * 2.4, Color(WET_EDGE, 0.0)], [c, Color(WET_EDGE, dark * seen)], [c.lerp(Vector2(0, minf(c.y, long - r)), 0.32), Color(WET, 0.62 * seen)], [Vector2(0, minf(c.y, long - r)), Color(WET, 0.42 * seen)]]:
+				pts.append(q[0] * Vector2(side, 1))
+				cols.append(q[1])
+			if i > 0:
+				for e in 3:
+					var k := pts.size() - 8 + e
+					idx.append_array([k, k + 1, k + 4, k + 1, k + 5, k + 4])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+	draw_circle(Vector2(-0.30 * r, long - 1.25 * r), 0.24 * r, Color(1, 1, 1, 0.95), true, -1.0, true)
 
 func _meow_mouth(m: Vector2, line: Color) -> void:
 	var half := lerpf(0.055, 0.088, meow)
