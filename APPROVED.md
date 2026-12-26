@@ -45,6 +45,7 @@
 | 庭院的饭碗、猫砂盆 | 没有单独说过 | 饭碗 `yard_food.gd` + `art/eat/`，猫砂盆 `yard_litter.gd` + `art/scoop/`（旧的 `art/yard/food.png` `litter.png` 不再显示） | play/yard/ |
 | 铲屎玩法和画面 | 「好先暂定」12-25；试过网页「可以不错」12-26 | `scoop/scoop.gd`、`art/scoop/` | play/yard/（`yard_litter.gd` 接），play/scoop/ 样片 |
 | 小店画面（棚子、柜台、面板） | v3「可以了」12-27（静态图） | `yard_shop.gd`、`tools/yard/shop_art.py`、`art/shop/` | play/yard/ |
+| 小店接进庭院：买东西、21 样的位置、猫怎么用 | 「我觉得很好，只是桥太奇怪了」12-27（静态图；桥拿掉了） | `yard_goods.gd`、`yard_shop.gd` | play/yard/ |
 | 存档、旧小店 | 没有认可（我还没看过小店） | `game/save.gd` `game/shop.gd` | 存档：庭院、铲屎（共用）；旧小店：只在铲屎样片 |
 | 第一批物品图：水果木箱、软坐垫、猫抓板、野餐垫、小风车、猫耳信箱、日记 | 「其他的ok」12-27（静态图） | `art/items/`、`tools/yard/items.py` | 还没接 |
 | 池塘金鱼（缩小、在水里） | 「鱼再变小吧」「鱼应该融入进池塘里面吧」，改好后「好都可以」12-27（静态图） | `art/items/goldfish1.png` `goldfish2.png` | 还没接 |

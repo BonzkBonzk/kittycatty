@@ -40,16 +40,21 @@ var skin := ""
 func dress(pre: String) -> void:
 	skin = pre
 	for n: String in ["back", "bowl"]:
-		_skin[n].texture = load("res://art/items/%s%s.png" % [pre, n])
+		_skin[n].texture = load(_from(n))
+
+func _from(n: String) -> String:
+	return "res://art/items/%s%s.png" % [skin, n] if skin != "" else CatEat.DIR + n + ".png"
 
 ## 吃饭动作自己画盆的时候，这个收起来
 func live(d: float, cat: YardCat) -> void:
 	var e: CatEat = cat.player.eat
-	if skin != "" and not e.has_meta("skin"):
-		e.set_meta("skin", skin)
+	if e.get_meta("skin", "") != skin:
 		for c in e.get_children():
-			if c is Sprite2D and c.texture and c.texture.resource_path.get_file() in ["back.png", "bowl.png"]:
-				c.texture = load("res://art/items/%s%s" % [skin, c.texture.resource_path.get_file()])
+			if c is Sprite2D and c.texture:
+				for n: String in ["back", "bowl"]:
+					if c.texture.resource_path.get_file() in [n + ".png", "bowl_mint_" + n + ".png"]:
+						c.texture = load(_from(n))
+		e.set_meta("skin", skin)
 	visible = not (e.visible and e.modulate.a >= 1.0)
 	if not eating:
 		level = move_toward(level, _want, d * 30.0)      # 倒猫粮：一层一层堆上来

@@ -10,7 +10,7 @@ const HOW := {"bush": ["shake", 0.13], "tree": ["shake", 0.03], "back_": ["shake
 	# 小店买的
 	"crate": ["shake", 0.03], "pinwheel": ["shake", 0.02], "cushion": ["shake", 0.04], "scratcher": ["shake", 0.03], "blanket": ["shake", 0.03], "path": ["dong", 0.0],
 	"wood_fence": ["shake", 0.03], "cat_grass": ["shake", 0.12], "bench": ["shake", 0.02], "lamp": ["shake", 0.02], "succulent": ["shake", 0.08], "sunflower": ["shake", 0.09],
-	"umbrella": ["shake", 0.05], "tent": ["shake", 0.03], "chime": ["shake", 0.01], "hammock": ["shake", 0.06], "bridge": ["dong", 0.0], "cabin": ["shake", 0.015],
+	"umbrella": ["shake", 0.05], "tent": ["shake", 0.03], "chime": ["shake", 0.01], "hammock": ["shake", 0.06], "cabin": ["shake", 0.015],
 	"fountain": ["ring", 0.0], "star_lights": ["shake", 0.03], "goldfish": ["ring", 0.0]}
 const LONG := 1.1
 var yard: Node2D
@@ -70,6 +70,10 @@ func _over(it: Dictionary, p: Vector2) -> bool:
 		elif r.has_point(q) and s.is_pixel_opaque(q):
 			return true
 	return false
+
+## 东西被拿掉了：不要再摇它
+func forget(nodes: Array) -> void:
+	_on = _on.filter(func(o: Array) -> bool: return o[0] != nodes)
 
 func live(d: float) -> void:
 	for o: Array in _on:

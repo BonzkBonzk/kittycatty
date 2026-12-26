@@ -8,18 +8,18 @@ const DIR := "res://art/items/"
 ## id → [x, y]，脚底线正中间
 const SPOTS := {
 	"sunflower": [850, 730], "star_lights": [330, 372], "tent": [250, 690],
-	"bridge": [590, 566], "goldfish": [590, 600], "chime": [800, 420],
+	"goldfish": [590, 600], "chime": [800, 420],
 	"bench": [960, 420], "lamp": [1105, 400], "path": [1040, 565], "cushion": [1130, 700],
 	"succulent": [1275, 400], "pinwheel": [1725, 430],
 	"cat_grass": [1905, 400], "scratcher": [1825, 650], "crate": [2040, 490],
 	"hammock": [2290, 390], "blanket": [2190, 700], "umbrella": [2360, 650],
 	"cabin": [2555, 420], "wood_fence": [2545, 620], "fountain": [2730, 700]}
 ## 猫不躲在里面：没有对应的动作，或躲了整只看不到
-const NO_HIDE: Array[String] = ["bridge", "hammock", "bench", "tent", "cabin"]
+const NO_HIDE: Array[String] = ["hammock", "bench", "tent", "cabin"]
 ## 猫会用：走过去用现有的动作。[动作开头, 身体中间放哪里]
 const USE := {"cushion": ["sleep_curl"], "blanket": ["sleep_curl", "sleep_paws", "sleep_flat", "sleep_side", "sleep_belly"], "scratcher": ["stretch"]}
 const LIT: Array[String] = ["lamp", "star_lights"]
-const FISH := [["goldfish1", Vector2(-52, 88)], ["goldfish2", Vector2(100, 38)]]
+const FISH := [["goldfish1", Vector2(22, -62)], ["goldfish2", Vector2(100, 38)]]
 
 var yard: Node2D
 var kinds := {}
@@ -35,6 +35,34 @@ func setup(y: Node2D) -> void:
 	kinds = yard._json(DIR + "kinds.json")
 	for id: Variant in YardGrow._open().own:
 		put(str(id))
+
+## 照存档重新摆：买过的补上，存档里没有的拿掉（测试面板换存档用；平常买东西用 put）
+func refresh() -> void:
+	var own: Array = YardGrow._open().own
+	for id: String in placed.keys():
+		if not own.has(id):
+			_take(id)
+	for id: Variant in own:
+		put(str(id))
+
+func _take(id: String) -> void:
+	var it: Dictionary = placed[id]
+	placed.erase(id)
+	_glow.erase(id)
+	if id == "bowl":
+		yard.food.dress("")
+		return
+	yard.items.erase(it)
+	_wait.erase(it)
+	_new = _new.filter(func(q: Array) -> bool: return q[0] != it)
+	if it.data.has("block"):
+		yard.cat.blocks.erase(yard.cat._patch(it))
+	yard.touch.forget(it.nodes)
+	for n: Node2D in _spin.keys():
+		if it.nodes.has(n) or it.nodes.has(n.get_parent()):
+			_spin.erase(n)
+	for n: Node2D in it.nodes + ([it.shade] if it.has("shade") else []):
+		n.queue_free()
 
 ## 摆出来。fresh = 刚买的，等镜头过来才出现
 func put(id: String, fresh := false) -> void:

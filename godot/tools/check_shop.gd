@@ -154,13 +154,17 @@ func _go() -> void:
 		yard.goods.put(it.id)
 	ok("卖的每一样都有地方摆", YardShop.goods().all(func(it: Dictionary) -> bool: return yard.goods.placed.has(it.id)))
 	ok("卖的每一样点了都有反应", YardGoods.SPOTS.keys().all(func(id: String) -> bool: return not YardTouch.how(id).is_empty()))
-	ok("没有动作的先不卖", ["cat_tree", "wand", "paper_ball"].all(func(id: String) -> bool: return YardGrow.why_not(id) == "none"))
+	ok("没有动作的先不卖", ["cat_tree", "wand", "paper_ball", "bridge"].all(func(id: String) -> bool: return YardGrow.why_not(id) == "none"))
 	await wait(0.5)
 	yard.cat.feed(0.5)
 	yard.food.live(0.1, yard.cat)
 	var skins: Array = yard.cat.player.eat.get_children().filter(func(c: Node) -> bool: return c is Sprite2D and c.texture and "bowl_mint" in c.texture.resource_path)
 	ok("新花色饭碗：平常的盆和吃饭时的盆一起换", skins.size() == 2 and "bowl_mint" in yard.food._skin.bowl.texture.resource_path)
 
+	GameSave.d.grow.own = ["cushion"]
+	yard.goods.refresh()
+	await wait(1.0)
+	ok("照存档重新摆：没有的拿掉，不留影子和挡路", yard.goods.placed.keys() == ["cushion"] and not yard.items.any(func(it: Dictionary) -> bool: return it.kind in ["crate", "cabin", "goldfish"]) and yard.goods._spin.is_empty() and not "bowl_mint" in yard.food._skin.bowl.texture.resource_path)
 	await open_yard('{"v":1,"coins":80,"cats":{"c1":{"name":"奶油","body":"mid","love":20}}}')
 	ok("小店之前的旧存档：打得开，金币还在", int(GameSave.d.coins) == 80 and yard.goods.placed.is_empty())
 	await open_yard('{"v":1,"coins":700,"cats":{"c1":{"name":"奶油","body":"mid"}},"grow":{"lv":8,"own":["cushion","not_a_thing","cushion"],"goal":"xyz"}}')

@@ -161,6 +161,7 @@ func _think(d: float) -> void:
 			else:
 				if hide_in.get("kind", "") == "tree" and position.distance_to(_tree_stop(face)) < 16.0:
 					nudge = _tree_stop(face) - position
+					nudge.y = clampf(nudge.y, -absf(nudge.x), absf(nudge.x))          # 不会直直往上滑
 				player.play("sit_down")
 		"stroll":
 			for i in 8:                   # a walk that turns back and forth looks lost: rather go somewhere else
