@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/stain0.png-089798af29fe002a89946b3d87b56a20.c
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.92
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

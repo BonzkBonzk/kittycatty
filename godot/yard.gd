@@ -5,10 +5,11 @@ extends Node2D
 ## 谁盖住谁由脚底线决定（y 越大越前面），所以以后玩家移动东西，前后会自己对。
 
 const PX := 2.5                  # the pictures have 2.5 pixels per yard point
-const GLIDE := 3.4               # how fast a swipe dies out: speed * e^(-GLIDE * t)
-const TOP_SPEED := 2600.0        # 用力一划大约滑两个画面，不会一下就到边
 
 var size := Vector2(1960, 932)
+var glide := 2.6                 # how fast a swipe dies out: speed * e^(-glide * t)
+var top_speed := 5200.0
+var brake := 7.0                 # 小 = 离边更远就开始慢下来
 var rest := 0.0                  # the camera comes to rest this far inside the ends; a finger can pull it out this far
 var kinds := {}
 var items: Array[Dictionary] = []
@@ -104,6 +105,9 @@ func _measure(plan: Dictionary) -> void:
 	size.x = plan.get("long", 1960.0)
 	rest = plan.get("rest", 0.0)
 	look_x = plan.get("start", 915.0)
+	glide = plan.get("glide", glide)
+	top_speed = plan.get("top_speed", top_speed)
+	brake = plan.get("brake", brake)
 	YardCat.ROOM = Rect2(100 + rest, 335, size.x - 200 - 2 * rest, 460)
 	var c: Array = plan.get("cat", [800, 950])
 	YardCat.HOME = Vector2(c[0], c[1])
@@ -387,7 +391,7 @@ func _let_go() -> void:
 	var span := _trail[-1].x - _trail[0].x
 	if span <= 0.0 or clock - _trail[-1].x > 0.08:
 		return
-	speed = clampf(-(_trail[-1].y - _trail[0].y) / span / zoom, -TOP_SPEED, TOP_SPEED)
+	speed = clampf(-(_trail[-1].y - _trail[0].y) / span / zoom, -top_speed, top_speed)
 
 func _process(delta: float) -> void:
 	clock += delta
@@ -399,9 +403,9 @@ func _process(delta: float) -> void:
 	elif not _drag and speed != 0.0:
 		var ends := _ends()
 		var room := maxf(0.0, ends.y - look_x if speed > 0.0 else look_x - ends.x)
-		speed = signf(speed) * minf(absf(speed), room * 4.5 + 12.0)      # comes softly to rest at the edge
-		var k := exp(-GLIDE * delta)
-		_look(look_x + speed * (1.0 - k) / GLIDE)
+		speed = signf(speed) * minf(absf(speed), room * brake + 12.0)      # comes softly to rest at the edge
+		var k := exp(-glide * delta)
+		_look(look_x + speed * (1.0 - k) / glide)
 		speed *= k
 		if absf(speed) < 6.0:
 			speed = 0.0

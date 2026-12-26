@@ -1,4 +1,4 @@
-{"version":1,"long":2940,"rest":60,"start":1470,"cat":[1355,1505],"lawn":[1633,560],"items":[
+{"version":1,"long":2940,"rest":60,"start":1470,"glide":3.4,"top_speed":2600,"brake":4.5,"cat":[1355,1505],"lawn":[1633,560],"items":[
 {"kind": "back_round", "x": 110, "y": 212},
 {"kind": "back_twin", "x": 900, "y": 210},
 {"kind": "back_round", "x": 1600, "y": 214, "flip": true},
