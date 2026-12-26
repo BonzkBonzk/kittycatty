@@ -22,7 +22,7 @@
 - **最后打磨**（现在不修）：清单在 NOTES_ARCHIVE.md 12-26。
 - **睡觉**：「暂定」。动作直接放网页给我看，不用录影（我说的，12-25）。
 - **吃饭**：动作和速度我说可以（平常 38 秒，很饿 15 秒）。脖子被拉长已修，等我再看。
-- **小店画面**（分支 claude/project-thread-yuvtz2，12-27）：v2 看棚子：木板柜台露出来、前面栅栏矮一半（用户：「其他的不用动」）。`yard_shop.gd`、`tools/yard/shop_art.py`；没接庭院。
+- **小店画面**（分支 claude/project-thread-yuvtz2，12-27）：v3 看柜台高度、桌上四样东西。`yard_shop.gd`、`tools/yard/shop_art.py`；没接庭院。
 - **庭院**：在 iPhone 试加长版、大树、音乐，会不会卡。
 
 **总共 5 只**（我定的，12-25）：小猫 1、普通猫 3（瘦中胖）、老猫 1。换身形：`curve_cat.gd` 的 `art`；描线 `tools/curve/bodies.py`，剥图 `peel_body.py`。

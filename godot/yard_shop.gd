@@ -118,7 +118,7 @@ func open() -> void:
 		tab = _tabs()[0][0] if not _tabs().is_empty() else "cat"
 	for it: Dictionary in YardGrow.shop():
 		YardGrow.saw(it.id)
-	yard.go_close("shop", SPOT + Vector2(0, 120), 1.45)
+	yard.go_close("shop", SPOT + Vector2(0, 129), 1.45)
 
 func close() -> void:
 	on = false
