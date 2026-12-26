@@ -13,7 +13,7 @@ const SPOTS := [[Vector2(245, 560), 52.0, false], [Vector2(330, 480), 34.0, fals
 	[Vector2(415, 372), 30.0, true], [Vector2(650, 385), 26.0, true], [Vector2(500, 170), 40.0, true], [Vector2(600, 200), 22.0, true]]
 ## 海绵的路线：第几秒在哪
 const PATH := [[0.35, Vector2(60, 470)], [0.8, Vector2(210, 520)], [1.2, Vector2(300, 610)], [1.6, Vector2(215, 545)], [2.0, Vector2(310, 480)], [2.4, Vector2(260, 620)], [2.8, Vector2(410, 600)], [3.2, Vector2(320, 490)], [3.7, Vector2(420, 590)],
-	[4.2, Vector2(400, 390)], [4.55, Vector2(470, 360)], [4.9, Vector2(640, 375)], [5.25, Vector2(520, 350)], [5.6, Vector2(650, 390)],
+	[4.2, Vector2(400, 395)], [4.55, Vector2(470, 418)], [4.9, Vector2(645, 402)], [5.25, Vector2(520, 420)], [5.6, Vector2(655, 400)],
 	[6.1, Vector2(610, 190)], [6.5, Vector2(490, 150)], [6.9, Vector2(590, 175)], [7.3, Vector2(480, 155)], [7.7, Vector2(585, 170)], [8.1, Vector2(490, 150)], [8.6, Vector2(560, 160)], [9.1, Vector2(800, -20)]]
 
 var demo := true
@@ -32,6 +32,8 @@ var _sigh := 99.0
 var _foam := 0.0
 var _to := Vector2.ZERO
 var _fade := 0.0
+var _ears := 0.0
+var _joy := 0.0
 
 func _init(d := true) -> void:
 	from = "sit"
@@ -79,7 +81,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	var head: Vector2 = body.get("head", Vector2(505, 262))
 	var nose := head + Vector2(64, 90)
 	_on = _go(_on, float(down), 7.0, 4.0, d)
-	_face = move_toward(_face, 1.0 if down and finger.distance_to(nose) < FACE_R else 0.0, d / 0.14)
+	_face = move_toward(_face, 1.0 if down and finger.distance_to(nose) < FACE_R else 0.0, d / 0.08)
 	_wet = move_toward(_wet, clampf(clean * 2.2, 0.0, 1.0), d * 0.8)
 	_foam = move_toward(_foam, 1.0 if clean > 0.75 and finger.distance_to(head) < 260.0 else _foam, d / 0.9)
 	_to = _to.lerp(((finger - head) / 220.0).limit_length(1.0), 1.0 - exp(-d * 6.0))
@@ -95,27 +97,29 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.hold = _fade
 	o.sleepy = _fade
 	o.head_off = Vector2(-9, 24) * no + Vector2(-2, 12) * meh + Vector2(_to.x * 9.0, _to.y * 3.0 - 2.0) * yes + Vector2(0, -7.0 * up + 6.0 * (sigh - up))
-	o.head_off += Vector2(3.0 * rub * (no + yes), 0) + Vector2(-8.0 * _to.x, 4) * _face
-	o.head_rot = -0.05 * no - 0.03 * meh + (0.13 * _to.x + 0.045 * rub) * yes - 0.05 * _to.x * _face - 0.04 * leave
+	o.head_off += Vector2(3.0 * rub * no + 8.0 * rub * yes, -6.0 * absf(rub) * yes) + Vector2(-8.0 * _to.x, 4) * _face
+	o.head_rot = -0.05 * no - 0.03 * meh + (0.15 * _to.x + 0.085 * rub) * yes - 0.05 * _to.x * _face - 0.04 * leave
 	o.chest_y = 9.0 * no + 5.0 * meh - 6.0 * up
 	o.hip_y = 4.0 * no + 1.5 * rub
 	o.belly = 3.0 * rub * no
 	o.lean = -0.010 * no + 0.012 * _to.x * yes - 0.012 * leave
 	o.deep = 0.5 * yes
-	o.paws.FF.off += Vector2(12, -40) * leave
-	o.flat = 1.0 if no > 0.5 else (0.5 if no > 0.12 or _face > 0.4 or (yes > 0.4 and _on > 0.2) else 0.0)
+	o.paws.FF.off += Vector2(16, -42) * leave
+	_ears = move_toward(_ears, 0.0 if ending else 1.0 if no > 0.45 else 0.5, d / 0.24)          # 中间一定经过半压，不直接跳；洗的时候不再竖起来
+	o.flat = _ears
 	o.wag = -0.12 * no + 0.14 * yes * sin(t * 3.0)
 	# ---- 脸 ----
 	var away := Vector2(-_to.x * 14.0, 8.0)
 	o.look = away * no + Vector2(4, 12) * meh
 	var b := fmod(t, 2.7)
 	var blink := ss(0.0, 0.07, b) * (1.0 - ss(0.11, 0.28, b)) * (no + 0.5 * meh) * (1.0 - ss(0.12, 0.2, clean) * (1.0 - ss(2.0, 2.5, _sigh)))
-	var shut := maxf(blink, maxf(_face, ss(0.35, 0.5, _sigh) * (1.0 - ss(1.0, 1.2, _sigh))))
+	var shut := maxf(blink, maxf(_face, ss(0.42, 0.49, _sigh) * (1.0 - ss(1.0, 1.2, _sigh))))
 	o.face.open = lerpf(1.0, 0.80, meh) * (1.0 + 0.12 * no) * (1.0 - shut)
 	o.face.worry = 0.75 * no + 0.95 * meh + 0.3 * _face
 	o.face.slack = 0.35 * meh
 	o.face.puff = 0.7 * _face + 0.5 * no + 0.5 * (sigh - up)
-	o.face.joy = (1.0 if yes > 0.45 and _face < 0.1 else 0.0) * _fade
+	_joy = move_toward(_joy, 1.0 if yes > 0.45 and _face < 0.1 and not ending else 0.0, d / 0.09)
+	o.face.joy = _joy
 	o.face.blush = 0.55 + 0.4 * yes
 	# ---- 脏、湿、泡泡、海绵 ----
 	o.wet = _wet * (1.0 if stay_wet else _fade)
@@ -124,12 +128,17 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	for i in SPOTS.size():
 		dirt.append([SPOTS[i][0], SPOTS[i][1], _left[i] * seen, SPOTS[i][2]])
 	var foam := []
-	var pop := _fade if not stay_wet else 1.0
+	var pop := ss(0.55, 1.0, _fade) if not stay_wet else 1.0
 	foam.append([Vector2(492, 95), 62.0 * ss(0.0, 1.0, _foam) * pop, true])
-	for q in [[Vector2(235, 545), 34.0, 1.1, false], [Vector2(330, 610), 28.0, 2.2, false], [Vector2(410, 560), 26.0, 2.9, false]]:      # 擦过的地方留一点泡，慢慢消
-		var life: float = ss(q[2], q[2] + 0.3, t) * (1.0 - ss(q[2] + 1.8, q[2] + 2.6, t)) if demo else 0.0
+	for q in [[Vector2(225, 540), 42.0, 1.1, false], [Vector2(290, 590), 34.0, 1.45, false], [Vector2(345, 520), 38.0, 2.1, false], [Vector2(250, 640), 36.0, 2.5, false], [Vector2(405, 595), 40.0, 2.9, false], [Vector2(330, 625), 30.0, 3.4, false],
+			[Vector2(405, 385), 30.0, 4.3, true], [Vector2(600, 180), 34.0, 6.3, true]]:      # 擦过的地方留一点泡，慢慢消
+		var life: float = ss(q[2], q[2] + 0.3, t) * (1.0 - ss(q[2] + 2.6, q[2] + 3.2, t)) if demo else 0.0
 		foam.append([q[0], q[1] * life, q[3]])
-	o.props = {"dirt": dirt, "foam": foam, "cloth": [finger + Vector2(0, 4) * rub, ss(0.35, 0.6, t) * (1.0 - ss(8.75, 9.05, t)) if demo else float(down), 0.12 * rub]}
+	var drip := []
+	for i in 6:                                                            # 水珠一颗一颗滑下来
+		var u := fmod(t / 1.7 + i * 0.37, 1.0)
+		drip.append([[Vector2(200, 500), Vector2(365, 540), Vector2(470, 540), Vector2(290, 520), Vector2(410, 170), Vector2(565, 95)][i], 75.0 * u * u, ss(0.0, 0.15, u) * (1.0 - ss(0.8, 1.0, u)) * ss(0.35, 0.7, _wet) * _fade, i > 3])
+	o.props = {"dirt": dirt, "drip": drip, "foam": foam, "cloth": [finger + Vector2(0, 4) * rub, ss(0.35, 0.6, t) * (1.0 - ss(8.75, 9.05, t)) if demo else float(down), 0.12 * rub]}
 	if ending and _fade <= 0.0:
 		o.props = {}
 

@@ -6,6 +6,7 @@ extends Node2D
 ##   {"drops": [头在哪, 秒, 甩多久]}       甩水：水珠从猫后面往两边飞，不挡脸
 ##   {"dirt": [[在哪, 多大, 多浓, 在头上吗], …]}   身上的脏印子（wash.gd）；在头上的跟着头走
 ##   {"foam": [[在哪, 多大, 在头上吗], …]}        泡泡堆     {"cloth": [在哪, 多浓, 转多少]}   擦身的海绵
+##   {"drip": [[在哪, 滑了多远, 多浓, 在头上吗], …]}   毛上滑下来的水珠
 ##   {"hand": [指尖在哪, 多浓（0 = 没有）, 转多少]}
 
 const INK := Color("d39a78")            # 跟 cat_fx.gd 同一支浅棕彩铅
@@ -30,6 +31,7 @@ var cat: CurveCat
 var _s := {}
 var _back: Node2D
 var _front: Node2D
+var _top: Node2D            # 玩家手里的东西，有自己的浓淡
 
 static func beside(c: CurveCat) -> CatProps:
 	var p := CatProps.new()
@@ -46,6 +48,9 @@ func _ready() -> void:
 	_front = Node2D.new()
 	add_child(_front)
 	_front.draw.connect(_draw_front)
+	_top = Node2D.new()
+	add_child(_top)
+	_top.draw.connect(_draw_top)
 
 func show_props(s: Dictionary) -> void:
 	if s.is_empty() and _s.is_empty():
@@ -60,6 +65,7 @@ func show_props(s: Dictionary) -> void:
 	_back.visible = visible
 	_back.queue_redraw()
 	_front.queue_redraw()
+	_top.queue_redraw()
 
 func _draw_back() -> void:
 	if _s.has("drops"):
@@ -108,12 +114,26 @@ func _draw_front() -> void:
 	for q in _s.get("foam", []):
 		if q[1] > 1.0:
 			_foam(_on(q[0], q[2]), q[1])
+	for q in _s.get("drip", []):
+		if q[2] > 0.02:
+			_drip(_on(q[0], q[3]) + Vector2(0, q[1]), q[2])
+
+func _draw_top() -> void:
 	if _s.has("cloth") and _s.cloth[1] > 0.02:
-		_front.modulate.a = _s.cloth[1]
+		_top.modulate.a = _s.cloth[1]
 		_cloth(_s.cloth[0], _s.cloth[2])
 	if _s.has("hand") and _s.hand[1] > 0.02:
-		_front.modulate.a = _s.hand[1]
+		_top.modulate.a = _s.hand[1]
 		_hand(_s.hand[0], lerpf(0.8, 1.0, _s.hand[1]), _s.hand[2])
+
+## 挂在毛上、慢慢滑下来的水珠
+func _drip(c: Vector2, a: float) -> void:
+	var p := _smooth([Vector2(0, -17), Vector2(7, -2), Vector2(9, 7), Vector2(0, 15), Vector2(-9, 7), Vector2(-7, -2)])
+	for i in p.size():
+		p[i] += c
+	_front.draw_colored_polygon(p, Color(BLUE, a))
+	_front.draw_polyline(p + PackedVector2Array([p[0]]), Color(BLUE_INK, a), 3.0, true)
+	_front.draw_circle(c + Vector2(-3, 4), 2.6, Color(1, 1, 1, a), true, -1.0, true)
 
 func _smooth(p: Array, closed := true) -> PackedVector2Array:
 	var o := PackedVector2Array()
@@ -137,21 +157,21 @@ func _line(on: Node2D, p: PackedVector2Array, w: float, closed := false, col := 
 
 ## 玩家的手：食指往左伸出来，其他手指收着。原点 = 指尖，画的时候往右边长
 func _hand(tip: Vector2, size: float, turn: float) -> void:
-	_front.draw_set_transform(tip, turn, Vector2.ONE * size)
+	_top.draw_set_transform(tip, turn, Vector2.ONE * size)
 	var cuff := _smooth([Vector2(222, -40), Vector2(262, -47), Vector2(268, 8), Vector2(262, 66), Vector2(222, 62), Vector2(216, 10)])
 	var palm := _smooth([Vector2(0, 0), Vector2(9, -15), Vector2(32, -19), Vector2(80, -20), Vector2(126, -32), Vector2(176, -36), Vector2(226, -30), Vector2(236, 10),
 		Vector2(226, 50), Vector2(178, 62), Vector2(140, 66), Vector2(112, 58), Vector2(98, 42), Vector2(92, 24), Vector2(62, 17), Vector2(26, 18), Vector2(6, 13)])
-	_front.draw_colored_polygon(palm, SKIN)
+	_top.draw_colored_polygon(palm, SKIN)
 	for q in Geometry2D.intersect_polygons(palm, _smooth([Vector2(90, 24), Vector2(150, 36), Vector2(240, 34), Vector2(240, 80), Vector2(90, 80)])):
-		_front.draw_colored_polygon(q, SKIN.lerp(SKIN_LOW, 0.55))
-	_line(_front, palm, 5.0, true)
-	_line(_front, _smooth([Vector2(92, 24), Vector2(116, 18), Vector2(138, 24)], false), 4.0)          # 收起来的手指
-	_line(_front, _smooth([Vector2(104, 44), Vector2(126, 40), Vector2(144, 46)], false), 4.0)
-	_line(_front, _smooth([Vector2(130, -14), Vector2(112, 2), Vector2(94, 6)], false), 4.0)            # 大拇指
-	_front.draw_colored_polygon(cuff, CUFF)
-	_line(_front, _smooth([Vector2(236, -38), Vector2(232, 10), Vector2(236, 58)], false), 3.5, false, CUFF_LOW)
-	_line(_front, cuff, 5.0, true)
-	_front.draw_set_transform(Vector2.ZERO)
+		_top.draw_colored_polygon(q, SKIN.lerp(SKIN_LOW, 0.55))
+	_line(_top, palm, 5.0, true)
+	_line(_top, _smooth([Vector2(92, 24), Vector2(116, 18), Vector2(138, 24)], false), 4.0)          # 收起来的手指
+	_line(_top, _smooth([Vector2(104, 44), Vector2(126, 40), Vector2(144, 46)], false), 4.0)
+	_line(_top, _smooth([Vector2(130, -14), Vector2(112, 2), Vector2(94, 6)], false), 4.0)            # 大拇指
+	_top.draw_colored_polygon(cuff, CUFF)
+	_line(_top, _smooth([Vector2(236, -38), Vector2(232, 10), Vector2(236, 58)], false), 3.5, false, CUFF_LOW)
+	_line(_top, cuff, 5.0, true)
+	_top.draw_set_transform(Vector2.ZERO)
 
 ## 坐着、头摆正时的位置 → 现在的位置（在头上的东西跟着头走）
 var _head0 := Transform2D.IDENTITY
@@ -189,12 +209,12 @@ func _foam(c: Vector2, r: float) -> void:
 ## 洗澡的海绵：厚厚一块，有小洞
 const PORES := [[-44, -16, 6], [-18, -26, 4], [8, -14, 7], [38, -22, 5], [54, -4, 4], [-30, 4, 4], [26, 6, 4]]
 func _cloth(c: Vector2, turn: float) -> void:
-	_front.draw_set_transform(c, turn, Vector2.ONE * 0.92)
+	_top.draw_set_transform(c, turn, Vector2.ONE * 0.92)
 	var p := _smooth([Vector2(-62, -40), Vector2(-20, -46), Vector2(30, -43), Vector2(66, -36), Vector2(76, -6), Vector2(70, 34), Vector2(30, 46), Vector2(-26, 46), Vector2(-70, 36), Vector2(-77, -4)])
-	_front.draw_colored_polygon(p, CLOTH)
+	_top.draw_colored_polygon(p, CLOTH)
 	for q in Geometry2D.intersect_polygons(p, _smooth([Vector2(-90, 12), Vector2(-40, 20), Vector2(30, 21), Vector2(90, 10), Vector2(90, 70), Vector2(-90, 70)])):
-		_front.draw_colored_polygon(q, CLOTH.lerp(CUFF_LOW, 0.55))
+		_top.draw_colored_polygon(q, CLOTH.lerp(CUFF_LOW, 0.55))
 	for q in PORES:
-		_front.draw_circle(Vector2(q[0], q[1]), q[2], CUFF_LOW, true, -1.0, true)
-	_line(_front, p, 5.0, true, CUFF_LOW.lerp(INK, 0.45))
-	_front.draw_set_transform(Vector2.ZERO)
+		_top.draw_circle(Vector2(q[0], q[1]), q[2], CUFF_LOW, true, -1.0, true)
+	_line(_top, p, 5.0, true, CUFF_LOW.lerp(INK, 0.45))
+	_top.draw_set_transform(Vector2.ZERO)
