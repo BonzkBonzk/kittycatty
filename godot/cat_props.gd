@@ -4,6 +4,8 @@ extends Node2D
 ## 分两层：back 画在猫后面，front 画在猫前面。这里不记状态，每一格都能单独重画。
 ##   {"bush": [中间在哪, 歪多少, 多浓]}     猫躲在后面的草丛（hide.gd）
 ##   {"drops": [头在哪, 秒, 甩多久]}       甩水：水珠从猫后面往两边飞，不挡脸
+##   {"dirt": [[在哪, 多大, 多浓, 在头上吗], …]}   身上的脏印子（wash.gd）；在头上的跟着头走
+##   {"foam": [[在哪, 多大, 在头上吗], …]}        泡泡堆     {"cloth": [在哪, 多浓, 转多少]}   擦身的海绵
 ##   {"hand": [指尖在哪, 多浓（0 = 没有）, 转多少]}
 
 const INK := Color("d39a78")            # 跟 cat_fx.gd 同一支浅棕彩铅
@@ -14,6 +16,10 @@ const CUFF_LOW := Color("a3c8dc")
 
 const BLUE := Color("b9def2")            # 跟 cat_fx.gd 的泡泡同一种蓝
 const BLUE_INK := Color("7fb6d6")
+
+const DIRT := Color("b08259")
+const FOAM := Color("fdfeff")
+const CLOTH := Color("cfe6f0")
 
 const BUSH: Texture2D = preload("res://art/yard/back_low3.png")          # 矮的那丛，盖得住小猫的身体，露得出眼睛
 const BUSH_SHADE: Texture2D = preload("res://art/yard/bush2_s.png")
@@ -44,6 +50,8 @@ func _ready() -> void:
 func show_props(s: Dictionary) -> void:
 	if s.is_empty() and _s.is_empty():
 		return
+	if s.has("dirt") and not _s.has("dirt"):
+		head_at_rest()
 	_s = s
 	visible = not s.is_empty()
 	transform = cat.transform
@@ -94,6 +102,15 @@ func _draw_front() -> void:
 		_front.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-_s.bush[1], 1), Vector2(_s.bush[0], BUSH_FOOT)))      # 摇：底下不动，上面歪
 		_front.draw_texture_rect(BUSH, Rect2(-BUSH_SIZE.x / 2.0, -BUSH_SIZE.y, BUSH_SIZE.x, BUSH_SIZE.y), false)
 		_front.draw_set_transform(Vector2.ZERO)
+	for q in _s.get("dirt", []):
+		if q[2] > 0.01:
+			_dirt(_on(q[0], q[3]), q[1], q[2])
+	for q in _s.get("foam", []):
+		if q[1] > 1.0:
+			_foam(_on(q[0], q[2]), q[1])
+	if _s.has("cloth") and _s.cloth[1] > 0.02:
+		_front.modulate.a = _s.cloth[1]
+		_cloth(_s.cloth[0], _s.cloth[2])
 	if _s.has("hand") and _s.hand[1] > 0.02:
 		_front.modulate.a = _s.hand[1]
 		_hand(_s.hand[0], lerpf(0.8, 1.0, _s.hand[1]), _s.hand[2])
@@ -134,4 +151,50 @@ func _hand(tip: Vector2, size: float, turn: float) -> void:
 	_front.draw_colored_polygon(cuff, CUFF)
 	_line(_front, _smooth([Vector2(236, -38), Vector2(232, 10), Vector2(236, 58)], false), 3.5, false, CUFF_LOW)
 	_line(_front, cuff, 5.0, true)
+	_front.draw_set_transform(Vector2.ZERO)
+
+## 坐着、头摆正时的位置 → 现在的位置（在头上的东西跟着头走）
+var _head0 := Transform2D.IDENTITY
+func _on(p: Vector2, head: bool) -> Vector2:
+	return cat._head_xf() * (_head0.affine_inverse() * p) if head else p
+
+func head_at_rest() -> void:
+	var r := cat.head_rot
+	var f := cat.head_off
+	cat.head_rot = 0.0
+	cat.head_off = Vector2.ZERO
+	_head0 = cat._head_xf()
+	cat.head_rot = r
+	cat.head_off = f
+
+## 一块脏：边是糊的，形状不圆
+func _dirt(c: Vector2, r: float, a: float) -> void:
+	for i in 7:
+		var p := PackedVector2Array()
+		for k in 28:
+			var g := TAU * k / 28.0
+			p.append(c + Vector2.from_angle(g) * Vector2(1.3, 0.78) * r * (1.12 - i * 0.12) * (1.0 + 0.07 * sin(2.0 * g + r) + 0.04 * sin(3.0 * g + 2.0 * r)))
+		_front.draw_colored_polygon(p, Color(DIRT, a * 0.11))
+
+## 一堆泡泡
+const FOAM_PARTS := [[-0.62, 0.10, 0.44], [0.60, 0.12, 0.42], [-0.28, -0.32, 0.46], [0.30, -0.36, 0.44], [0.0, 0.10, 0.60], [0.02, -0.72, 0.30]]
+func _foam(c: Vector2, r: float) -> void:
+	for q in FOAM_PARTS:
+		_front.draw_circle(c + Vector2(q[0], q[1]) * r, q[2] * r + 4.0, BLUE_INK.lerp(FOAM, 0.35), true, -1.0, true)
+	for q in FOAM_PARTS:
+		_front.draw_circle(c + Vector2(q[0], q[1]) * r, q[2] * r, BLUE.lerp(FOAM, 0.62), true, -1.0, true)
+	for q in FOAM_PARTS:
+		_front.draw_circle(c + Vector2(q[0] - 0.06, q[1] - 0.08) * r, q[2] * r * 0.80, FOAM, true, -1.0, true)
+
+## 洗澡的海绵：厚厚一块，有小洞
+const PORES := [[-44, -16, 6], [-18, -26, 4], [8, -14, 7], [38, -22, 5], [54, -4, 4], [-30, 4, 4], [26, 6, 4]]
+func _cloth(c: Vector2, turn: float) -> void:
+	_front.draw_set_transform(c, turn, Vector2.ONE * 0.92)
+	var p := _smooth([Vector2(-62, -40), Vector2(-20, -46), Vector2(30, -43), Vector2(66, -36), Vector2(76, -6), Vector2(70, 34), Vector2(30, 46), Vector2(-26, 46), Vector2(-70, 36), Vector2(-77, -4)])
+	_front.draw_colored_polygon(p, CLOTH)
+	for q in Geometry2D.intersect_polygons(p, _smooth([Vector2(-90, 12), Vector2(-40, 20), Vector2(30, 21), Vector2(90, 10), Vector2(90, 70), Vector2(-90, 70)])):
+		_front.draw_colored_polygon(q, CLOTH.lerp(CUFF_LOW, 0.55))
+	for q in PORES:
+		_front.draw_circle(Vector2(q[0], q[1]), q[2], CUFF_LOW, true, -1.0, true)
+	_line(_front, p, 5.0, true, CUFF_LOW.lerp(INK, 0.45))
 	_front.draw_set_transform(Vector2.ZERO)

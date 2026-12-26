@@ -19,8 +19,8 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var ready_ := ss(0.10, 0.45, t) * (1.0 - ss(0.52, 0.66, t))     # 预备：低头，身体往下沉
 	var head := _power(0.55, 1.62, t)
 	var chest := _power(0.66, 1.76, t)
-	var hip := _power(0.78, 1.90, t)
-	var tip := _power(0.88, 2.10, t)
+	var hip := _power(0.78, 2.20, t)
+	var tip := _power(0.88, 2.45, t)
 	var w := func(late: float) -> float: return sin(TAU * RATE * (t - 0.55 - late))
 	var h: float = w.call(0.0) * head
 	var c: float = w.call(0.055) * chest
@@ -29,7 +29,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	o.head_off = Vector2(4, 24) * ready_ + Vector2(0, 14) * head + Vector2(11.0 * h, -5.0 * absf(h))
 	o.lean = 0.014 * c
 	o.chest_y = 5.0 * ready_ + 15.0 * c
-	o.hip_y = 4.0 * ready_ + 14.0 * p
+	o.hip_y = 4.0 * ready_ + 18.0 * p
 	o.belly = 13.0 * p
 	o.bob = 6.0 * ready_ + 9.0 * maxf(head, hip)
 	o.wag = 0.42 * w.call(0.17) * tip
