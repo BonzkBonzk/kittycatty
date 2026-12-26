@@ -5,12 +5,13 @@ extends Node
 ## 网页用浏览器自己的声音（WebAudio）放：头尾接得上，画面卡一下声音也不断；浏览器读不懂 ogg（旧 iPhone）才由 Godot 放。
 ## 手机规定玩家第一次点画面才可以出声，所以等那一下。开关记在存档的 music。
 
-const SONGS := {"day": "bgm_day.ogg", "night": "bgm_day.ogg"}      # 晚上版还没来，先照播白天这首
+const SONGS := {"day": "bgm_day.ogg", "night": "bgm_night.ogg"}      # 晚上那首本来就小声一点，不用调
 const DAY := [7, 19]             # 几点到几点算白天
 const LOUD := 0.13               # 整首平均约 -33 dB；点击声约 -23 dB
-const FADE := 1.2                # 开、关、换歌时慢慢变大变小（秒）；循环的接口不变
+const FADE := 1.2                # 开、关时慢慢变大变小（秒）；循环的接口不变
+const CHANGE := 5.0              # 玩到一半天黑、天亮：两首重叠着换过去
 ## 制作名单。乐器音色那几行是授权要求附上的，不能拿掉；MIT 授权全文在 godot/music/，跟着网页一起放
-const CREDITS := [["音乐", "KittyCatty Day"], ["创作", "BonzkBonzk"], ["乐器音色", "MuseScore_General SoundFont"], ["", "© S. Christian Collins, Frank Wen,"], ["", "Michael Cowgill（MIT License）"]]
+const CREDITS := [["音乐", "KittyCatty Day"], ["", "KittyCatty Night"], ["创作", "BonzkBonzk"], ["乐器音色", "MuseScore_General SoundFont"], ["", "© S. Christian Collins, Frank Wen,"], ["", "Michael Cowgill（MIT License）"]]
 
 const JS := """
 (() => {
@@ -23,14 +24,15 @@ const JS := """
     o.g.gain.setTargetAtTime(0, ctx.currentTime, fade / 4); o.s.stop(ctx.currentTime + fade * 2); };
   async function go() {
     if (!ctx || M.bad) return;
-    if (now && now.url !== want) stop();
-    if (now || !want) return;
+    if (!want) stop();
+    if (!want || now && now.url === want) return;
     const url = want, data = await get(url);
     if (!data) return;
     let buf;
     try { buf = await (ready[url] = ready[url] || new Promise((ok, no) => ctx.decodeAudioData(data, ok, no))); }
     catch (e) { M.bad = true; return; }
-    if (now || want !== url) return;
+    if (want !== url || now && now.url === url) return;
+    if (now) { delete ready[now.url]; delete songs[now.url]; stop(); }          // 新的好了才换，旧的不留在记忆体
     const s = ctx.createBufferSource(), g = ctx.createGain();
     s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(ctx.destination); s.start();
     g.gain.setTargetAtTime(loud, ctx.currentTime, fade / 4);
@@ -83,11 +85,12 @@ func _choose() -> void:
 	var s := song()
 	if s == _song:
 		return
+	var fade := FADE if s == "" or _song in ["", "-"] else CHANGE
 	_song = s
 	if _own != null:
 		_own_song()
 	elif _web:
-		JavaScriptBridge.eval("catMusic.play(%s,%f,%f)" % [JSON.stringify(s), LOUD, FADE], true)
+		JavaScriptBridge.eval("catMusic.play(%s,%f,%f)" % [JSON.stringify(s), LOUD, fade], true)
 
 func _own_player() -> void:
 	_own = AudioStreamPlayer.new()
@@ -97,11 +100,11 @@ func _own_player() -> void:
 	_own_song()
 
 func _own_song() -> void:
-	_own.stop()
-	if _song == "":
+	var name_ := _song
+	if name_ == "":
+		_own.stop()
 		return
 	var ask := HTTPRequest.new()
-	var name_ := _song
 	add_child(ask)
 	ask.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, data: PackedByteArray) -> void:
 		ask.queue_free()
@@ -109,6 +112,13 @@ func _own_song() -> void:
 			var s := AudioStreamOggVorbis.load_from_buffer(data)
 			if s != null:
 				s.loop = true
-				_own.stream = s
-				_own.play())
+				var turn := create_tween()
+				if _own.playing:                         # 换歌：先慢慢变小
+					turn.tween_property(_own, "volume_linear", 0.0, CHANGE / 2.0)
+				turn.tween_callback(func() -> void:
+					if name_ == _song:
+						_own.stream = s
+						_own.volume_linear = 0.0
+						_own.play())
+				turn.tween_property(_own, "volume_linear", LOUD, FADE))
 	ask.request(str(JavaScriptBridge.eval("new URL(%s,location.href).href" % JSON.stringify(name_), true)))

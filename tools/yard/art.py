@@ -165,7 +165,8 @@ def pond(x,y):
     s=sh(6,12,142,86)+shape(P,C['water'],C['water2'],(6,12),1.8,6,1.1,e);w='#f6fcf9'
     for a,b,c in((-92,-28,30),(-10,-48,34),(48,36,30),(-40,60,34),(-16,8,26),(70,-34,22)):s+=stroke([(a,b),(a+c/2,b-4),(a+c,b)],1.7,w)
     for r in(13,21):s+=stroke([(56+r*np.cos(t),2+r*.42*np.sin(t)) for t in np.linspace(.3,3.6,9)],1.2,w)
-    s+=fish(-44,-18,.95,C['roof'],-14)+fish(54,-2,-.85,C['cream'],16)+fish(4,42,.8,C['pink'],8)
+    from items import sunk                    # 鱼在水里面：盖一层水色，水底有影子
+    s+=sunk(fish(0,0,.95,C['roof'],-14),-44,-18)+sunk(fish(0,0,-.85,C['cream'],16),54,-2)+sunk(fish(0,0,.8,C['pink'],8),4,42)
     s+=lily(-84,18,20)+lily(-58,32,13)+lily(86,-26,15)+blossom(-90,10,4.2,'pink',False)
     for i,t in enumerate(np.linspace(0,6.28,17,endpoint=False)):
         if i!=12:s+=stone(136*np.cos(t),82*np.sin(t),R.uniform(12,19),i%2==0,.66)

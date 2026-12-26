@@ -50,6 +50,10 @@ const LOOKS := [
 const BLINKS: Array[float] = [1.0, 2.8, 5.4, 5.85, 8.2, 11.8]          # with the looks, once twice in a row
 const EARS := [[2.0, -1], [4.75, 1], [4.98, 1], [7.4, -1], [7.62, -1], [9.6, 1]]      # -1 = left, 1 = right
 var lively := 1.0           # 0 = no looking round, breathing or tail: exactly the resting pose (to hand over to another cat, main.gd)
+var drowsy := 0.0           # 有多累 0 到 1，庭院给的：醒着的动作也垂着眼皮、低着头，偶尔撑不住合一下眼
+var _dz := 0.0              # 慢慢跟上 drowsy，换动作时不会跳
+const DROWSY_ON: Array[String] = ["sit", "idle", "walk", "stand_up", "sit_down", "meow"]
+const DROOP := 6.3          # 几秒合一次眼
 var clock := 0.0            # breathing, tail, blinking: run on through every action
 
 func _init(c: CurveCat) -> void:
@@ -109,7 +113,24 @@ func step(d: float) -> void:
 		_next()
 	var o := CatAction.rest(act.from, cat.mine)
 	act.apply(o, t, d)
+	var awake: bool = now in DROWSY_ON or now == "doze" and act.get("end") < INF and not act.get("poked")
+	_dz = move_toward(_dz, drowsy if awake else 0.0, d * 0.8)
+	if _dz > 0.0:
+		_sag(o, smoothstep(0.0, 1.0, _dz))
 	_show(o)
+
+func _sag(o: Dictionary, k: float) -> void:
+	var u := fmod(clock, DROOP)
+	var nod := smoothstep(3.6, 4.7, u) * (1.0 - smoothstep(5.5, 6.0, u)) * k
+	o.face.open = minf(o.face.open, lerpf(1.0, 0.45, k)) * (1.0 - nod)
+	o.face.slack = maxf(o.face.slack, 0.6 * k + 0.3 * nod)
+	o.face.blush = maxf(o.face.blush, 0.7 * k)
+	o.smile *= 1.0 - k
+	o.head_off += Vector2(6, 26) * k + Vector2(3, 16) * nod
+	o.head_rot += 0.04 * k + 0.04 * nod
+	o.chest_y += 7.0 * k
+	o.droop += 0.09 * k
+	o.sleepy = maxf(o.sleepy, k)
 
 func _next() -> void:
 	var name: String = REST[act.to]
