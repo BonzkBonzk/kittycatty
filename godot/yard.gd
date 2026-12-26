@@ -444,6 +444,7 @@ func _process(delta: float) -> void:
 		_frame()
 		if near == 1.0:
 			_keep_seen()                         # so that it is still on the screen when the camera goes back
+	_news(delta)
 	_tick += delta
 	if _tick > 20.0:                          # real time goes on: hungry, a new day
 		_tick = 0.0
@@ -453,6 +454,34 @@ func _process(delta: float) -> void:
 		_tell()
 		food.refresh()
 		talk.refresh()
+
+## 猫的作息用旁白小字说一句。每一种一次陪伴只说一次；画面上还有别的字、在铲屎时先等一下
+var _heard := {"visit": 0, "woke": 0, "tired": false}
+var _listen := 0.0
+func _news(d: float) -> void:
+	_listen -= d
+	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits:
+		return
+	_listen = 0.5
+	var n := CatRoutine.news(food.id)
+	var who := GameSave.cat_name(food.id)
+	if n.is_empty():
+		return
+	if n.visit != _heard.visit:                    # 刚打开，或离开很久才回来
+		_heard.visit = n.visit
+		_heard.woke = n.woke
+		if n.asleep:
+			talk.say("现在是 %s 的睡觉时间" % who if n.deep else "%s 正在小睡" % who)
+	elif n.woke != _heard.woke:
+		_heard.woke = n.woke
+		_heard.tired = false
+		if not n.asleep and GameSave.now() - n.woke < 20:
+			talk.say("%s 被叫醒了，陪你玩一下" % who)
+	elif n.tired and not _heard.tired:
+		_heard.tired = true
+		talk.say("%s 困了，想去睡觉" % who)
+	elif n.asleep:
+		_heard.tired = false
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
