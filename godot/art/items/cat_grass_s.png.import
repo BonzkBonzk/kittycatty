@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/cat_grass_s.png-808340b9746dc42a1d2750c42aeb4
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

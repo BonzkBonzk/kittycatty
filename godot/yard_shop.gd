@@ -13,6 +13,7 @@ const PX := 2.5
 const INK := Color("8a5a3c")
 const SOFT := Color("a57f61")
 const TABS := [["cat", "猫会用"], ["look", "摆设"], ["plant", "植物"], ["wear", "戴的"], ["cloth", "衣服"], ["place", "庭院"]]
+const CAT := ["crate", "cushion", "scratcher", "blanket", "wood_fence"]      # 猫现在真的会去用的；其他的等动作做好了再加进来
 const CARD := Vector2(120, 176)
 const STEP := Vector2(127, 185)
 const SPOT := Vector2(1765, 262)          # 棚子的脚在庭院哪里：围栏后面，第一屏的右边只露出一点点
@@ -131,7 +132,7 @@ static func tab_of(it: Dictionary) -> String:
 		return "cloth" if it.on == "body" else "wear"
 	if it.kind == "place":
 		return "place"
-	if it.get("act", false):
+	if it.id in CAT:
 		return "cat"
 	return "plant" if int(it.at) == 0 and not it.has("skin") and _plants() >= 4 else "look"          # 植物还很少的时候跟摆设放一起，不要空空一页
 

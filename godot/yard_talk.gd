@@ -114,7 +114,7 @@ func _buttons() -> Dictionary:
 		else:
 			out.sure = Rect2(c + Vector2(14, 62), Vector2(100, 40))
 			out.no = Rect2(c + Vector2(122, 62), Vector2(100, 40))
-	if yard.near >= 1.0 and yard.goal == 1.0:
+	if yard.near >= 1.0 and yard.goal == 1.0 and yard.focus != "shop":
 		out.back = Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40)
 	for b: String in _bubbles():
 		var at := _bubble_at(b)
@@ -240,7 +240,7 @@ func _draw() -> void:
 			ScoopKit.put(self, "scoop", p + Vector2(13, -11), Vector2.ONE * 0.46, 0.7, Color(1, 1, 1, a))
 	if card_a > 0.0 and card != "":
 		_draw_card()
-	if yard.near > 0.6 and yard.goal == 1.0:
+	if yard.near > 0.6 and yard.goal == 1.0 and yard.focus != "shop":
 		var a := smoothstep(0.6, 1.0, yard.near)
 		_button("chip", Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40), "返回", _down == "back", a)
 	if toast_t < 4.0 and toast != "":

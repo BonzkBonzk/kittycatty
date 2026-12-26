@@ -1,16 +1,11 @@
 extends SceneTree
-## 小店静态图：开真的庭院，把小店接上（还没接进 yard.gd），截图。只给我们看样子用，不碰真的存档。
+## 小店静态图：开真的庭院，截图。只给我们看样子用，不碰真的存档。
 ## SHOP_SHOTS="名字:等级:金币:分类:看哪一样:想要哪一样:已经有的+..,..." SHOP_OUT=/tmp/shop  xvfb-run godot4 --path godot --script res://tools/shop_demo.gd --resolution 780x1688
-const DRAWN := ["crate", "pinwheel", "cushion", "goldfish", "scratcher", "blanket", "path", "wood_fence", "cat_grass", "bench", "lamp", "succulent", "sunflower",
-	"umbrella", "tent", "bowl", "chime", "hammock", "bridge", "cabin", "fountain", "star_lights"]      # 猫爬架、逗猫棒、纸球：猫还没有那些动作，先不卖
 var yard: Node2D
-var shop := YardShop.new()
+var shop: YardShop
 
 func _initialize() -> void:
 	OS.set_environment("YARD_SAVE", "kittycatty_test_shop")
-	for it in GrowTable.LIST:
-		if it.id in DRAWN:
-			it.ready = true
 	for x in ["", "_bak"]:                             # 每次从头来
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://kittycatty_test_shop%s.json" % x))
 	yard = load("res://yard.tscn").instantiate()
@@ -18,12 +13,7 @@ func _initialize() -> void:
 	_go.call_deferred()
 
 func _go() -> void:
-	var fence: Node = null
-	for n in yard.ground.get_children():
-		if n is ColorRect:
-			fence = yard.ground.get_child(n.get_index() + 1)
-	shop.setup(yard, fence)
-	yard.hud.add_child(shop)
+	shop = yard.shop
 	for s in OS.get_environment("SHOP_SHOTS").split(",", false):
 		var q := s.split(":")
 		var g := YardGrow._open()
@@ -31,6 +21,8 @@ func _go() -> void:
 		GameSave.d.coins = q[2].to_int()
 		g.own = Array(q[6].split("+", false))
 		g.goal = q[5]
+		for id in g.own:
+			yard.goods.put(id)
 		yard.tree.refresh()
 		yard.talk.shown = GameSave.d.coins
 		if q[3] == "yard":
@@ -54,4 +46,10 @@ func _go() -> void:
 		await process_frame
 		await process_frame
 		root.get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOP_OUT"), q[0]])
+	if OS.get_environment("SHOP_WIDE") != "":          # 整个庭院缩成一条，看摆得挤不挤
+		root.size = Vector2i(2940, 932)
+		yard.hud.visible = false
+		for i in 90:
+			await process_frame
+		root.get_texture().get_image().save_png(OS.get_environment("SHOP_OUT") + "/wide.png")
 	quit()

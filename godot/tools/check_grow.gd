@@ -347,9 +347,14 @@ func gifts() -> void:
 	fresh()
 	ok("第 1 天、1 级也有东西可以送，是 300 那档", G.level() == 1 and G.card().item.get("price") == 300)
 	G.all_ready = false
+	var made := GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.ready)          # 假装都还没做好
+	for it: Dictionary in made:
+		it.ready = false
 	at(200)
 	r = week()
 	ok("还没做好的不送，签满也是 50 金币", r.item.is_empty() and r.coins == 50)
+	for it: Dictionary in made:
+		it.ready = true
 	G.all_ready = true
 	GrowTable.LOGIN_GIFT = [80]
 	at(10)

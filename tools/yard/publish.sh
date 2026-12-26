@@ -4,7 +4,10 @@ set -e
 cd "$(dirname "$0")/../.."; T=$(mktemp -d); D=play/yard
 godot4 --headless --path godot --import >/dev/null 2>&1 || true
 for s in 1 2 3 4; do (YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done; wait
-grep -hE "合格|躲过|ERROR" "$T"/*.log; [ ! -e "$T/fail" ] && ! grep -q ERROR "$T"/*.log || { echo '没有导出。先修好再来。'; exit 1; }
+# 小店的东西全部摆出来再走一遍，和小店本身的检查
+for s in 5 6 7; do (YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done
+(godot4 --headless --path godot --script res://tools/check_shop.gd --fixed-fps 60 >"$T/shop.log" 2>&1 || touch "$T/fail") & wait
+grep -hE "^合格$|全部合格|不合格|躲过|ERROR" "$T"/*.log; [ ! -e "$T/fail" ] && ! grep -q ERROR "$T"/*.log || { echo '没有导出。先修好再来。'; exit 1; }
 mkdir -p "$T/web" $D; godot4 --headless --path godot --export-release Yard "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }
 # 打包好的那一份自己跑一下：漏了图（export_presets.cfg 的清单没加）在工程里看不出来，网页会整只猫不见

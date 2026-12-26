@@ -74,7 +74,7 @@ func live(d: float) -> void:
 	else:
 		_think(d)
 	visible = yard.near > 0.0 or yard.sees(position.x, 130.0)
-	shade.visible = visible
+	shade.visible = visible and not yard.goods.soft(position)          # 影子是草地的颜色，在垫子上不画
 	var on := player.shadow()
 	shade.position = position + Vector2(face * (on.x - 445.0) * SCALE, 0)
 	shade.scale.x = on.y / 430.0
@@ -128,11 +128,19 @@ func _think(d: float) -> void:
 			hide_in = {}
 			if player.now == "sit":
 				player.play("stand_up")
-		"stretch":
+		"stretch", "stretch_now":
+			if todo == "stretch" and rng.randf() < 0.75:          # 附近有猫抓板就走过去伸
+				var use: Dictionary = yard.goods.near("stretch", position, 420.0)
+				if not use.is_empty() and _go_on(use.at, 0.0):
+					plan.push_front("stretch_now")
+					return
 			if _free(position + Vector2(LIE_AHEAD * face, 0)):          # 伸完会往前一步
 				player.play("stretch")
 		"bed":
 			bed = todo.get_slice(" ", 1)
+			var soft: Dictionary = yard.goods.near(bed, position, 420.0) if rng.randf() < 0.65 else {}
+			if not soft.is_empty() and _go_on(soft.at, 10.0):          # 附近有软坐垫、野餐垫
+				return
 			for i in 12:                  # 累了走不远，也不绕路
 				_go(_spot(60.0, 130.0))
 				if _turns() == 0 and not way.is_empty() and _room_to_lie():
@@ -418,10 +426,21 @@ func _come_out() -> void:
 	if player.now == "sit":
 		plan = (["stand", "pet_out"] as Array[String]) + plan
 		return
-	for i in 12:
+	var best: PackedVector2Array = []
+	var least := INF
+	for i in 12:                               # 找不到不转弯的，就走最短的那条，不然会绕很久才出来
 		_go(_spot(60.0, 200.0))
-		if not way.is_empty() and _turns() == 0:
+		if way.is_empty():
+			continue
+		var far := position.distance_to(way[0]) + 200.0 * _turns()
+		for k in range(1, way.size()):
+			far += way[k - 1].distance_to(way[k])
+		if far < least:
+			least = far
+			best = way
+		if _turns() == 0:
 			break
+	way = best
 	plan.push_front("pet_out")
 
 ## 点到猫了没有（庭院的点）
@@ -478,11 +497,27 @@ func _spot(near := 140.0, far := 460.0) -> Vector2:
 			return p
 	return position
 
+## 走到一样平的东西上面，身体中间刚好在 at；ahead = 接下来的动作身体会往前多少。走不直就算了
+func _go_on(at: Vector2, ahead: float) -> bool:
+	var first := signf(at.x - position.x)
+	for dir: float in [first, -first]:
+		var to := at - Vector2(ahead * dir, 0)
+		if absf(to.x - position.x) < 60.0 or not _here(to.x, 0) or not _free(to) or not _free(at) or _covered(at):
+			continue
+		_go(to)
+		if way.is_empty() or _turns() > 0:
+			continue
+		var from := position if way.size() == 1 else way[way.size() - 2]
+		if signf(to.x - from.x) == dir:
+			return true
+	way = []
+	return false
+
 ## behind something near; `kind` = only this one (for recordings)
 func _hide(kind := "") -> void:
 	var near: Array[Dictionary] = []
 	for it in yard.items:
-		if it.data.has("hide") and (kind == "" or it.kind == kind) and absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0) and _free(_hole(it)):
+		if it.data.has("hide") and not it.data.get("no_hide", false) and (kind == "" or it.kind == kind) and absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0) and _free(_hole(it)):
 			near.append(it)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.kind == "tree" and b.kind != "tree")
 	while not near.is_empty():
@@ -660,13 +695,7 @@ func _make_grid() -> void:
 	_grid.cat = self
 	for it in yard.items:
 		if it.data.has("block"):
-			var b: Array = it.data.block
-			var down: float = b[2] if b.size() > 2 else 0.0
-			var wide: float = b[0] + (HALF if b[0] > 40.0 else HALF * 0.6)      # it may brush past small things
-			var r := Rect2(it.foot.x - wide, it.foot.y - b[1] + 0.1, 2.0 * wide, b[1] + down + 5.0)
-			if it.kind == "food":                # 吃饭要站到盆的右边
-				r.size.x = _bowl_stop().x - 6.0 - r.position.x
-			blocks.append(r)
+			blocks.append(_patch(it))
 	_cols = int(ROOM.size.x / STEP.x) + 1
 	_rows = int((ROOM.size.y + 90.0) / STEP.y) + 1          # a little below the walkway, for the bushes in front
 	for r in _rows:
@@ -678,6 +707,25 @@ func _make_grid() -> void:
 						_grid.connect_points(r * _cols + c, q * _cols + c - 1)
 				if r > 0:
 					_grid.connect_points(r * _cols + c - 1, (r - 1) * _cols + c)
+
+func _patch(it: Dictionary) -> Rect2:
+	var b: Array = it.data.block
+	var down: float = b[2] if b.size() > 2 else 0.0
+	var wide: float = b[0] + (HALF if b[0] > 40.0 else HALF * 0.6)      # it may brush past small things
+	var r := Rect2(it.foot.x - wide, it.foot.y - b[1] + 0.1, 2.0 * wide, b[1] + down + 5.0)
+	if it.kind == "food":                # 吃饭要站到盆的右边
+		r.size.x = _bowl_stop().x - 6.0 - r.position.x
+	return r
+
+## 新摆的东西从现在起挡路。猫站在那里、正要走过去、或在躲着，就先不算（false = 等一下再问）
+func block(it: Dictionary) -> bool:
+	var r := _patch(it)
+	if r in blocks:
+		return true
+	if not way.is_empty() or r.grow(30.0).has_point(position):
+		return false
+	blocks.append(r)
+	return true
 
 ## patches that come and go: the litter box, poop on the lawn. If the cat stands in one, only the part ahead of it counts, until it has moved on
 func keep_off(list: Array[Rect2]) -> void:
