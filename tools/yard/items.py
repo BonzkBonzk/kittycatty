@@ -236,7 +236,198 @@ def sunflower():
     for q in T:s+=sunhead(*q)
     s+=shape(smooth([(-27,-1),(-17,-8),(0,-10),(18,-8),(28,-1),(14,4),(-13,4)]),'#d9b48f',C['wood2'],(-3,-3),1.6,2,.4)
     return s+tuft(-22,5,.8)+tuft(6,6,.7)+tuft(24,4,.8)
+# ==== 第三批 ====
+def holed(P,H,fill,shade,w=1.9,extra='',blur=4):
+    """中间挖一个洞的形状：洞后面看得到后片和猫"""
+    P=wob(P,.6);H=wob(H,.4);art.n+=1;i=art.n;d=f'M{f(P)}Z M{f(H)}Z'
+    s=f'<clipPath id=h{i}><path clip-rule=evenodd d="{d}"/></clipPath><g clip-path="url(#h{i})"><path d="{d}" fill="{fill}" fill-rule=evenodd />'
+    s+=f'<path fill-rule=evenodd fill="{shade}" style="filter:blur({blur}px)" d="M-900-900H1900V1900H-900Z M{f(P+np.array((-6,-6)))}Z"/>{extra}</g>'
+    return s+line(P,w,taper=True)+line(H,w*.9,taper=True)
+def star(x,y,r,c='#f9d98e',d='#e9b45f',w=1.4):
+    a=np.arange(10)*np.pi/5-np.pi/2;q=np.where(np.arange(10)%2,r*.52,r)
+    return shape(poly(np.c_[x+q*np.cos(a),y+q*np.sin(a)],r*.32),c,d,(-1.2,-1.6),w,.9,.1)
+def ball(x,y,r,c,d):return shape(ell(x,y,r,r),c,d,(-1.6,-2),1.4,1.2,.15,soft(ell(x-r*.35,y-r*.4,r*.3,r*.22),'#fff',.8,.7))
+def rod(P,w,c,d,lw=1.5):
+    """粗细一样的棍子"""
+    P=np.array(P,float);P=smooth(P,False) if len(P)>2 else even(np.array(P),1.5);g=np.gradient(P,axis=0);N=np.c_[-g[:,1],g[:,0]]/(np.hypot(*g.T)[:,None]+1e-6)
+    return shape(even(np.vstack([P+N*w/2,(P-N*w/2)[::-1],(P+N*w/2)[:1]])),c,d,(-w*.25,-w*.2),lw,.8,.15)
+# ---- 小雨伞：撑开插在地上，猫坐在下面
+def umbrella():
+    s=sh(4,2,48,9)+rod([(6,2),(0,-130)],4.6,'#e8c39d',C['wood'])
+    top=(0,-140);X=np.array([-68,-43,-15,15,43,68.]);Y=-90+np.array([0,5,8,8,5,0])
+    for k in(-1,1):s+=shape(smooth([(k*47,-116),(k*45,-146),(k*39,-147),(k*18,-133)]),'#f7d58f','#e9b768',(-3,-3),1.6,2,.2)+shape(poly([(k*41,-126),(k*41,-139),(k*30,-132)],2.5),'#f7c3b5',w=1,amp=.1)      # 猫耳
+    for i in range(5):
+        t=np.linspace(0,1,14)
+        L=lambda x,y:np.c_[x*np.sin(t*np.pi/2)**.92,top[1]+(y-top[1])*(1-np.cos(t*np.pi/2))**.95]
+        a=L(X[i],Y[i]);b=L(X[i+1],Y[i+1]);u=np.linspace(0,1,12)[1:-1];e=np.c_[X[i]+(X[i+1]-X[i])*u,Y[i]+(Y[i+1]-Y[i])*u-7*np.sin(np.pi*u)]
+        P=even(np.vstack([a,e,b[::-1]]),1.2)
+        s+=shape(P,'#fae3b0' if i%2 else '#f7d58f','#eec583' if i%2 else '#e9b768',(-4,-6),1.5,4,.3)
+    for x,y in zip(X,Y):s+=ball(x,y+1.5,2,'#e9b777','#cf9550')
+    return s+shape(poly([(-2.4,-149),(2.4,-149),(3,-138),(-3,-138)],1.5),C['wood'],w=1.3,amp=.1)+tuft(-3,4,.7)+tuft(15,4,.7)
+# ---- 小帐篷：前后两层，猫钻进去只露出头
+def tent_in():
+    s=shape(poly([(0,-112),(64,-2),(-64,-2)],4),'#b08a72','#8d6a55',(0,14),1.5,9,.4)
+    return s+soft(ell(0,-6,44,9),'#cfae93',.8,4)
+def tent():
+    s=sh(4,1,78,9)
+    for a in(-1,1):s+=shape(poly([(a*2,-112),(a*7,-126),(a*10,-125),(a*5,-110)],1),C['wood'],w=1.3,amp=.1)
+    e=''
+    for a in(-1,1):
+        for k in range(4):e+=soft(np.array([(a*(30+k*13),2),(a*(36+k*13),2),(a*1.5,-116),(a*.5,-116)]),'#f3beb1',.75,.4)
+    s+=holed(poly([(0,-118),(74,0),(-74,0)],5),smooth([(0,-84),(10,-58),(24,-26),(33,-1),(0,2),(-33,-1),(-24,-26),(-10,-58)]),'#fff1e2','#ecd0b6',1.9,e,5)
+    for a in(-1,1):                                  # 往两边卷起来的门帘
+        s+=shape(smooth([(a*2,-86),(a*14,-60),(a*27,-34),(a*32,-22),(a*24,-20),(a*17,-34),(a*7,-60)]),C['pink'],C['roof2'],(-2,-3),1.5,2,.2)
+        s+=shape(poly([(a*20,-27),(a*33,-31),(a*34,-26),(a*21,-22)],1.5),'#e9b777',w=1.2,amp=.1)
+    s+=rod([(0,-117),(0,-148)],2.8,C['wood'],C['wood2'],1.3)+shape(smooth([(1.5,-148),(11,-149),(22,-143),(12,-139),(1.5,-137)]),'#a9cdcb',w=1.3,amp=.1)
+    return s+tuft(-70,4,.8)+tuft(68,4,.8)+tuft(-44,5,.6)
+# ---- 猫爬架：上面的台子够猫坐，中间一层可以踩
+def plate(x,y,rx,ry,h,c,d,edge,ed):
+    t=np.linspace(0,np.pi,30);P=np.vstack([np.c_[x+rx*np.cos(t),y+h+ry*np.sin(t)],np.c_[x-rx*np.cos(t),y-ry*np.sin(t)*0]])
+    side=even(np.vstack([np.c_[x+rx*np.cos(t),y+h+ry*np.sin(t)],[(x-rx,y),(x+rx,y),(x+rx,y+h)]]))
+    return shape(side,edge,ed,(-4,-3),1.7,2.5,.3)+shape(ell(x,y,rx,ry,18),c,d,(-3,-4),1.6,3,.3)
+def rope_post(x,y0,y1,w):
+    s=shape(poly([(x-w,y1),(x+w,y1),(x+w,y0),(x-w,y0)],1.5),SAND,SAND2,(-3,0),1.6,2,.3)
+    for y in np.arange(y1+4,y0-1,4.2):s+=stroke([(x-w,y),(x,y+1.6),(x+w,y+.4)],1.15,'#c79c70')
+    return s
+def cat_tree():
+    s=sh(4,2,56,14)+plate(0,-9,52,14,7,'#fbe3d8','#eec2b3',C['pink'],C['roof2'])
+    s+=rope_post(24,-8,-100,6.5)+rope_post(-26,-8,-44,6.5)
+    s+=plate(-24,-52,32,9,6.5,'#fbe3d8','#eec2b3',C['pink'],C['roof2'])
+    s+=line(smooth([(-32,-98),(-33,-84),(-32,-72)],False),1.4,False)+ball(-32,-67,6,'#a9cdcb','#86b0b1')
+    return s+plate(4,-106,50,14,8,'#fbe3d8','#eec2b3',C['pink'],C['roof2'])
+# ---- 新款逗猫棒：尾端一条布做的小鱼
+def toy_fish(x=0,y=0,a=0):
+    s=shape(smooth([(-13,0),(-24,-9),(-22,0),(-24,9)]),'#f9c98a','#e5a55f',(-2,-2),1.5,1,.1)
+    s+=shape(smooth([(15,0),(10,-8),(0,-10.5),(-10,-6),(-15,0),(-10,6),(0,10.5),(10,8)]),'#a9d0d2','#83b1b4',(-2,-3),1.7,1.8,.2,soft(poly([(4,-14),(20,-14),(20,14),(4,14),(7,0)],2),'#fff1e2',1,.4))
+    for k in(-6,-1):s+=stroke([(k,-5),(k+2.6,0),(k,5)],1.1,'#6f9fa3')
+    s+='<circle cx=9.5 cy=-2 r=1.7 fill="#7a4d33"/><circle cx=10 cy=-2.6 r=.6 fill="#fff"/>'
+    return f'<g transform="translate({x} {y}) rotate({a})">{s}</g>'
+def wand(full=True):
+    s=rod([(-34,-17),(-10,-45),(22,-86)],4,'#e8c39d',C['wood'])+rod([(-50,3),(-41,-8),(-31,-20)],8,C['pink'],C['roof2'],1.6)
+    for x,y in((-46.5,-1),(-40.5,-8.5),(-34.5,-16)):s+=stroke([(x-3,y-2.6),(x,y-.4),(x+3,y+2.4)],1.3,'#fff1e2')
+    s+=ball(-51,4.5,3.2,'#e9b777','#cf9550')
+    s+=ball(22,-86,2.6,'#e9b777','#cf9550')
+    if full:
+        s+=line(smooth([(22,-86),(40,-84),(50,-66),(48,-48),(50,-41)],False),1.3,False,col='#d99c86')+toy_fish(50,-26,78)
+        s+=ball(50,-41,2.6,'#f3beb1','#e4ac8c')
+    return s
+# ---- 风铃：挂在小木架上。铃另外一张，点了会晃
+BELL=(20,-104)
+def chime_stand():
+    s=sh(-14,2,15,4)
+    P=smooth([(-18,0),(-18,-60),(-16,-100),(-4,-116),(12,-115),(20,-106)],False);s+=rod([(-17,-82),(-11,-97),(-2,-113)],2.8,C['wood'],C['wood2'],1.2)+rod([(-18,0),(-18,-60),(-16,-98),(-4,-115),(11,-114),(20,-105)],4.8,C['wood'],C['wood2'])+shape(ell(-18,1,10,3.6),'#e8decd','#cdbfa9',(-2,-2),1.5,1,.3)
+    s+=stroke([(-21,-4),(-23,-22),(-16,-34),(-21,-48)],1.6,GR)
+    for x,y,a in((-23,-16,3.3),(-17,-32,.2),(-20,-46,3)):s+=leaf(x,y,a,.9,C['leaf'],True)
+    return s+tuft(-30,4,.7)+tuft(-6,4,.7)
+def bell():
+    s=stroke([(0,0),(0,8)],1.6)+line(np.c_[np.zeros(30),np.linspace(26,46,30)],1.2,False,col='#d99c86')
+    s+=shape(poly([(-6,46),(6,46),(6,76),(-6,76)],1.2),'#fff1e2','#efd5bd',(-2,-3),1.5,1.5,.3)+shape(cathead(0,56,3.8),'#ea9c8c',w=.9,amp=.05)+stroke([(0,63),(.4,68),(0,72)],1.1,'#d99c86')
+    t=np.linspace(-.72,np.pi+.72,50);P=even(np.vstack([np.c_[17*np.cos(t),21-15.5*np.sin(t)],[(17*np.cos(-.72),21-15.5*np.sin(-.72))]]))
+    s+=shape(P,'#e2f0f0','#a9d0d2',(-3,-4),1.7,2.5,.2,soft(ell(-7,13,4,3),'#ffffff',.95,1)+soft(ell(0,31,13,2.4),'#a9d0d2',.7,1.2))
+    s+=at(1,21,shape(smooth([(8,0),(3,-4),(-4,-2),(-10,-5),(-8,0),(-10,5),(-4,2),(3,4)]),'#f2a58c',w=1.1,amp=.05)+'<circle cx=4 cy=-.8 r=.8 fill="#7a4d33"/>',.85)
+    return s+ball(0,33,2.6,'#e9b777','#cf9550')
+# ---- 吊床：布分前后两边，猫陷在中间
+def ham(y0,y1,n=40):t=np.linspace(-1,1,n);return np.c_[t*72,y1+(y0-y1)*np.abs(t)**2.1]
+def hammock_back():
+    s=''
+    for a in(-1,1):
+        s+=shape(poly([(a*88,-84),(a*96,-84),(a*98,2),(a*89,2)],2.5),C['wood'],C['wood2'],(-3,-1),1.8,2,.5)+shape(ell(a*92,-84,4.6,2.4,10),'#ecc9a5',w=1.2,amp=.1)
+    P=even(np.vstack([ham(-66,-36),ham(-60,-15)[::-1]]));s+=shape(P,'#a9cdcb','#86b0b1',(0,7),1.6,4,.3)
+    for a in(-1,1):
+        for b in(-66,-60,-55):s+=line(smooth([(a*89,-72),(a*80,(b-72)/2-.5),(a*71,b)],False),1.7,False)
+    return s
+def hammock():
+    s=sh(2,2,78,9);A=ham(-60,-22);B=ham(-55,-6);P=even(np.vstack([A,B[::-1]]));e=''
+    for k in range(-5,6,2):
+        q=[(a*72*(k+j)/6.2,0) for a in(1,) for j in(-.45,.45)];x0,x1=q[0][0],q[1][0]
+        e+=f'<polygon points="{x0:.1f},-70 {x1:.1f},-70 {x1*1.02:.1f},4 {x0*1.02:.1f},4" fill="#fff1e2" opacity=.9 />'
+    s+=shape(P,C['water'],C['water2'],(-3,-6),1.8,5,.4,e+soft(ell(8,-7,50,6),'#8fb8b8',.4,4))
+    for i in range(3,len(B)-2,3):x,y=B[i];s+=stroke([(x,y),(x,y+2.6),(x+.5,y+5)],1.4,'#e9b777')
+    return s+tuft(-100,4,.8)+tuft(98,4,.8)
+# ---- 小拱桥：桥面和后栏一层，前栏一层，猫从中间走过去
+def arc(y,h,w=98,n=60):t=np.linspace(-1,1,n);return np.c_[t*w,y-h*(1-t*t)]
+def rail(y,h,w=90):
+    s='';
+    for t in np.linspace(-.92,.92,6):
+        x=t*w*1.03;b=y-h*(1-t*t);s+=shape(poly([(x-3,b-27),(x+3,b-27),(x+3,b+2),(x-3,b+2)],1.8),C['cream'],C['cream2'],(-2,-2),1.5,1.2,.2)+ball(x,b-29,3.1,'#f0c3a6','#e4ac8c')
+    for k in(-20,-9):
+        a=arc(y+k-2.2,h,w);c=arc(y+k+2.2,h,w);s+=shape(even(np.vstack([a,c[::-1]])),C['cream'],C['cream2'],(-1,-2),1.4,1,.2)
+    return s
+def bridge_back():
+    s=rail(-20,30,88);A=arc(-20,30,96);B=arc(-1,28,104);s+=shape(even(np.vstack([A,B[::-1]])),'#e8c39d',C['wood'],(0,-7),1.8,4,.4)
+    for t in np.linspace(-.9,.9,17):s+=stroke([(t*96,-20-30*(1-t*t)),(t*100,-10.5-29*(1-t*t)),(t*104,-1-28*(1-t*t))],1.2,C['wood2'])
+    return s
+def bridge():      # 影子只在两边桥脚，中间留空，架在水上才不会有一条草色
+    s=(soft(ell(-90,4,26,5),'#c5cf95',.8,2)+soft(ell(94,4,26,5),'#c5cf95',.8,2)).replace('<polygon','<polygon class=s')
+    A=arc(-1,28,104);B=arc(3,20,70);P=even(np.vstack([A,[(104,5),(74,5)],B[::-1],[(-74,5),(-104,5)]]))
+    s+=shape(P,C['wood'],C['wood2'],(-3,-5),1.8,3,.4)+rail(0,28,97)
+    return s+tuft(-108,6,.9)+tuft(107,6,.9)+tuft(-80,8,.6)+tuft(84,8,.6)
+# ---- 小木屋：前面有门洞，猫在里面睡
+def cabin_in():
+    s=shape(poly([(-52,-66),(52,-66),(52,-2),(-52,-2)],2),'#a37c63','#85624d',(0,12),1.5,8,.3)
+    return s+shape(ell(0,-7,42,8.5),'#f3beb1','#dd9d8d',(0,-3),1.4,2,.3)
+def cabin():
+    s=sh(5,1,76,10);e=''
+    for y in(-16,-30,-44,-58,-72):e+=line(wob(np.c_[np.linspace(-62,62,90),np.full(90,y)],.7,40,False),1.4,False,col=C['wood2'])
+    t=np.linspace(0,np.pi,26);H=even(np.vstack([np.c_[35*np.cos(t),-30-32*np.sin(t)],[(-35,-2),(35,-2),(35,-30)]]))
+    s+=holed(poly([(-60,-70),(0,-112),(60,-70),(60,1),(-60,1)],2.5),H,'#e3ba93',C['wood2'],1.9,e,5)
+    a=np.vstack([np.c_[39.5*np.cos(t),-30-36.5*np.sin(t)],np.c_[-35*np.cos(t),-30-32*np.sin(t)]]);F=even(np.vstack([[(39.5,0)],a[:26],[(-39.5,0),(-34.5,0)],a[26:],[(34.5,0)],[(39.5,0)]]))
+    s+=shape(F,C['cream'],C['cream2'],(-2,-2),1.5,1.5,.2)
+    for k in(-1,1):                                  # 屋顶：两片，三排瓦
+        R_=[(0,-132),(k*80,-74),(k*74,-60),(0,-114)];s+=shape(poly(R_,3),C['roof'],C['roof2'],(-3,-5),1.8,3,.4)
+        for v in(.36,.7):s+=stroke([(k*2,-132+18*v+1),(k*40,-103+16*v),(k*77,-74+14*v)],1.2,'#d99c7c')
+        for i in range(1,9):
+            u=i/9;x=k*80*u;y=-132+58*u
+            for j,v in enumerate((.02,.38,.72)):
+                if (i+j)%2:s+=stroke([(x,y+17*v),(x-k*.5,y+17*v+5)],1.1,'#d99c7c')
+    s+=shape(cathead(0,-88,10),C['cream'],C['cream2'],(-2,-2),1.5,1.2,.1)+'<circle cx=-3.6 cy=-88 r=1.2 fill="#7a4d33"/><circle cx=3.6 cy=-88 r=1.2 fill="#7a4d33"/><circle cx=0 cy=-85.6 r=.9 fill="#e58f80"/>'
+    return s+tuft(-64,4,.9)+tuft(62,4,.9)+blossom(-71,-2,3,'pink',False)+blossom(72,-1,3,'cream',False)
+# ---- 小喷泉
+def fountain():
+    s=sh(5,2,72,14);st,sd='#eee3d3','#cfc0aa'
+    s+=shape(even(np.vstack([np.c_[(65-7*np.linspace(0,1,12)**1.6),np.linspace(-26,-8,12)],np.c_[58*np.cos(np.linspace(0,np.pi,40)),-8+19*np.sin(np.linspace(0,np.pi,40))],np.c_[-(65-7*np.linspace(1,0,12)**1.6),np.linspace(-8,-26,12)],[(65,-26)]])),st,sd,(-5,-6),1.8,4,.5)+shape(ell(0,-26,65,17,18),'#f7efe3',sd,(-3,-3),1.7,2,.4)
+    s+=shape(ell(0,-25,56,12.5,16),C['water'],C['water2'],(4,5),1.4,4,.3)
+    for x,w_ in((-50,8),(-30,9),(-8,9),(16,9),(38,9)):s+=stroke([(x,-1+6*(1-abs(x+4)/60)),(x+w_*.5,1+6*(1-abs(x+4)/60)),(x+w_,-1+6*(1-abs(x+4)/60))],1.1,'#c3ae95')
+    s+=shape(poly([(-9,-62),(9,-62),(12,-24),(-12,-24)],3),st,sd,(-3,0),1.6,2,.3)
+    s+=shape(smooth([(-31,-68),(-24,-58),(-8,-52),(8,-52),(24,-58),(31,-68)]),st,sd,(-4,-4),1.7,2.5,.3)+shape(ell(0,-68,31.5,8,14),'#f7efe3',sd,(-2,-2),1.6,1.5,.3)+shape(ell(0,-67.5,26,5.6,14),C['water'],C['water2'],(2,3),1.2,2,.2)
+    wa=lambda Q,w=3,o=.95:f'<g opacity={o}>'+line(smooth(Q,False),w+1.6,False,col='#9cc6c4')+line(smooth(Q,False),w,False,col='#e6f5f2')+'</g>'
+    for a in(-1,1):
+        s+=wa([(a*27,-66),(a*36,-60),(a*40,-44),(a*41,-27)],4.4)+wa([(a*15,-62.5),(a*18.5,-50),(a*19.5,-22)],3.8)
+        s+=wa([(0,-90),(a*8,-94),(a*14,-84),(a*16,-69)],2.6)
+    s+=wa([(0,-68),(.4,-80),(0,-93)],3.6)
+    for x,y,r in((41,-26,9),(-41,-26,9),(20,-20,8),(-20,-20,8)):s+=stroke([(x+r*np.cos(t),y+r*.36*np.sin(t)) for t in np.linspace(.2,2.9,9)],1.4,'#f6fcf9')
+    for x,y in((-7,-99),(8,-100),(1,-104),(-19,-88),(20,-87)):s+=shape(ell(x,y,1.7,2.1,8),'#e6f5f2',w=1,amp=.05)
+    return s+tuft(-66,5,.8)+tuft(64,5,.8)
+# ---- 星星灯串：没亮一张，光另外一张
+SW=np.array([(-94,-104),(-50,-86),(0,-79),(50,-86),(94,-104)],float)
+STARS=[(.12,'#f9d98e','#e9b45f'),(.31,'#f7c3b5','#e59c8a'),(.5,'#f9d98e','#e9b45f'),(.69,'#bfe0de','#8fbfbe'),(.88,'#f9d98e','#e9b45f')]
+def star_lights():
+    s=sh(-94,2,12,4)+sh(96,2,12,4);L=smooth(SW,False)
+    for a in(-1,1):
+        s+=shape(poly([(a*94-3.6,-108),(a*94+3.6,-108),(a*94+4,1),(a*94-4,1)],2),C['wood'],C['wood2'],(-2.4,0),1.7,1.5,.4)+ball(a*94,-111,4.4,C['roof'],C['roof2'])+tuft(a*94-9,4,.7)+tuft(a*94+9,4,.7)
+    s+=line(L,2,False,col='#b98a66')
+    for t,c,d in STARS:
+        x,y=L[int(t*(len(L)-1))];s+=stroke([(x,y),(x,y+5)],1.5,'#b98a66')+shape(poly([(x-2.4,y+3),(x+2.4,y+3),(x+2.4,y+7),(x-2.4,y+7)],1),'#e8c39d',w=1.1,amp=.05)+star(x,y+16,10.5,c,d,1.6)
+    return s
+def star_glow():
+    s='';L=smooth(SW,False)
+    for t,c,d in STARS:x,y=L[int(t*(len(L)-1))];s+=soft(ell(x,y+16,26,26),'#ffe3a0',.42,8)+soft(ell(x,y+16,11,11),'#fff3c9',.75,3)
+    return s+soft(ell(0,4,96,12),'#ffe3a0',.3,9)
 art.S={
+ 'umbrella':(umbrella,None,dict(block=[14,10],cat=dict(x=0,y=8,act=['sit','doze']))),
+ 'tent':(tent,tent_in,dict(block=[104,22],hide=art.hide(0,-10,'half'),cat=dict(x=-30,y=-4,act=['sleep_paws','sleep_curl']))),
+ 'cat_tree':(cat_tree,None,dict(block=[72,22],cat=dict(x=6,y=-144,act=['sit','doze','sleep_curl']))),
+ 'wand':(wand,None,dict(part='toy')),
+ 'wand_stick':(lambda:wand(False),None,dict(part='wand',pivot=[31,-120])),
+ 'wand_fish':(toy_fish,None,dict(part='wand')),
+ 'chime':(chime_stand,None,dict(block=[14,8],pivot=[round(BELL[0]*art.K,1),round(BELL[1]*art.K,1)])),
+ 'chime_bell':(bell,None,dict(part='chime',pivot=[0,0])),
+ 'hammock':(hammock,hammock_back,dict(block=[136,14],hide=art.hide(0,-27,'half'),cat=dict(x=0,y=-26,act=['sleep_curl','sleep_side','sleep_flat']))),
+ 'bridge':(bridge,bridge_back,dict(block=[146,20],hide=art.hide(0,-62,'half'),cat=dict(x=0,y=-61,act=['walk','sit']),walk=dict(half=138,ends=-14,top=-61))),
+ 'cabin':(cabin,cabin_in,dict(block=[88,26],hide=art.hide(0,-12,'half'),cat=dict(x=-14,y=-7,act=['sleep_curl','sleep_paws']))),
+ 'fountain':(fountain,None,dict(block=[92,26])),
+ 'star_lights':(star_lights,None,dict(block=[136,8])),
+ 'star_lights_glow':(star_glow,None,dict(part='star_lights')),
  'path':(path,None,dict(layer='ground')),
  'wood_fence':(wood_fence,None,dict(block=[86,10],hide=art.hide(0,-14,'half'),cat=dict(x=0,y=-10,act=['sit']))),
  'cat_grass':(cat_grass,None,dict(block=[34,12])),
