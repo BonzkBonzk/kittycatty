@@ -73,9 +73,9 @@ func play(name: String, at_once := false) -> void:
 func fits(name: String) -> bool:
 	return ACTIONS[name].new().from == act.to
 
-## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up
+## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up. The kitten can eat and be petted too
 func can(name: String) -> bool:
-	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or name.begins_with("eat") or name in ["pet", "refuse"])
+	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or name == "refuse")
 
 ## the player touches the cat; false = the running action does not care
 func poke() -> bool:

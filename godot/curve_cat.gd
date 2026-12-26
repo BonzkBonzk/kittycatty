@@ -52,6 +52,9 @@ var mine := {
 	"lid": 1.0,                        # < 1 = the eyelids always hang a little (old cat)
 	"stub": false,                     # front legs too short to bend: see _stub()
 	"jaw": [],                         # on the head: where the line of the jaw goes on under the chin, left to right, ending on the drawn line. Shown where the head hangs in front of the chest
+	"head": Vector2(430, 215),         # middle of its head when it sits (pet.gd)
+	"ears": [],                        # its own [half way, outward] heads for ear_flat, as big as its head picture; empty = the middle cat's (EARS_MID, EARS)
+	"eat": {},                         # empty = it eats lying low, a picture of its own (cat_eat.gd). A small body sits and only stretches: {bowl: middle of the bowl's foot, bowl_size, nose: its nose when sitting, x: over the bowl, dy: heights of eat.gd -> its own, peek: how high the nose is when it looks up, tuck: far front paw, pace, back: first points of the back line at hunch 1, chin: line under the head}
 	"low": 1.0,                        # how far it sinks before it lies down (short legs: less, or the belly covers them)
 	"bed": "",                         # its own picture for sleeping curled up (cat_sleep.gd POSES) and its scene (tools/build_sleep.gd)
 	"bed_scene": null,
@@ -69,6 +72,8 @@ var ear_flat := 0.0      # the ears turn outward (sitting only), three drawings:
 var hold := 0.0          # 1 = the body keeps its resting outline, only the head moves (being petted)
 var lean := 0.0          # weight to one side: the whole cat tips a very little over its paws, they stay where they are
 var fluff := 0.0         # 0..1 the tail puffs up
+var hunch := 0.0         # 0..1 head stretched forward and down to a bowl (sitting): the back rounds up instead of being dragged down by the head. mine.eat.back = where its first points go
+var headless := false    # somebody else draws the head (cat_eat.gd: it is between the back and the front of the bowl)
 var swat := 0.0          # > 0.5: the far front paw is lifted to bat (sitting only); the near one stays on the floor, so the body keeps its outline
 var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.65)
 var happy := 0.0        # eyes ⌒ ⌒
@@ -167,7 +172,7 @@ func refresh() -> void:
 	_face.blush = blush
 	_face.sit = rise < 0.5
 	_face.visible = new_face.is_empty()
-	_new.visible = not _face.visible
+	_new.visible = not _face.visible and not headless
 	_new.transform = _face.transform * Transform2D(0.0, Vector2(new_face.get("side", 0.0), 0.0) + new_face.get("at", Vector2.ZERO))      # 脸在头上移一点 = 转头（side 只左右，at 两个方向）
 	if _new.visible:
 		_new.open = new_face.open * mine.lid
@@ -420,7 +425,10 @@ const EARS_AT := Rect2(325, -40, 800, 610)
 ## whiskers of both to the same places. Eyes and mouth are drawn on top by sit_face.gd
 func _head() -> void:
 	if ear_flat >= 0.3 and rise <= 0.0:
-		draw_texture_rect(EARS if ear_flat >= 0.7 else EARS_MID, EARS_AT, false)
+		if mine.ears.is_empty():
+			draw_texture_rect(EARS if ear_flat >= 0.7 else EARS_MID, EARS_AT, false)
+		else:
+			draw_texture_rect(mine.ears[int(ear_flat >= 0.7)], Rect2(art.HEAD_RECT), false)
 		report["head"] = art.HEAD_POLY_SIT
 		return
 	var sit := rise < 1.0           # never sitting and bowed at once
@@ -628,6 +636,8 @@ func _lines() -> Dictionary:
 			nape += h.basis_xform(Vector2(1, 0)) * 40.0 * rise * (1.0 - rise)
 		o.back[0] += nape
 		o.back[1] += nape * 0.45 * (1.0 - hold)
+		for i in mine.eat.back.size() if hunch > 0.0 else 0:
+			o.back[i] = o.back[i].lerp(mine.eat.back[i] + Vector2(0, bob - 5.0 * breath), hunch)
 		o.chest[4] += chin
 		o.chest[3] += chin * 0.4 * (1.0 - hold)
 		if bow <= 0.0:           # head hanging low: the line stops under the head instead of curling back (the fill would break)
@@ -733,6 +743,8 @@ func _draw() -> void:
 	if swat > 0.5:
 		_arm()
 	var jaw := _jaw(h, trunk)
+	if headless:
+		return
 	draw_set_transform_matrix(h)
 	if jaw.size() > 1:          # no gap between the head's soft lower edge and the line
 		var under := jaw.duplicate()

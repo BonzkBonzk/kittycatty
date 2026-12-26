@@ -108,7 +108,7 @@ new['HEAD_SIT_ROT'] = ' := %.3f' % own['sit'][1]; x5 = lambda k: SET[k][0][5]
 paw = {'FN': (x5('fn_sit') - x5('fn')) * (1, 0), 'FF': (x5('ff_sit') - x5('ff')) * (1, 0), 'HF': np.array([SET['back'][0][12][0] - 23 - x5('hf')[0], 0])}      # 坐着时脚在哪（跟站着比，地面同一条线）；远侧后脚藏在身体后面
 g = (x5('fn_bow') - x5('fn'))[0] / 274                             # 前脚伸出去多远（中猫 1）
 new['HF_BOW_PTS'] = f': Array[Vector2] = [{v(HFB)}]'
-P = SET['back'][0]; fmt = lambda x: 'Vector2(%.1f, %.1f)' % tuple(x) if isinstance(x, (tuple, np.ndarray)) else '{' + ', '.join(f'"{a}": {fmt(b)}' for a, b in x.items()) + '}' if isinstance(x, dict) else str(x).lower() if isinstance(x, bool) else repr(x)
+P = SET['back'][0]; fmt = lambda x: '[' + ', '.join(f'preload("res://art/curve_{n}/{i}.png")' if isinstance(i, str) else fmt(i) for i in x) + ']' if isinstance(x, list) and x and isinstance(x[0], (str, tuple)) else 'Vector2(%.1f, %.1f)' % tuple(x) if isinstance(x, (tuple, np.ndarray)) else '{' + ', '.join(f'"{a}": {fmt(b)}' for a, b in x.items()) + '}' if isinstance(x, dict) else str(x).lower() if isinstance(x, bool) else repr(x)
 body = dict(B['body'], ankle=(P[10] + P[15]) / 2, foot=round(float(SET['fn'][0][5][1]), 1), reach=round(float(g), 3), hind=round(float((HFB - SET['hf'][0])[5, 0]), 1), bow_turn=own['bow'][1], sit_paws={k: tuple(q) for k, q in paw.items()}); face = {}
 if B.get('wipe'):                                               # 胡须改由 cat_face.gd 画：单位 D = 208，原点两眼中间，头的倾斜先转正
     r = .095; R2 = np.array([[np.cos(r), -np.sin(r)], [np.sin(r), np.cos(r)]]); f = lambda p: R2 @ ((full(p) - (e0 + e1) / 2) * K / 208)

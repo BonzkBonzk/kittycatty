@@ -33,6 +33,8 @@ var _chew := 0.0                        # 一秒嚼几下
 var _bites: Array[Dictionary] = []
 var _done := 0.0                        # 吃完、开始抬头
 
+var _own := {}                          # 小猫：坐着伸头吃，数字在它自己的 BODY 的 eat
+var _pace := 1.0
 var _full := 0.0                        # 开始时猫粮在第几层：一盆分几次吃，盆里剩多少就从那里吃起
 
 func _init(how_hungry := 0.0, level_from := 0.0, level_to := LAYERS) -> void:
@@ -61,16 +63,26 @@ func _init(how_hungry := 0.0, level_from := 0.0, level_to := LAYERS) -> void:
 	_done = at + 0.1
 	length = _done + AFTER
 
-static func _touch(level: float) -> float:
+func start() -> void:
+	_own = body.get("eat", {})
+	if not _own.is_empty():
+		_pace = _own.pace
+		length = (_done + AFTER) / _pace
+
+func _touch(level: float) -> float:
+	return _height(level) + _own.get("dy", 0.0)
+
+static func _height(level: float) -> float:
 	for i in range(1, TOUCH.size()):
 		if level <= TOUCH[i].x:
 			return remap(level, TOUCH[i - 1].x, TOUCH[i].x, TOUCH[i - 1].y, TOUCH[i].y)
 	return TOUCH[-1].y
 
 ## 鼻子要到 nose、头再转 rot，head_off 是多少
-static func _reach(nose: Vector2, rot: float) -> Vector2:
-	var arm := (CurveCat.NOSE - CurveCat.NECK).rotated(CurveArt.HEAD_SIT_ROT)
-	return nose - SIT_NOSE - (arm.rotated(rot) - arm)
+func _reach(nose: Vector2, rot: float) -> Vector2:
+	var sit: Vector2 = _own.get("nose", SIT_NOSE)
+	var arm: Vector2 = (CurveCat.NOSE - CurveCat.NECK).rotated(CurveArt.HEAD_SIT_ROT) if _own.is_empty() else sit - _own.neck
+	return nose - sit - (arm.rotated(rot) - arm)
 
 static func _keys(k: Array, t: float) -> float:
 	for i in range(1, k.size()):
@@ -79,8 +91,11 @@ static func _keys(k: Array, t: float) -> float:
 	return k[-1][1]
 
 func apply(o: Dictionary, t: float, _d: float) -> void:
+	t *= _pace
+	var sit_nose: Vector2 = _own.get("nose", SIT_NOSE)
+	var nose_x: float = _own.get("x", NOSE_X)
 	var w := t - _done                                     # 开始抬头几秒了
-	var nose := Vector2(NOSE_X, _touch(_full) - 34.0)
+	var nose := Vector2(nose_x, _touch(_full) - 34.0)
 	var rot := 0.0
 	var level := _full
 	var chew := 0.0                                        # 正在嚼多少
@@ -112,14 +127,14 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 			y = lerpf(hit, low, m) - 9.0 * absf(sin(PI * m * b.times))
 			y = lerpf(y, top, ss(bit, high, s))
 			rise = b.peek * ss(bit, high + 0.1, s) * (1.0 - ss(end - 0.35, b.long, s))
-			y = lerpf(y, PEEK, rise)
+			y = lerpf(y, _own.get("peek", PEEK), rise)
 			bite = 1.0 - ss(bit, bit + 0.12, s)
 		var on := ss(high - 0.06, high + 0.04, s)
 		chew = on * (1.0 - ss(end - 0.1, end, s)) * (1.0 if small == 1.0 else 0.6)
 		beat = 0.5 - 0.5 * cos(TAU * _chew * (s - high))
 		y -= chew * 5.0 * beat
 		y += 4.0 * hump(end, b.long, s) * signf(b.rest)      # 吞下去，头点一下
-		nose = Vector2(NOSE_X + lerpf(lean, b.x, ss(0.0, b.down, s)) - PEEK_BACK * rise, y)
+		nose = Vector2(nose_x + lerpf(lean, b.x, ss(0.0, b.down, s)) - PEEK_BACK * rise, y)
 		rot = (b.tilt - 0.05 * b.peek) * ss(high - 0.05, high + 0.25, s) * (1.0 - ss(end - 0.1, b.long, s))
 		open = b.open * ss(high - 0.05, high, s) * (1.0 - ss(end - 0.05, end, s))
 		peek = b.peek * open
@@ -139,7 +154,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	nose.y = lerpf(nose.y, _touch(_full) - 34.0, ss(0.0, 0.4, w))          # 先从盆里抬出来，再跟身体一起起来
 	var back := ss(0.1, UP, w)
 	var k := go * (1.0 - back)                             # 0 = 坐好，1 = 在盆上面
-	var at := SIT_NOSE.lerp(nose, k) + Vector2(0.0, -12.0) * sin(PI * k)          # 走一点点弧线
+	var at := sit_nose.lerp(nose, k) + Vector2(0.0, -12.0) * sin(PI * k)          # 走一点点弧线
 	at += Vector2(0, -9.0) * hump(0.1, 0.5, t)             # 低头前先抬一点点
 	at += Vector2(0, -8.0) * hump(UP - 0.1, UP + 0.45, w)
 	rot += -0.10 * sin(PI * go) * (1.0 if t < NEAR else 0.0) + 0.05 * hump(0.0, UP, w)
@@ -156,20 +171,20 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 			rot += 0.025 * way * sin(PI * u)
 			at.y -= 4.0 * sin(PI * u)
 	e.chin = ss(0.10, 0.35, k)
-	e.deep = ss(618.0, 652.0, at.y)
+	e.deep = ss(618.0, 652.0, at.y - _own.get("dy", 0.0)) * float(_own.is_empty())
 	o.head_rot = rot
 	o.head_off = _reach(at, rot)
 
 	# 远的那只前脚：盆在的时候收到近的那只后面，不然只露出一条深色的边，夹在猫和盆中间。盆淡掉以后再踏回去
 	var tuck := ss(0.0, 0.24, t) * (1.0 - ss(AFTER - 0.65, AFTER - 0.05, w))
-	o.paws.FF.off += Vector2(TUCK * tuck, -10.0 * (hump(0.0, 0.24, t) + hump(AFTER - 0.65, AFTER - 0.05, w)))
+	o.paws.FF.off += Vector2(_own.get("tuck", TUCK) * tuck, -10.0 * (hump(0.0, 0.24, t) + hump(AFTER - 0.65, AFTER - 0.05, w)))
 	e.bowl = ss(0.12, 0.34, t) * (1.0 - ss(AFTER - 0.85, AFTER - 0.45, w))
 
 	# ---- 身体 ----
 	e.body = 1.0 if k > SWAP else 0.0
 	e.cat = 1.0 - e.body
 	var near := minf(1.0, SWAP / maxf(k, 0.001))        # 坐着的外框停在换好的那一刻
-	e.sit = [_reach(SIT_NOSE.lerp(nose, minf(k, SWAP)) + Vector2(0.0, -12.0) * sin(PI * minf(k, SWAP)), rot * near) if k > SWAP else o.head_off, rot * near]
+	e.sit = [_reach(sit_nose.lerp(nose, minf(k, SWAP)) + Vector2(0.0, -12.0) * sin(PI * minf(k, SWAP)), rot * near) if k > SWAP else o.head_off, rot * near]
 	e.low = clampf((k * lerpf(1.0, PEEK_K, rise) - SWAP) / (1.0 - SWAP), 0.0, 1.0)
 	e.tall = 1.0 + e.low * (0.010 * sin(TAU * t / 2.8) - 0.012 * bite)
 	# 尾巴：高兴地慢慢摇，嚼的时候尾尖快一点

@@ -7,7 +7,7 @@ extends CatAction
 ## 身体自己有小动作，不死板：重心慢半拍靠过来、肩膀随着蹭轻轻起伏、呼吸变深。幅度小，体型看起来一样。
 ## 怕生的猫：手慢慢来、停着不动，胆子（calm）就慢慢变大；手突然冲过来又会缩回去。
 
-const HEAD := Vector2(430, 215)        # 坐着时头的中间
+const HEAD := Vector2(430, 215)        # 坐着时头的中间（中猫；别的身形看 BODY 的 head）
 const TOUCH := 285.0                   # 手指离头中间多近算摸到
 
 var finger := Vector2(900, -200)
@@ -15,6 +15,8 @@ var seen := false
 var down := false
 var trust := 1.0
 
+var head := HEAD
+var quick := 1.0                       # 小猫蹭得快一点，头也晃得多一点
 var calm := 1.0                        # 现在有多放心
 var joy := 0.0                         # 有多舒服
 var _near := 0.0
@@ -43,6 +45,8 @@ func _init() -> void:
 	length = 2.0
 
 func start() -> void:
+	head = body.get("head", HEAD)
+	quick = lerpf(1.0, body.get("pace", 1.0), 0.8)
 	calm = trust
 
 func stop() -> void:
@@ -56,7 +60,8 @@ func _go(v: float, goal: float, up: float, dn: float, d: float) -> float:
 	return lerpf(v, goal, 1.0 - exp(-d * (up if goal > v else dn)))
 
 func apply(o: Dictionary, t: float, d: float) -> void:
-	var gap := finger - HEAD
+	t *= quick
+	var gap := finger - head
 	var close := (1.0 - ss(300.0, 640.0, gap.length())) if seen else 0.0
 	var touch := seen and down and gap.length() < TOUCH
 	if d > 0.0:
@@ -97,7 +102,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	goal += Vector2(_to.x * 12.0 + rub * 4.0, lerpf(-5.0, 3.0, low) + 3.0 * cos(t * 5.4)) * joy
 	goal += Vector2(3, -6) * _want
 	var turn := 0.07 * _to.x * look * (1.0 - _fear) - 0.10 * _fear
-	turn += (_to.x * lerpf(0.17, -0.17, low) + 0.04 * rub) * joy + 0.10 * _want
+	turn += (_to.x * lerpf(0.17, -0.17, low) * quick + 0.04 * rub) * joy + 0.10 * _want
 	var press := 180.0 * (1.0 - ss(0.0, 0.16, _touch_t)) if touch else 0.0           # 手放上来，头先被压低一下再顶回去
 	var n := maxi(1, int(ceil(d / 0.017)))
 	for i in n:                         # 弹簧：有一点点弹性，不会硬邦邦跟着手指
