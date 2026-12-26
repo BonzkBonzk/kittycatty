@@ -38,6 +38,7 @@ var aim := Vector2.ZERO
 var close := 2.0                 # how much bigger things are when close
 var focus := ""                  # what it is close to
 var zoom := 1.0
+const TestPanel := preload("res://yard_test.gd")
 var look_x := 915.0             # what the opening screen looks at
 var speed := 0.0                 # yard points per second
 var clock := 0.0
@@ -113,6 +114,10 @@ func _ready() -> void:
 	hud.add_child(shop)
 	shop.bought.connect(_bought)
 	add_child(music)
+	if TestPanel.wanted():                  # 只有 play/yard-test/
+		var t := TestPanel.new()
+		t.yard = self
+		add_child(t)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
