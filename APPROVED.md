@@ -4,7 +4,7 @@
 - 只写我（用户）的原话。没有原话就写「没有认可」，不要替我补。我说了新的话，就改那一行。
 - 「定版」= 不能动；「可以 / 不错 / 先暂定」= 可以用，改之前要先问我。
 - **瘦、中、胖、小猫、老猫全部共用庭院的骨架和动作**（`curve_cat.gd` + `cat_actions/`），由「让所有猫共用庭院的动作」这条 thread 负责，其他 thread 不要自己另做一套。我说「不然每个thread都用不一样的动作」12-25。
-- 2026-12-25 15:10 照 main 的实际文件核对（bc357ff）。没合并的看分支。
+- 2026-12-27 02:10 照 main 的实际文件核对「谁在用」（951a6ba）。庭院现在只有中猫。没合并的看分支。
 
 ## 猫的动作
 | 动作 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |
@@ -16,9 +16,9 @@
 | 坐、站起、站着、伸懒腰 | 「先暂定」12-24（看整套录影说的） | `cat_actions/` 的 `sit` `stand_up` `idle` `stretch` | 三个网页；坐姿也是摸头、喵的底（共用） |
 | 跑步 | 小样：「可以不错」12-24。之后细修的尾巴、后腿、表情：没有认可。并进同一套时：「其他不错」12-25；**起步、停下：没有认可** | `cat_actions/run.gd`、`cat_run.gd`、`run_face.gd` | play/、play/curve/ |
 | 坐下 | **没有认可**（第一版） | `cat_actions/sit_down.gd` | play/yard/ |
-| 摸头、奶凶 | 「可以吧 暂定」12-25 | `cat_actions/pet.gd` `refuse.gd` | 还没接 |
-| 清理完「喵」 | 动作没有单独说过；声音「猫叫 所有都太难听了 给我网站 我自己去找」「声音过后才加」12-25，现在没有叫声 | `cat_actions/meow.gd` | 铲屎 |
-| 低头吃、舔嘴 | 盆：保留第 3 版图的盆，「盆不懂动食物就可以了」12-25。猫粮：没有认可，「猫粮很假 融入不了猫盆」，要有满／中／空 | 只有静态图，没有分支 | 还没接 |
+| 摸头、奶凶 | 「可以吧 暂定」12-25 | `cat_actions/pet.gd` `refuse.gd`，庭院由 `yard_pet.gd` 接 | play/yard/（只有中猫） |
+| 清理完「喵」 | 动作没有单独说过；声音「猫叫 所有都太难听了 给我网站 我自己去找」「声音过后才加」12-25，现在没有叫声 | `cat_actions/meow.gd` | 铲屎、play/yard/ |
+| 低头吃、舔嘴 | 盆：保留第 3 版图的盆，「盆不懂动食物就可以了」12-25。猫粮：没有认可，「猫粮很假 融入不了猫盆」，要有满／中／空（这句说的是旧版，之后重画成一颗颗的；新版在这里没有存到原话）。动作和速度：GAME_NOTES.md 记着我说可以，这里没有存到原话 | `cat_actions/eat.gd` `eat_hungry.gd`、`cat_eat.gd`、`art/eat/` | play/curve/、play/yard/（只有中猫） |
 
 ## 猫的样子
 | 东西 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |
@@ -26,8 +26,8 @@
 | 画风 | 选了四格图（12-24，这里没有存到原话） | `art/curve/src/ref_soft.png` | 全部（共用） |
 | 脸 | 「新的可以了」12-24，眼睛不再改 | `cat_face.gd` | 所有动作（共用） |
 | 泡泡、Z、「？」 | 跟着打瞌睡认可 | `cat_fx.gd` | 打瞌睡、睡姿、伸懒腰、摸头（共用） |
-| 曲线猫身体 | 「先暂定」12-24 | `curve_cat.gd`、`curve_art.gd`（peel.py 生成） | 走路和睡姿以外的动作、整个庭院（共用） |
-| 瘦、中、胖的样子 | 「可以了」12-25（静态图 three_bodies_v5） | `art/curve/src/soft_thin_walk.png` `soft_fat_walk.png` | 还没接 |
+| 曲线猫身体 | 「先暂定」12-24 | `curve_cat.gd`、`curve_art.gd`（peel.py 生成） | 睡姿、跑步、吃饭时低头的身体以外的全部动作（共用） |
+| 瘦、中、胖的样子 | 「可以了」12-25（静态图 three_bodies_v5） | `art/curve/src/soft_thin_walk.png` `soft_fat_walk.png` | play/curve/；庭院只有中 |
 | 老猫坐着的图 | 先说「老猫坐着的没有其他猫松散的样子啊」，改松毛后「可以了」12-25（静态图 old_sit_v4） | Drive `soft_old_sit_v4.png`，编号在 `ART_IDS.md` | play/curve/ |
 | 体型数目 | 「好，小猫只有一个体型，中猫有三个，老猫也用一个吧」12-25 | 总共 5 只 | 全部（共用） |
 | 瘦、胖、小猫、老猫走路和站 | 「可以，小猫快一点，老猫慢一点」，改好后「好，暂定」12-25 | `curve_art_thin/fat/kitten/old.gd`（`tools/curve/peel_body.py` 生成），快慢 = `BODY` 的 `pace`；用法 `tools/curve/BODIES.md` | play/curve/ |
@@ -35,16 +35,16 @@
 | 四只的坐下、站起来、打瞌睡、伸懒腰、累累走 | **没有认可**；12-26 说老猫累累走「尾巴有问题 然后脸下方的线断了」、胖猫起身「未通过去改吧」，已改，等我再看 | `tools/curve/poses.py` 描线，`curve_art_*.gd` | play/curve/ |
 | 瘦、胖、小猫、老猫蜷着睡的图 | 「好，没事。暂定吧 这些最后最后再打磨 细节」12-26（静态图 five_sleep_v2）；瘦和小猫的头照我说的改小了 | `art/curve/src/soft_*_sleep.png`，对位 `tools/curve/sleep_bodies/`，编号在 ART_IDS.md | play/curve/（动作还没认可） |
 | 老猫趴低的图 | 姿势「可以，只是趴着 表情很奇怪啊」；嘴「先暂定吧 到时候打磨」12-25 | `soft_old_bow_d.png`（编号在 ART_IDS.md） | play/curve/ |
-| 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | PR 11：`art/kitten/src/kitten.png`，做法 `tools/age/README.md` | 还没接 |
-| 老猫 | 图：第 7 版，同上那句 12-25。走路：还没做，用庭院那套 | PR 11：`tools/age/old.png`，做法 `tools/age/README.md` | 还没接 |
+| 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | `art/curve/src/soft_kitten.png`；原稿和做法在 PR 11 | play/curve/，还没接庭院 |
+| 老猫 | 图：第 7 版，同上那句 12-25。走路看上面「走路和站」那行 | `art/curve/src/soft_old.png`；原稿和做法在 PR 11 | play/curve/，还没接庭院 |
 
 ## 物件和玩法
 | 东西 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |
 |---|---|---|---|
 | 庭院画面 | 加长庭院 + 中央大树的静态图：「可以」「都暂定吧，先让游戏跑起来」12-27（接进游戏后还没说） | `yard.gd`、`yard_tree.gd`、`yard_layout.json`、`art/yard/` | play/yard/（共用） |
-| 庭院的饭碗、猫砂盆 | 没有单独说过 | `art/yard/food.png`、`litter.png` | play/yard/ |
-| 铲屎玩法和画面 | 「好先暂定」12-25；试过网页「可以不错」12-26 | `scoop/scoop.gd`、`art/scoop/` | play/scoop/ 样片，还没接庭院 |
-| 存档、小店 | 没有认可（我还没看过小店） | `game/save.gd` `game/shop.gd` | 铲屎；以后全游戏（共用） |
+| 庭院的饭碗、猫砂盆 | 没有单独说过 | 饭碗 `yard_food.gd` + `art/eat/`，猫砂盆 `yard_litter.gd` + `art/scoop/`（旧的 `art/yard/food.png` `litter.png` 不再显示） | play/yard/ |
+| 铲屎玩法和画面 | 「好先暂定」12-25；试过网页「可以不错」12-26 | `scoop/scoop.gd`、`art/scoop/` | play/yard/（`yard_litter.gd` 接），play/scoop/ 样片 |
+| 存档、小店 | 没有认可（我还没看过小店） | `game/save.gd` `game/shop.gd` | 存档：庭院、铲屎（共用）；小店：只在铲屎样片，还没接庭院 |
 | 第一批物品图：水果木箱、软坐垫、猫抓板、野餐垫、小风车、猫耳信箱、日记 | 「其他的ok」12-27（静态图） | `art/items/`、`tools/yard/items.py` | 还没接 |
 | 池塘金鱼（缩小、在水里） | 「鱼再变小吧」「鱼应该融入进池塘里面吧」，改好后「好都可以」12-27（静态图） | `art/items/goldfish1.png` `goldfish2.png` | 还没接 |
 | 第二批物品图：石板路、木栅栏、猫草盆、纸球、长椅、庭院小灯、多肉小盆栽、向日葵 | 「好都可以」12-27（静态图） | `art/items/`、`tools/yard/items.py`、`paper_ball.py` | 还没接 |

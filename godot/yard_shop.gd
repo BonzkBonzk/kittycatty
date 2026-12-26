@@ -133,10 +133,10 @@ static func tab_of(it: Dictionary) -> String:
 		return "place"
 	if it.get("act", false):
 		return "cat"
-	return "plant" if int(it.at) == 0 and _plants() >= 4 else "look"          # 植物还很少的时候跟摆设放一起，不要空空一页
+	return "plant" if int(it.at) == 0 and not it.has("skin") and _plants() >= 4 else "look"          # 植物还很少的时候跟摆设放一起，不要空空一页
 
 static func _plants() -> int:
-	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.kind == "deco" and int(it.at) == 0 and not it.has("on") and YardGrow._ready(it)).size()
+	return GrowTable.LIST.filter(func(it: Dictionary) -> bool: return it.kind == "deco" and int(it.at) == 0 and not it.has("on") and not it.has("skin") and YardGrow._ready(it)).size()
 
 ## 图做好了的都摆出来：能买的在前面，还没到等级的在后面，一格一格看得到以后会有什么
 static func goods(t := "") -> Array:

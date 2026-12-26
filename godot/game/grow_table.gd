@@ -100,7 +100,7 @@ static var BOX_MORE: Array[Dictionary] = [
 static var BOX_BUY := true
 const BOX_PRICE: Array[int] = [0, 0, 300, 600, 1000]
 
-## 每样东西。at = 几级，0 = 不锁等级（打扮和植物），一开始就能买；kind：litter / shovel 升到就自动换上，box 只有旧纸箱在这里，其他在 BOX_MORE，
+## 每样东西。at = 几级，0 = 不锁等级（打扮、植物、只换样子的），一开始就能买；kind：litter / shovel 升到就自动换上，box 只有旧纸箱在这里，其他在 BOX_MORE，
 ## way = 新玩法，deco = 装饰、place = 庭院（这两种用 price 那么多金币买）
 ## 要加新的，照样子写一行，锁等级的照等级排，不锁的放最后；写错了 check_grow 会说哪一行。on = 戴在猫的哪里（neck / head / face / body），没有就是摆在庭院；act = 猫会去用
 ## note = 小店给玩家看的小备注，24 个字以内，不提好感，猫不说人话；say = 给做图和动作的人看的
@@ -135,14 +135,15 @@ static var LIST: Array[Dictionary] = [
 	{"id": "cat_tree", "name": "猫爬架", "at": 46, "kind": "deco", "price": 900, "act": true, "ready": false, "say": "猫会爬上去坐着看庭院", "note": "站得高，才看得到晚餐在哪里"},
 	{"id": "shovel2", "name": "长柄铲", "at": 48, "kind": "shovel", "ready": false},
 	{"id": "seaside", "name": "海边的庭院", "at": 50, "kind": "place", "price": 3500, "ready": false, "say": "整个庭院搬到海边", "note": "这么大的沙滩，猫猫会不会误会呢？"},
-	{"id": "bowl", "name": "新花色饭碗", "at": 54, "kind": "deco", "price": 450, "ready": false, "say": "换个样子吃饭", "note": "换了新碗，饭好像更香了"},
-	{"id": "wand", "name": "新款逗猫棒", "at": 58, "kind": "deco", "price": 900, "act": true, "ready": false, "say": "尾端是一条小鱼", "note": "换个样子，又是全新的猎物"},
 	{"id": "chime", "name": "风铃", "at": 62, "kind": "deco", "price": 500, "ready": false, "say": "点一下会响，猫会抬头看", "note": "叮铃，是风在打招呼"},
 	{"id": "hammock", "name": "吊床", "at": 66, "kind": "deco", "price": 950, "act": true, "ready": false, "say": "猫会躺上去慢慢晃", "note": "晃呀晃，晃到梦里去"},
 	{"id": "bridge", "name": "小拱桥", "at": 70, "kind": "deco", "price": 500, "ready": false, "say": "猫会走过去", "note": "过了桥，就是池塘的另一边"},
 	{"id": "cabin", "name": "小木屋", "at": 74, "kind": "deco", "price": 950, "act": true, "ready": false, "say": "猫会进去睡觉", "note": "猫猫也有自己的家啦"},
 	{"id": "fountain", "name": "小喷泉", "at": 78, "kind": "deco", "price": 500, "ready": false, "say": "水会一直流，猫会坐在旁边看", "note": "哗啦啦，庭院会唱歌了"},
 	{"id": "star_lights", "name": "星星灯串", "at": 82, "kind": "deco", "price": 500, "ready": false, "say": "晚上会亮，一闪一闪", "note": "把星星摘下来，挂在庭院里"},
+	# 只换样子的（skin）：不锁等级
+	{"id": "bowl", "name": "新花色饭碗", "at": 0, "kind": "deco", "skin": true, "price": 450, "ready": false, "say": "换个样子吃饭", "note": "换了新碗，饭好像更香了"},
+	{"id": "wand", "name": "新款逗猫棒", "at": 0, "kind": "deco", "skin": true, "price": 900, "act": true, "ready": false, "say": "尾端是一条小鱼", "note": "换个样子，又是全新的猎物"},
 	# 植物：不锁等级
 	{"id": "succulent", "name": "多肉小盆栽", "at": 0, "kind": "deco", "price": 300, "ready": false, "say": "圆圆胖胖的，猫会闻一闻", "note": "胖嘟嘟的，跟某只猫有点像"},
 	{"id": "fern", "name": "蕨类盆栽", "at": 0, "kind": "deco", "price": 300, "ready": false, "say": "叶子垂下来，猫会坐在旁边", "note": "毛茸茸的叶子，绿色的小尾巴"},

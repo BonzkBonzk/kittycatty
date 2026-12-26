@@ -353,9 +353,53 @@ func waking() -> void:
 	fresh(2.0)
 	until(true)
 	play(300)
-	go(R.STAY_TIRED + 2)
-	ok("玩完没多久就睡回去", C.now("c1").asleep)
+	var last_touch: int = nap().touch
+	ok("放开手以后还陪你约 5 分钟，已经精神了", nap().up - last_touch == R.STAY and R.STAY >= 270 and C.drowsy("c1") < 0.1)
+	# 12-27 改：陪你从 25 秒变成 5 分钟，过了 5 分钟可能刚好轮到它自己醒着，所以只查「该睡的时候有睡」
+	go(R.STAY + 2)
+	ok("玩完没多久就睡回去", C.now("c1").asleep or not C._plan_asleep("c1", S.now(), nap().shift))
+	until(true)
 	ok("  再碰一样叫得醒", C.touch("c1").woke)
+	# 12-27 加：看得出累、不会一直换
+	fresh(2.0, 5.0)
+	until(true)
+	C.touch("c1")
+	ok("半夜刚弄醒：睡眼惺忪", C.drowsy("c1") > 0.9)
+	var acts := []
+	var wind := 0
+	var least := 9999
+	var since := S.now()
+	var calm := 1.0
+	while S.now() < nap().up + 1:
+		var y := C.now("c1")
+		C.arrived("c1")
+		if acts.is_empty() or acts[-1] != y.act:
+			if acts.size() > 1 and y.act != "sleep":
+				least = mini(least, S.now() - since)
+			acts.append(y.act)
+			since = S.now()
+		wind += int(y.act == "wind")
+		calm = minf(calm, C.drowsy("c1"))
+		go(1)
+	ok("陪你的 5 分钟：每件事至少 30 秒，中间不困（最短 %d 秒，%s）" % [least, acts], least >= 30 and acts.size() <= 9 and calm == 0.0 and not acts.has("nod"))
+	ok("睡之前 20 到 60 秒看得出累（%d 秒）" % wind, wind >= 20 and wind <= 60)
+	var short_wind := 0
+	var falls := 0
+	for d in 40:
+		fresh(8.0 + d * 0.37, 45.0)
+		go(d * 86400)
+		until(false)
+		var tired := 0
+		for i in 3600:
+			var y := C.now("c1")
+			C.arrived("c1")
+			if y.asleep:
+				falls += 1
+				short_wind += int(tired < 15)
+				break
+			tired = tired + 1 if y.act == "wind" else 0
+			go(1)
+	ok("自己去睡也一样，先看得出累（%d 次里 %d 次太赶）" % [falls, short_wind], falls > 20 and short_wind <= falls / 5)
 	# 欠多少，还多少
 	for a: Array in [[2.0, 300], [2.0, 3600], [3.0, 6 * 3600], [14.0, 1800], [13.0, 4 * 3600]]:
 		fresh(a[0])
@@ -403,7 +447,7 @@ func waking() -> void:
 	for i in 30:
 		C.touch("c1")
 		go(R.STAY + 5)
-	ok("一直吵醒又放开：不会乱加（%d 分钟）" % (nap().debt / 60), nap().debt <= 20 * 60 + 30 * 65 + 1)
+	ok("一直吵醒又放开：不会乱加（%d 分钟）" % (nap().debt / 60), nap().debt <= 20 * 60 + 30 * (R.STAY + 5) + 1)          # 每次最多记真的醒着的那段；陪的时间变长，上限跟着变
 	fresh(17.3)
 	nap().debt = 3000.0
 	until(true)

@@ -95,7 +95,7 @@ func table() -> void:
 	ok("表：每次解锁 1 到 2 样", per.values().all(func(n: int) -> bool: return n <= 2))
 	ok("表：要卖的都有价钱，盆免费、300、600、1000，其他没有", GrowTable.LIST.all(func(it: Dictionary) -> bool: return (GrowTable.price(it) > 0) == G.sells(it)) and GrowTable.BOX_MORE.map(GrowTable.price) == [300, 600, 1000])
 	var goods := GrowTable.LIST.filter(G.sells)
-	ok("表：100 样，75 样不锁等级，25 样锁；戴的穿的全部不锁", goods.size() == 100 and goods.filter(func(it: Dictionary) -> bool: return it.at == 0).size() == 75 and goods.all(func(it: Dictionary) -> bool: return it.at == 0 or not it.has("on")))
+	ok("表：100 样，77 样不锁等级，23 样锁；戴的穿的全部不锁", goods.size() == 100 and goods.filter(func(it: Dictionary) -> bool: return it.at == 0).size() == 77 and goods.all(func(it: Dictionary) -> bool: return it.at == 0 or not it.has("on")))
 	var talk := RegEx.create_from_string("好感|喜欢你|第.*级|建议")
 	ok("表：每样都有小备注，不重复，24 个字以内，没写到好感和等级", goods.all(func(it: Dictionary) -> bool: return it.get("note", "") != "" and it.note.length() <= 24 and talk.search(it.note) == null and goods.filter(func(o: Dictionary) -> bool: return o.get("note") == it.note).size() == 1))
 	var rising := func(list: Array) -> bool: return range(1, list.size()).all(func(i: int) -> bool: return GrowTable.price(list[i]) >= GrowTable.price(list[i - 1]))
@@ -1036,11 +1036,11 @@ func late() -> void:
 
 func shop() -> void:
 	at(5, 1000)
-	ok("5 级：小店有木箱、风车，加 75 样不锁的", ids(G.shop()).slice(0, 2) == ["crate", "pinwheel"] and G.shop().size() == 77)
+	ok("5 级：小店有木箱、风车，加 77 样不锁的", ids(G.shop()).slice(0, 2) == ["crate", "pinwheel"] and G.shop().size() == 79)
 	at(1, 5000)
-	ok("1 级：打扮和植物一开始就能买，钱够就行", G.shop().size() == 75 and G.buy("crown") and G.has("crown") and G.buy("dino") and S.d.coins == 5000 - 900 - 1200)
+	ok("1 级：打扮和植物一开始就能买，钱够就行", G.shop().size() == 77 and G.buy("crown") and G.has("crown") and G.buy("dino") and S.d.coins == 5000 - 900 - 1200)
 	fresh(100)
-	ok("  不锁的不算新东西，不会一开始跳出 75 样", G.news().is_empty())
+	ok("  不锁的不算新东西，不会一开始跳出 77 样", G.news().is_empty())
 	ok("想要：1 级就能标恐龙装，看得到还差多少", G.aim("dino") and G.goal().name == "恐龙装" and G.goal().short == 1100)
 	S.d.coins += 150
 	reopen()
