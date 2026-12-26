@@ -18,9 +18,11 @@ var toast := ""
 var toast_t := 99.0
 var credits := false             # 制作名单开着
 var credits_a := 0.0
+var sound := false               # 点了小音符：音乐开关、音效大小
+var sound_a := 0.0
 var clock := 0.0
 var _down := ""                  # 手指按着哪个按钮
-var _snd := {}
+var _snd: YardSound
 var _empty := false              # 饭盆空了
 var _has := {"box": false, "lawn": false}      # 盆里、草坪上有没有便便
 
@@ -45,7 +47,7 @@ func pick(q: Dictionary) -> void:
 	picked = q
 	card = "poop"
 	card_a = 0.0
-	play("tap", 1.2)
+	play("open")
 
 func fit(vs: Vector2) -> void:
 	unit = minf(vs.x / 430.0, vs.y / 720.0)
@@ -56,12 +58,10 @@ func fit(vs: Vector2) -> void:
 	low = maxf(yard.notch("--sab") * tall, 10.0)
 
 func play(n: String, pitch := 1.0) -> void:
-	if not _snd.has(n):
-		_snd[n] = AudioStreamPlayer.new()
-		_snd[n].stream = load("res://art/scoop/snd/%s.wav" % n)
-		add_child(_snd[n])
-	_snd[n].pitch_scale = pitch
-	_snd[n].play()
+	if _snd == null:
+		_snd = YardSound.new()
+		add_child(_snd)
+	_snd.play(n, pitch)
 
 ## 冒一个字，往上飘一下就不见。at = 庭院的点
 var _pops := []
@@ -87,6 +87,7 @@ func _process(d: float) -> void:
 	clock += d
 	toast_t += d
 	credits_a = move_toward(credits_a, float(credits), d / 0.16)
+	sound_a = move_toward(sound_a, float(sound), d / 0.16)
 	for q: Array in _pops:
 		q[2] += d
 	_pops = _pops.filter(func(q: Array) -> bool: return q[2] < 0.9)
@@ -128,7 +129,7 @@ func _buttons() -> Dictionary:
 
 func press(p: Vector2) -> bool:
 	_down = ""
-	if credits:                               # 开着的时候点哪里都是关掉
+	if credits or sound:                      # 开着的时候，手指都归它
 		_down = "credits"
 		return true
 	var b := _buttons()
@@ -143,7 +144,10 @@ func release() -> void:
 func tap(p: Vector2) -> bool:
 	if credits:
 		credits = false
-		play("tap")
+		play("close")
+		return true
+	if sound:
+		_tap_sound(p / unit)
 		return true
 	var b := _buttons()
 	if _down == "" or not b.has(_down) or not b[_down].grow(12).has_point(p / unit):
@@ -156,26 +160,25 @@ func tap(p: Vector2) -> bool:
 		"fill": _fill(false)
 		"sure": _fill(true)
 		"music":
-			yard.music.flip()
-			play("tap")
-			say("音乐开了" if YardMusic.on() else "音乐关掉了")
+			play("open")
+			sound = true
 		"credits":
-			play("tap")
+			play("open")
 			credits = true
 		"move_done": yard.mover.stop()
 		"move_reset": yard.mover.reset()
 		"no", "back":
-			play("tap")
+			play("close")
 			yard.go_close("")
 	return true
 
 func _fill(sure: bool) -> void:
 	var got: Dictionary = yard.food.fill(CatBowl.price(), sure)
 	if got.ask != "":
-		play("tap")
+		play("open")
 		card = "more"
 	elif got.ok:
-		play("sprinkle")
+		play("bowl_fill")
 		if got.coins == 0:
 			say("金币不够也没关系，这一盆请 %s 吃" % GameSave.cat_name(yard.food.id))
 		card = ""
@@ -184,7 +187,7 @@ func _fill(sure: bool) -> void:
 		yard._tell()
 		yard.cat.feed(yard.food.hungry())
 	else:                                             # 今天加了两次，或多加的钱不够
-		play("tap")
+		play("no")
 		say("今天已经加过两次了，明天再来吧" if CatBowl._meals() >= GrowTable.BOWL_DAY else "还差 %d 金币" % (CatBowl.price() - int(GameSave.d.coins)))
 		yard.go_close("")
 
@@ -259,12 +262,52 @@ func _draw() -> void:
 		var y := tall - low - 100.0
 		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
 		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+	if sound_a > 0.0:
+		_draw_sound()
 	if credits_a > 0.0:
 		_draw_credits()
 
 ## 「制作名单」四个小字，在庭院最左边的角落，滑到那里才看得到
 func _credits_rect() -> Rect2:
 	return Rect2(yard.screen(Vector2(yard.rest, 0)).x / unit + 76.0, tall - low - 34.0, 76, 28)
+
+## 小音符点开的牌子：音乐开、关；音效关、小、大。点牌子外面就收起来
+func _sound_box() -> Rect2:
+	return Rect2(wide / 2.0 - 150.0, tall * 0.34, 300, 158)
+
+func _sound_rects() -> Array:                     # [哪里, 写什么, 音乐还是音效, 多少]
+	var o := _sound_box().position
+	return [[Rect2(o + Vector2(106, 22), Vector2(84, 44)), "开", "music", 1.0], [Rect2(o + Vector2(198, 22), Vector2(84, 44)), "关", "music", 0.0],
+		[Rect2(o + Vector2(106, 88), Vector2(56, 44)), "关", "sfx", YardSound.SIZES[0]], [Rect2(o + Vector2(166, 88), Vector2(56, 44)), "小", "sfx", YardSound.SIZES[1]],
+		[Rect2(o + Vector2(226, 88), Vector2(56, 44)), "大", "sfx", YardSound.SIZES[2]]]
+
+func _tap_sound(p: Vector2) -> void:
+	for q: Array in _sound_rects():
+		if q[0].grow(4).has_point(p):
+			if q[2] == "sfx":
+				GameSave.d.sfx = q[3]
+				GameSave.save()
+			elif YardMusic.on() != (q[3] > 0.0):
+				yard.music.flip()
+			play("yes" if q[2] == "sfx" else "toggle")          # 顺便听听现在多大声
+			return
+	if not _sound_box().has_point(p):
+		sound = false
+		play("close")
+
+func _draw_sound() -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(Color("fffaf0"), sound_a)
+	box.border_color = Color(Color("cf9d78"), sound_a)
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(22)
+	var r := _sound_box()
+	draw_style_box(box, r)
+	ScoopKit.text(self, "音乐", r.position + Vector2(20, 44), 17, Color(ScoopKit.INK, sound_a))
+	ScoopKit.text(self, "音效大小", r.position + Vector2(20, 110), 17, Color(ScoopKit.INK, sound_a))
+	for q: Array in _sound_rects():
+		var on: bool = YardMusic.on() == (q[3] > 0.0) if q[2] == "music" else is_equal_approx(YardSound.loud(), q[3])
+		_button("chip_on" if on else "chip", q[0], q[1], false, sound_a)
 
 func _draw_credits() -> void:
 	var box := StyleBoxFlat.new()
@@ -273,7 +316,7 @@ func _draw_credits() -> void:
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(22)
 	var c := Vector2(wide / 2.0, tall * 0.42 + 8.0 * (1.0 - credits_a))
-	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 233)))
+	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 82 + 25 * YardMusic.CREDITS.size())))
 	ScoopKit.text(self, "制作名单", c + Vector2(0, -74), 20, Color(ScoopKit.INK, credits_a), true)
 	for i in YardMusic.CREDITS.size():
 		var y := -34.0 + i * 25.0

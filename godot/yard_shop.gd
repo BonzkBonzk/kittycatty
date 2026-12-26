@@ -245,31 +245,31 @@ func _what(p: Vector2) -> String:
 func _press(b: String) -> void:
 	match b:
 		"out", "x":
-			yard.talk.play("tap")
+			yard.talk.play("close")
 			close()
 		"back":
-			yard.talk.play("tap")
+			yard.talk.play("close")
 			pick = ""
 		"go":
 			if YardGrow.why_not(pick) == "coins":
-				yard.talk.play("tap")
+				yard.talk.play("toggle")
 				YardGrow.aim("" if _wanted(pick) else pick)
 			elif YardGrow.buy(pick):
-				yard.talk.play("find")
+				yard.talk.play("jingle_buy")
 				_happy = 1.0
 				bought.emit(pick)
 		"strip":
 			var g := _strip_item()
 			if g != "":
-				yard.talk.play("tap")
+				yard.talk.play("tab")
 				pick = g
 		_:
 			if b.begins_with("tab "):
-				yard.talk.play("tap")
+				yard.talk.play("tab")
 				tab = b.substr(4)
 				roll = 0.0
 			elif b.begins_with("item "):
-				yard.talk.play("tap")
+				yard.talk.play("tab")
 				pick = b.substr(5)
 
 static func _wanted(id: String) -> bool:
