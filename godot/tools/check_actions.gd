@@ -5,7 +5,7 @@ func diff(a: Variant, b: Variant) -> float:
 	if a is Dictionary:
 		var m := 0.0
 		for k in a:
-			if not k in ["cyc", "speed", "hold", "eat"]:          # eat = 盆和趴着的身体，不是姿势，下面另外看
+			if not k in ["cyc", "speed", "hold", "eat", "props"]:          # eat = 盆和趴着的身体，不是姿势，下面另外看
 				m = maxf(m, diff(a[k], b.get(k, 0.0)))
 		return m
 	if a is Array:              # 小效果：开头和结尾都不能有东西还在画
@@ -16,11 +16,13 @@ func diff(a: Variant, b: Variant) -> float:
 func _all() -> Array:
 	var list := []
 	for n in CatPlayer.ACTIONS:
+		if n in CatPlayer.KITTEN:          # 只有小猫会，下面用小猫的身形量
+			continue
 		list.append([n, {}, ""])
 	for b in ["thin", "fat", "kitten", "old"]:
 		for n in ["sit", "doze", "stand_up", "sit_down", "idle", "stretch", "walk"]:
 			list.append([n, load("res://curve_art_%s.gd" % b).BODY, "（%s）" % b])
-	for n in ["eat", "eat_hungry"]:
+	for n in ["eat", "eat_hungry"] + CatPlayer.KITTEN:
 		list.append([n, load("res://curve_art_kitten.gd").BODY, "（kitten）"])
 	return list
 

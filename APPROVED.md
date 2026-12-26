@@ -38,6 +38,7 @@
 | 老猫趴低的图 | 姿势「可以，只是趴着 表情很奇怪啊」；嘴「先暂定吧 到时候打磨」12-25 | `soft_old_bow_d.png`（编号在 ART_IDS.md） | play/curve/ |
 | 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | `art/curve/src/soft_kitten.png`；原稿和做法在 PR 11 | play/curve/，还没接庭院 |
 | 老猫 | 图：第 7 版，同上那句 12-25。走路看上面「走路和站」那行 | `art/curve/src/soft_old.png`；原稿和做法在 PR 11 | play/curve/，还没接庭院 |
+| 小猫 6 个故事动作：闻手、躲起来、退后、洗澡、甩水、上猫砂盆 | 没有认可（12-27 做好，等我看） | `cat_actions/sniff.gd` `hide.gd` `back_off.gd` `wash.gd` `shake_off.gd` `litter.gd`、`cat_props.gd` | play/curve/，还没接庭院 |
 
 ## 物件和玩法
 | 东西 | 我认可的版本和原话 | 源文件（godot/） | 谁在用 |
