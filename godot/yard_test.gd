@@ -25,7 +25,7 @@ func _from_page(a: Array) -> void:
 		"tick": yard._tick = 100.0
 
 func _load(cat: String) -> void:
-	if yard.near > 0.0:
+	if yard.near > 0.0 and not yard.shop.on:          # 开着小店就留着，加了金币马上能买
 		yard.go_close("")
 	yard.talk.pick({})
 	yard.talk.card = ""
