@@ -3,7 +3,7 @@ extends RefCounted
 ## 猫的一天：现在是睡是醒、在做什么、在哪里，叫醒和补觉，还有给玩家看的生物钟。只算数，没有画面。数值在 routine_table.gd
 ## 资料放在 GameSave.d.cats[id].nap：
 ##   {at 算到几点, debt 欠几秒睡眠, shift 作息移了几小时（+ = 晚）, plays:[[几时, 当地第几分钟]], up 被留着醒到几点, own 是自己醒的,
-##    cost 上次记吵醒, seen 上次看到, visit 这次几时打开, met 这次醒来看过你了, touch 上次碰它, ate 上次吃,
+##    cost 上次记吵醒, woke 上次半夜或午觉被弄醒, seen 上次看到, visit 这次几时打开, met 这次醒来看过你了, touch 上次碰它, ate 上次吃,
 ##    act:{id, do, at, from, secs, there, n}}
 ## 什么时候睡是用时间和猫的 id 算出来的，不用存，所以关掉再开一样，离开多久都算得出。
 ## 不改好感、金币、饱肚，也不会因为吵醒而不熟。
@@ -69,7 +69,10 @@ static func now(id: String) -> Dictionary:
 			if not k.act.there and t - k.act.from >= T.GO_MAX:
 				k.act.there = true
 				k.act.from = t
-			if k.act.id in ["", "sleep", "with_you"] or k.act.there and t - k.act.from >= k.act.secs:
+			if k.act.id != "wind" and k.act.there and t - k.act.from >= T.WIND / 2 and _till_sleep(id, k, t) <= T.WIND * 0.75:      # 路上走久了：来得及的话，还是要先看得出累
+				_next[id] = "wind"
+				_set_act(id, k, t, gone)
+			elif k.act.id in ["", "sleep", "with_you"] or k.act.there and t - k.act.from >= k.act.secs:
 				_set_act(id, k, t, gone)
 	return {"act": k.act.id, "do": k.act.do.duplicate(), "at": k.act.at, "n": k.act.n, "there": k.act.there,
 		"left": -1 if k.act.id == "sleep" else maxi(0, k.act.from + k.act.secs - t),
@@ -95,6 +98,8 @@ static func touch(id: String) -> Dictionary:
 	var k: Dictionary = c.nap
 	var t := GameSave.now()
 	var woke := _sleeping(id, k, t)
+	if woke and _deep(id, k, t):
+		k.woke = t
 	if woke and _plan_asleep(id, t, k.shift) and _deep(id, k, t) and t - k.cost >= T.WAKE_AGAIN:
 		k.debt = minf(T.DEBT_MAX, k.debt + T.WAKE_COST)
 		k.cost = t
@@ -126,6 +131,36 @@ static func asleep(id: String) -> bool:
 static func sleepy(id: String) -> float:
 	var c := _open(id)
 	return 0.0 if c.is_empty() else _sleepy(id, c.nap, GameSave.now())
+
+## 看起来有多累 0 到 1，画面用来垂眼皮、低头：半夜刚被弄醒时最累，慢慢精神；快睡的时候又累起来
+static func drowsy(id: String) -> float:
+	var c := _open(id)
+	if c.is_empty():
+		return 0.0
+	var t := GameSave.now()
+	var k: Dictionary = c.nap
+	if _sleeping(id, k, t):
+		return 1.0
+	return maxf(clampf(1.0 - (t - k.woke) / float(T.GROGGY), 0.0, 1.0), clampf((T.WIND * 1.5 - _till_sleep(id, k, t)) / T.WIND * 2.0, 0.0, 1.0))
+
+## 给旁白小字用：woke 半夜或午觉几时被弄醒  tired 正在累、快去睡了  visit 这次几时打开  deep 现在是长睡的时段
+static func news(id: String) -> Dictionary:
+	var c := _open(id)
+	if c.is_empty():
+		return {}
+	var t := GameSave.now()
+	return {"with": _company(id, c.nap, t), "woke": c.nap.woke, "tired": c.nap.act.id == "wind" and not _sleeping(id, c.nap, t), "visit": c.nap.visit, "deep": _deep(id, c.nap, t), "asleep": _sleeping(id, c.nap, t)}
+
+## 再过几秒会睡着；两分钟内不会睡 = 999
+static func _till_sleep(id: String, k: Dictionary, t: int) -> int:
+	for s in range(0, 121, 5):
+		if _sleeping(id, k, t + s):
+			return s
+	return 999
+
+## 本来该睡，被你弄醒在陪你
+static func _company(id: String, k: Dictionary, t: int) -> bool:
+	return k.up > t and not k.own and _plan_asleep(id, t, k.shift)
 
 ## 照猫自己的作息，现在是哪一段（RoutineTable.PARTS 的一行）
 static func part(id: String) -> Dictionary:
@@ -241,7 +276,7 @@ static func _sleepy(id: String, k: Dictionary, t: int) -> float:
 	return maxf(x, 0.5) if not k.own and k.up > t and _deep(id, k, t) and _plan_asleep(id, t, k.shift) else x
 
 static func _stay(id: String, k: Dictionary, t: int) -> int:
-	return T.STAY_TIRED if k.debt >= T.TIRED else T.STAY if _deep(id, k, t) else T.STAY_LONG
+	return T.STAY_TIRED if k.debt >= T.WORN else T.STAY if _deep(id, k, t) else T.STAY_LONG
 
 ## 半夜和午觉那两段：睡得沉，吵醒了要多补
 static func _deep(id: String, k: Dictionary, t: int) -> bool:
@@ -330,6 +365,9 @@ static func _end_act(id: String) -> void:
 static func _set_act(id: String, k: Dictionary, t: int, gone: bool) -> void:
 	var want: String = _next.get(id, "")
 	_next.erase(id)
+	var left := _till_sleep(id, k, t)
+	if left >= 20 and left < T.WIND + 20 and k.act.id != "wind" and want != "eat":
+		want = "wind"
 	var a := act_row(want)
 	if a.is_empty() or not a.ready or want == "eat" and _taken(id, "food"):
 		a = _pick(id, k, t)
@@ -343,7 +381,15 @@ static func _set_act(id: String, k: Dictionary, t: int, gone: bool) -> void:
 	var at: String = ""
 	if not a.at.is_empty() and not (a.id == "goodnight" and tier(id) == 0):      # 还怕生的，在原地打瞌睡就好
 		at = a.at[rng.randi() % a.at.size()]
-	_put(id, k, t, a.id, todo, at, rng.randi_range(a.secs[0], a.secs[1]), gone)
+	var secs: int = rng.randi_range(a.secs[0], a.secs[1])
+	if a.id == "wind":
+		secs = clampi(left, a.secs[0], a.secs[1])
+	else:
+		if _company(id, k, t):
+			secs = int(secs * T.COMPANY)
+		if left - secs < T.WIND and left - T.WIND >= a.secs[0]:                  # 留一段给它打哈欠
+			secs = left - T.WIND
+	_put(id, k, t, a.id, todo, at, secs, gone)
 
 static func _put(_id: String, k: Dictionary, t: int, what: String, todo: Array, at: String, secs: int, gone: bool) -> void:
 	k.act = {"id": what, "do": todo.duplicate(), "at": at, "from": t, "secs": secs, "there": gone or at == "" or at == k.act.at, "n": k.act.n + 1}
@@ -367,7 +413,8 @@ static func _pick(id: String, k: Dictionary, t: int) -> Dictionary:
 	var p := _part_at(id, t, k.shift)
 	var ct := _cat_time(t, k.shift)
 	var w := _window(id, floori(ct / float(HOUR)))
-	var quiet: bool = _sleepy(id, k, t) > 0.0 or posmod(ct, HOUR) > lerpf(w.x, w.y, 1.0 - T.DROWSY)
+	var awake_now: bool = _company(id, k, t) and t - k.woke > T.GROGGY and k.debt < T.WORN      # 陪你的时候慢慢精神了，也会走走看看
+	var quiet: bool = not awake_now and _sleepy(id, k, t) > 0.0 or not awake_now and posmod(ct, HOUR) > lerpf(w.x, w.y, 1.0 - T.DROWSY)
 	var list := []
 	var sum := 0.0
 	for a in T.ACTS:
@@ -394,6 +441,8 @@ static func _weight(id: String, k: Dictionary, t: int, a: Dictionary, p: String,
 			return 40.0
 		return much if t - k.ate >= T.MEAL_GAP and not quiet else 0.0
 	if quiet and not a.get("calm", false):
+		return 0.0
+	if a.id == "nod" and (_company(id, k, t) or t - k.woke < 2 * T.STAY):                                  # 刚把它弄醒又打瞌睡，看起来像没醒
 		return 0.0
 	var h := _minute(t) / 60
 	if a.get("sun", false) and (h < 8 or h >= 18):
@@ -435,7 +484,7 @@ static func _mend(c: Dictionary) -> void:
 	k.up = int(k.up) if not back and _num(k.get("up")) and k.up >= 0 and k.up <= t + T.STAY_FIRST else 0
 	k.own = _yes(k.get("own"))
 	k.met = _yes(k.get("met"))
-	for x: String in ["cost", "seen", "visit", "touch", "ate"]:
+	for x: String in ["cost", "seen", "visit", "touch", "ate", "woke"]:
 		k[x] = int(k[x]) if _num(k.get(x)) and k[x] >= 0 and k[x] <= t else 0
 	var plays := []
 	if k.get("plays") is Array:
@@ -445,7 +494,7 @@ static func _mend(c: Dictionary) -> void:
 	k.plays = plays
 	var a: Variant = k.get("act")
 	var good: bool = a is Dictionary and a.get("id") is String and a.get("do") is Array and a.get("at") is String and a.get("there") is bool \
-		and _num(a.get("from")) and _num(a.get("secs")) and _num(a.get("n")) and a.from <= t and a.secs <= 60 \
+		and _num(a.get("from")) and _num(a.get("secs")) and _num(a.get("n")) and a.from <= t and a.secs <= 60 * T.COMPANY \
 		and (a.at == "" or T.SPOTS.has(a.at)) and not a.do.is_empty() and a.do.all(_known)
 	if good:
 		a.from = int(a.from)

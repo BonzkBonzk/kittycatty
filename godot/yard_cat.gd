@@ -259,14 +259,24 @@ func _routine(d: float) -> void:
 	if not by_clock or _ask > 0.0 or petting() or yard.focus == "cat":
 		return
 	_ask = 0.5
+	player.drowsy = CatRoutine.drowsy(id)
 	var r := CatRoutine.now(id)
 	if r.is_empty() or r.n == _n:
 		return
 	_n = r.n
 	if busy_eating() or r.act == "eat" and not _food_left():          # 正在吃，或盆里这一份吃完了
 		return
+	var n := CatRoutine.news(id)
+	near_you = n.with or n.tired or near_you and r.act == "sleep"
 	_drop()
 	plan = _steps(r)
+
+## 陪你的时候、累了去睡的时候留在画面里，不然玩家看不到它累了
+var near_you := false
+
+## i = 第几次找位置：先只找画面里的，一直找不到才放宽
+func _here(x: float, i: int) -> bool:
+	return not near_you or i >= 60 or yard.sees(x, -90.0)
 
 func _food_left() -> bool:
 	var lv: Vector2 = yard.food.portion()
@@ -280,6 +290,11 @@ func _steps(r: Dictionary) -> Array[String]:
 		hunger = yard.food.hungry()
 		_tries = 0
 		return EAT.duplicate()
+	if r.act == "wind":                       # 累了：先坐着撑一下，再打哈欠、点头
+		if not yard.sees(position.x, -30.0):  # 你滑到别处了：先走过来
+			out.assign(["up", "go near"])
+		out.append_array(["seat", "wait 7", "nap"])
+		return out
 	if r.at == "hide" and not r.asleep:
 		out.assign(["up", "hide", "seat", "there"])
 	elif r.at != "":
@@ -346,7 +361,7 @@ func _place(at: String) -> Vector2:
 			"fence": p = Vector2(position.x + rng.randf_range(-260, 260), ROOM.position.y + rng.randf_range(0, 20))
 			"pond": p = foot + Vector2(side * rng.randf_range(225, 290), rng.randf_range(-60, 80))
 			"food": p = _bowl_stop() + Vector2(rng.randf_range(10, 90), rng.randf_range(-60, 10))
-		if ROOM.has_point(p) and absf(p.x - position.x) > 70.0 and _free(p) and not _covered(p):
+		if ROOM.has_point(p) and absf(p.x - position.x) > 70.0 and _here(p.x, i) and _free(p) and not _covered(p):
 			return p
 	return _spot()
 var _tries := 0
@@ -457,9 +472,9 @@ func _room_to_lie() -> bool:
 	return ROOM.has_point(front) and _free(front) and not _covered(front)
 
 func _spot(near := 140.0, far := 460.0) -> Vector2:
-	for i in 40:
+	for i in 100 if near_you else 40:
 		var p := Vector2(clampf(position.x + rng.randf_range(near, far) * (1 if rng.randf() < 0.5 else -1), ROOM.position.x, ROOM.end.x), rng.randf_range(ROOM.position.y, ROOM.end.y))
-		if absf(p.x - position.x) > minf(near, 100.0) and _free(p) and not _covered(p):
+		if absf(p.x - position.x) > minf(near, 100.0) and _here(p.x, i) and _free(p) and not _covered(p):
 			return p
 	return position
 
@@ -467,7 +482,7 @@ func _spot(near := 140.0, far := 460.0) -> Vector2:
 func _hide(kind := "") -> void:
 	var near: Array[Dictionary] = []
 	for it in yard.items:
-		if it.data.has("hide") and (kind == "" or it.kind == kind) and absf(it.foot.x - position.x) < 700.0 and _free(_hole(it)):
+		if it.data.has("hide") and (kind == "" or it.kind == kind) and absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0) and _free(_hole(it)):
 			near.append(it)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.kind == "tree" and b.kind != "tree")
 	while not near.is_empty():

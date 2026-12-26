@@ -25,9 +25,13 @@ const VISIT_GAP := 600                      # 离开超过这么久再回来，�
 const GREET := [[60, 150], [45, 120], [20, 45], [10, 30], [5, 20]]
 const STAY_FIRST := 300                     # 第一次见面一定醒着这么久
 const STAY_SELF := 90                       # 自己醒来待多久
-const STAY := 60                            # 你碰过它之后，半夜和午觉时还会陪你多久
-const STAY_LONG := 180                      # 其他时段的小睡被你弄醒（或自己醒来），陪久一点
-const STAY_TIRED := 25                      # 困的时候只撑这么久
+const STAY := 300                           # 你碰过它之后，半夜和午觉时还会陪你多久【定】约 5 分钟，不要睡睡醒醒
+const STAY_LONG := 300                      # 其他时段的小睡被你弄醒（或自己醒来），也陪这么久
+const STAY_TIRED := 180                     # 被留着太久、真的撑不住时只陪这么久
+const WORN := 3600                          # 欠超过这么多才算撑不住（吵醒一次就记 20 分钟，所以不能用 TIRED，不然每次都只陪一下）
+const COMPANY := 1.7                        # 本来该睡却在陪你：每件事做久一点，不要一直换
+const GROGGY := 45                          # 半夜刚被弄醒，多久才慢慢精神起来
+const WIND := 40                            # 睡觉前最后这一段坐着打哈欠、点头，看得出累了（实际 20 到 60 秒）
 const GO_MAX := 40                          # 走去一个地方最多等多久，画面忘了说到了也不会卡住
 const SHY_EAT := 30                         # 刚来的猫，要你多久没碰它才敢出来吃
 
@@ -84,6 +88,7 @@ static var ACTS: Array[Dictionary] = [
 	{"id": "beg", "name": "坐在空饭盆旁边看着你", "do": ["sit"], "at": ["food"], "secs": [30, 50], "calm": true, "ready": true},
 	{"id": "back_off", "name": "退到远一点的地方", "do": ["sit"], "at": ["far", "hide"], "secs": [20, 35], "calm": true, "ready": true},
 	{"id": "wake", "name": "打哈欠、伸懒腰醒来", "do": ["stretch"], "at": [], "secs": [20, 20], "calm": true, "ready": true},
+	{"id": "wind", "name": "累了，坐着打哈欠、点头", "do": ["sit", "doze"], "at": [], "secs": [20, 60], "calm": true, "ready": true},
 	{"id": "goodnight", "name": "坐在你面前打瞌睡", "do": ["doze"], "at": ["near"], "secs": [40, 60], "calm": true, "ready": true},
 	# 还没有动作的，照重要排
 	{"id": "groom", "name": "舔毛", "do": ["groom"], "at": [], "secs": [30, 60], "calm": true, "ready": false, "needs": "坐着舔毛",
