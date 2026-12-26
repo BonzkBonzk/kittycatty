@@ -3,8 +3,10 @@ extends RefCounted
 ## 庭院等级、解锁、价格的唯一一张表：觉得哪里太快太慢、太贵太便宜，只改这里。改完跑 tools/grow_sim.gd 看节奏
 
 # ---- 经验 ----
-## 摸、喂、玩都不给经验也不给金币：玩家想互动才互动，不是为了赚钱
-const CLEAN_XP := 10                                            # 今天第一次清理完。每天只有这一份，做再多也不会升得更快
+## 摸、喂、玩都不给经验也不给金币：玩家想互动才互动，不是为了赚钱。只有躲猫猫例外：找到躲起来的猫给一点经验，没有金币
+const FIND_XP := 3                                              # 找到躲起来的猫
+const FIND_A_DAY := 1                                           # 【建议】一天给几次；再找到还是会高兴，只是没有经验
+const CLEAN_XP := 10                                            # 今天第一次清理完。每天只有这一份，再清理也不会升得更快
 const EXTRA: Array[int] = [20, 5, 5]                            # 头三天（真的有玩的日子）多送
 ## 1 升 2、2 升 3……要多少；表用完之后每级都是 NEED_LAST，等级没有上限
 const NEED: Array[int] = [10, 20, 15, 15, 20, 20, 20, 25, 25, 25, 30, 30, 30, 30, 35, 35, 35, 35, 40]
@@ -122,7 +124,6 @@ static var LIST: Array[Dictionary] = [
 	{"id": "watering", "name": "浇花", "at": 20, "kind": "way", "ready": false},
 	{"id": "cat_grass", "name": "猫草盆", "at": 22, "kind": "deco", "price": 600, "act": true, "ready": true, "say": "猫会低头咬一咬", "note": "猫猫的专属小沙拉"},
 	{"id": "shovel1", "name": "宽口铲", "at": 24, "kind": "shovel", "ready": false},
-	{"id": "hide_seek", "name": "躲猫猫", "at": 26, "kind": "way", "ready": false},
 	{"id": "litter3", "name": "香香砂", "at": 28, "kind": "litter", "ready": true},
 	{"id": "paper_ball", "name": "丢纸球", "at": 30, "kind": "deco", "price": 700, "act": true, "ready": false, "say": "丢出去，猫会追", "note": "一团废纸，一整个下午的快乐"},
 	{"id": "autumn", "name": "秋天的庭院", "at": 30, "kind": "place", "price": 2500, "ready": false, "say": "整个庭院换成秋天", "note": "叶子红了，踩上去沙沙响"},
@@ -141,6 +142,8 @@ static var LIST: Array[Dictionary] = [
 	{"id": "fountain", "name": "小喷泉", "at": 66, "kind": "deco", "price": 500, "ready": true, "say": "水会一直流，猫会坐在旁边看", "note": "哗啦啦，庭院会唱歌了"},
 	{"id": "star_lights", "name": "星星灯串", "at": 70, "kind": "deco", "price": 500, "ready": true, "say": "晚上会亮，一闪一闪", "note": "把星星摘下来，挂在庭院里"},
 	{"id": "bridge", "name": "小拱桥", "at": 74, "kind": "deco", "price": 500, "ready": false, "say": "猫会走过去", "note": "过了桥，就是池塘的另一边"},
+	# 一开始就能玩的
+	{"id": "hide_seek", "name": "躲猫猫", "at": 0, "kind": "way", "ready": true},
 	# 只换样子的（skin）：不锁等级
 	{"id": "bowl", "name": "新花色饭碗", "at": 0, "kind": "deco", "skin": true, "price": 450, "ready": true, "say": "换个样子吃饭", "note": "换了新碗，饭好像更香了"},
 	{"id": "wand", "name": "新款逗猫棒", "at": 0, "kind": "deco", "skin": true, "price": 900, "act": true, "ready": false, "say": "尾端是一条小鱼", "note": "换个样子，又是全新的猎物"},

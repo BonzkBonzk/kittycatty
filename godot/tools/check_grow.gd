@@ -78,8 +78,8 @@ func table() -> void:
 				wrong.append("%s：%s 是空的或重复" % [it.get("name"), key])
 		if not it.get("at") is int or it.at < 0 or it.at == 1 or (it.at > 0 and it.at < last):
 			wrong.append("%s：等级不对，或没有照等级排，或不锁的没放最后" % it.name)
-		if it.at == 0 and it.kind != "deco":
-			wrong.append("%s：只有装饰可以不锁等级" % it.name)
+		if it.at == 0 and not it.kind in ["deco", "way"]:          # way：躲猫猫一开始就能玩
+			wrong.append("%s：只有装饰和玩法可以不锁等级" % it.name)
 		if not it.kind in ["box", "litter", "shovel", "way", "deco", "place"] or G.sells(it) != it.has("price") or not it.get("price", 0) is int:
 			wrong.append("%s：kind 不认识，或该有价钱的没有" % it.name)
 		if not it.get("on", "neck") in ["neck", "head", "face", "body"]:
