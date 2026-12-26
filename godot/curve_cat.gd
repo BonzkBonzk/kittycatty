@@ -181,6 +181,7 @@ func refresh() -> void:
 		_new.puff = new_face.get("puff", 0.0)
 		_new.brave = new_face.get("brave", 0.0)
 		_new.worry = new_face.get("worry", 0.0)
+		_new.sniff = new_face.get("sniff", 0.0)
 		_new.gape = new_face.gape
 		_new.drool = new_face.get("drool", 0.0)
 		_new.oh = new_face.oh

@@ -225,17 +225,17 @@ const engine = new Engine(GODOT_CONFIG);
 #acts button.on{background:#d9772b;color:#fff}</style>
 <script>
 // one button per independent action (godot/cat_actions/)
-[['all','全部连着'],['sleep','累了去睡觉'],['doze','打瞌睡'],['stand_up','站起来'],['stretch','伸懒腰'],['walk','走路'],['run','跑步'],['walk_tired','累累走'],['sleep_curl','蜷着睡'],['sleep_paws','搁爪睡'],['sleep_flat','趴平睡'],['sleep_side','侧躺睡'],['sleep_belly','肚子朝天'],['sit','坐着'],['idle','站着'],['eat','吃饭（平常）'],['eat_hungry','吃饭（很饿）'],['pet','被摸头（手指在头上滑）']].forEach(function(a){
-	var b=document.createElement('button');b.textContent=a[1];b.dataset.a=a[0];if(a[0]==='all')b.className='on';
+[['all','全部连着'],['sleep','累了去睡觉'],['doze','打瞌睡'],['stand_up','站起来'],['stretch','伸懒腰'],['walk','走路'],['run','跑步'],['walk_tired','累累走'],['sleep_curl','蜷着睡'],['sleep_paws','搁爪睡'],['sleep_flat','趴平睡'],['sleep_side','侧躺睡'],['sleep_belly','肚子朝天'],['sit','坐着'],['idle','站着'],['eat','吃饭（平常）'],['eat_hungry','吃饭（很饿）'],['pet','被摸头（手指在头上滑）'],['sniff','闻你的手（信你）'],['sniff_shy','闻你的手（还不熟）']].forEach(function(a){
+	var b=document.createElement('button');b.textContent=a[1];b.dataset.a=a[0];if(a[0]==='all')b.className='on';if(/^sniff/.test(a[0]))b.style.display='none';
 	b.onclick=function(){if(!window.catPlay)return;window.catPlay(a[0]);document.querySelectorAll('#acts button').forEach(function(x){x.className=x===b?'on':''})};
 	document.getElementById('acts').appendChild(b)});
 // 换猫（godot/curve_test.gd 的 show_body）。跑步、另外四种睡姿只有中猫有图，吃饭和被摸头只有中猫和小猫有，换别的猫就先收起来
-var MID=/^(run|sleep_(paws|flat|side|belly))$/,TWO=/^(eat.*|pet)$/;
+var MID=/^(run|sleep_(paws|flat|side|belly))$/,TWO=/^(eat.*|pet)$/,KIT=/^sniff/;      // KIT = 只有小猫会（故事里的第一只）
 [['kitten','小猫'],['thin','瘦猫'],['mid','中猫'],['fat','胖猫'],['old','老猫']].forEach(function(a){
 	var b=document.createElement('button');b.textContent=a[1];if(a[0]==='mid')b.className='on';
 	b.onclick=function(){if(!window.catBody)return;window.catBody(a[0]);
 		document.querySelectorAll('#bodies button').forEach(function(x){x.className=x===b?'on':''});
-		document.querySelectorAll('#acts button').forEach(function(x){var no=a[0]!=='mid'&&(MID.test(x.dataset.a)||a[0]!=='kitten'&&TWO.test(x.dataset.a));x.style.display=no?'none':'';
+		document.querySelectorAll('#acts button').forEach(function(x){var no=a[0]!=='mid'&&(MID.test(x.dataset.a)||a[0]!=='kitten'&&TWO.test(x.dataset.a))||a[0]!=='kitten'&&KIT.test(x.dataset.a);x.style.display=no?'none':'';
 			if(no&&x.className==='on'){x.className='';document.querySelector('#acts button[data-a=all]').click()}})};
 	document.getElementById('bodies').appendChild(b)});
 </script>

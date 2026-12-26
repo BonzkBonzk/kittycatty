@@ -12,7 +12,7 @@ const BODIES := {"mid": null, "thin": preload("res://curve_art_thin.gd"), "fat":
 var player: CatPlayer
 var t := 0.0
 var scroll := 0.0
-var bowl := 0.0             # 1 = room for the bowl
+var bowl := 0.0             # 1 = room for the bowl (or for a hand: SniffAction.room)
 var floor_x := 0.0          # how far the floor has moved in all
 var last := "all"
 var stop_at := INF
@@ -25,6 +25,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	player = CatPlayer.new(cat)
 	player.eat = CatEat.beside(cat)
+	player.props = CatProps.beside(cat)
 	if OS.get_environment("CAT_BODY") != "":
 		show_body(OS.get_environment("CAT_BODY"))
 	RenderingServer.set_default_clear_color(Color("fdf5e8"))
@@ -62,6 +63,7 @@ func show_body(name: String) -> void:
 	_stage.position = Vector2(500.0 * (1.0 - s), 888.6 - cat.mine.foot * s)      # same floor, same middle
 	player = CatPlayer.new(cat)
 	player.eat = CatEat.beside(cat)
+	player.props = CatProps.beside(cat)
 	bowl = 0.0
 	if last != "all" and not player.can(last):
 		last = "idle"
@@ -120,7 +122,8 @@ func _process(delta: float) -> void:
 
 func _step(d: float) -> void:
 	t += d
-	bowl = 1.0 if player.now.begins_with("eat") else move_toward(bowl, 0.0, d * 3.0 * float(not player.eat.visible))
+	var room: Variant = player.act.get("room")
+	bowl = 1.0 if player.now.begins_with("eat") else room if room != null else move_toward(bowl, 0.0, d * 3.0 * float(not player.eat.visible))
 	if t >= stop_at:
 		stop_at = INF
 		player.hurry()

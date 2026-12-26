@@ -26,11 +26,16 @@ const ACTIONS := {
 	"refuse": preload("res://cat_actions/refuse.gd"),
 	"eat": preload("res://cat_actions/eat.gd"),
 	"eat_hungry": preload("res://cat_actions/eat_hungry.gd"),
+	"sniff": preload("res://cat_actions/sniff.gd"),
+	"sniff_shy": preload("res://cat_actions/sniff_shy.gd"),
 }
+## the story of the first cat: made and checked for the kitten only
+const KITTEN: Array[String] = ["sniff", "sniff_shy"]
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
 var cat: CurveCat
 var eat: Node2D            # the bowl and the eating body (CatEat.beside(cat)); only stages with a bowl set it
+var props: CatProps        # things the action needs (a hand, …); only stages that show them set it
 var now := ""
 var act: CatAction
 var t := 0.0
@@ -79,6 +84,8 @@ func fits(name: String) -> bool:
 
 ## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up. The kitten can eat and be petted too
 func can(name: String) -> bool:
+	if name in KITTEN:
+		return cat.mine.bed == "curl_kitten"
 	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or name == "refuse")
 
 ## the player touches the cat; false = the running action does not care
@@ -190,6 +197,8 @@ func _show(o: Dictionary) -> void:
 	_run(o.get("run", {}))
 	if eat:
 		eat.show_eat(o.get("eat", {}))
+	if props:
+		props.show_props(o.get("props", {}))
 
 ## the next action is wanted now: a sleeping cat does not finish its nap first
 func hurry() -> void:
@@ -198,7 +207,7 @@ func hurry() -> void:
 
 ## the cat goes away: so does everything drawn in its place
 func clear() -> void:
-	for n in [_runner, _bed, eat]:
+	for n in [_runner, _bed, eat, props]:
 		if n:
 			n.queue_free()
 
