@@ -118,7 +118,7 @@ func _draw_cast() -> void:
 		return
 	var ink := Color(0.32, 0.2, 0.3, 0.13 * absf(now.cast))
 	for it: Dictionary in yard.items:
-		if it.data.get("layer", "") != "stand" or not it.has("nodes"):
+		if it.data.get("layer", "") != "stand" or not it.has("nodes") or it.kind == "food":
 			continue
 		var fall := Transform2D(Vector2(1, 0), Vector2(-0.75 * now.cast, -0.3 * absf(now.cast)), it.foot)
 		var dark := Color(ink, ink.a * (0.6 if it.kind == "tree" else 1.0))
