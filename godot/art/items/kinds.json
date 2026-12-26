@@ -86,16 +86,16 @@
   "layer": "ground",
   "part": "goldfish",
   "at": [
-   -53.6,
-   -29.2
+   -39.2,
+   -21.2
   ]
  },
  "goldfish2": {
   "layer": "ground",
   "part": "goldfish",
   "at": [
-   -53.6,
-   -29.6
+   -39.2,
+   -21.6
   ]
  },
  "scratcher": {

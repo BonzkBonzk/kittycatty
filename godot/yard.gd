@@ -18,6 +18,7 @@ var ground := Node2D.new()       # lawn, back trees, fence, flat things
 var shadows := Node2D.new()
 var stand := Node2D.new()        # everything that stands, and the cat: sorted by foot line
 var hud := CanvasLayer.new()
+var music := YardMusic.new()
 var talk: YardTalk               # coins, name, bubbles, cards: everything written on top
 var cat: YardCat
 var food := CatBowlView.new()
@@ -99,6 +100,7 @@ func _ready() -> void:
 	talk = YardTalk.new()
 	talk.yard = self
 	hud.add_child(talk)
+	add_child(music)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 

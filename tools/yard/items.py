@@ -63,16 +63,16 @@ def cushion():
 def gold(c,d,patch,pc):
     s=''
     for q,o in(([(-13,0),(-22,-12),(-35,-17),(-33,-8),(-37,-1),(-26,1)],1),([(-13,1),(-24,3),(-36,5),(-34,12),(-30,18),(-20,11)],1)):
-        s+=shape(smooth(q),'#fbdcc6' if patch!='cap' else '#fdeee4',c if patch!='cap' else '#f3cfc0',(3,2),1.4,3,.2)
+        s+=shape(smooth(q),'#fbdcc6' if patch!='cap' else '#fdeee4',c if patch!='cap' else '#f3cfc0',(3,2),1.7,3,.2)
         x,y=q[0];u,v=q[2] if q[1][1]<0 else q[4];s+=stroke([(x-6,y),((x+u)/2-2,(y+v)/2),(u+5,v-(v>0)*4+(v<0)*4)],1,d)
-    s+=shape(smooth([(3,10),(-1,18),(-8,19),(-6,10)]),'#fbdcc6' if patch!='cap' else '#fdeee4',w=1.3,amp=.1)
-    s+=shape(smooth([(-9,-10),(-6,-18),(2,-19),(7,-10)]),'#fbdcc6' if patch!='cap' else '#fdeee4',w=1.3,amp=.1)
+    s+=shape(smooth([(3,10),(-1,18),(-8,19),(-6,10)]),'#fbdcc6' if patch!='cap' else '#fdeee4',w=1.62,amp=.1)
+    s+=shape(smooth([(-9,-10),(-6,-18),(2,-19),(7,-10)]),'#fbdcc6' if patch!='cap' else '#fdeee4',w=1.62,amp=.1)
     e=soft(ell(3,-6,9,3),'#fff3e8',.7,1.5)
     if patch=='cap':e+=soft(smooth([(3,-14),(18,-12),(17,-4),(8,-3)]),pc,1,.6)+soft(ell(-9,4,5,4),pc,.9,.6)
     else:e+=soft(smooth([(-2,-14),(-10,-10),(-8,0),(-1,3),(3,-5)]),pc,1,.6)
-    s+=shape(smooth([(19,0),(14,-8),(4,-12),(-7,-9),(-15,-2),(-15,3),(-7,9),(4,12),(14,8)]),c,d,(-3,-4),1.6,2,.15,e)
-    s+=stroke([(8,-6),(5,0),(8,6)],1,d)+shape(smooth([(1,2),(-6,5),(-9,10),(-2,9),(3,5)]),'#fbdcc6' if patch!='cap' else '#fdeee4',w=1.2,amp=.1)
-    return s+'<circle cx=13 cy=-2.4 r=1.9 fill="#7a4d33"/><circle cx=13.6 cy=-3 r=.65 fill="#fff"/>'+f'<ellipse cx=11.5 cy=2.6 rx=2 ry=1.2 fill="#f0a48e" opacity=.7 />'
+    s+=shape(smooth([(19,0),(14,-8),(4,-12),(-7,-9),(-15,-2),(-15,3),(-7,9),(4,12),(14,8)]),c,d,(-3,-4),1.95,2,.15,e)
+    s+=stroke([(8,-6),(5,0),(8,6)],1,d)+shape(smooth([(1,2),(-6,5),(-9,10),(-2,9),(3,5)]),'#fbdcc6' if patch!='cap' else '#fdeee4',w=1.50,amp=.1)
+    return at(0,0,s+'<circle cx=13 cy=-2.4 r=2.1 fill="#7a4d33"/><circle cx=13.6 cy=-3 r=.65 fill="#fff"/>'+f'<ellipse cx=11.5 cy=2.6 rx=2 ry=1.2 fill="#f0a48e" opacity=.7 />',.72)      # 只比池塘原本的小鱼大一点
 # ---- 猫抓板：瓦楞纸做的扁扁一块，够猫整只趴上去伸懒腰
 def scratcher():
     w=66;s=sh(3,-2,w+5,12)

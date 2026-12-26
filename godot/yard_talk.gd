@@ -16,6 +16,7 @@ var card_a := 0.0
 var shown := 0.0                 # 金币数字，慢慢变
 var toast := ""
 var toast_t := 99.0
+var credit := false              # 小字下面加音乐的制作名单
 var clock := 0.0
 var _down := ""                  # 手指按着哪个按钮
 var _snd := {}
@@ -80,6 +81,7 @@ func _draw_pops() -> void:
 func say(s: String) -> void:
 	toast = s
 	toast_t = 0.0
+	credit = false
 
 func _process(d: float) -> void:
 	clock += d
@@ -99,6 +101,7 @@ func _buttons() -> Dictionary:
 	var out := {}
 	if yard.scoop.state != "":
 		return out
+	out.music = _music_rect()
 	if card != "" and card_a > 0.6:
 		var c := _card_at()
 		if card == "poop":
@@ -137,6 +140,11 @@ func tap(p: Vector2) -> bool:
 		"clean": yard.open_scoop(picked.where)
 		"fill": _fill(false)
 		"sure": _fill(true)
+		"music":
+			yard.music.flip()
+			play("tap")
+			say("音乐打开了" if YardMusic.on() else "音乐关掉了")
+			credit = true
 		"no", "back":
 			play("tap")
 			yard.go_close("")
@@ -204,6 +212,7 @@ func _draw() -> void:
 	var w := maxf(76.0, ScoopKit.text_w(who, 21) + 34.0)
 	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
 	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
+	_draw_music()
 	_draw_pops()
 	for b in _bubbles():
 		var p := _bubble_at(b)
@@ -226,6 +235,34 @@ func _draw() -> void:
 		var y := tall - low - 100.0
 		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
 		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+		if credit:
+			for i in 2:
+				var at := Vector2(wide / 2.0 - ScoopKit.text_w(YardMusic.CREDIT[i], 12) / 2.0, y + 58 + i * 17)
+				draw_string_outline(ScoopKit.font(), at, YardMusic.CREDIT[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 6, Color(Color("fffaf0"), a))
+				draw_string(ScoopKit.font(), at, YardMusic.CREDIT[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(ScoopKit.INK, a))
+
+## 音乐开关：金币旁边一个小音符，关掉就变淡、画一条斜线
+func _music_rect() -> Rect2:
+	return Rect2(142, top, 44, 44)
+
+func _draw_music() -> void:
+	var r := _music_rect()
+	var rim := PackedVector2Array()
+	for i in 41:                          # 手画的圆：边有一点点不平
+		var t := TAU * i / 40.0
+		rim.append(r.get_center() + Vector2(cos(t), sin(t)) * (20.0 + 0.5 * sin(t * 3.0 + 0.6) + 0.35 * sin(t * 7.0)))
+	draw_colored_polygon(rim.slice(0, 40), Color("fffaf0"))
+	draw_polyline(rim, Color("cf9d78"), 1.8, true)
+	var on := YardMusic.on()
+	var c := r.get_center() + Vector2(0, -1)
+	var ink := Color(ScoopKit.INK, 1.0 if on else 0.45)
+	var pts := PackedVector2Array()
+	for i in 20:
+		pts.append(c + Vector2(-3.5, 7) + Vector2(5.2 * cos(TAU * i / 20.0), 3.9 * sin(TAU * i / 20.0)).rotated(-0.35))
+	draw_colored_polygon(pts, ink)
+	draw_polyline(PackedVector2Array([c + Vector2(1, 6), c + Vector2(1, -9), c + Vector2(4, -5.5), c + Vector2(8, -3.5), c + Vector2(8.5, 0.5)]), ink, 2.4, true)
+	if not on:
+		draw_line(c + Vector2(-10, 11), c + Vector2(11, -10), ScoopKit.INK, 2.4, true)
 
 ## 牌子的底：贴着画面边的时候，下面的尖角往旁边移，还是指着那样东西（切成五段，只拉长没有花纹的两段）
 func _card_back(c: Vector2, move: float, col: Color) -> void:
