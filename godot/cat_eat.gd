@@ -248,6 +248,9 @@ func _draw_head() -> void:
 		_draw_chin(cat._head_xf())
 		return
 	var h := _head_xf()
+	if not _own.is_empty():                                # 头图的下沿是淡掉的，先垫一层底色，盆才不会从腮帮透出来
+		for q in Geometry2D.offset_polygon(PackedVector2Array(art.HEAD_POLY_SIT), -5.0):
+			_head.draw_colored_polygon(h * q, cat.fill)
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()

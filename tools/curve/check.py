@@ -71,6 +71,26 @@ for id in ('HN', 'HF', 'FN', 'FF') if RUN else ():
         if start is None: start = w
         worst = max(worst, abs(w - start))
     say(worst < 9, id + ' 脚滑（跑步）', f'踩地时最多移动 {worst:.1f}（上限 9）')
+# 胸口被拉出一条直线（用户 12-27 看出来的：小猫伸头吃，远的前脚收起来，胸口到近的前脚变成直直一条、跟胸口折一个角）。
+# 只量看得到的那段（远的前脚挡住的不算）：接近胸口那段是直的（超过 50），而且跟胸口的线折超过 28 度，就算一格；动作里一闪而过的不算，加起来超过 12 格（0.4 秒）不合格
+def pulled(f):
+    l, c = f['cat'].get('under'), P(f['cat']['chest'][:1])[0]
+    if not l or len(l) < 3: return False
+    l = P(l); cut = np.where(np.hypot(*np.diff(l, axis=0).T) > 30)[0] + 1
+    l = min(np.split(l, cut), key=lambda r: np.hypot(*(r - c).T).min()); k = np.hypot(*(l - c).T).argmin()
+    if np.hypot(*(l[k] - c)) > 12: return False
+    def flat(q):
+        d = q[-1] - q[0]; n = np.hypot(*d); v = q - q[0]
+        return n > 50 and np.abs(v[:, 0] * d[1] - v[:, 1] * d[0]).max() / n < 2.5
+    if not any(flat(l[i:j + 1]) for j in range(k, max(k - 7, 1), -1) for i in range(j - 1)): return False
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(l, axis=0).T))]; at = lambda v: np.array([np.interp(v, s, l[:, i]) for i in (0, 1)])
+    turn = lambda a, b: abs(np.degrees(np.arctan2(a[0] * b[1] - a[1] * b[0], a @ b)))
+    return max((turn(at(v) - at(v - 24), at(v + 24) - at(v)) for v in np.arange(max(24, s[k] - 16), min(s[-1] - 24, s[k] + 16), 4)), default=0) > 28
+pu = [f for f in fr if f.get('seen', True) and pulled(f)]
+acts = {}
+for f in pu: acts.setdefault(f['act'], []).append(f['t'])
+w = max(acts, key=lambda a: len(acts[a]), default=None)
+say(len(acts.get(w, [])) <= 12, '胸口被拉出直线', f'最多 {len(acts[w])} 格（{w}，t={acts[w][0]:.2f} 开始，上限 12）' if w else '没有')
 gap = 0; gapb = 0
 for f in fr:
     for k in ('nape', 'chin'):
