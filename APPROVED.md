@@ -45,3 +45,5 @@
 | 庭院的饭碗、猫砂盆 | 没有单独说过 | `art/yard/food.png`、`litter.png` | play/yard/ |
 | 铲屎玩法和画面 | 「好先暂定」12-25；试过网页「可以不错」12-26 | `scoop/scoop.gd`、`art/scoop/` | play/scoop/ 样片，还没接庭院 |
 | 存档、小店 | 没有认可（我还没看过小店） | `game/save.gd` `game/shop.gd` | 铲屎；以后全游戏（共用） |
+| 第一批物品图：水果木箱、软坐垫、猫抓板、野餐垫、小风车、猫耳信箱、日记 | 「其他的ok」12-27（静态图） | `art/items/`、`tools/yard/items.py` | 还没接 |
+| 池塘金鱼 | 「鱼再变小吧」12-27，已缩到只比原本的小鱼大一点；缩小后还没说 | `art/items/goldfish1.png` `goldfish2.png` | 还没接 |

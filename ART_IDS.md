@@ -225,3 +225,6 @@
 - **现在用的低头吃：MAHettF4ULM**（盆和身体；猫粮用 `tools/curve/eat/levels.py` 重画）。Drive：原图 soft_eat_v3.png 1dOoVAmX8b4msw5YqLGUP-W3o32terouC；换好猫粮 soft_eat_v4_kibble.png 1uiEJse95IBZqBHSmdhjreTrPgy4m2XCx。
 - 舔嘴（参考用，动画的舌头是代码画的）：MAHeq9qpbT0。Drive：soft_lick_v1.png 1JVCJAsP8h9BO_8dmSQmZ2N6-DVqZZ1ia；换好盆 soft_lick_v2.png 1SImP1M-vijaO5CNoLkp3QWsVS6hlzwW2。
 - 不用：低头吃 MAHeq-uraqs（猫粮假）、MAHeto-R2VI（猫粮太圆）、MAHeqwb_QgY（耳朵掉到两侧）。
+
+## 物品图第一批（2026-12-27，「其他的ok」，金鱼照我说的缩小了）
+- 程式画的，没有 Canva 编号。整包（图、kinds.json、画图脚本）在 Drive「KittyCatty 素材」：items_batch1_2026-12-27.tgz 1NCjX2cLAnfDirgqh24I41jhSBAerciHX。
