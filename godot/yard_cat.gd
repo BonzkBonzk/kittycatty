@@ -301,11 +301,23 @@ func _drop() -> void:
 	if player.act is LieAction or bed != "":
 		called = true                       # 不睡了；走去睡的路上：就地躺一下就起来（累累走只接得上躺下）
 		if not way.is_empty() and not arrived:
-			var leg := way[0] - position
-			var far := 14.0
-			while far < leg.length() and _covered(position + leg.normalized() * far):          # 正走过树后面：一走出来就躺
-				far += 10.0
-			way = [position + Vector2(14.0 * face, 0) if far == 14.0 else position + leg.limit_length(far)]
+			var near_ := position + Vector2(14.0 * face, 0)
+			var on: Array[Vector2] = []
+			var from := position
+			if _covered(near_):                 # 正走过树后面：照原路走，一走出来就躺；整条路都被挡住就走到底
+				for p in way:
+					var leg := p - from
+					var far := 14.0
+					while far < leg.length() and _covered(from + leg.normalized() * far):
+						far += 10.0
+					if far < leg.length():
+						on.append(from + leg.limit_length(minf(far + 14.0, leg.length())))
+						break
+					on.append(p)
+					from = p
+				way = on
+			else:
+				way = [near_]
 		return
 	way = []
 	if player.now in ["idle", "stand_up", "stretch"] or player.walking():

@@ -229,5 +229,6 @@
 ## 物品图第一批（2026-12-27，「其他的ok」，金鱼照我说的缩小了）
 - 程式画的，没有 Canva 编号。整包（图、kinds.json、画图脚本）在 Drive「KittyCatty 素材」：items_batch1_2026-12-27.tgz 1NCjX2cLAnfDirgqh24I41jhSBAerciHX。
 
-## 纸球（2026-12-27，还没认可）
-- Canva MAHe2WIANz8（参考图 = 坐着的猫 MAHeuaoHUrI，只取画风），导出用设计 DAHepiE2Dys 第 11 页。`tools/yard/paper_ball.py` 去底、缩小、补线。Drive：还没备份，认可后才传。
+## 物品图第二批、金鱼、纸球（2026-12-27，「好都可以」）
+- 整包在 Drive「KittyCatty 素材」：items_batch2_2026-12-27.tgz 1dLeHZg1gt9S0SxTXqjVrrfKtpgnlJmej（图、画图脚本、纸球原图、换了小鱼的池塘图）。
+- Canva MAHe2WIANz8（参考图 = 坐着的猫 MAHeuaoHUrI，只取画风），导出用设计 DAHepiE2Dys 第 11 页。`tools/yard/paper_ball.py` 去底、缩小、补线。

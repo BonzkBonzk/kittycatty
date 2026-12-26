@@ -16,7 +16,8 @@ var card_a := 0.0
 var shown := 0.0                 # 金币数字，慢慢变
 var toast := ""
 var toast_t := 99.0
-var credit := false              # 小字下面加音乐的制作名单
+var credits := false             # 制作名单开着
+var credits_a := 0.0
 var clock := 0.0
 var _down := ""                  # 手指按着哪个按钮
 var _snd := {}
@@ -33,7 +34,7 @@ func _ready() -> void:
 func refresh() -> void:
 	_empty = CatBowl.empty()
 	for w: String in _has:
-		_has[w] = GameSave.count(w) > 0
+		_has[w] = GameSave.count(w) > 0 or not GameSave.left(w).is_empty()
 
 ## 点了一坨便便：是谁几时拉的。{} = 收起来
 func pick(q: Dictionary) -> void:
@@ -81,11 +82,11 @@ func _draw_pops() -> void:
 func say(s: String) -> void:
 	toast = s
 	toast_t = 0.0
-	credit = false
 
 func _process(d: float) -> void:
 	clock += d
 	toast_t += d
+	credits_a = move_toward(credits_a, float(credits), d / 0.16)
 	for q: Array in _pops:
 		q[2] += d
 	_pops = _pops.filter(func(q: Array) -> bool: return q[2] < 0.9)
@@ -102,6 +103,8 @@ func _buttons() -> Dictionary:
 	if yard.scoop.state != "":
 		return out
 	out.music = _music_rect()
+	if yard.near == 0.0:
+		out.credits = _credits_rect()
 	if card != "" and card_a > 0.6:
 		var c := _card_at()
 		if card == "poop":
@@ -120,6 +123,9 @@ func _buttons() -> Dictionary:
 
 func press(p: Vector2) -> bool:
 	_down = ""
+	if credits:                               # 开着的时候点哪里都是关掉
+		_down = "credits"
+		return true
 	var b := _buttons()
 	for id: String in b:
 		if b[id].grow(5).has_point(p / unit):
@@ -130,6 +136,10 @@ func release() -> void:
 	_down = ""
 
 func tap(p: Vector2) -> bool:
+	if credits:
+		credits = false
+		play("tap")
+		return true
 	var b := _buttons()
 	if _down == "" or not b.has(_down) or not b[_down].grow(12).has_point(p / unit):
 		return card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit)      # 点到牌子空白的地方：不要关掉
@@ -143,8 +153,10 @@ func tap(p: Vector2) -> bool:
 		"music":
 			yard.music.flip()
 			play("tap")
-			say("音乐打开了" if YardMusic.on() else "音乐关掉了")
-			credit = true
+			say("音乐开了" if YardMusic.on() else "音乐关掉了")
+		"credits":
+			play("tap")
+			credits = true
 		"no", "back":
 			play("tap")
 			yard.go_close("")
@@ -188,7 +200,7 @@ func _bubble_at(b: String) -> Vector2:
 	if b == "box":
 		p = yard.litter.position + Vector2(20, -96)
 	elif b == "lawn":
-		p = yard.litter.at(yard.litter.list("lawn")[0]) + Vector2(8, -20)
+		p = yard.litter.first("lawn") + Vector2(8, -20)
 	return yard.screen(p) / unit + Vector2(0, 2.0 * sin(clock * 2.4 + p.x))
 
 ## 太靠画面右边就反过来，往左边冒
@@ -212,6 +224,8 @@ func _draw() -> void:
 	var w := maxf(76.0, ScoopKit.text_w(who, 21) + 34.0)
 	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
 	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
+	if yard.near < 0.3:
+		ScoopKit.text(self, "制作名单", _credits_rect().get_center(), 14, Color(ScoopKit.SOFT, 1.0 - yard.near / 0.3), true)
 	_draw_music()
 	_draw_pops()
 	for b in _bubbles():
@@ -235,11 +249,26 @@ func _draw() -> void:
 		var y := tall - low - 100.0
 		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
 		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
-		if credit:
-			for i in 2:
-				var at := Vector2(wide / 2.0 - ScoopKit.text_w(YardMusic.CREDIT[i], 12) / 2.0, y + 58 + i * 17)
-				draw_string_outline(ScoopKit.font(), at, YardMusic.CREDIT[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 6, Color(Color("fffaf0"), a))
-				draw_string(ScoopKit.font(), at, YardMusic.CREDIT[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(ScoopKit.INK, a))
+	if credits_a > 0.0:
+		_draw_credits()
+
+## 「制作名单」四个小字，在庭院最左边的角落，滑到那里才看得到
+func _credits_rect() -> Rect2:
+	return Rect2(yard.screen(Vector2(yard.rest, 0)).x / unit + 76.0, tall - low - 34.0, 76, 28)
+
+func _draw_credits() -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(Color("fffaf0"), credits_a)
+	box.border_color = Color(Color("cf9d78"), credits_a)
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(22)
+	var c := Vector2(wide / 2.0, tall * 0.42 + 8.0 * (1.0 - credits_a))
+	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 208)))
+	ScoopKit.text(self, "制作名单", c + Vector2(0, -74), 20, Color(ScoopKit.INK, credits_a), true)
+	for i in YardMusic.CREDITS.size():
+		var y := -34.0 + i * 25.0
+		ScoopKit.text(self, YardMusic.CREDITS[i][0], c + Vector2(-150, y), 15, Color(ScoopKit.SOFT, credits_a))
+		ScoopKit.text(self, YardMusic.CREDITS[i][1], c + Vector2(-76, y), 15, Color(ScoopKit.INK, credits_a))
 
 ## 音乐开关：金币旁边一个小音符，关掉就变淡、画一条斜线
 func _music_rect() -> Rect2:

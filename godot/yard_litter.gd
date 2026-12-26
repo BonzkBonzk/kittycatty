@@ -38,6 +38,14 @@ func list(place: String) -> Array:
 	l.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.v < b.v)
 	return l
 
+## 聊天框指着哪里：第一坨，没有就是没洗完的那一块
+func first(place: String) -> Vector2:
+	var l := list(place)
+	if not l.is_empty():
+		return at(l[0])
+	var s := GameSave.left(place)
+	return spot[place] + (Vector2(s[0][0], s[0][1]) if not s.is_empty() else ScoopLayer.AREA.get_center()) * float(SIZE[place])
+
 ## 手指点到哪一坨；没有就是 {}
 func hit(p: Vector2, room: float) -> Dictionary:
 	var best := room
@@ -84,13 +92,15 @@ func _draw() -> void:
 
 func _draw_lawn() -> void:
 	var l := list("lawn")
-	if l.is_empty() and green >= 1.0:
+	if l.is_empty() and green >= 1.0 and GameSave.left("lawn").is_empty():
 		return
 	ScoopKit.put(_lawn, "bald", spot.lawn, Vector2.ONE * float(SIZE.lawn), 0.0, Color(1, 1, 1, 1.0 - green))
 	_poops(_lawn, "lawn", Vector2.ZERO, "", 1.0)
 
 func _poops(ci: CanvasItem, place: String, from: Vector2, cover: String, k: float) -> void:
 	var s := Vector2.ONE * float(SIZE[place])
+	for q: Array in GameSave.left(place):
+		ScoopKit.put(ci, "stain%d" % int(GameSave.d.own.litter) if place == "box" else "stain_g", spot[place] + Vector2(q[0], q[1]) * s - from, s, 0.0, Color(1, 1, 1, lerpf(0.6, 1.0, q[2])))
 	for q: Dictionary in list(place):
 		var p := at(q) - from
 		var hop := absf(sin(clock * 5.0)) * 3.0 if is_same(q, picked) else 0.0
