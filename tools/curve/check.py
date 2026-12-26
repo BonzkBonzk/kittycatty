@@ -100,13 +100,15 @@ if any(f.get('bowl') for f in fr):
         ln = (r - b)[int(im[0].shape[0] / 2 + 40 * z):int(im[0].shape[0] / 2 + 80 * z)] > 62          # 尾巴上面那几行，身体最左的线
         return x / z, y / z, x / z - np.median([np.argmax(q[int(50 * z):]) for q in ln]) / z - 50
     gone = [k for k, f in enumerate(fr) if not f.get('seen', True)]      # 趴着的那一段，前后多量 8 格（坐好舔嘴不量：舌头会被当成鼻子）
-    N = {k: neck(im[k]) for k in range(max(gone[0] - 8, 0), min(gone[-1] + 8, len(im)))}; N = {k: v for k, v in N.items() if v}
-    x0, y0, b0 = N[min(N)]; far = {}; lng = {}
-    for k, (x, y, b) in N.items():
-        u = (y - y0) / 254
-        if u < .97: far[k] = x - x0 - 205 * max(u, 0); lng[k] = b - b0 - 135 * max(u, 0)
-    k = max(far, key=lambda k: abs(far[k])); say(abs(far[k]) < 25, '头离身体', f'最多离开 {far[k]:.0f}（第 {k} 帧，上限 25）')
-    k = max(lng, key=lng.get); say(lng[k] < 30, '屁股到头被拉长', f'最多长出 {lng[k]:.0f}（第 {k} 帧，上限 30）')
+    if gone:      # 小猫坐着吃，没有换成趴着的图，没有这条路可以量（shape.py 也还没有它的标准，靠看）
+        N = {k: neck(im[k]) for k in range(max(gone[0] - 8, 0), min(gone[-1] + 8, len(im)))}; N = {k: v for k, v in N.items() if v}
+        x0, y0, b0 = N[min(N)]; far = {}; lng = {}
+        for k, (x, y, b) in N.items():
+            u = (y - y0) / 254
+            if u < .97: far[k] = x - x0 - 205 * max(u, 0); lng[k] = b - b0 - 135 * max(u, 0)
+        k = max(far, key=lambda k: abs(far[k])); say(abs(far[k]) < 25, '头离身体', f'最多离开 {far[k]:.0f}（第 {k} 帧，上限 25）')
+        k = max(lng, key=lng.get); say(lng[k] < 30, '屁股到头被拉长', f'最多长出 {lng[k]:.0f}（第 {k} 帧，上限 30）')
+    else: print('没量过  头离身体、屁股到头被拉长：这只坐着吃，没有换成趴着的图')
 # 屁股外框线（用户看出来的毛病：累累走时尾巴垂下来，尾巴根那段空的线露出来）：沿着背到脚跟一点一点看，没被尾巴、头盖住的地方都要有线
 INK_ = 165 if os.environ.get('CAT_BODY') else 142      # 多深才算有线；小猫的线在手机大小本来就细、淡一点
 def broken(f, i):

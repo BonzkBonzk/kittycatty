@@ -744,6 +744,7 @@ func _draw() -> void:
 		_arm()
 	var jaw := _jaw(h, trunk)
 	if headless:
+		report["head"] = art.HEAD_POLY_SIT
 		return
 	draw_set_transform_matrix(h)
 	if jaw.size() > 1:          # no gap between the head's soft lower edge and the line
