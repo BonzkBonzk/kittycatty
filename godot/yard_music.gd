@@ -1,0 +1,113 @@
+class_name YardMusic
+extends Node
+## 背景音乐：从头到尾一直循环，比点击声、铲屎声小。白天和晚上可以放不同的歌（SONGS），换歌只改这里。
+## 歌不打包进 pck，开机不会变慢：publish.sh 把 godot/music/ 的歌放到网页旁边，庭院打开后才下载。
+## 网页用浏览器自己的声音（WebAudio）放：头尾接得上，画面卡一下声音也不断；浏览器读不懂 ogg（旧 iPhone）才由 Godot 放。
+## 手机规定玩家第一次点画面才可以出声，所以等那一下。开关记在存档的 music。
+
+const SONGS := {"day": "bgm_day.ogg", "night": "bgm_day.ogg"}      # 晚上版还没来，先照播白天这首
+const DAY := [7, 19]             # 几点到几点算白天
+const LOUD := 0.13               # 整首平均约 -33 dB；点击声约 -23 dB
+const FADE := 1.2                # 开、关、换歌时慢慢变大变小（秒）；循环的接口不变
+const CREDIT := ["音乐音色：MuseScore_General SoundFont", "© S. Christian Collins, Frank Wen, Michael Cowgill, MIT License"]
+
+const JS := """
+(() => {
+  if (window.catMusic) return;
+  const songs = {}, ready = {};
+  let ctx = null, want = '', now = null, loud = 0, fade = 1;
+  const M = window.catMusic = { bad: false, touched: false, state: () => (now ? now.url : '') + ' ' + (ctx ? ctx.state : 'none') };
+  const get = u => songs[u] = songs[u] || fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { songs[u] = null; return null; });
+  const stop = () => { if (!now) return; const o = now; now = null;
+    o.g.gain.setTargetAtTime(0, ctx.currentTime, fade / 4); o.s.stop(ctx.currentTime + fade * 2); };
+  async function go() {
+    if (!ctx || M.bad) return;
+    if (now && now.url !== want) stop();
+    if (now || !want) return;
+    const url = want, data = await get(url);
+    if (!data) return;
+    let buf;
+    try { buf = await (ready[url] = ready[url] || new Promise((ok, no) => ctx.decodeAudioData(data, ok, no))); }
+    catch (e) { M.bad = true; return; }
+    if (now || want !== url) return;
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(ctx.destination); s.start();
+    g.gain.setTargetAtTime(loud, ctx.currentTime, fade / 4);
+    now = { url, s, g };
+  }
+  M.play = (url, l, f) => { want = url; loud = l; fade = f; if (url) get(url); go(); };
+  const touch = () => { M.touched = true;
+    if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) { M.bad = true; return; } ctx = new A(); }
+    if (ctx.state !== 'running') ctx.resume();
+    go(); };
+  for (const e of ['pointerup', 'touchend', 'mousedown', 'keydown']) window.addEventListener(e, touch, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+})()
+"""
+
+var _web := OS.has_feature("web")
+var _song := "-"                 # 现在叫它放的歌
+var _own: AudioStreamPlayer      # 由 Godot 放的时候才有
+var _tick := 0.0
+
+func _ready() -> void:
+	if _web:
+		JavaScriptBridge.eval(JS, true)
+	_choose()
+
+static func on() -> bool:
+	return bool(GameSave.d.get("music", true))
+
+func flip() -> void:
+	GameSave.d.music = not on()
+	GameSave.save()
+	_choose()
+
+func _process(d: float) -> void:
+	_tick += d
+	if _tick > 2.0:
+		_tick = 0.0
+		_choose()
+		if _web and _own == null and bool(JavaScriptBridge.eval("catMusic.bad", true)):
+			_own_player()
+
+## 现在该放哪一首
+static func song() -> String:
+	if not on():
+		return ""
+	var h: int = GameSave._local(GameSave.now()).hour
+	return SONGS.day if h >= DAY[0] and h < DAY[1] else SONGS.night
+
+func _choose() -> void:
+	var s := song()
+	if s == _song:
+		return
+	_song = s
+	if _own != null:
+		_own_song()
+	elif _web:
+		JavaScriptBridge.eval("catMusic.play(%s,%f,%f)" % [JSON.stringify(s), LOUD, FADE], true)
+
+func _own_player() -> void:
+	_own = AudioStreamPlayer.new()
+	_own.volume_linear = LOUD
+	_own.playback_type = AudioServer.PLAYBACK_TYPE_STREAM
+	add_child(_own)
+	_own_song()
+
+func _own_song() -> void:
+	_own.stop()
+	if _song == "":
+		return
+	var ask := HTTPRequest.new()
+	var name_ := _song
+	add_child(ask)
+	ask.request_completed.connect(func(_r: int, code: int, _h: PackedStringArray, data: PackedByteArray) -> void:
+		ask.queue_free()
+		if code == 200 and name_ == _song:
+			var s := AudioStreamOggVorbis.load_from_buffer(data)
+			if s != null:
+				s.loop = true
+				_own.stream = s
+				_own.play())
+	ask.request(str(JavaScriptBridge.eval("new URL(%s,location.href).href" % JSON.stringify(name_), true)))

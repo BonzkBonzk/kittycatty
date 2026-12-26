@@ -11,5 +11,6 @@ cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引�
 (cd "$T" && timeout 60 YARD_SAVE=kittycatty_test_pck godot4 --headless --main-pack "$T/web/index.pck" --quit-after 60 >"$T/pck.log" 2>&1) || true
 ! grep -q "SCRIPT ERROR" "$T/pck.log" || { grep -m2 "SCRIPT ERROR" "$T/pck.log"; echo '没有导出。打包漏了东西。'; exit 1; }
 cp "$T/web/index.pck" $D/index.pck
+cp godot/music/*.ogg $D/          # 音乐不打包，庭院打开后才下载
 sed -i -E "s/\"index.pck\":[0-9]+/\"index.pck\":$(stat -c %s $D/index.pck)/" $D/index.html
 ls -la $D
