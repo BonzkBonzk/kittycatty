@@ -587,6 +587,29 @@ func _hide(kind := "") -> void:
 		var from := position if way.size() == 1 else way[way.size() - 2]
 		way[way.size() - 1].x += SIT_BACK * signf(at.x - from.x)
 		return
+	if kind == "tree":                          # 站在树正前面、左右都有盆，要转太多次：先往旁边走开一点，挑全程最短的
+		var here := position
+		var best: PackedVector2Array = []
+		var least := INF
+		for x: float in [-300.0, -210.0, -130.0, 130.0, 210.0, 300.0]:
+			for y: float in [440.0, 500.0, 560.0]:
+				var side := Vector2(yard.tree.position.x + x, y)
+				_go(side)
+				if way.is_empty() or _turns() > 2 or not _free(side):
+					continue
+				var out := way
+				position = side
+				if _hide_tree(yard.tree.item, bend):
+					out.append_array(way)
+					var far := here.distance_to(out[0])
+					for k in range(1, out.size()):
+						far += out[k - 1].distance_to(out[k]) + 60.0          # 转身也要时间
+					if far < least:
+						least = far
+						best = out
+				position = here
+		way = best
+		hide_in = yard.tree.item if not best.is_empty() else {}
 
 ## 躲大树要坐得准，不然不是整只不见就是整只露出来：坐下前要停在哪里
 func _tree_stop(dir: float) -> Vector2:

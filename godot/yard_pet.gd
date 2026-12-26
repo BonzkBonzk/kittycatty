@@ -102,6 +102,7 @@ func live(d: float) -> void:
 			down = false
 		return
 	if fine and _move > 0.0 and a.joy > 0.6 and CatCare.pet(id, part, d) == "first":          # 它觉得舒服才算摸到
+		cat.yard.talk.play("star" if NEWS.has(part) else "heart")
 		if NEWS.has(part):
 			cat.yard.talk.say(NEWS[part] % GameSave.cat_name(id))
 		for i in 4:
@@ -109,6 +110,7 @@ func live(d: float) -> void:
 	_next -= d * a.joy
 	if _next <= 0.0 and a.joy > 0.8:
 		_heart(0.0, 0.0)
+		cat.yard.talk.play("heart")
 		_next = 1.15
 
 func play_pet() -> void:

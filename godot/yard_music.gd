@@ -10,7 +10,7 @@ const LOUD := 0.13               # 整首平均约 -33 dB；点击声约 -23 dB
 const FADE := 1.2                # 开、关时慢慢变大变小（秒）；循环的接口不变
 const CHANGE := 3.0              # 玩到一半换时间段：旧的淡出、新的淡入，重叠着换过去
 ## 制作名单。乐器音色那几行是授权要求附上的，不能拿掉；MIT 授权全文在 godot/music/，跟着网页一起放
-const CREDITS := [["音乐", "KittyCatty Day"], ["", "KittyCatty Night"], ["创作", "BonzkBonzk"], ["乐器音色", "MuseScore_General SoundFont"], ["", "© S. Christian Collins, Frank Wen,"], ["", "Michael Cowgill（MIT License）"]]
+const CREDITS := [["音乐", "KittyCatty Day"], ["", "KittyCatty Night"], ["创作", "BonzkBonzk"], ["音效", "为 KittyCatty 做的"], ["乐器音色", "MuseScore_General SoundFont"], ["", "© S. Christian Collins, Frank Wen,"], ["", "Michael Cowgill（MIT License）"]]
 
 const JS := """
 (() => {

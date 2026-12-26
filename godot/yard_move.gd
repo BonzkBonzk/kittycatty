@@ -166,7 +166,7 @@ func start() -> void:
 	on = true
 	sure = 0.0
 	yard.talk.pick({})
-	yard.talk.play("dig0")
+	yard.talk.play("spade")
 	yard.talk.say("拖一拖，就能搬东西")
 	yard.cat.stay()
 
@@ -181,7 +181,7 @@ func stop() -> void:
 		if can(it):
 			_calm(it)
 	yard.cat.hold = false
-	yard.talk.play("tap")
+	yard.talk.play("yes")
 	yard.talk.say("摆好了")
 	yard.talk.refresh()
 	GameSave.save()
@@ -195,7 +195,7 @@ func _calm(it: Dictionary) -> void:
 func reset() -> void:
 	if sure <= 0.0:
 		sure = 3.0
-		yard.talk.play("tap")
+		yard.talk.play("open")
 		return
 	sure = 0.0
 	_saved().clear()
@@ -203,7 +203,7 @@ func reset() -> void:
 		if can(it):
 			shift(it, it.home - it.foot)
 	_settle()
-	yard.talk.play("sprinkle")
+	yard.talk.play("put_grass")
 	yard.talk.say("全部放回原位了")
 	GameSave.save()
 
@@ -244,7 +244,7 @@ func grab(p: Vector2) -> bool:
 	_grip = best.foot - at
 	_finger = p
 	_good = true
-	yard.talk.play("dig1", 1.3)
+	yard.talk.play("pick_up")
 	return true
 
 func _over(it: Dictionary, p: Vector2) -> bool:
@@ -264,10 +264,10 @@ func drop() -> void:
 	if it.foot.distance_to(_from) < 1.0 or not fits(it, it.foot):
 		if it.foot.distance_to(_from) >= 1.0:
 			_back.append([it, it.foot, _from, 0.0])
-			yard.talk.play("tap", 0.7)
+			yard.talk.play("no")
 		return
 	_saved()[it.name] = [snappedf(it.foot.x, 0.1), snappedf(it.foot.y, 0.1)]
-	yard.talk.play("dig2")
+	yard.talk.play(YardSound.put(it.kind))
 	_settle()
 	if it.data.has("block") and yard.cat._patch(it).has_point(yard.cat.position):
 		yard.cat.step_aside()
