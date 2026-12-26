@@ -34,7 +34,7 @@
 - 大树（`yard_tree.gd`）：跟庭院等级长，50 级后不变粗；猫躲树后，小树也躲。摆法、四个阶段「都暂定」12-27。
 - 摆放改 `yard_layout.json`，每件的图和挡路范围在 `art/yard/kinds.json`，图用 `tools/yard/art.py` 程式画。小店 `yard_shop.gd`，买的东西 `yard_goods.gd`（图 `items.py`），检查 `check_shop.gd`。
 - 导出只用 `tools/yard/publish.sh`；铲屎用 `tools/scoop/publish.sh`，猫砂好不好铲在 `game/items.gd`，价钱、金币、等级只在 `game/grow_table.gd`，存档只有 `game/save.gd`。
-- 合并（12-26 起）：饭盆空了冒聊天框 → 镜头推近 → 按钮付金币 → 猫走去吃（`yard_food.gd`、`yard_talk.gd`）。盆里或草坪有便便也冒聊天框 → 直接进铲屎（`yard_litter.gd` 画庭院里的盆和便便，`scoop/scoop.gd` 是小游戏）；点一坨便便看是谁几时拉的。点猫 → 推近，滑 = 摸（`yard_pet.gd`；给不给摸问 `care.gd`，画面不写好感）。**推近的互动，短短点一下旁边就退出**（我说的，12-27），滑动、长按不算；铲到一半的留着。普通东西点了自己动、镜头不动（`yard_touch.gd` 的 HOW）。什么时候睡、去哪里照真实时间（`routine.gd` 决定，`yard_cat.gd` 演）。弄醒后陪约 5 分钟，**要看得出它累了**，画面下方加旁白小字（我说的，12-27；`yard.gd` 的 `_news`）。音乐 `yard_music.gd`：19:00–07:00 放晚上那首（暂定），换歌改 SONGS、CREDITS（写 BonzkBonzk）。还没接：移动物品、太晚劝睡、生物钟画面。弱点：转身只是快速翻面。
+- 合并（12-26 起）：饭盆空了冒聊天框 → 镜头推近 → 按钮付金币 → 猫走去吃（`yard_food.gd`、`yard_talk.gd`）。盆里或草坪有便便也冒聊天框 → 直接进铲屎（`yard_litter.gd` 画庭院里的盆和便便，`scoop/scoop.gd` 是小游戏）；点一坨便便看是谁几时拉的。点猫 → 推近，滑 = 摸（`yard_pet.gd`；给不给摸问 `care.gd`，画面不写好感）。**推近的互动，短短点一下旁边就退出**（我说的，12-27），滑动、长按不算；铲到一半的留着。普通东西点了自己动、镜头不动（`yard_touch.gd` 的 HOW）。什么时候睡、去哪里照真实时间（`routine.gd` 决定，`yard_cat.gd` 演）。弄醒后陪约 5 分钟，**要看得出它累了**，画面下方加旁白小字（我说的，12-27；`yard.gd` 的 `_news`）。音乐 `yard_music.gd`：19:00–07:00 放晚上那首，换歌改 SONGS、CREDITS（写 BonzkBonzk）。还没接：移动物品、太晚劝睡、生物钟画面。弱点：转身只是快速翻面。
 
 ## 猫动画：我的需求（必读，每次改动画前先看）
 - 目标：像真猫的骨骼和动作，**不要有违和感**。不是我圈哪里才改哪里——自己从头到尾逐帧看整体，对照真猫，怪的地方先改掉再给我看。
