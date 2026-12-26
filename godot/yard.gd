@@ -312,7 +312,7 @@ func open_pet() -> void:
 	if cat.busy_eating():
 		talk.say("让它先吃完吧")
 		return
-	talk.play("tap")
+	talk.play("tab")
 	cat.come_pet()
 	go_close("cat", cat.middle(), 2.5)
 
@@ -405,7 +405,7 @@ func _tap(p: Vector2) -> void:
 		mover.start()
 		return
 	if q.is_empty() and shop.hit(at) and not tree.covers(at):
-		talk.play("tap")
+		talk.play("shop_open")
 		shop.open()
 	elif q.is_empty():
 		touch.tap(at)
@@ -433,7 +433,7 @@ func food_rect() -> Rect2:
 	return Rect2(c - Vector2(46, 48) * world.scale.x, Vector2(92, 62) * world.scale.x)
 
 func open_bowl() -> void:
-	talk.play("tap")
+	talk.play("open")
 	talk.card = "" if cat.busy_eating() else "bowl"          # 正在来吃、正在吃：只推近看，不挡住它
 	go_close("food", food.spot + Vector2(50, -56), 2.0)
 
@@ -441,7 +441,7 @@ func open_bowl() -> void:
 func open_scoop(place: String) -> void:
 	if scoop.state != "" or near > 0.0 or litter.list(place).is_empty() and GameSave.left(place).is_empty():
 		return
-	talk.play("tap")
+	talk.play("open")
 	talk.pick({})
 	litter.picked = {}
 	speed = 0.0
@@ -458,7 +458,7 @@ func _scooped() -> void:
 		YardGrow.did("clean")
 		YardGrow.tend(true, GameSave.d.cats.values().map(func(x: Dictionary) -> Dictionary: return {"fed": not CatBowl.empty(), "fit": x.get("body", "mid") == "mid"}))
 	if litter.box() > had:
-		talk.play("find")
+		talk.play("put_wood")
 		talk.say("有一个旧纸箱了，以后它有地方上厕所" if litter.box() == 1 else "换了一个更大的猫砂盆")
 	talk.refresh()
 	_level_up(had)
@@ -467,7 +467,7 @@ func _scooped() -> void:
 ## 升级了就说一声。had = 之前的猫砂盆几级
 func _level_up(had: int) -> void:
 	if tree.refresh():
-		talk.play("find")
+		talk.play("jingle_level")
 		talk.say("庭院 %d 级了！" % tree.level if litter.box() == had else "庭院 %d 级了！有纸箱给它上厕所了" % tree.level if litter.box() == 1 else "庭院 %d 级了！猫砂盆也变大了" % tree.level)
 	keep_off()
 
@@ -476,7 +476,7 @@ func _found() -> void:
 	var had := litter.box()
 	talk.pick({})
 	litter.picked = {}
-	talk.play("find")
+	talk.play("star")
 	touch.stir(cat.hide_in, 1.0)
 	cat.found()
 	for i in 4:
