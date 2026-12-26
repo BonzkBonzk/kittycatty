@@ -33,6 +33,7 @@
 | 瘦、胖、小猫、老猫走路和站 | 「可以，小猫快一点，老猫慢一点」，改好后「好，暂定」12-25 | `curve_art_thin/fat/kitten/old.gd`（`tools/curve/peel_body.py` 生成），快慢 = `BODY` 的 `pace`；用法 `tools/curve/BODIES.md` | play/curve/ |
 | 瘦、胖、小猫趴低的图 | 「Okay 待定」12-26（静态图 three_bow_v1） | `art/curve/src/soft_*_bow.jpg`，编号在 ART_IDS.md | play/curve/ |
 | 四只的坐下、站起来、打瞌睡、伸懒腰、累累走 | **没有认可**；12-26 说老猫累累走「尾巴有问题 然后脸下方的线断了」、胖猫起身「未通过去改吧」，已改，等我再看 | `tools/curve/poses.py` 描线，`curve_art_*.gd` | play/curve/ |
+| 小猫吃饭、被摸头 | 「其他的都 不错」12-27；只有吃饭时胸口的线被拉出来没过，已改，等我再看 | `cat_actions/eat.gd`、`pet.gd`、`cat_eat.gd`，数字在 `curve_art_kitten.gd` 的 BODY | play/curve/ |
 | 瘦、胖、小猫、老猫蜷着睡的图 | 「好，没事。暂定吧 这些最后最后再打磨 细节」12-26（静态图 five_sleep_v2）；瘦和小猫的头照我说的改小了 | `art/curve/src/soft_*_sleep.png`，对位 `tools/curve/sleep_bodies/`，编号在 ART_IDS.md | play/curve/（动作还没认可） |
 | 老猫趴低的图 | 姿势「可以，只是趴着 表情很奇怪啊」；嘴「先暂定吧 到时候打磨」12-25 | `soft_old_bow_d.png`（编号在 ART_IDS.md） | play/curve/ |
 | 小猫 | 图：「小猫可以」12-24；「画小猫和老猫的图片可以 可是thread用着不知道那里的动作 庭院的不错 应该需要和其他thread合并 一起做吧」12-25。走路小样（旧动作）：不用，改用庭院那套 | `art/curve/src/soft_kitten.png`；原稿和做法在 PR 11 | play/curve/，还没接庭院 |
