@@ -26,6 +26,12 @@ var _top: Node2D
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("fdf5e8"))
 	mode = OS.get_environment("PET")
+	if OS.get_environment("CAT_BODY") == "kitten":
+		cat.queue_free()
+		cat = CurveCat.new()
+		cat.art = preload("res://curve_art_kitten.gd")
+		add_child(cat)
+		cat.position.y = 888.6 - cat.mine.foot
 	player = CatPlayer.new(cat)
 	player.play("pet", true)
 	pet = player.act
@@ -43,7 +49,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		pet.down = e.pressed
 		pet.seen = e.pressed or not DisplayServer.is_touchscreen_available()
 	if e is InputEventMouse:
-		pet.finger = get_canvas_transform().affine_inverse() * e.position
+		pet.finger = cat.get_global_transform().affine_inverse() * (get_canvas_transform().affine_inverse() * e.position)
 		pet.seen = pet.seen or e is InputEventMouseMotion
 
 func _process(d: float) -> void:
@@ -54,7 +60,7 @@ func _process(d: float) -> void:
 		pet.seen = t > p[1][0]
 		for i in p.size() - 1:
 			if t >= p[i][0]:
-				pet.finger = p[i][1].lerp(p[i + 1][1], smoothstep(p[i][0], p[i + 1][0], t))
+				pet.finger = p[i][1].lerp(p[i + 1][1], smoothstep(p[i][0], p[i + 1][0], t)) + pet.head - PetAction.HEAD
 				pet.down = p[i][2] == 1 or (p[i + 1][2] == 1 and t > p[i + 1][0] - 0.12)
 	player.step(d)
 	if mode != "":
@@ -94,8 +100,8 @@ func _draw_top() -> void:
 			_heart(Vector2(60.0 - 45.0 * k + 12.0 * sin(k * 5.0 + h[1]), 70.0 - 200.0 * k), [25.0, 18.0][h[1] % 2] * smoothstep(0.0, 0.2, k), 0.85 * smoothstep(0.0, 0.15, k) * (1.0 - smoothstep(0.55, 1.0, k)), 0.16 * sin(k * 4.0 + h[1]))
 	if pet.seen and mode != "" and OS.get_environment("DOT") != "0":        # 录影才画：圆点 = 玩家的手指
 		var r := 44.0 if pet.down else 50.0
-		_top.draw_circle(pet.finger, r, Color(0.45, 0.62, 0.80, 0.42 if pet.down else 0.22), true, -1.0, true)
-		_top.draw_arc(pet.finger, r, 0, TAU, 48, Color(0.36, 0.53, 0.72, 0.8), 5.0, true)
+		_top.draw_circle(cat.position + pet.finger, r, Color(0.45, 0.62, 0.80, 0.42 if pet.down else 0.22), true, -1.0, true)
+		_top.draw_arc(cat.position + pet.finger, r, 0, TAU, 48, Color(0.36, 0.53, 0.72, 0.8), 5.0, true)
 
 func _heart(c: Vector2, s: float, a: float, rot: float) -> void:
 	if s < 2.0 or a < 0.02:
