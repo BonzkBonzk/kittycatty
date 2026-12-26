@@ -6,7 +6,12 @@ extends Node2D
 ## 名字开头 → [怎么动, 歪多少]
 const HOW := {"bush": ["shake", 0.13], "tree": ["shake", 0.03], "back_": ["shake", 0.045], "reeds": ["shake", 0.10], "grass": ["shake", 0.28], "tuft": ["shake", 0.28],
 	"daisy": ["shake", 0.20], "flowerbed": ["shake", 0.05], "pot_": ["shake", 0.08], "veg": ["shake", 0.02], "clothesline": ["shake", 0.035], "laundry": ["shake", 0.04],
-	"swing": ["shake", 0.12], "chest": ["shake", 0.03], "trowel": ["shake", 0.16], "stone": ["dong", 0.0], "pond": ["ring", 0.0]}
+	"swing": ["shake", 0.12], "chest": ["shake", 0.03], "trowel": ["shake", 0.16], "stone": ["dong", 0.0], "pond": ["ring", 0.0],
+	# 小店买的
+	"crate": ["shake", 0.03], "pinwheel": ["shake", 0.02], "cushion": ["shake", 0.04], "scratcher": ["shake", 0.03], "blanket": ["shake", 0.03], "path": ["dong", 0.0],
+	"wood_fence": ["shake", 0.03], "cat_grass": ["shake", 0.12], "bench": ["shake", 0.02], "lamp": ["shake", 0.02], "succulent": ["shake", 0.08], "sunflower": ["shake", 0.09],
+	"umbrella": ["shake", 0.05], "tent": ["shake", 0.03], "chime": ["shake", 0.01], "hammock": ["shake", 0.06], "cabin": ["shake", 0.015],
+	"fountain": ["ring", 0.0], "star_lights": ["shake", 0.03], "goldfish": ["ring", 0.0]}
 const LONG := 1.1
 var yard: Node2D
 var _on := []                    # 正在动的 [节点们, 歪多少, 过了多久]
@@ -23,6 +28,7 @@ func tap(p: Vector2) -> bool:
 	if best.is_empty():
 		return false
 	var h := how(best.kind)
+	yard.goods.tapped(best)
 	match h[0]:
 		"dong":
 			yard.talk.pop("咚", p + Vector2(0, -16))
@@ -64,6 +70,10 @@ func _over(it: Dictionary, p: Vector2) -> bool:
 		elif r.has_point(q) and s.is_pixel_opaque(q):
 			return true
 	return false
+
+## 东西被拿掉了：不要再摇它
+func forget(nodes: Array) -> void:
+	_on = _on.filter(func(o: Array) -> bool: return o[0] != nodes)
 
 func live(d: float) -> void:
 	for o: Array in _on:

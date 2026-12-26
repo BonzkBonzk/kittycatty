@@ -12,13 +12,14 @@ var level := EMPTY                      # 猫粮在第几层，0 = 满
 var eating := false
 var id := ""                            # 哪只猫
 var _food: Array[Sprite2D] = []
+var _skin := {}                         # back、bowl 两张图，换花色用
 
 func setup(at: Vector2, flip: float) -> void:
 	spot = at
 	position = at
 	scale = Vector2(YardCat.SCALE * flip, YardCat.SCALE)
 	for n in ["floor", "back", "food24", "bowl"]:
-		_pic(n)
+		_skin[n] = _pic(n)
 	for i in CatEat.LEVELS - 1:
 		_food.append(_pic("food%d" % i))
 	refresh()
@@ -34,9 +35,26 @@ func _pic(n: String) -> Sprite2D:
 	add_child(s)
 	return s
 
+## 换花色：两张图大小位置一样，直接换。吃饭动作画的盆在 live() 里一起换
+var skin := ""
+func dress(pre: String) -> void:
+	skin = pre
+	for n: String in ["back", "bowl"]:
+		_skin[n].texture = load(_from(n))
+
+func _from(n: String) -> String:
+	return "res://art/items/%s%s.png" % [skin, n] if skin != "" else CatEat.DIR + n + ".png"
+
 ## 吃饭动作自己画盆的时候，这个收起来
 func live(d: float, cat: YardCat) -> void:
 	var e: CatEat = cat.player.eat
+	if e.get_meta("skin", "") != skin:
+		for c in e.get_children():
+			if c is Sprite2D and c.texture:
+				for n: String in ["back", "bowl"]:
+					if c.texture.resource_path.get_file() in [n + ".png", "bowl_mint_" + n + ".png"]:
+						c.texture = load(_from(n))
+		e.set_meta("skin", skin)
 	visible = not (e.visible and e.modulate.a >= 1.0)
 	if not eating:
 		level = move_toward(level, _want, d * 30.0)      # 倒猫粮：一层一层堆上来

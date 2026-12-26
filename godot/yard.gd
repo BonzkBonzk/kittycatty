@@ -27,6 +27,8 @@ var food := CatBowlView.new()
 var litter := YardLitter.new()
 var tree := YardTree.new()          # 中央的大树，跟着等级长
 var pet := YardPet.new()
+var shop := YardShop.new()           # 围栏外的小店：棚子和面板
+var goods := YardGoods.new()         # 小店买回来的东西
 var touch := YardTouch.new()       # small things that move when tapped
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
@@ -85,6 +87,13 @@ func _ready() -> void:
 				items.append(tree.item)
 			else:
 				_place(it)
+	touch.yard = self
+	ground.add_child(touch)
+	for n in ground.get_children():                 # 棚子在淡色后面第一样东西（围栏）之前
+		if n is ColorRect:
+			shop.setup(self, ground.get_child(n.get_index() + 1))
+			break
+	goods.setup(self)
 	cat = YardCat.new()
 	cat.setup(self)
 	stand.add_child(cat)
@@ -93,8 +102,6 @@ func _ready() -> void:
 	cat.id = food.id
 	_tell()
 	pet.setup(cat, food.id)
-	touch.yard = self
-	ground.add_child(touch)
 	keep_off()
 	cat.appear()
 	add_child(scoop)
@@ -103,6 +110,8 @@ func _ready() -> void:
 	talk = YardTalk.new()
 	talk.yard = self
 	hud.add_child(talk)
+	hud.add_child(shop)
+	shop.bought.connect(_bought)
 	add_child(music)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -153,17 +162,20 @@ func _place_bowl(it: Dictionary) -> void:
 	items.append({"kind": "food", "foot": food.spot, "flip": false, "data": kinds.food})
 
 ## one thing: shadow on the ground, back part, front part (the cat fits between the two)
-func _place(it: Dictionary) -> void:
-	var k: Dictionary = kinds[it.kind]
+func _place(it: Dictionary, k := {}, dir := "res://art/yard/") -> Dictionary:
+	if k.is_empty():
+		k = kinds[it.kind]
 	var foot := Vector2(it.x, it.y)
 	var flip: bool = it.get("flip", false)
 	var flat: bool = k.layer != "stand"
 	var nodes: Array[Node2D] = []
+	var shade: Node2D = null
 	if k.has("at_s"):
-		_cut(_sprite(it.kind + "_s", k.at_s, foot, flip, 0.0, ground if flat else shadows), it)
+		shade = _sprite(it.kind + "_s", k.at_s, foot, flip, 0.0, ground if flat else shadows, dir)
+		_cut(shade, it)
 	if k.has("at_b"):
-		nodes.append(_sprite(it.kind + "_b", k.at_b, foot, flip, k.hide.y - 1.0, stand))
-	var n := _sprite(it.kind, k.at, foot, flip, 0.0, ground if flat else stand)
+		nodes.append(_sprite(it.kind + "_b", k.at_b, foot, flip, k.hide.y - 1.0, stand, dir))
+	var n := _sprite(it.kind, k.at, foot, flip, 0.0, ground if flat else stand, dir)
 	_cut(n, it)
 	if k.has("sway"):
 		var up := Vector2(0, k.pivot * 1.4)
@@ -172,7 +184,11 @@ func _place(it: Dictionary) -> void:
 		n.y_sort_enabled = false
 		_sway.append({"node": n, "by": k.sway})
 	nodes.append(n)
-	items.append({"kind": it.kind, "foot": foot, "flip": flip, "data": k, "nodes": nodes})
+	var out := {"kind": it.kind, "foot": foot, "flip": flip, "data": k, "nodes": nodes}
+	if shade:
+		out.shade = shade
+	items.append(out)
+	return out
 
 ## "cut" = only these picture columns: two fences meet in the middle of a rail
 func _cut(n: Node2D, it: Dictionary) -> void:
@@ -184,11 +200,11 @@ func _cut(n: Node2D, it: Dictionary) -> void:
 	s.position.x += it.cut[0] / PX
 
 ## the node sits on the line that decides who is in front; the picture hangs on it
-func _sprite(name_: String, at: Array, foot: Vector2, flip: bool, line: float, to: Node2D) -> Node2D:
+func _sprite(name_: String, at: Array, foot: Vector2, flip: bool, line: float, to: Node2D, dir := "res://art/yard/") -> Node2D:
 	var n := Node2D.new()
 	n.position = foot + Vector2(0, line)
 	var s := Sprite2D.new()
-	s.texture = load("res://art/yard/%s.png" % name_)
+	s.texture = load(dir + name_ + ".png")
 	s.centered = false
 	s.scale = Vector2(-1 if flip else 1, 1) / PX
 	s.position = Vector2(-at[0] if flip else at[0], at[1] - line)
@@ -350,12 +366,25 @@ func _tap(p: Vector2) -> void:
 		q = litter.hit(at, 200.0)
 	litter.picked = q
 	talk.pick(q)
-	if q.is_empty():
+	if q.is_empty() and shop.hit(at) and not tree.covers(at):
+		talk.play("tap")
+		shop.open()
+	elif q.is_empty():
 		touch.tap(at)
 
 ## 会变的东西：猫砂盆、便便、长大的树
 func keep_off() -> void:
 	cat.keep_off(litter.blocks() + ([tree.block()] as Array[Rect2]))
+
+## 买到了：小店关上，镜头退回来时直接停在新东西那里，看它蹦出来
+func _bought(id: String) -> void:
+	goods.put(id, true)
+	await get_tree().create_timer(0.75).timeout
+	if shop.on:
+		shop.close()
+	var at: Dictionary = goods.placed.get(id, {})
+	look_x = clampf(at.foot.x if at.has("foot") else food.spot.x, _ends().x, _ends().y)
+	_frame()
 
 ## what the cat should know when it decides what to do next
 func _tell() -> void:
@@ -427,6 +456,7 @@ func _process(delta: float) -> void:
 	litter.live(delta)
 	tree.live(delta)
 	touch.live(delta)
+	goods.live(delta)
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
 		cat.modulate.a = 1.0 - smoothstep(0.0, 0.4, scoop.zoom)          # it sits beside the box in the close picture: never two cats
@@ -460,7 +490,7 @@ var _heard := {"visit": 0, "woke": 0, "tired": false}
 var _listen := 0.0
 func _news(d: float) -> void:
 	_listen -= d
-	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits:
+	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits or shop.visible:
 		return
 	_listen = 0.5
 	var n := CatRoutine.news(food.id)

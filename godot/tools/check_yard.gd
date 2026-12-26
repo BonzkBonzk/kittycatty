@@ -16,6 +16,14 @@ func _initialize() -> void:
 	YardGrow._open().lv = [1, 10, 20, 50, 5][(cat.rng.seed - 1) % 5]          # 大树每个大小都走一遍
 	yard.tree.refresh()
 	yard.keep_off()
+	if OS.get_environment("YARD_FULL") != "":                              # 小店的东西全部摆出来
+		for id: String in YardGoods.SPOTS:
+			YardGrow._open().own.append(id)
+			yard.goods.put(id)
+		for i in 60:
+			yard.goods.live(0.05)
+		if not yard.goods._wait.is_empty():
+			print("还没挡路的：", yard.goods._wait.map(func(it: Dictionary) -> String: return it.kind))
 	var bad := {}
 	var done := {}
 	var spots := {}
@@ -35,6 +43,8 @@ func _initialize() -> void:
 			litter_from = i + 60 * 30                            # 给它一分钟走开
 		if i % 600 == 0:
 			yard.keep_off()
+		if i % 30 == 0:
+			yard.goods.live(1.0)
 		cat.live(1.0 / 30.0)
 		var now := cat.player.now
 		if now != last_now:
