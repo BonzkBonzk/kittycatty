@@ -3,6 +3,14 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
+- 2026-12-28 早上：庭院换成小猫、挂名牌和栅栏门、字幕教（只有测试版）。我说「猫名牌好」「吃完猫粮 也喵一声」「字幕教吧」。
+  - 新存档的猫是小猫（`cats.c1.age = "kitten"`），旧存档没写年龄的照旧是中猫；测试面板「猫」可以换小猫、中猫。照旧第 7 天长成中猫（`care.gd` GROW_DAY；新规则写 7 级才长大，还没改）。
+  - 换身形：`yard_cat.gd` 的 `dress()`、`fit()`、`off()`、`sit_step()`；吃饭坐哪里、盆多大、躲在哪里、摸哪里（`yard_pet.gd` SMALL）、铲屎近景都照它自己的大小算。猫叫用故事那批录音（`YardSound.voice`）。
+  - **小猫没有的动作先这样代替**：跑 → 走（12-28 清晨有了小猫跑步，还没接庭院）；四种躺着睡 → 蜷着睡；奶凶 → 站起来退后几步再坐下（铲屎近景只坐好不理你）。
+  - 头的软边原本垫在奶油色的纸上，放到草地会透（晚上看到一个蓝洞）。`curve_cat.gd` 加 `garden`：先垫一层毛色。另外四只以后进庭院也要开。
+  - 名牌、栅栏门：图 `tools/yard/gate.js`（跟故事同一个画法），位置在 `yard_layout.json`。名字太长会自动写小。点名牌只会摇，还不会叫猫。
+  - 字幕教 `yard_teach.gd`，教过的存在存档 `teach`。
+  - 检查：`check_yard.gd` 单数种子小猫、双数中猫；`check_hide.gd` 两种都跑；新的 `check_teach.gd`。
 - 2026-12-28 早上：**铲杂草能玩了**，独立试玩页 play/weed-test/（存档 `kittycatty_weed_test`，不碰别的进度）。庭院的档案一行没改。
   - `godot/weeds/weeds.gd`（YardWeeds）= 全部玩法；`weed_demo.gd` 继承 `yard.gd`，override 的就是接进庭院要加的：`_ends`（镜头边）、`_cat_room`（猫只走开放的地方）、`_unhandled_input` 和 `_tap`（先问 weeds）、`_process`（`live(d)`）、`opened`（重算猫的格子）。测试按钮不用搬。
   - 接的时候还要做：价钱等级改看 `GrowTable.LAND`；没开的地方不准放东西（`YardWeeds.closed(x)`）；猫不躲去没开的地方；**旧存档先 `open_all()`**，不然已经摆的东西会关在草里；`art/weeds/*` 和 kinds.json 加进导出清单。

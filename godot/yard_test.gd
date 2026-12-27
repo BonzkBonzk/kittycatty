@@ -52,6 +52,9 @@ func _load(cat: String) -> void:
 	YardGrow.open()
 	CatCare.open_all()
 	GameSave.save()
+	if yard.cat.kitten == yard.cat.grown():           # 面板换了小猫或中猫
+		yard.dress()
+		_put(yard.cat)
 	yard.tree.refresh()
 	yard.keep_off()
 	yard._tell()
