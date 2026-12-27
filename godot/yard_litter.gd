@@ -11,6 +11,7 @@ var picked := {}                        # 点着的那一坨，跳一跳
 var green := 0.0                        # 草坪刚浇过
 var clock := 0.0
 var _lawn := Node2D.new()
+var ground_shade := Node2D.new()        # 地上的影子另外画：盆晚上会提亮，影子跟着亮就变成一圈光（yard_sky.gd 的 _clear）
 
 ## at = 盆底中间；这个节点站在那条脚底线上，猫走在前面或后面自己会对
 func setup(at: Vector2, ground: Node2D) -> void:
@@ -19,12 +20,18 @@ func setup(at: Vector2, ground: Node2D) -> void:
 	spot.lawn = lawn - (ScoopLayer.AREA.get_center()) * SIZE.lawn
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_lawn.texture_filter = texture_filter
+	ground_shade.show_behind_parent = true
+	add_child(ground_shade)
+	ground_shade.draw.connect(func() -> void:
+		if box() > 0:
+			_put(ground_shade, "shade", "box", position))
 	ground.add_child(_lawn)
 	_lawn.draw.connect(_draw_lawn)
 
 func live(d: float) -> void:
 	clock += d
 	queue_redraw()
+	ground_shade.queue_redraw()
 	_lawn.queue_redraw()
 
 func box() -> int:
@@ -86,7 +93,7 @@ func _draw() -> void:
 	if b == 4:
 		for n in ["roof_b", "roof_f"]:
 			ScoopKit.put(self, n, spot.box - position + Vector2(215, 452) * s, Vector2.ONE * s * 1.75)
-	for n in ["shade", "sand%d" % sand, "box%d" % b]:
+	for n in ["sand%d" % sand, "box%d" % b]:
 		_put(self, n, "box", position)
 	_poops(self, "box", position, "mound%d" % sand, 1.15)
 
