@@ -45,11 +45,9 @@ if plain:
     pad=N.gaussian_filter(N.binary_dilation(pad,iterations=6).astype(np.float32),2)*m
     keep=ok&(pad<.02); g=lambda x:N.gaussian_filter(x.astype(np.float32),26)
     f=np.dstack([g(out[...,i]*keep)/(g(keep)+1e-4) for i in range(3)])
-    # 毛的质感：从旁边没有肉垫的地方照镜子搬过来
-    fine=(out-np.dstack([N.gaussian_filter(out[...,i],5) for i in range(3)]))
-    n=N.distance_transform_edt(~N.binary_erosion(keep,iterations=5),return_distances=False,return_indices=True)
-    my,mx=np.clip(2*n[0]-ys,0,H-1),np.clip(2*n[1]-xs,0,W-1); good=N.binary_erosion(keep,iterations=3)[my,mx]
-    f=f+np.where(good[...,None],fine[my,mx],fine[n[0],n[1]])
+    # 毛的质感：拿手腕上面一块没有肉垫的，来回翻着铺满
+    fine=(out-np.dstack([N.gaussian_filter(out[...,i],5) for i in range(3)]))[420:450,290:390]
+    f=f+np.pad(fine,((0,H-30),(0,W-100),(0,0)),mode='symmetric')
     bk=out*(1-pad[...,None])+f*pad[...,None]
     # 手指之间的线照原来的手补回来
     l=(N.gaussian_filter(linew(hand[...,:3]),.6)*(ys<236)*(ins>EDGE)*np.clip((xs-285)/8,0,1))[...,None]*.8
