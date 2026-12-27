@@ -5,7 +5,7 @@
 **开工前先看 [APPROVED.md](APPROVED.md)**（认可版本表：每样东西我认可哪一版、源文件、谁在用）。要改表上的共用东西，先通知协调者；我说了新的话就更新它。
 
 ## 现在的状态
-最后更新 2026-12-28 05:20（马来西亚）：**庭院、喂食、铲屎、摸猫、作息已合成一个游戏（中猫），在 play/yard/**，已换成加长、中央有大树的庭院。**新画风 + 新脸已接进网页，我说「先暂定」，不是定版。**
+最后更新 2026-12-28 06:45（马来西亚）：**庭院、喂食、铲屎、摸猫、作息已合成一个游戏（中猫），在 play/yard/**，已换成加长、中央有大树的庭院。**新画风 + 新脸已接进网页，我说「先暂定」，不是定版。**
 - https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走、跑、站、5 种睡姿、打瞌睡（`main.gd`）。
 - play/curve/ ：换猫、单独看动作。
 - play/yard/ ：庭院（第②阶段主画面）。
@@ -28,7 +28,7 @@
 **共 5 只**（12-25）：小猫 1、普通猫 3（瘦中胖）、老猫 1。换身形：`curve_cat.gd` 的 `art`；描线 `tools/curve/bodies.py`，剥图 `peel_body.py`。
 
 ## 庭院
-- **我定的**：左右滑的长庭院，看不到房子；简单，有一点细节，跟猫同画风，不要 AI 生图的感觉；石头少一点、后面的树要不同形状；不显示好感；以后玩家能自己移动石头和物品。
+- **我定的**：左右滑的长庭院，看不到房子；简单，有一点细节，跟猫同画风，不要 AI 生图的感觉；石头少一点、后面的树要不同形状；不显示好感数字；以后玩家能自己移动石头和物品。
 - 大树（`yard_tree.gd`）：跟庭院等级长，50 级后不变粗；猫躲树后，小树也躲。摆法、四个阶段「都暂定」12-27。
 - 摆放改 `yard_layout.json`，每件的图和挡路范围在 `art/yard/kinds.json`，图用 `tools/yard/art.py` 程式画。小店 `yard_shop.gd`，买的东西 `yard_goods.gd`（图 `items.py`），检查 `check_shop.gd`。
 - 导出只用 `tools/yard/publish.sh`；铲屎用 `tools/scoop/publish.sh`，猫砂好不好铲在 `game/items.gd`，价钱、金币、等级只在 `game/grow_table.gd`，存档只有 `game/save.gd`。
@@ -55,7 +55,6 @@
 **还没做的 30 个怎么动看 ACTION_NOTES.md**。大动作：每个关键姿势一张图，动作最快那一下换图，中间用骨骼补。做好的看 APPROVED.md。
 - [ ] 休息状态（醒着）：母鸡蹲、趴着抬头、舔毛
 - [ ] 玩逗猫棒（抓老鼠共用）：小猫做好了，等我看；另外四只还没有
-- [x] 被摸头 `pet.gd`、抗拒 `refuse.gd`：已接庭院
 - [ ] 摸肚子：翻肚子，摸太久抱住/踢
 
 ## 还有效的决定
@@ -66,14 +65,15 @@
 - 不上线不扣钱，只扣好感度。存档读写要防错。猫砂盆样子和等级分开（`ScoopKit.box_pic()`），给皮肤留的。
 
 ## 做法备忘
-- Godot 用 4.7.2（跟 play/ 一样）。生成场景：`--script res://tools/build_xxx.gd`（先 `--import`）。
-- Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
+- Godot 用 4.7.2。生成场景：`--script res://tools/build_xxx.gd`（先 `--import`）。
+- Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。
 
 ## 下一步
+- 故事线做完后：养成、爱心、小惊喜（GAME_STORY_AND_RULES 第 13 节），先做「坐在空饭盆里」+「被发现」。
 - **换正式版前**：`yard_music.gd` 的 `SHOW_CREDITS` 改回 true（测试版先不写，我说的）；查 CC BY 几点几版。
 - 小猫其余动作：醒着趴下、4 种睡姿（要新图）、奶凶 → 摸脸、背、尾巴、肚子。跑步还缺瘦、胖、老，吃饭同样。
 - **曲线猫标准：跟我的四格图完全一样**（godot/art/curve/src/ref_soft.png）——线条、身形弧度、毛边、光影。不准自己重画，不准凹凸不平。
-  - 图由 `tools/curve/peel.py` 生成，改图后重跑再 `--import`；细节在 NOTES_ARCHIVE.md。
+  - 图由 `tools/curve/peel.py` 生成，改图后重跑再 `--import`。
   - **眼睛**：闭眼、笑眼的倾斜要跟脸同方向（贴图转半圈，不要上下翻）；不准压扁眼珠。check.py 会量闭眼角度和乱闪。
   - **每个动作独立**：一个动作 = `godot/cat_actions/` 一个文件，写明起始/结束姿势，能单独播、单独改；`cat_player.gd` 接起来，`tools/check_actions.gd` 查头尾。
   - **不准把线从一个姿势硬拉到另一个姿势**：用骨架（`_bend` / `_limb`），只有趴低的关键姿势加"图和骨架的差"（`_res`）。脚着地就不动。
