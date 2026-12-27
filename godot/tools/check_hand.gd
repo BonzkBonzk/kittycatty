@@ -1,7 +1,7 @@
 extends SceneTree
 ## 摸猫的小手：只在摸到猫时出现、放开淡掉、指尖在手指上面、猫不喜欢时停住、摸的时候没有特效。
 ## godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30
-const KEY := "kittycatty_test_hand"
+var KEY := "kittycatty_test_hand" + OS.get_environment("YARD_AGE")
 var bad := 0
 var yard: Node2D
 var pet: YardPet
@@ -30,6 +30,10 @@ func _go() -> void:
 	yard = load("res://yard.tscn").instantiate()
 	root.add_child(yard)
 	await process_frame
+	if OS.get_environment("YARD_AGE") != "":            # adult = 中猫，没写就是小猫
+		GameSave.d.cats.c1.age = OS.get_environment("YARD_AGE")
+		yard.dress()
+	await process_frame
 	pet = yard.pet
 	yard.cat.by_clock = false
 	yard.open_pet()
@@ -52,11 +56,15 @@ func _go() -> void:
 	ok("滑到猫外面：小手不见", not pet.hand.visible)
 	pet.release()
 	pet.press(at(Vector2(-60, 560)))
+	var away: String = "back_off" if yard.cat.kitten else "refuse"          # 小猫没有奶凶，站起来往后退
 	for i in 10:                                       # 先等上一个动作收完
-		if yard.cat.player.now != "refuse":
+		if yard.cat.player.now != away and not away in yard.cat.player.queue:
 			await stroke(Vector2(-60, 560), 40, 15)
 	await stroke(Vector2(-60, 560), 20, 8)
-	ok("不给摸的地方：猫躲开", yard.cat.player.now == "refuse")
+	for i in 150:
+		if yard.cat.player.now != away:
+			await process_frame
+	ok("不给摸的地方：猫躲开", yard.cat.player.now == away)
 	var was: Vector2 = pet.hand.position
 	await stroke(Vector2(0, 600), 60, 6)
 	ok("小手停住，不跟着手指", pet.hand.position.is_equal_approx(was))

@@ -1,7 +1,7 @@
 extends SceneTree
 ## 躲猫猫：树的每个大小、每一处草丛都躲得好、点得到；找到只给经验、一天有上限；没找到会自己走出来；躲着时喂它、铲屎都不会卡住。
 ## godot4 --headless --path godot --script res://tools/check_hide.gd --fixed-fps 30
-const KEY := "kittycatty_test_hide"
+var KEY := "kittycatty_test_hide" + OS.get_environment("YARD_AGE")          # YARD_AGE=adult 查中猫，没写就是小猫
 const D := 1.0 / 30.0
 var bad := 0
 var yard: Node2D
@@ -41,6 +41,10 @@ func _go() -> void:
 	await process_frame
 	yard.set_process(false)
 	cat = yard.cat
+	if OS.get_environment("YARD_AGE") != "":
+		GameSave.d.cats.c1.age = OS.get_environment("YARD_AGE")
+		yard.dress()
+	print("小猫" if cat.kitten else "中猫")
 	cat.rng.seed = 7
 	seed(7)
 	var bushes: Array = yard.items.filter(func(it: Dictionary) -> bool: return it.kind.begins_with("bush") and it.data.has("hide") and not it.data.get("no_hide", false))

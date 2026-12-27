@@ -6,7 +6,7 @@ extends Node2D
 ## 名字开头 → [怎么动, 歪多少]
 const HOW := {"bush": ["shake", 0.13], "tree": ["shake", 0.03], "back_": ["shake", 0.045], "reeds": ["shake", 0.10], "grass": ["shake", 0.28], "tuft": ["shake", 0.28],
 	"daisy": ["shake", 0.20], "flowerbed": ["shake", 0.05], "pot_": ["shake", 0.08], "veg": ["shake", 0.02], "clothesline": ["shake", 0.035], "laundry": ["shake", 0.04],
-	"swing": ["shake", 0.12], "chest": ["shake", 0.03], "trowel": ["shake", 0.16], "stone": ["dong", 0.0], "pond": ["ring", 0.0],
+	"swing": ["shake", 0.12], "chest": ["shake", 0.03], "trowel": ["shake", 0.16], "plate": ["shake", 0.10], "stone": ["dong", 0.0], "pond": ["ring", 0.0],
 	# 小店买的
 	"crate": ["shake", 0.03], "pinwheel": ["shake", 0.02], "cushion": ["shake", 0.04], "scratcher": ["shake", 0.03], "blanket": ["shake", 0.03], "path": ["dong", 0.0],
 	"wood_fence": ["shake", 0.03], "cat_grass": ["shake", 0.12], "bench": ["shake", 0.02], "lamp": ["shake", 0.02], "succulent": ["shake", 0.08], "sunflower": ["shake", 0.09],
