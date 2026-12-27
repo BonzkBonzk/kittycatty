@@ -185,6 +185,7 @@ func _go() -> void:
 		t += 1.0 / 30.0
 	# 全部放回：跳提示框，按「放回」才算
 	await on_trowel()
+	all.food = item("food").foot               # 重开后的位置（存档只留一位小数）
 	var spot: Vector2 = yard.talk._buttons().move_reset.get_center() * yard.talk.unit
 	for i in 4:
 		await tap(spot)

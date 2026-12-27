@@ -40,10 +40,10 @@ const JS := """
 (() => {
   if (window.catMusic) return;
   const raw = {}, bufs = {}, lost = {}, loops = {}, going = {};
-  let ctx = null, want = { url: '', duck: 1 }, now = null, busy = '', quiet = 0, hard = 0, ones = [], vol = 0;
+  let ctx = window.catAC || null, want = { url: '', duck: 1 }, now = null, busy = '', quiet = 0, hard = 0, ones = [], vol = 0;
   const amb = k => k.startsWith('amb_');
   const rnd = (a, b) => a + Math.random() * (b - a);
-  const M = window.catMusic = { bad: false, touched: false, shots: [],
+  const M = window.catMusic = { bad: false, touched: !!ctx, shots: [],
     state: () => (now ? now.url : '') + ' ' + (ctx ? ctx.state : 'none') + (now ? '' : quiet > (ctx ? ctx.currentTime : 0) ? ' rest' : ''),
     info: () => ({ song: now && now.url, left: now && now.rest ? now.t + now.rest.pass * now.len - ctx.currentTime : -1, gain: now ? now.g.gain.value : 0,
       rest: ctx ? Math.max(0, quiet - ctx.currentTime) : 0, want: want.url, loops: Object.keys(loops).filter(k => loops[k].s && loops[k].v > 0), air: +Object.keys(loops).filter(k => amb(k) && loops[k].g).reduce((m, k) => Math.max(m, loops[k].g.gain.value), 0).toFixed(2), ones: ones.map(o => o.n), shots: M.shots.length, bufs: Object.keys(bufs) }) };
