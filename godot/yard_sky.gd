@@ -113,6 +113,7 @@ func _put() -> void:
 	yard.world.modulate = now.tint
 	yard.scoop.modulate = Color.WHITE.lerp(now.tint, 0.35)          # 铲屎的近景也染一点点，不会突然变白天
 	_clear(yard.cat, now.cat)
+	yard.cat.player.eat.ground_shade.modulate = Color(1.0 / yard.cat.modulate.r, 1.0 / yard.cat.modulate.g, 1.0 / yard.cat.modulate.b)
 	_clear(yard.food, now.cat)
 	_clear(yard.litter, now.cat * 0.75)
 	if is_instance_valid(yard.shop.lights):
@@ -203,6 +204,9 @@ func _draw_stars() -> void:
 ## 少染一点颜色。k = 1 完全不染。透明度是别人在管，不动
 func _clear(n: Node2D, k: float) -> void:
 	n.modulate = Color(lerpf(1.0, 1.0 / now.tint.r, k), lerpf(1.0, 1.0 / now.tint.g, k), lerpf(1.0, 1.0 / now.tint.b, k), n.modulate.a)
+	var s: Variant = n.get("ground_shade")          # 地上的影子照旧染夜色
+	if s is Node2D:
+		s.modulate = Color(1.0 / n.modulate.r, 1.0 / n.modulate.g, 1.0 / n.modulate.b)
 
 ## 站着的东西拉出长长的影子：同一张图压扁、放倒、涂黑
 func _draw_cast() -> void:

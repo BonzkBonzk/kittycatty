@@ -41,6 +41,7 @@ var _body: Node2D
 var _head: Node2D
 var _face: CatFace
 var _shade: Node2D
+var ground_shade: Node2D                # 盆在地上的影子，庭院晚上不跟猫一起提亮
 var _food: Array[Sprite2D] = []
 var _top: Node2D
 var _tex := {}
@@ -59,6 +60,7 @@ func _ready() -> void:
 		_put = Transform2D(0.0, Vector2.ONE * _own.bowl_size, 0.0, _own.bowl) * Transform2D(0.0, -FOOT)
 	for n in ["eat_body", "eat_chest", "bite"]:
 		_tex[n] = load(DIR + n + ".png")
+	ground_shade = _painter(_draw_ground)
 	_body = _painter(_draw_body)
 	_sprite("floor")
 	_sprite("back")
@@ -74,12 +76,12 @@ func _ready() -> void:
 	_top = _painter(_draw_top)
 
 ## 盆在地上的影子
-func _draw() -> void:
+func _draw_ground() -> void:
 	for k in 8:
 		var pts := PackedVector2Array()
 		for i in 48:
 			pts.append(_put * (FOOT + Vector2.from_angle(TAU * i / 48.0) * Vector2(285.0 - k * 9.0, 48.0 - k * 4.0)))
-		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
+		ground_shade.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
 
 func _painter(f: Callable) -> Node2D:
 	var n := Node2D.new()

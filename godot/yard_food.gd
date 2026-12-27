@@ -12,12 +12,16 @@ var level := EMPTY                      # 猫粮在第几层，0 = 满
 var eating := false
 var id := ""                            # 哪只猫
 var _food: Array[Sprite2D] = []
+var ground_shade := Node2D.new()        # 地上的影子，晚上不跟盆一起提亮
 var _skin := {}                         # back、bowl 两张图，换花色用
 
 func setup(at: Vector2, flip: float) -> void:
 	spot = at
 	position = at
 	scale = Vector2(YardCat.SCALE * flip, YardCat.SCALE)
+	ground_shade.show_behind_parent = true
+	add_child(ground_shade)
+	ground_shade.draw.connect(_draw_shade)
 	for n in ["floor", "back", "food24", "bowl"]:
 		_skin[n] = _pic(n)
 	for i in CatEat.LEVELS - 1:
@@ -66,12 +70,12 @@ func _show() -> void:
 	for i in _food.size():
 		_food[i].visible = i == int(roundf(level))
 
-func _draw() -> void:                                # 盆在地上的影子，跟吃饭动作画的一样
+func _draw_shade() -> void:                                # 盆在地上的影子，跟吃饭动作画的一样
 	for k in 8:
 		var pts := PackedVector2Array()
 		for i in 48:
 			pts.append(Vector2.from_angle(TAU * i / 48.0) * Vector2(285.0 - k * 9.0, 48.0 - k * 4.0))
-		draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
+		ground_shade.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028))
 
 # ---- 盆里剩多少。存在 GameSave.d.yard.bowl = {of: 哪一次加的, n: 吃过几次} ----
 func _note() -> Dictionary:

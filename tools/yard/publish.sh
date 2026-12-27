@@ -15,6 +15,9 @@ for s in 5 6 7; do (YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --sc
 (godot4 --headless --path godot --script res://tools/check_sky.gd >"$T/sky.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_talk.gd >"$T/talk.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_shop.gd --fixed-fps 60 >"$T/shop.log" 2>&1 || touch "$T/fail") & wait
+# 夜里边缘漏光：要真的画出来看，没有萤幕的电脑用 xvfb
+X=; [ -n "$DISPLAY" ] || X='xvfb-run -a -s "-screen 0 900x1900x24"'
+eval "$X" godot4 --path godot --rendering-driver opengl3 --resolution 860x1864 --audio-driver Dummy --fixed-fps 30 --script res://tools/check_glow.gd >"$T/glow.log" 2>&1 || touch "$T/fail"
 grep -hE "^合格$|全部合格|不合格|躲过|ERROR" "$T"/*.log; [ ! -e "$T/fail" ] && ! grep -q ERROR "$T"/*.log || { echo '没有导出。先修好再来。'; exit 1; }
 mkdir -p "$T/web" $D; godot4 --headless --path godot --export-release Yard "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }
