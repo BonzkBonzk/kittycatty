@@ -84,6 +84,7 @@ var leaf := 0.0          # the leaf on its head: 1 = lies there, on the way to 0
 var carried := Transform2D.IDENTITY      # lifted off its place and turned around the neck, on top of where the stage put it. set with carry()
 var headless := false    # somebody else draws the head (cat_eat.gd: it is between the back and the front of the bowl)
 var swat := 0.0          # > 0.5: the far front paw is lifted to bat (sitting only); the near one stays on the floor, so the body keeps its outline
+var arms := {}           # front legs in the air while it sits: {"FF" / "FN": {k: 0 = still as it stands .. 1 = stretched out, at: middle of the paw, bend: elbow}} (bodies without PAW_UP)
 var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.65)
 var happy := 0.0        # eyes ⌒ ⌒
 var smile := 0.0        # little open mouth
@@ -575,12 +576,80 @@ func _open_line(edge: PackedVector2Array, up: PackedVector2Array, far: PackedVec
 
 ## 0..1 how far the far front paw is pulled back from where it sits
 func _tucked() -> float:
-	return clampf((paws.FF.off.x - mine.sit_paws.FF.x) / mine.eat.tuck, 0.0, 1.0) if mine.eat.has("tuck") else 0.0
+	return maxf(clampf((paws.FF.off.x - mine.sit_paws.FF.x) / mine.eat.tuck, 0.0, 1.0), arms.FF.k if arms.has("FF") else 0.0) if mine.eat.has("tuck") else 0.0
+
+## a lifted front leg of the sitting cat, drawn from its own two drawings: the leg it sits on (k = 0) and the leg stretched out (k = 1).
+## It turns around the shoulder; the paw keeps its size, only the shaft gets longer or shorter
+const ARM_LONG := 172.0
+func arm_root(id: String) -> Vector2:
+	var s: Array[Vector2] = art.FN_SIT_PTS if id == "FN" else art.FF_SIT_PTS
+	return (s[0] + s[11]) * 0.5 + Vector2(6 if id == "FF" else 18, -52 + bob + chest_y)
+
+func arm_rest(id: String) -> Vector2:
+	return _paw_mid(art.FN_SIT_PTS if id == "FN" else art.FF_SIT_PTS)
+
+func _paw_mid(p: Array[Vector2]) -> Vector2:
+	var c := Vector2.ZERO
+	for i in range(3, 9):
+		c += p[i] / 6.0
+	return c
+
+func _arm_line(id: String) -> PackedVector2Array:
+	var a: Dictionary = arms[id]
+	var root := arm_root(id)
+	var way: Vector2 = a.at - root
+	var long := clampf(way.length(), 40.0, ARM_LONG)
+	var dir := way.normalized()
+	var side := dir.orthogonal()
+	var o := PackedVector2Array()
+	var shapes := []
+	for q in [[art.FN_SIT_PTS if id == "FN" else art.FF_SIT_PTS, root - Vector2(0, bob + chest_y)], [art.FN_BOW_PTS, (art.FN_BOW_PTS[0] + art.FN_BOW_PTS[11]) * 0.5 - Vector2(10, 0)]]:
+		var c := _paw_mid(q[0])
+		var ax: Vector2 = (c - q[1]).normalized()
+		var l := PackedVector2Array()
+		for i in 12:
+			var v: Vector2 = q[0][i] - c
+			var from_root: float = (q[0][i] - q[1]).dot(ax) / c.distance_to(q[1]) * long - long
+			l.append(Vector2(lerpf(from_root, v.dot(ax), LEG_PAW[i]), v.dot(ax.orthogonal())))
+		shapes.append(l)
+	for i in 12:
+		var v: Vector2 = shapes[0][i].lerp(shapes[1][i], a.k)
+		var along := long + v.x
+		o.append(root + dir * along + side * (v.y + a.get("bend", 0.0) * sin(PI * clampf(along / long, 0.0, 1.0))))
+	return o
+
+func _raised(id: String) -> void:
+	var p := _arm_line(id)
+	var c := _smooth(p)
+	var root := arm_root(id)
+	var dir: Vector2 = (arms[id].at - root).normalized()
+	var k: float = arms[id].k
+	var tone: Color = fill.lerp(fill * FAR, float(id == "FF") * lerpf(1.0, 0.35 * float(arms.has("FN")), k))      # 两只一起举：远的那只暗一点，才分得开
+	if not Geometry2D.triangulate_polygon(c).is_empty():          # 手臂在胸口投下的软影子：有前后，才不像画在胸口的线
+		for i in 6:
+			var dark := PackedColorArray()
+			for q in c:
+				dark.append(Color(0.74, 0.50, 0.36, 0.075 * k * smoothstep(20.0, 90.0, (q - root).dot(dir))))
+			draw_polygon(Transform2D(0.0, Vector2(-1.5, 4.0) * (i + 1)) * c, dark)
+	var cols := PackedColorArray()
+	for q in c:
+		cols.append(Color(tone, smoothstep(8.0, 52.0, (q - root).dot(dir))))
+	if Geometry2D.triangulate_polygon(c).is_empty():
+		_ladder(c, cols)
+	else:
+		draw_polygon(c, cols)
+	var sit: Array = [art.FN_SIT, art.FN_SIT_U, art.FN_SIT_IN] if id == "FN" else [art.FF_SIT, art.FF_SIT_U, art.FF_SIT_IN]
+	if k < 0.7:
+		_strip(p, sit[0], sit[1], sit[2], 0.14, 0.14, minf(1.0, 2.0 - 2.6 * k))
+	if k > 0.1:
+		_strip(p, art.FN_BOW, art.FN_BOW_U, art.FN_BOW_IN, 0.16, 0.16, minf(1.0, 2.6 * k - 0.26))
 
 ## sitting with the far front paw pulled back behind the near one (eat.gd): the leg that closed the chest is gone, so the chest closes itself: round (mine.eat.round, see _lines), with the furry line of a belly, down to the near leg
 func _under_chest(edge: PackedVector2Array, up: PackedVector2Array, far: PackedVector2Array, near: PackedVector2Array) -> void:
 	var leg := _smooth(far)
 	var from := 0.5 * (near[0].x + near[near.size() - 1].x)
+	if arms.has("FN"):          # both in the air: the line of the belly runs on from the haunch
+		from = 335.0
 	var whole := PackedVector2Array()
 	for q in edge:
 		if q.x > from:
@@ -592,7 +661,7 @@ func _under_chest(edge: PackedVector2Array, up: PackedVector2Array, far: PackedV
 	var us: Array[float] = []
 	var u := 0.35
 	for i in whole.size() + 1:     # only where the leg is not in front
-		if i < whole.size() and not Geometry2D.is_point_in_polygon(whole[i] + Vector2(0, 6), leg):
+		if i < whole.size() and (arms.has("FF") or not Geometry2D.is_point_in_polygon(whole[i] + Vector2(0, 6), leg)):
 			u += whole[i].distance_to(whole[i - 1]) / 440.0 if i > 0 else 0.0
 			line.append(whole[i])
 			us.append(u)
@@ -706,6 +775,9 @@ func _lines() -> Dictionary:
 					f[i].x = minf(f[i].x, lerpf(cl[j].x - 14.0, f[i].x, smoothstep(0.45, 0.85, bow)))
 					break
 		o.FF = f
+	if arms.has("FN"):          # the near front leg is up: the belly behind it is seen, a little above the floor
+		for i in range(1, 6):
+			o.belly[i].y -= 21.0 * smoothstep(0.0, 0.2, arms.FN.k) * sin(PI * i / 6.0)
 	if mine.eat.has("round") and _tucked() > 0.0:      # far front paw pulled back: the chest comes round, it does not run straight from the paw to its front
 		var k := smoothstep(0.1, 0.65, _tucked()) * _w_sit()
 		for i in 3:
@@ -835,6 +907,8 @@ func _draw() -> void:
 	report = {"face": new_face, "eyes": "" if eyes.is_empty() else eyes[0] if eyes[0] == eyes[1] else "peek", "back": Array(_smooth(back)), "rump": Array(_smooth(back.slice(0, 10))), "belly": Array(_smooth(bel)), "chest": Array(_smooth(chest)), "HN": [back[12]],
 		"nape": h.affine_inverse() * back[0], "chin": h.affine_inverse() * chest[4], "head_at": [h.origin.x, h.origin.y, h.get_rotation()]}
 
+	for id in arms:             # its place on the floor while it is in the air
+		report[id] = [ln[id][0], ln[id][11], _paw_mid(Array(Array(ln[id]), TYPE_VECTOR2, "", null))]
 	report["under"] = Array(_open_line(_smooth(bel), _smooth(chest), ln.FF, ln.FN))
 	# ---- tail: bends more toward the tip ----
 	var tl := PackedVector2Array()
@@ -881,7 +955,7 @@ func _draw() -> void:
 
 	# ---- far legs ----
 	_leg(ln.HF, "HF", true)
-	if swat <= 0.5:
+	if swat <= 0.5 and not arms.has("FF"):
 		_leg(ln.FF, "FF", true)
 		_wear("FF", ln.FF, _smooth(ln.FF))
 
@@ -893,7 +967,7 @@ func _draw() -> void:
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
 	_fill(trunk, fill)
-	if mine.chest_in > 0.0 and _w_sit() > 0.0:      # sitting, a round chest runs into the far front leg: its colour fades out over the leg, no edge
+	if mine.chest_in > 0.0 and _w_sit() > 0.0 and not arms.has("FF"):      # sitting, a round chest runs into the far front leg: its colour fades out over the leg, no edge
 		var inner := Geometry2D.offset_polygon(_smooth(ln.FF), -9.0)      # not over its line
 		var leg: PackedVector2Array = inner[0] if inner.size() else PackedVector2Array()
 		for i in bl.size() - 1:
@@ -913,7 +987,7 @@ func _draw() -> void:
 					draw_polygon(q, cols)
 	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in if art == CurveArt else maxf(mine.belly_in, 0.1 * _w_low()))
 	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low() if art == CurveArt else smoothstep(0.97, 1.0, bow), mine.chest_in * _w_sit(), 0.15 if art == CurveArt or bow <= 0.0 else 0.03)
-	if _tucked() > 0.04 and _w_sit() > 0.0:
+	if (_tucked() > 0.04 or arms.has("FN")) and _w_sit() > 0.0:
 		_under_chest(bl, cc, ln.FF, ln.FN)
 	_fill(bc, fill)
 	if mine.soft > 0.0:
@@ -928,7 +1002,8 @@ func _draw() -> void:
 	_wear("back", back, bc)
 
 	# ---- near front leg, head ----
-	_leg(ln.FN, "FN", false)
+	if not arms.has("FN"):
+		_leg(ln.FN, "FN", false)
 	_wear("FN", ln.FN, _smooth(ln.FN))
 	if swat > 0.5:
 		_arm()
@@ -966,6 +1041,9 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if leaf > 0.0:
 		_leaf()
+	for id in ["FF", "FN"]:
+		if arms.has(id):
+			_raised(id)
 
 ## the part of the jaw line that is not in front of the body, in the head's own places. Empty while the chest reaches the drawn line
 const JAW_STEP := 8.0
