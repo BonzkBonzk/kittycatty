@@ -2,16 +2,18 @@ class_name YardMusic
 extends Node
 ## 背景的声音：歌、环境声（风、虫、小鸟）、摸猫的呼噜。每个时间段一首（SONGS）、一层环境声（AIR），几点换看 YardSky.PARTS，跟画面的光一起换。换歌只改这里。
 ## 都不打包进 pck，开机不会变慢：publish.sh 把 godot/music/ 的档案放到网页旁边，庭院打开后、用到才下载。下载不到就安静，游戏照玩。
-## 网页用浏览器自己的声音（WebAudio）放：头尾接得上，画面卡一下声音也不断；浏览器读不懂 ogg（旧 iPhone）才由 Godot 放，那时只有歌（半夜是蟋蟀），没有留白和小鸟。
+## 网页用浏览器自己的声音（WebAudio）放：头尾接得上，画面卡一下声音也不断；浏览器读不懂 ogg（旧 iPhone）才由 Godot 放，那时只有歌，没有留白、虫和小鸟。
 ## 手机规定玩家第一次点画面才可以出声，所以等那一下。开关记在存档的 music；环境声、呼噜也看「音效大小」。
 
-const SONGS := {"late": "", "morning": "bgm_morning.ogg", "day": "bgm_day.ogg", "evening": "bgm_evening.ogg", "night": "bgm_night.ogg"}      # 半夜不放音乐，只有蟋蟀（我说的，12-27）。bgm_midnight.ogg 只在测试面板试听
-const SEEK := "bgm_tiptoe.ogg"   # 躲猫猫的时候【建议】；半夜照样只有蟋蟀
+const SONGS := {"late": "bgm_midnight.ogg", "morning": "bgm_morning.ogg", "day": "bgm_day.ogg", "evening": "bgm_evening.ogg", "night": "bgm_night.ogg"}
+const SEEK := "bgm_tiptoe.ogg"   # 躲猫猫的时候【建议】；半夜照样放半夜那首，不吵
 const LOUD := 0.13               # 整首平均约 -33 dB；点击声约 -23 dB。半夜那首做的时候就很小声，不要另外放大
 const FADE := 1.2                # 开、关时慢慢变大变小（秒）；循环的接口不变
 const CHANGE := 3.0              # 时间突然跳了（测试版的按钮）：旧的淡出、新的淡入，重叠着换过去。平常等这一遍播完才换
 ## 歌后面留白：播 pass 遍 → out 秒淡出（两小节）→ 安静 low 到 high 秒，只剩环境声 → 再来
 const REST := {"pass": 2, "out": 5.6, "low": 20.0, "high": 40.0}
+## 半夜：播 1 遍，安静久一点，只剩蟋蟀。那首很小声，不放大它，歌响着的时候蟋蟀让到 duck 倍，歌停了再回来
+const REST_LATE := {"pass": 1, "out": 5.6, "low": 40.0, "high": 60.0, "duck": 0.15}
 ## 环境声。bed = 一直循环的底层 → 多大声；one = 偶尔来一个：[开头的名字, 有几个, 最少隔几秒, 最多几秒, 多大声]
 const AIR := {
 	"morning": {"bed": {"wind_leaves": 0.8}, "one": [["bird_morning", 7, 2.0, 6.0, 0.5]]},
@@ -33,12 +35,13 @@ const JS := """
 (() => {
   if (window.catMusic) return;
   const raw = {}, bufs = {}, lost = {}, loops = {}, going = {};
-  let ctx = null, want = { url: '' }, pre = '', now = null, busy = '', quiet = 0, hard = 0, ones = [], vol = 0;
+  let ctx = null, want = { url: '' }, now = null, busy = '', quiet = 0, hard = 0, ones = [], vol = 0;
+  const amb = k => k.startsWith('amb_');
   const rnd = (a, b) => a + Math.random() * (b - a);
   const M = window.catMusic = { bad: false, touched: false, shots: [],
     state: () => (now ? now.url : '') + ' ' + (ctx ? ctx.state : 'none') + (now ? '' : quiet > (ctx ? ctx.currentTime : 0) ? ' rest' : ''),
     info: () => ({ song: now && now.url, left: now && now.rest ? now.t + now.rest.pass * now.len - ctx.currentTime : -1, gain: now ? now.g.gain.value : 0,
-      rest: ctx ? Math.max(0, quiet - ctx.currentTime) : 0, want: want.url, loops: Object.keys(loops).filter(k => loops[k].s && loops[k].v > 0), ones: ones.map(o => o.n), shots: M.shots.length, bufs: Object.keys(bufs) }) };
+      rest: ctx ? Math.max(0, quiet - ctx.currentTime) : 0, want: want.url, loops: Object.keys(loops).filter(k => loops[k].s && loops[k].v > 0), air: +Object.keys(loops).filter(k => amb(k) && loops[k].g).reduce((m, k) => Math.max(m, loops[k].g.gain.value), 0).toFixed(2), ones: ones.map(o => o.n), shots: M.shots.length, bufs: Object.keys(bufs) }) };
   // 下载失败：30 秒后才再试，不会一直敲
   const get = u => raw[u] = raw[u] || (lost[u] > performance.now() ? null : fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { raw[u] = null; lost[u] = performance.now() + 30000; return null; }));
   let fine = false;                                    // 有没有读得懂过任何一个
@@ -53,19 +56,20 @@ const JS := """
   };
   const quit = () => { if (now) off(0.3); for (const k in loops) M.loop(k, '', 0, 0.3); ones = []; };
   const ramp = (g, v, f) => { const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + f); };
-  const off = f => { const o = now; now = null; ramp(o.g.gain, 0, f); o.s.stop(ctx.currentTime + f + 0.1); };
-  const cur = () => pre || want.url;
-  const hush = () => { for (const k in loops) if (loops[k].g && k.startsWith('amb_')) ramp(loops[k].g.gain, pre ? 0 : loops[k].v, 1); };          // 试听的时候虫声先停，不然盖过去
+  const off = f => { const o = now; now = null; ramp(o.g.gain, 0, f); o.s.stop(ctx.currentTime + f + 0.1); lean(f); };
+  // 很小声的歌（半夜）响着的时候，环境声让一让，不然盖过去
+  const level = k => loops[k].v * (amb(k) && now && now.rest && now.rest.duck || 1);
+  const lean = f => { for (const k in loops) if (amb(k) && loops[k].g) ramp(loops[k].g.gain, level(k), f); };
   // from = 从第几秒开始（试听「快播完」用）
   const start = (url, buf, f, from) => {
     const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
     s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(ctx.destination); s.start(0, from || 0);
-    now = { url, s, g, t: t - (from || 0), len: buf.duration, rest: pre ? { pass: 1, out: 5.6, low: 2, high: 2 } : want.rest, soft: 0 };
-    ramp(g.gain, want.loud, f);
+    now = { url, s, g, t: t - (from || 0), len: buf.duration, rest: want.rest, soft: 0 };
+    ramp(g.gain, want.loud, f); lean(f);
     for (const k in bufs) if (/^bgm_/.test(k) && k !== url) delete bufs[k];          // 解开的歌很大，只留正在放的
   };
   const song = () => {
-    const t = ctx.currentTime, url = cur();
+    const t = ctx.currentTime, url = want.url;
     if (now && now.url !== url && url) get(url);
     if (now) {
       const sum = t - now.t;
@@ -82,7 +86,7 @@ const JS := """
       }
       now.soft = hard = 0;
       if (now.rest && sum >= now.rest.pass * now.len) {
-        const r = now.rest; off(r.out); quiet = t + r.out + rnd(r.low, r.high); if (pre) { pre = ''; hush(); quiet = t + r.out + 1; }
+        const r = now.rest; off(r.out); quiet = t + r.out + rnd(r.low, r.high);
       }
       return;
     }
@@ -103,24 +107,23 @@ const JS := """
   M.loop = (name, url, v, f) => {
     const l = loops[name] = loops[name] || { v: 0 };
     l.v = v; l.f = f; if (url) l.url = url;
-    if (l.g && ctx) { ramp(l.g.gain, v, f); if (v <= 0) { l.s.stop(ctx.currentTime + f + 0.1); l.s = l.g = null; } }
-    else if (v > 0) run(l);
+    if (l.g && ctx) { ramp(l.g.gain, level(name), f); if (v <= 0) { l.s.stop(ctx.currentTime + f + 0.1); l.s = l.g = null; } }
+    else if (v > 0) run(name);
   };
-  const run = l => { if (!ctx || M.bad || l.s || l.busy || l.v <= 0) return; l.busy = true;
+  const run = k => { const l = loops[k]; if (!ctx || M.bad || l.s || l.busy || l.v <= 0) return; l.busy = true;
     open(l.url).then(b => { l.busy = false; if (!b || l.s || l.v <= 0 || M.bad) return;
-      l.s = ctx.createBufferSource(); l.g = ctx.createGain(); l.s.buffer = b; l.s.loop = true; l.g.gain.value = 0; l.s.connect(l.g); l.g.connect(ctx.destination); l.s.start(); ramp(l.g.gain, l.v, l.f); }); };
-  M.play = (url, loud, fade, rest, now_) => { if (now_ && url !== want.url) hard = 1; want = { url, loud, fade, rest: rest || null }; if (now_) pre = ''; if (url) get(url); tick(); };
+      l.s = ctx.createBufferSource(); l.g = ctx.createGain(); l.s.buffer = b; l.s.loop = true; l.g.gain.value = 0; l.s.connect(l.g); l.g.connect(ctx.destination); l.s.start(); ramp(l.g.gain, level(k), l.f); }); };
+  M.play = (url, loud, fade, rest, now_) => { if (now_ && url !== want.url) hard = 1; want = { url, loud, fade, rest: rest || null }; if (url) get(url); tick(); };
   M.air = (bed, list, v) => { vol = v;
-    for (const k in loops) if (k.startsWith('amb_') && !(k in bed)) M.loop(k, '', 0, 3);
+    for (const k in loops) if (amb(k) && !(k in bed)) M.loop(k, '', 0, 3);
     for (const k in bed) M.loop(k, k + '.ogg', bed[k] * v, 3);
     if (JSON.stringify(list) !== M.list) { M.list = JSON.stringify(list); ones = list.map(a => ({ n: a[0], many: a[1], low: a[2], high: a[3], v: a[4], last: -1, at: 0 })); } };
-  M.listen = url => { pre = pre === url ? '' : url; hard = 1; if (url) get(url); tick(); if (ctx) hush(); return pre; };      // 试听一遍，再按一次就停
   M.skip = () => { if (!now) return false; const u = now.url, r = now.rest, b = bufs[u]; if (!r || !b) return false; off(0.3); start(u, b, 0.3, b.duration - 8); now.t -= (r.pass - 1) * now.len; return true; };
   function tick() {
     if (!ctx || M.bad || ctx.state !== 'running') return;
     const t = ctx.currentTime;
     song();
-    for (const k in loops) run(loops[k]);
+    for (const k in loops) run(k);
     if (vol > 0) for (const o of ones) { if (!o.at) o.at = t + rnd(o.low, o.high); else if (t >= o.at) { o.at = t + rnd(o.low, o.high); one(o); } }
   }
   setInterval(() => { try { tick(); } catch (e) { console.warn('catMusic ' + e); } }, 250);
@@ -187,7 +190,7 @@ func _choose() -> void:
 	if _own != null:
 		_own_song()
 	elif _web:
-		JavaScriptBridge.eval("catMusic.play(%s,%f,%f,%s,%s)" % [JSON.stringify(s), LOUD, fade, "null" if s == SEEK else JSON.stringify(REST), at_once], true)
+		JavaScriptBridge.eval("catMusic.play(%s,%f,%f,%s,%s)" % [JSON.stringify(s), LOUD, fade, "null" if s == SEEK else JSON.stringify(REST_LATE if s == SONGS.late else REST), at_once], true)
 
 func _set_air() -> void:
 	var a: Dictionary = AIR[YardSky.part()]
@@ -218,10 +221,6 @@ func _own_player() -> void:
 
 func _own_song() -> void:
 	var name_ := _song
-	var loud := LOUD
-	if name_ == "" and on():
-		name_ = "amb_night_crickets.ogg"
-		loud = 1.0
 	if name_ == "":
 		_own.stop()
 		return
@@ -242,5 +241,5 @@ func _own_song() -> void:
 						_own.stream = s
 						_own.volume_linear = 0.0
 						_own.play())
-				turn.tween_property(_own, "volume_linear", loud, FADE))
+				turn.tween_property(_own, "volume_linear", LOUD, FADE))
 	ask.request(str(JavaScriptBridge.eval("new URL(%s,location.href).href" % JSON.stringify(name_), true)))
