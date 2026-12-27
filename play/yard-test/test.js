@@ -1,9 +1,10 @@
 // 庭院测试版的小面板。只有 play/yard-test/ 会载入，正式的庭院没有。
 // 1. 存档：游戏读写 kittycatty_save 时，换成 kittycatty_test，所以碰不到正式的进度。
 // 2. 时间：游戏问现在几点，回答「真实时间 + off」。只会往前快进；回到真实时间时，存档里的时间一起往回移。
+// 开头故事（story/）演在上面的一层 iframe：新的存档先演，演到最后的黑屏才开庭院；进度另外一格，演完才写进存档。
 // 3. 其他按钮：改好测试存档，叫游戏（godot/yard_test.gd 的 catYard）当场更新画面。只有「重来」会重新打开。
 (() => {
-  const REAL = 'kittycatty_save', MINE = 'kittycatty_test', CLOCK = 'kittycatty_test_clock';
+  const REAL = 'kittycatty_save', MINE = 'kittycatty_test', CLOCK = 'kittycatty_test_clock', STORY = 'kittycatty_test_story', BEFORE = 'kittycatty_test_before';
   window.catTest = true;                              // 游戏看到这个才接上面板
   const P = Storage.prototype, get = P.getItem, set = P.setItem, del = P.removeItem;
   const name = k => String(k).startsWith(REAL) ? MINE + String(k).slice(REAL.length) : k;
@@ -29,6 +30,69 @@
   const sec = () => Math.floor(Date.now() / 1000);
   const load = () => { try { return JSON.parse(read(MINE)); } catch (e) { return null; } };
   const day = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+
+  // ---- 开头故事 ----
+  const drop = k => { try { del.call(localStorage, k); } catch (e) {} };
+  const hasCat = () => { const d = load(); return !!(d && d.cats && Object.keys(d.cats).length); };
+  const tale = () => { try { const s = JSON.parse(read(STORY)); return s && s.on ? s : null; } catch (e) { return null; } };
+  const saveTale = s => { try { set.call(localStorage, STORY, JSON.stringify({ on: 1, ...s })); } catch (e) {} };   // 存不了也照演，只是关掉要重来
+  let frame = null, begin = null, scene = 0, warmed = false;
+  // 演完故事（或跳过）的新存档：送 100、买洗澡盆 50；木箱在故事里搬到的地方。原本有的进度先收起来，不会不见
+  function newSave(cat) {
+    if (hasCat()) write(BEFORE, read(MINE));
+    write(MINE, JSON.stringify({ coins: 50, own: { box: 0, litter: 0, bath: 1 }, story: { name: cat }, yard: { moved: { 'chest#1': [1602, 446] } } }));
+    drop(STORY);
+  }
+  // 手指点故事的时候，顺便让庭院的声音也算「点过了」，进庭院不用再点一次才有歌
+  function wake() {
+    const A = window.AudioContext || window.webkitAudioContext;
+    try { if (!window.catAC && A) window.catAC = new A(); if (window.catAC && catAC.state !== 'running') catAC.resume().catch(() => {}); } catch (e) {}
+  }
+  // 刘海、底下那条、主画面打开时系统弄糊的那一段
+  function edges() {
+    const e = document.createElement('div');
+    e.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)';
+    document.body.append(e);
+    const c = getComputedStyle(e), m = [parseFloat(c.paddingTop) || 0, parseFloat(c.paddingBottom) || 0];
+    e.remove();
+    return [m[0] + (navigator.standalone ? 40 : 0) + 6, m[1]];
+  }
+  window.catStory = {
+    load: () => tale() || {}, touch: wake, edges,
+    save: s => { saveTale(s || { at: 0 }); scene = s ? s.at : 0;
+      if (scene >= 14 && !warmed) { warmed = true; for (const u of ['../index.wasm', '../yard-test/index.pck']) ask(u).then(r => r.arrayBuffer()).catch(() => {}); } },   // 快演完了，先下载庭院
+    end: cat => { newSave(cat); start(true); },
+  };
+  // 开庭院。cover = 故事最后的黑屏先盖着，庭院画好了才淡出
+  function start(cover) {
+    const f = begin, old = frame; begin = frame = null;
+    if (!f) return;
+    if (!cover && old) old.remove();
+    f();
+    if (!cover) return;
+    let n = 0;
+    const t = setInterval(() => {
+      const bad = document.getElementById('status-notice');
+      if (window.catYard ? ++n < 5 : !(bad && getComputedStyle(bad).display === 'block' && bad.textContent)) return;
+      clearInterval(t);
+      old.style.pointerEvents = 'none'; old.style.transition = 'opacity 1.3s'; old.style.opacity = 0;
+      setTimeout(() => old.remove(), 1500);
+    }, 200);
+  }
+  window.catBoot = f => {
+    begin = f;
+    if (!tale() && hasCat()) return start(false);
+    if (navigator.standalone) { document.documentElement.style.setProperty('--blur', '40px'); document.documentElement.style.minHeight = document.body.style.minHeight = '100vh'; }
+    frame = document.createElement('iframe');
+    frame.src = '../yard-test/story/index.html'; frame.title = '开头故事'; frame.allow = 'autoplay';
+    frame.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:' + (navigator.standalone ? '100vh' : '100%') + ';border:0;z-index:8;background:#fffaf0';
+    document.body.append(frame);
+  };
+  // 在庭院里按：先存好庭院，再重新打开到故事
+  function toStory(s) {
+    if (window.catYard) { catYard('save'); if (window.catBusy) return note('先退出铲屎再按'); }
+    saveTale(s); shut = true; location.reload();
+  }
 
   // 下一次到 h 点（带小数）：不重新打开，看得到音乐和作息当场换
   function forward(h) {
@@ -74,6 +138,14 @@
     note('它去躲了，收起面板去找它，点到就算找到');
   };
   const DO = {
+    story: () => { const w = frame && frame.contentWindow; if (w && w.catAgain) w.catAgain(); else toStory({ at: 0 }); },
+    ten: () => { const w = frame && frame.contentWindow; if (w && w.catJump) w.catJump(9); else toStory({ at: 13, think: 9 }); },
+    play: () => { if (!begin) return note('已经在庭院里了');
+      if (hasCat()) drop(STORY); else newSave((tale() || {}).name || '奶油');
+      wake(); start(false); },
+    back: () => { const s = read(BEFORE); if (!s) return note('没有收起来的进度');
+      if (window.catYard) { catYard('save'); if (window.catBusy) return note('先退出铲屎再按'); }
+      const now = hasCat() ? read(MINE) : ''; write(MINE, s); if (now) write(BEFORE, now); else drop(BEFORE); drop(STORY); shut = true; location.reload(); },
     hideTree: () => hide('tree'), hideBush: () => hide('bush'),
     m: () => forward(8), a: () => forward(14), e: () => forward(18), n: () => forward(21), z: () => forward(2.5), real,
     moon: () => { if (!window.catYard) return note('等庭院打开了再按'); catYard('moon'); const h = new Date().getHours(); note(h >= 20 || h < 6 ? '换好了，看围栏上面和池塘' : '换好了，先按「晚上 9 点」才看得到'); },
@@ -88,13 +160,14 @@
     coins: () => edit(d => { d.coins += 500; }),
     skip: () => note(window.catMusic && catMusic.skip() ? '跳到最后 8 秒：等一下会淡出，只剩环境声 20 到 40 秒（半夜 40 到 60 秒）' : '现在没有歌可以跳'),
     fresh: () => { if (!sure) { sure = true; note('再按一次就清掉（正式的不会动）'); return; }
-      shut = true; for (const k of [MINE, MINE + '_bak', MINE + '_bad', CLOCK]) try { del.call(localStorage, k); } catch (e) {} location.reload(); },
+      shut = true; for (const k of [MINE, MINE + '_bak', MINE + '_bad', CLOCK, STORY, BEFORE]) try { del.call(localStorage, k); } catch (e) {} location.reload(); },
   };
   for (const lv of [1, 5, 7, 10, 14, 17, 20, 50]) DO['lv' + lv] = () => edit(d => { d.grow.lv = lv; d.grow.xp = 0; if (lv === 1) d.own.box = d.own.litter = 0; });
   let sure = false;
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
   const TABS = {
+    '故事': [['story', '从故事开始'], ['ten', '第十天'], ['play', '直接开始玩'], ['back', '换回之前的进度']],
     '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间']],
     '猫': [['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
@@ -115,6 +188,7 @@
       now ? '♪ ' + names[now] : catMusic.bad ? '♪ 这个时段那首' : s.includes('rest') ? '歌播完了，只剩环境声' : '音乐下载中';
     if (realNow() < noteTill) { line.textContent = said; return; }
     sure = false;
+    if (frame) { line.textContent = '开头故事　第 ' + (scene + 1) + ' 幕，共 19 幕'; return; }
     line.textContent = (off ? '假装现在 ' : '真实时间 ') + part + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '　' + song;
   }
   function build() {
@@ -151,7 +225,7 @@
         b.onclick = () => { DO[id](); if (!shut) status(); }; r.append(b); }
       box.append(r);
     }
-    turn('时间');
+    turn('故事');
     const show = on => root.classList.toggle('on', on);
     open.onclick = () => show(true); close.onclick = () => show(false);
     root.append(open, box); document.body.append(root);

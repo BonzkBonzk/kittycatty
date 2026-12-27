@@ -167,7 +167,7 @@ func _open_save() -> void:
 		GameSave.fake_now = OS.get_environment("YARD_NOW").to_int()
 	GameSave.load_all()
 	if GameSave.d.cats.is_empty():
-		GameSave.d.cats = {"c1": {"name": "奶油", "body": "mid", "love": CatCare.START_LOVE}}
+		GameSave.d.cats = {"c1": {"name": _story_name(), "body": "mid", "love": CatCare.START_LOVE}}
 		GameSave.d.poop.last = GameSave.now()
 	if int(YardGrow._open().get("bowl", 0)) <= 0:         # new, or a save from before there was a bowl: it starts empty
 		YardGrow._open().bowl = GameSave.now() - (GrowTable.BOWL_HOURS + 1) * 3600
@@ -178,6 +178,12 @@ func _open_save() -> void:
 		if q.cat == "":
 			q.cat = food.id
 	_saved = GameSave.save()
+
+## 开头故事里取的名字。故事那一页演完写 GameSave.d.story = {name}，还没演过就用预设的
+func _story_name() -> String:
+	var s: Variant = GameSave.d.get("story")
+	var n := str(s.get("name", "")).strip_edges() if s is Dictionary else ""
+	return n.left(6) if n != "" else "奶油"
 
 var _saved := true
 
