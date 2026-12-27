@@ -59,3 +59,4 @@
 | 大树新样子（绿树，茂密的叶子） | 「好，暂定」12-27（静态图） | `art/yard/tree5–17`、`tools/yard/leaf_tree.py` | 还没放上网页（先放测试版） |
 | 大树四种皮肤：樱花、枫叶、橘子、圣诞 | 「好，暂定」12-27（静态图） | `art/items/tree<等级>_<皮肤>`、`tools/yard/tree_skins.py` | 还没接 |
 | 玩家的手：毛衣袖的手（抱猫、洗澡、闻手同一双）；手套皮肤以后做 | 三种静态图里选「1 毛衣袖的手」12-27；放进动作后我还没看 | `art/hand/`、`tools/art/hand.py`、`cat_props.gd` 的 `_paint_hand` | play/curve/；故事、庭院共用 |
+| 手套皮肤：条纹、猫掌、草莓、星星 | 没有认可（12-28 画好，等我看） | `art/glove/`、`tools/art/glove.py` | 还没接；有 `.gdignore`，接的时候拿掉 |

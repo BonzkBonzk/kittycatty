@@ -2,7 +2,11 @@
 # 出 godot/art/glove/<名字>/ 的 hand、thumb、back，大小、位置、轮廓跟 godot/art/hand/ 一样，直接换得上。
 # 轮廓线、透明度、毛衣袖都用原来那只手的，只有线里面的颜色换成新图，所以换皮肤手不会变形、不会跳。
 # fur=230,220,214：手套的底色换成这个颜色，粉红的肉垫不变（原来画的是米黄色，缩小后像没戴手套的手）
-# plain：手背要把掌心的花（肉垫）盖成素色；不写就跟手心一样
+# mirror：用图里的右手（翻过来），一张图可以画两款，左手一款、右手一款
+# light=0.35,255,216,210：整只往这个颜色调浅；leaf=168,190,132：手腕那圈叶子换成这个颜色
+# plain：手背要把掌心的花（肉垫）盖成素色；
+# crease：手背把掌心的折线抹掉（花纹淡、线明显的才要）；都不写手背就跟手心一样
+# seed：草莓的小籽描清楚，缩到手机大小还看得到
 import sys,os
 import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
@@ -11,8 +15,32 @@ name,src=sys.argv[1:3]; plain='plain' in sys.argv[3:]
 B='godot/art/hand/'; O=f'godot/art/glove/{name}/'; os.makedirs(O,exist_ok=True)
 rd=lambda p:np.asarray(Image.open(p).convert('RGBA')).astype(np.float32)
 hand,thumb=rd(B+'hand.png'),rd(B+'thumb.png'); H,W=hand.shape[:2]
-new=Image.open(src).convert('RGB').resize((2048,2048),Image.LANCZOS).crop((120,310,1060,2040)).resize((W,H),Image.BOX)
+new=Image.open(src).convert('RGB').resize((2048,2048),Image.LANCZOS)
+if 'mirror' in sys.argv:          # 翻过来，左右移到跟原来的左手对齐
+    from PIL import ImageOps
+    big=np.asarray(ImageOps.mirror(new).resize((512,512),Image.BOX)).astype(int); sil=big[...,0]-big[...,2]>-8
+    al=np.zeros((512,512),bool); t=np.asarray(Image.open(B+'hand.png').resize((235,432),Image.BOX))[...,3]>128; al[78:78+432,30:265]=t
+    sh=max(range(-20,21),key=lambda k:(np.roll(sil,k,1)[150:300,:215]==al[150:300,:215]).sum()); print('左右移',sh*4)
+    m2=Image.new('RGB',(2048,2048)); m2.paste(ImageOps.mirror(new),(sh*4,0)); new=m2
+new=new.crop((120,310,1060,2040)).resize((W,H),Image.BOX)
 new=np.asarray(new).astype(np.float32)
+opt=lambda k:next(([float(v) for v in x[len(k)+1:].split(',')] for x in sys.argv if x.startswith(k+'=')),None)
+leaf,light=opt('leaf'),opt('light')
+if 'seed' in sys.argv:            # 原图的小籽里挑大颗的、隔开一点，照原位描成清楚的水滴形
+    sl=new.sum(2); hot=((sl-N.median_filter(sl,15))>30)&(new[...,0]-new[...,1]>40)&(N.distance_transform_edt(hand[...,3]>128)>13)
+    lab,n=N.label(hot); size=N.sum(hot,lab,range(1,n+1)); at=N.center_of_mass(hot,lab,range(1,n+1)); got=[]
+    for k in np.argsort(-size):
+        if size[k]>=3 and all((at[k][0]-y)**2+(at[k][1]-x)**2>25**2 for y,x in got): got.append(at[k])
+    S=6; m=Image.new('L',(W*S,H*S),0); d=ImageDraw.Draw(m); rng=np.random.default_rng(3)
+    for y,x in got:
+        t=rng.uniform(-.35,.45); r=rng.uniform(.9,1.1); q=[]
+        for u in np.linspace(0,2*np.pi,24): px,py=2.7*np.sin(u)*np.sin(u/2)**.8*r,-4.6*np.cos(u)*r; q.append(((x+px*np.cos(t)-py*np.sin(t))*S,(y+px*np.sin(t)+py*np.cos(t))*S))
+        d.polygon(q,fill=255)
+    m=np.asarray(m.resize((W,H),Image.LANCZOS)).astype(np.float32)/255
+    new=new+(np.array([255,240,205])-new)*(m*.95)[...,None]
+lw=np.clip((new[...,1]-new[...,0]+34)/16,0,1)*np.clip((225-new[...,0])/20,0,1); lw=N.gaussian_filter(lw,.7)[...,None] if leaf else 0
+flat=new+(np.array(light[1:])-new)*light[0] if light else new
+new=flat*(1-lw)+(np.array(leaf)*(1+(new.mean(2,keepdims=True)/165-1)*1.0) if leaf else 0)*lw
 fur=next((x[4:] for x in sys.argv if x.startswith('fur=')),None)
 if fur:
     gb=N.gaussian_filter(new[...,1]-new[...,2],1); padw=np.clip((33-gb)/12,0,1)[...,None]
@@ -54,6 +82,15 @@ if plain:
     save('back',bk*(1-l)+(np.median(out[keep],0)*[.86,.83,.81])*l,a)
     # 大拇指根那块不留掌心肉垫，不然被拇指的线切成两半；指头上的小肉垫留着
     q=np.clip((ys-290)/6,0,1)[...,None]; mound=out*(1-q)+bk*q
+elif 'crease' in sys.argv:
+    m=Image.new('L',(W,H),0); d=ImageDraw.Draw(m); at=lambda q:[((x-120)/2,(y-310)/2) for x,y in q]
+    d.line(at([(600,640),(606,730),(612,790),(616,835),(645,893),(728,944),(800,1010),(850,1100),(870,1160)]),fill=255,width=34); d.line(at([(630,765),(720,745),(850,765),(1000,835)]),fill=255,width=20)
+    b=np.asarray(m)>0; lum=out.sum(2); mid=N.median_filter(lum,41)
+    dark=np.clip(N.gaussian_filter((b&core&(lum<mid-9)).astype(np.float32),1.2)*2.2,0,1)
+    keep=core&(dark<.05)&(np.abs(lum-mid)<45); g=lambda x:N.gaussian_filter(x.astype(np.float32),9)
+    f=np.dstack([g(out[...,i]*keep)/(g(keep)+1e-4) for i in range(3)])
+    f=f+np.random.default_rng(1).normal(0,3,(H,W,1))
+    save('back',out*(1-dark[...,None])+f*dark[...,None],a); mound=out
 else:
     save('back',out,a)          # 布手套手心手背一样花，掌心的线在花纹里几乎看不见
     mound=out
