@@ -53,7 +53,7 @@ const LATE_COINS := 2                                           # 要比每天�
 const JOBS: Array[Dictionary] = [
 	{"id": "hidden_poop", "name": "找到藏起来的便便", "job": true, "late": true, "cat": "无", "ready": false},
 	{"id": "leaves", "name": "扫一扫落叶", "job": true, "late": true, "cat": "无", "ready": false},
-	{"id": "towel", "name": "把吹掉的毛巾挂回去", "job": true, "late": true, "cat": "无", "ready": false},
+	{"id": "fence", "name": "把歪掉的栅栏扶正", "job": true, "late": true, "cat": "无", "ready": false},
 	{"id": "lost_yarn", "name": "找回猫弄丢的毛线球", "job": true, "late": false, "cat": "无", "ready": false},
 	{"id": "twigs", "name": "捡一捡小树枝", "job": true, "late": false, "cat": "无", "ready": false},
 	{"id": "pond", "name": "把池塘边擦干净", "job": true, "late": false, "cat": "无", "ready": false},
