@@ -255,4 +255,4 @@
 
 ## 剪指甲小游戏（2026-12-28，草稿，等我看）
 - 举起来的爪子 + 毛衣袖的手：Canva MAHe9PNgcuw（参考图 = 毛衣袖的手 MAHe6YiSoe8 + 小猫坐姿 MAHevA_rMvQ），设计 DAHepiE2Dys 第 13 页。Drive「KittyCatty 素材」：nail_paw_v1.png 1kuOWN-sKHRrU6RUMgStNY7IVc046MPU0。
-- 指甲、指甲剪是程式画的，小猫是现有的骨架和脸。草稿图和拼图脚本：nail_game_draft_2026-12-28.tgz 16PsHidRanEtPDpThO6Sg21jUXbr12rCI。
+- 指甲、指甲剪是程式画的，小猫是现有的骨架和脸。草稿图和拼图脚本：nail_game_draft_v2_2026-12-28.tgz 1cSR04cswbU8iDfvv5oWhCMzagc6QAGt0。
