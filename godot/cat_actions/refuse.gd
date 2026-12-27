@@ -118,7 +118,7 @@ func apply(o: Dictionary, _time: float, d: float) -> void:
 	if mood == "swat":
 		var up := ss(0.0, 0.12, _t) * (1.0 - ss(1.03, 1.17, _t))
 		if small:
-			up = ss(0.0, 0.26, _t) * (1.0 - ss(0.96, 1.24, _t))
+			up = ss(0.0, 0.38, _t) * (1.0 - ss(0.94, 1.32, _t))
 			if d > 0.0 and _t < 0.3:
 				_aim = Vector2(maxf(finger.x - SHOULDER.x, 170.0), clampf(finger.y - SHOULDER.y, -95.0, -30.0)).normalized()
 		else:
@@ -138,8 +138,8 @@ func apply(o: Dictionary, _time: float, d: float) -> void:
 			chest += 7.0 * hit
 			if d > 0.0 and _t >= s + 0.05 and _t - d < s + 0.05:
 				hits += 1
-			if _t > s + 0.03 and _t < s + 0.30:
-				o.fx = [["swipe", _t - s - 0.03, SHOULDER + _aim * 236.0 - Vector2(742, 392) if small else Vector2.ZERO]]
+			if _t > s + 0.03 and _t < s + 0.30 and not small:          # 小猫的脚就在脸旁边，那两条线会像多长了胡须
+				o.fx = [["swipe", _t - s - 0.03]]
 		if small:
 			var cock := SHOULDER + _aim.rotated(-0.42) * 128.0 + Vector2(16.0, 14.0)
 			var at := PAW.lerp(cock, up) + Vector2(34.0 * sin(PI * up), 0.0)

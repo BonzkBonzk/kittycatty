@@ -658,6 +658,13 @@ func _raised(id: String) -> void:
 	if k > 0.1:
 		var near := lerpf(0.16, 0.03, smoothstep(0.5, 1.0, k))       # stretched out, both its sides show almost down to the shoulder
 		_strip(p, art.FN, art.FN_U, art.FN_IN, near, near, minf(1.0, 2.6 * k - 0.26))
+		if mine.size < 0.8 and not arms.has("FN"):          # 单举一只：上面那边的线也要往肩膀走一段，才不会跟胸口糊在一起
+			var wrist: Vector2 = p[1] if p[1].y < p[10].y else p[10]
+			var out := wrist - (root + dir * (wrist - root).dot(dir))
+			var line := PackedVector2Array()
+			for i in 5:
+				line.append(root + dir * (wrist - root).dot(dir) * (1.04 - 0.14 * i) + out * (1.0 + 0.05 * i))
+			_strip(line, art.BELLY, [0.35, 0.39, 0.43, 0.47, 0.51] as Array[float], 14.0, 0.12, 0.85, 0.85 * smoothstep(0.3, 0.8, k))
 
 ## sitting with the far front paw pulled back behind the near one (eat.gd): the leg that closed the chest is gone, so the chest closes itself: round (mine.eat.round, see _lines), with the furry line of a belly, down to the near leg
 func _under_chest(edge: PackedVector2Array, up: PackedVector2Array, far: PackedVector2Array, near: PackedVector2Array) -> void:

@@ -46,15 +46,17 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	var low := pow(clampf(t / LOW, 0.0, 1.0), 2.2)
 	if up >= 0.0:
 		low = pow(1.0 - clampf(up / RISE, 0.0, 1.0), 2.5)
-		o.face.joy = 1.0 - ss(0.04, 0.10, up)
 		o.sleepy = 1.0 - ss(0.4, 1.0, up)
 	else:                                  # 先低头看一眼要趴的地方
 		o.look = Vector2(4, 16) * ss(0.0, 0.12, t)
 		o.sleepy = ss(0.0, 0.12, t)
-	var down: float = SINK * body.get("low", 1.0)
+	o.wag = -0.55 * low                    # 尾巴先放下来，起来时才翘回去
+	if up < 0.0:
+		o.bow = 0.26 * low                 # 前脚先往前伸、胸口先低下去，再整只趴下
+	var down: float = SINK * body.get("low", 1.0) * (1.0 if up < 0.0 else 2.0)          # 起来：从低低的一下撑起来
 	o.hip_y += down * low
 	o.chest_y += down * low
-	o.head_off += Vector2(-20, 1.15 * down) * low
+	o.head_off += Vector2(-20 if up < 0.0 else 8, 1.15 * down) * low
 
 ## 趴着 a 秒了、还有 b 秒就起来：脸、耳朵、尾巴、头
 func _alive(a: float, b: float, d: float) -> Dictionary:
@@ -108,12 +110,10 @@ func _alive(a: float, b: float, d: float) -> Dictionary:
 			ear = [-0.17 * (hump(0.05, 0.3, s) + hump(0.42, 0.62, s)), 0.15 * hump(0.75, 1.0, s)]
 			look = Vector2(-14, -2) * ss(0.35, 0.45, s) * (1.0 - ss(1.1, 1.2, s))
 	# ---- 刚趴下：满足地眯一下 ----
-	var glad := ss(0.12, 0.18, a) * (1.0 - ss(0.95, 1.01, a))
+	var glad := ss(0.14, 0.19, a) * (1.0 - ss(0.95, 1.01, a))
 	if leaving:
 		glad = 0.0
-	f.joy = maxf(glad, 1.0 - ss(0.0, 0.05, a) if a < 0.05 else 0.0)
-	if a > 0.07 and a < 0.13:                  # 先半闭一格，再笑起来
-		f.open = 0.45
+	f.joy = glad
 	f.blush += 0.25 * glad
 	# ---- 平常的眨眼 ----
 	_wink -= d
@@ -132,7 +132,7 @@ func _alive(a: float, b: float, d: float) -> Dictionary:
 	_at = _at.lerp(Vector2(_look.x * 0.45, _look.y * 0.35), 1.0 - exp(-d * 11.0))
 	f.at = _at
 	var pat := sin(TAU * fmod(a, 1.6) / 0.8) * float(fmod(a, 4.8) < 1.6)
-	return {"face": f, "look": _look, "ears": ear, "nod": _rot, "turn": 0.09, "side": _head.x, "lift": -_head.y, "drool": 0.0, "z": 0.0, "fx": 0.0,
+	return {"face": f, "look": _look, "ears": ear, "nod": _rot, "turn": 0.09, "side": _head.x, "lift": -_head.y, "big": 1.14, "drool": 0.0, "z": 0.0, "fx": 0.0,
 		"tail": 0.055 * pat * ss(1.0, 1.6, a) + 0.03 * sin(TAU * a / 3.3) - 0.12 * hump(0.02, 0.5, a)}
 
 var _last := ""

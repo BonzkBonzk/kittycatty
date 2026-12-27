@@ -281,7 +281,7 @@ func view() -> Vector2:
 	var sit_x: float = -385.0 + (cat.art.HEAD_SIT_AT.x - CurveArt.HEAD_SIT_AT.x) * 0.5          # the middle of the sitting cat
 	var v := Vector2(500.0 + lerpf(sit_x, -65.0 if cat.mine.tail_arc else 0.0, cat.fwd) + (45.0 + 0.5 * more) * cat.bow, 1290.0 + more + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(450, 1740) if act.pose == "belly" and not cat.mine.bed else Vector2(455, 1500), act.laid())
+		v = v.lerp(Vector2(455, 1290) if act.pose == "lie" else Vector2(450, 1740) if act.pose == "belly" and not cat.mine.bed else Vector2(455, 1500), act.laid())
 	return v
 
 ## a body that reaches further in the stretch needs more room (all the time, or the picture would shrink on the way down)

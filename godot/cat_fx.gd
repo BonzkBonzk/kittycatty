@@ -52,7 +52,7 @@ func _draw() -> void:
 			"ask": _ask(f[1], f[2])
 			"star": _star(f[1], f[2])
 			"puff": _puff(f[1], f[2])
-			"swipe": _swipe(f[1], f[2] if f.size() > 2 else Vector2.ZERO)
+			"swipe": _swipe(f[1])
 
 ## 猫朝左时整只翻过来，字不能跟着翻
 func _upright() -> Vector2:
@@ -145,7 +145,7 @@ func _puff(t: float, big: float) -> void:
 	draw_polyline(shape, Color(INK, a), 3.5, true)
 	draw_set_transform(Vector2.ZERO)
 
-func _swipe(t: float, off := Vector2.ZERO) -> void:
+func _swipe(t: float) -> void:
 	var k := t / 0.27
 	if k < 0.0 or k > 1.0:
 		return
@@ -153,7 +153,7 @@ func _swipe(t: float, off := Vector2.ZERO) -> void:
 		var p := PackedVector2Array()
 		for i in 13:
 			var u := lerpf(0.35, 1.0, smoothstep(0.0, 0.3, k)) * i / 12.0
-			p.append(q[0].lerp(q[1], u).lerp(q[1].lerp(q[2], u), u) + off)
+			p.append(q[0].lerp(q[1], u).lerp(q[1].lerp(q[2], u), u))
 		_pencil(p, Color(INK, 1.0 - smoothstep(0.55, 1.0, k)), 7.5)
 
 ## 圆圆的「？」，跟 Z 同一支彩铅，粗一点、深一点；跟着头动

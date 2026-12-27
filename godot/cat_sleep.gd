@@ -106,6 +106,7 @@ func show_list(list: Array) -> void:
 		if p.has("face"):                     # 醒着：表情、耳朵、尾巴都听动作的
 			face.show_face(p.face, p.look)
 			head.position.x += p.get("side", 0.0) / n.scale.x
+			head.scale = Vector2.ONE * p.get("big", 1.0)          # 趴着的图头画得比站着小一点，放大到换图时看不出
 			for q in [["Base/Head/EarL", p.ears[0]], ["Base/Head/EarR", p.ears[1]], ["Base/Tail", p.tail]]:
 				n.get_node("Skeleton/" + q[0]).rotation += side * q[1]
 			continue

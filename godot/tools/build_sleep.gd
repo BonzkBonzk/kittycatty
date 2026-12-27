@@ -324,7 +324,7 @@ const POSES := [
 	{
 		"name": "soft_lie_kitten", "tex": "res://art/curve_kitten/lie.png", "rise": 8.0,
 		"back_y": 235.0, "body_x": [-INF, INF],
-		"head_c": Vector2(742, 240), "head_r": 212.0, "head_back_band": 70.0, "head_floor": 455.0, "neck": Vector2(590, 425),
+		"head_c": Vector2(742, 240), "head_r": 250.0, "head_back_band": 70.0, "head_floor": 455.0, "neck": Vector2(590, 425),
 		"face": Vector2(740, 292), "face_rot": 0.0, "face_scale": 0.726, "face_script": "res://awake_face.gd",
 		"parts": [
 			{"name": "EarL", "parent": "Head", "base": Vector2(616, 100), "tip": Vector2(582, 16),
