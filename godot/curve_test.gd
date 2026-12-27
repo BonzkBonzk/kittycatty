@@ -215,7 +215,7 @@ func _fit() -> void:
 
 ## 被摸头：手指在哪，猫就跟着反应（PetAction）
 func _pet(e: InputEvent) -> void:
-	var a: PetAction = player.act
+	var a := player.act                     # PetAction 或 RefuseAction，手指的资料一样
 	if e is InputEventMouseButton:
 		a.down = e.pressed
 		a.seen = e.pressed or not DisplayServer.is_touchscreen_available()
@@ -230,7 +230,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e is InputEventMouseButton:
 			finger = Vector2.INF
 		return
-	if player.act is PetAction:
+	if player.act is PetAction or player.act is RefuseAction:
 		_pet(e)
 		return
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
@@ -266,8 +266,23 @@ func _seen() -> Dictionary:
 		r.head_at = [h.x, h.y, r.head_at[2] + turn]
 	return r
 
+## 录「不给摸」用的手：[几秒, 离头中间多远, 有没有按着]。碰四次，猫一次比一次认真
+const POKES := [[0.0, Vector2(360, -330), 0], [0.6, Vector2(360, -330), 0], [1.2, Vector2(20, -130), 1], [1.9, Vector2(30, -115), 1], [2.2, Vector2(190, -190), 0], [3.0, Vector2(190, -190), 0],
+	[3.3, Vector2(20, -125), 1], [3.8, Vector2(20, -115), 1], [4.1, Vector2(230, -150), 0], [5.0, Vector2(230, -150), 0], [5.4, Vector2(30, -120), 1], [5.8, Vector2(30, -115), 1], [6.1, Vector2(230, -120), 0], [7.0, Vector2(230, -90), 0],
+	[7.4, Vector2(130, -30), 1], [7.7, Vector2(170, 20), 1], [8.3, Vector2(260, 40), 0], [9.3, Vector2(360, -200), 0], [60.0, Vector2(360, -200), 0]]
+func _poking() -> void:
+	var a: RefuseAction = player.act
+	a.seen = t > 0.4 and t < 9.2
+	for i in POKES.size() - 1:
+		if t >= POKES[i][0] and t < POKES[i + 1][0]:
+			var u := smoothstep(POKES[i][0], POKES[i + 1][0], t)
+			a.finger = cat.mine.get("head", RefuseAction.HEAD) + POKES[i][1].lerp(POKES[i + 1][1], u)
+			a.down = POKES[i][2] == 1 or (POKES[i + 1][2] == 1 and u > 0.7)
+
 func _step(d: float) -> void:
 	t += d
+	if player.act is RefuseAction and OS.get_environment("CAT_LOCK") == "1":
+		_poking()
 	var room: Variant = player.act.get("room")
 	bowl = 1.0 if player.now.begins_with("eat") or player.now == "drink" else room if room != null else move_toward(bowl, 0.0, d * (3.0 if last.begins_with("eat") or last == "drink" else 1.2) * float(not player.eat.visible))
 	if t >= stop_at:

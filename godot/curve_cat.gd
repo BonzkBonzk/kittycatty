@@ -645,7 +645,8 @@ func _raised(id: String) -> void:
 			_pen.draw_polygon(Transform2D(0.0, Vector2(0.0, 4.0) * (i + 1)) * c, dark)
 	var cols := PackedColorArray()
 	for q in c:
-		cols.append(Color(tone, smoothstep(8.0, 52.0, (q - root).dot(dir))))
+		var far := (q - root).dot(dir)
+		cols.append(Color(fill.lerp(tone, smoothstep(45.0, 125.0, far)), smoothstep(8.0, 52.0, far)))          # 靠胸口那头跟身体同色，没有一块深的接缝
 	if Geometry2D.triangulate_polygon(c).is_empty():
 		_ladder(c, cols)
 	else:

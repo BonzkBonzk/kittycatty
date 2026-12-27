@@ -4,6 +4,7 @@ extends CatAction
 ##   缩开 → 小声哈气 → 大声哈气 → 拍手 → 哼，转开头 → 气消
 ## 每多碰一次、或者一直摸着不放，就进一级；手拿开一会儿就消气。
 ##   输入：finger、seen、down（同 PetAction）   输出：hits = 拍了几下（游戏用来把手弹开、震动）
+## 中猫举起来的脚是一张图（swat、arm）；小猫用它坐着的那只前脚现场弯起来（arms，跟逗猫棒同一套），朝着手拍。
 ## 要奶凶，不能真凶：眼睛圆、嘴小、头只是稍微往前顶一下。身体轮廓不变（o.hold）。
 
 const HEAD := Vector2(430, 215)
@@ -28,6 +29,9 @@ const LEAST := {"calm": 0.0, "duck": 0.8, "hiss1": 1.15, "hiss2": 1.3, "swat": 1
 const STRIKES: Array[float] = [0.42, 0.68]                                      # 拍两下
 const LOW := 0.60                                                               # 脚换成手臂那一刻的角度
 
+const PAW := Vector2(546, 669)                                                  # 小猫的前脚：平常放哪、肩膀在哪
+const SHOULDER := Vector2(550, 540)
+
 var finger := Vector2(900, -200)
 var seen := false
 var down := false
@@ -49,6 +53,7 @@ var _puffy := 0.0
 var _at := Vector2.ZERO
 var _look := Vector2.ZERO
 var _f := {}
+var _aim := Vector2(0.8, -0.6)        # 往哪边拍
 
 func _init() -> void:
 	from = "sit"
@@ -71,7 +76,7 @@ func _to(m: String) -> void:
 	_held = 0.0
 
 func _mood(d: float) -> void:
-	var touch := seen and down and finger.distance_to(HEAD) < TOUCH
+	var touch: bool = seen and down and finger.distance_to(body.get("head", HEAD)) < TOUCH * body.get("size", 1.0)
 	_t += d
 	_free = 0.0 if touch else _free + d
 	_held = _held + d if touch else 0.0
@@ -92,7 +97,9 @@ func apply(o: Dictionary, _time: float, d: float) -> void:
 	if d > 0.0:
 		_mood(d)
 	var p: Array = POSE[mood]
-	var side := Vector2(clampf((finger.x - HEAD.x) / 200.0, -1.0, 1.0), clampf((finger.y - HEAD.y) / 200.0, -1.0, 1.0)) if seen else Vector2.ZERO
+	var small: bool = body.get("size", 1.0) < 0.8                    # 小猫
+	var mid: Vector2 = body.get("head", HEAD)
+	var side := Vector2(clampf((finger.x - mid.x) / 200.0, -1.0, 1.0), clampf((finger.y - mid.y) / 200.0, -1.0, 1.0)) if seen else Vector2.ZERO
 	var goal: Vector2 = p[0]
 	var turn: float = p[1]
 	var look := Vector2(side.x * 24.0, side.y * 12.0)
@@ -110,23 +117,35 @@ func apply(o: Dictionary, _time: float, d: float) -> void:
 	# ---- 拍手：脚先离地，手臂抬起来，拍两下，放回去 ----
 	if mood == "swat":
 		var up := ss(0.0, 0.12, _t) * (1.0 - ss(1.03, 1.17, _t))
-		o.paws.FF.off += Vector2(120, -135) * up
-		o.paws.FF.turn = -0.5 * up
-		o.swat = 1.0 if _t > 0.11 and _t < 1.02 else 0.0
+		if small:
+			up = ss(0.0, 0.26, _t) * (1.0 - ss(0.96, 1.24, _t))
+			if d > 0.0 and _t < 0.3:
+				_aim = Vector2(maxf(finger.x - SHOULDER.x, 170.0), clampf(finger.y - SHOULDER.y, -95.0, -30.0)).normalized()
+		else:
+			o.paws.FF.off += Vector2(120, -135) * up
+			o.paws.FF.turn = -0.5 * up
+			o.swat = 1.0 if _t > 0.11 and _t < 1.02 else 0.0
+		var push := 0.0
 		var chest := -4.0 * up
 		var a := lerpf(LOW, -0.12, ss(0.09, 0.28, _t))
 		for s in STRIKES:
 			var last: bool = s == STRIKES[-1]       # 拍完最后一下直接放下，手举着不动会像打招呼
 			a += -0.16 * hump(s - 0.12, s + 0.01, _t) + 0.68 * ss(s, s + 0.06, _t) - (0.0 if last else 0.68 * ss(s + 0.10, s + 0.20, _t))
 			var hit := hump(s - 0.03, s + 0.24, _t)
+			push = maxf(push, ss(s - 0.01, s + 0.05, _t) * (1.0 - ss(s + 0.09, s + 0.20, _t)))
 			goal += Vector2(26, 14) * hit - Vector2(8, 5) * hump(s - 0.16, s, _t)
 			turn += 0.07 * hit
 			chest += 7.0 * hit
 			if d > 0.0 and _t >= s + 0.05 and _t - d < s + 0.05:
 				hits += 1
 			if _t > s + 0.03 and _t < s + 0.30:
-				o.fx = [["swipe", _t - s - 0.03]]
-		o.arm = lerpf(a, LOW, ss(0.88, 1.03, _t))
+				o.fx = [["swipe", _t - s - 0.03, SHOULDER + _aim * 236.0 - Vector2(742, 392) if small else Vector2.ZERO]]
+		if small:
+			var cock := SHOULDER + _aim.rotated(-0.42) * 128.0 + Vector2(16.0, 14.0)
+			var at := PAW.lerp(cock, up) + Vector2(34.0 * sin(PI * up), 0.0)
+			o.arms = {"FF": {"k": smoothstep(0.0, 0.75, up), "at": at.lerp(SHOULDER + _aim.rotated(0.10) * 232.0, push * up), "bend": 10.0 * up}}
+		else:
+			o.arm = lerpf(a, LOW, ss(0.88, 1.03, _t))
 		o.chest_y = chest
 	# ---- 哼：闭着眼转开，再偷偷看你一眼 ----
 	var sulk := 0.0
@@ -144,6 +163,9 @@ func apply(o: Dictionary, _time: float, d: float) -> void:
 	var k := 1.0 - exp(-d * 13.0)
 	for q in _f:
 		_f[q] = lerpf(_f[q], FACES[mood][q], k)
+	if mood == "swat" and small:             # 小猫脸小，拍的时候眼睛睁大一点、逞强一点才看得出认真
+		_f.open = lerpf(_f.open, 1.15, k)
+		_f.brave = lerpf(_f.brave, 0.9, k)
 	_at = _at.lerp(p[4], k)
 	_look = _look.lerp(look if mood != "calm" else look * 0.6, 1.0 - exp(-d * 16.0))
 	_wag = lerpf(_wag, p[2], 1.0 - exp(-d * 7.0))
