@@ -4,6 +4,7 @@
 # fur=230,220,214：手套的底色换成这个颜色，粉红的肉垫不变（原来画的是米黄色，缩小后像没戴手套的手）
 # mirror：用图里的右手（翻过来），一张图可以画两款，左手一款、右手一款
 # light=0.35,255,216,210：整只往这个颜色调浅；leaf=168,190,132：手腕那圈叶子换成这个颜色
+# deco=1140：手腕有立体装饰（毛边、叶子、吊饰）的，原图这个高度以下连袖子都用新图，轮廓也用新图的
 # plain：手背要把掌心的花（肉垫）盖成素色；
 # crease：手背把掌心的折线抹掉（花纹淡、线明显的才要）；都不写手背就跟手心一样
 # seed：草莓的小籽描清楚，缩到手机大小还看得到
@@ -22,6 +23,7 @@ if 'mirror' in sys.argv:          # 翻过来，左右移到跟原来的左手�
     al=np.zeros((512,512),bool); t=np.asarray(Image.open(B+'hand.png').resize((235,432),Image.BOX))[...,3]>128; al[78:78+432,30:265]=t
     sh=max(range(-20,21),key=lambda k:(np.roll(sil,k,1)[150:300,:215]==al[150:300,:215]).sum()); print('左右移',sh*4)
     m2=Image.new('RGB',(2048,2048)); m2.paste(ImageOps.mirror(new),(sh*4,0)); new=m2
+full=np.asarray(new).astype(np.float32)
 new=new.crop((120,310,1060,2040)).resize((W,H),Image.BOX)
 new=np.asarray(new).astype(np.float32)
 opt=lambda k:next(([float(v) for v in x[len(k)+1:].split(',')] for x in sys.argv if x.startswith(k+'=')),None)
@@ -39,7 +41,7 @@ if 'seed' in sys.argv:            # 原图的小籽里挑大颗的、隔开一�
     m=np.asarray(m.resize((W,H),Image.LANCZOS)).astype(np.float32)/255
     new=new+(np.array([255,240,205])-new)*(m*.95)[...,None]
 lw=np.clip((new[...,1]-new[...,0]+34)/16,0,1)*np.clip((225-new[...,0])/20,0,1); lw=N.gaussian_filter(lw,.7)[...,None] if leaf else 0
-flat=new+(np.array(light[1:])-new)*light[0] if light else new
+new0=new.copy(); flat=new+(np.array(light[1:])-new)*light[0] if light else new
 new=flat*(1-lw)+(np.array(leaf)*(1+(new.mean(2,keepdims=True)/165-1)*1.0) if leaf else 0)*lw
 fur=next((x[4:] for x in sys.argv if x.startswith('fur=')),None)
 if fur:
@@ -61,6 +63,21 @@ glove=paint*(1-w[...,None])+hand[...,:3]*w[...,None]
 top=np.interp(xs,[(v-120)/2 for v in (560,600,760,915,960)],[(v-310)/2 for v in (1240,1252,1310,1372,1380)])
 s=np.clip((ys-top-4)/14,0,1)[...,None]
 out=glove*(1-s)+hand[...,:3]*s
+deco=next((int(x[5:]) for x in sys.argv if x.startswith('deco=')),None)
+if deco:                           # 去蓝底（跟 hand.py 一样），只留左手这边
+    bg=np.median(full[:200,300:1700].reshape(-1,3),0); far=np.abs(full-bg).sum(2); br=full[...,0]-full[...,2]
+    lab,n=N.label((far<46)&(br<bg[0]-bg[2]+18)); sz=N.sum(np.ones_like(lab),lab,range(n+1)); outw=(sz>300)&(np.arange(n+1)>0); solid=~outw[lab]
+    solid[:,1024:]=False; solid[:1195,1006:]=False        # 右边是另一只手，不要带到它的线
+    lab,n=N.label(solid[1100:]); sz=N.sum(np.ones_like(lab),lab,range(n+1)); sz[0]=0; solid[1100:]=lab==sz.argmax()
+    ix=N.distance_transform_edt(~N.binary_erosion(solid,iterations=3),return_distances=False,return_indices=True)
+    al=np.clip(N.gaussian_filter(N.binary_erosion(solid,iterations=1).astype(np.float32),1.2),0,1)
+    q=np.dstack([full[ix[0],ix[1]]*al[...,None],al*255])[310:2040,120:1060]; q=q.reshape(H,2,W,2,4).mean((1,3)); dc=q[...,:3]*255/np.maximum(q[...,3:],1)
+    y0=(deco-310)/2; t=np.clip((ys-y0-np.clip((xs-290)/50,0,1)*28)/6,0,1); T=t[...,None]
+    if light:                      # 手套露在装饰上面那一小截，也要调浅，不然会有一条色差
+        r0=int(y0)-4; c=np.median(new0[r0:r0+4,280:400],axis=(0,1)); near=np.abs(dc-c).sum(2)<130; near[:r0]=False
+        lab,n=N.label(near); hit=np.unique(lab[r0:r0+3,250:430]); g=np.isin(lab,hit[hit>0]); g=N.binary_closing(g,iterations=4)
+        g=N.gaussian_filter(g.astype(np.float32),.8)[...,None]*light[0]; dc=dc+(np.array(light[1:])-dc)*g
+    out=np.where(q[...,3:]>0,(glove*(1-T)+dc*T),glove); a=a*(1-t)+q[...,3]*t; ins=N.distance_transform_edt(np.pad(a>128,1))[1:-1,1:-1]
 save=lambda n,rgb,al:Image.fromarray(np.dstack([rgb,al]).clip(0,255).round().astype(np.uint8)).save(O+n+'.png')
 save('hand',out,a)
 
@@ -97,7 +114,7 @@ else:
 
 # 大拇指：同一张，加上原来补的那条内侧线
 TH=thumb.shape[0]; ho,hs=mound[:TH],hand[:TH]
-ta=thumb[...,3]; d=np.clip(linew(thumb[...,:3])-linew(hs[...,:3]),0,1)
+ta=np.minimum(thumb[...,3],a[:TH]) if deco else thumb[...,3]; d=np.clip(linew(thumb[...,:3])-linew(hs[...,:3]),0,1)
 ti=N.distance_transform_edt(np.pad(ta>128,((1,1),(1,1))))[1:-1,1:-1]; d=np.where(ti<14,linew(thumb[...,:3]),d)*np.clip((14-ti)/4,0,1); d[388:]*=np.clip((392-ys[388:TH])/4,0,1)
 d=np.maximum(d,np.where(ta>0,0,1))
 save('thumb',ho*(1-d[...,None])+LINE*d[...,None]*1.0,ta)
