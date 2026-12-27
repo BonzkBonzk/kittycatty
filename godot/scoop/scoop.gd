@@ -7,11 +7,19 @@ extends Node2D
 ## 用法（见 yard_demo.gd）：
 ##   layer.base = 庭院「点 → 萤幕」的转换；layer.open(spot, size, 哪里)，spot/size = 这个近景（430x932）放在庭院的哪里、多大
 ##   每一格 layer.view = 庭院镜头该用的转换（跟着它拉近，两边才对得上）；结束时发 done
-## 旁边空的地方短短点一下 = 先不铲了，回庭院：铲好的和金币都算，没铲完、没洗完的留到下次。
+##   摸猫：铲子、花洒是空的，手靠近旁边的猫就变成摸猫的小手，离开就变回来（pet，规则全部照 yard_pet.gd）
+##   手里的东西浮在手指上面，不会被手指盖住
+## 离得远的空地方短短点一下 = 先不铲了，回庭院：铲好的和金币都算，没铲完、没洗完的留到下次。
 ## 铲的时候手指全部由这一层收，庭院不会跟着滑。
 
 signal done
 
+const FLOAT := {"scoop": 74.0, "can": 58.0}        # 铲子、水落下来的地方，比手指高多少
+const CAN := Rect2(0, -140, 165, 170)              # 花洒从 tool 算占多大（壶嘴在左边的时候）
+const POUR_IN := Vector2(62, 46)                   # 离脏的地方多近才倒水；倒着的时候要离开 POUR_OUT 才停，边上不会一直开开关关
+const POUR_OUT := Vector2(80, 60)
+const PET_WAIT := 0.1                              # 手经过猫这么久才变，扫过去不算
+const PET_OUT := 110.0                             # 离开猫多远才变回铲子（猫图的像素）
 const PAIL := Vector2(356, 398)
 const MOUTH := Vector2(356, 324)
 const AREA := Rect2(86, 506, 258, 204)            # 草坪上便便的位置（u、v 0 到 1）落在这里；盆里的看 SAND
@@ -51,6 +59,14 @@ var near := false                     # 铲子已经跟上手指
 var place_ := "box"                   # 这次清哪里
 var tap_at := Vector2.INF             # 手指按下去的地方；滑开了就不算点一下
 var tap_t := 0                        # 几时按的（毫秒）
+var drag_t := 0                       # 上次拖完放手是几时（毫秒）
+var pour := 0.0                       # 花洒倾斜多少，1 = 正在倒
+var face := 1.0                       # 花洒的壶嘴：1 在左边，-1 在右边（靠右边的时候翻过来，整个才看得到）
+var _face := 1.0
+var pet: Node2D                       # YardPet；样片没有庭院，是空的
+var petting := false                  # 手现在是摸猫的手
+var pet_t := 0.0
+var tool_a := 1.0
 var trail: Array = []                 # 最近的手指位置，算甩的速度
 var inside: Array[String] = []           # 桶里有什么，越丢越满
 var pail_hit := 0.0
@@ -149,6 +165,10 @@ func open(at: Vector2, k: float, place := "") -> void:
 	set_process(true)
 	tool = Vector2(330, 980)
 	tool_in = 0.0
+	pour = 0.0
+	petting = false
+	pet_t = 0.0
+	tool_a = 1.0
 	hint = ""
 	_go("in")
 	_player.act = _watch
@@ -188,32 +208,98 @@ func _input(e: InputEvent) -> void:
 			trail = [[real, p]]
 			tap_at = p
 			tap_t = Time.get_ticks_msec()
+			if _may_pet() and pet.over(e.position):
+				_pet_on()
 			if state == "end" and since > 0.5:
 				_go("out")
 		elif down:
 			finger = p
 			trail.append([real, p])
 			down = false
-			if tap_at.distance_to(p) < 12.0 and Time.get_ticks_msec() - tap_t < 450 and _can_leave() and _beside(p):
+			var now := Time.get_ticks_msec()
+			var short := tap_at.distance_to(p) < 12.0 and now - tap_t < 450
+			if petting:
+				_pet_off()
+			elif short and now - drag_t > 700 and _can_leave() and _beside(p):          # 刚拖完又碰到一下，不算要走
 				_leave()
 			elif state == "scoop":
 				_flick()
+			if not short:
+				drag_t = now
 	elif e is InputEventMouseMotion:
 		get_viewport().set_input_as_handled()
 		if down:
 			finger = base.affine_inverse() * e.position
 			if finger.distance_to(tap_at) > 12.0:
 				tap_at = Vector2.INF
+			if petting:
+				pet.move(e.position)
 			trail.append([real, finger])
 			if trail.size() > 24:
 				trail.pop_front()
 	elif e is InputEventScreenTouch or e is InputEventScreenDrag:
 		get_viewport().set_input_as_handled()        # 庭院不要跟着滑（手指会同时变成滑鼠事件）
 
-## 旁边空的地方：不是要清的那一块、不是桶、不是猫
+## 旁边空的地方：离要清的那一块、桶、猫、手里的东西都有一段距离，手指偏一点不会不小心退出
 func _beside(p: Vector2) -> bool:
-	var work := AREA.grow(24.0) if box == 0 else Rect2(4, 520, 422, 300)
-	return not work.has_point(p) and not Rect2(PAIL + Vector2(-52, -112), Vector2(104, 124)).has_point(p) and not _cat.hit(_cat.transform.affine_inverse() * p, 40.0)
+	var work := AREA.grow(60.0) if box == 0 else Rect2(4, 520, 422, 300)
+	return not work.has_point(p) and not Rect2(PAIL + Vector2(-52, -112), Vector2(104, 124)).has_point(p) and not _cat.hit(_cat.transform.affine_inverse() * p, 40.0) and not _hold().has_point(p)
+
+## 手里的东西连下面手指的位置，外面再留一圈
+func _hold() -> Rect2:
+	var r := Rect2(tool + Vector2(-42, -36), Vector2(84, 160))
+	if state == "clean" and box == 0:
+		r = Rect2(tool + CAN.position - Vector2(0.0 if face > 0.0 else CAN.size.x, 0), CAN.size + Vector2(0, FLOAT.can))
+	return r.grow(36.0)
+
+## 画面左右看得到哪里到哪里（近景的点）。很窄的手机两边会切掉一点
+func _sides() -> Vector2:
+	var k := base.get_scale().x
+	return Vector2(maxf(0.0, -base.origin.x / k), minf(430.0, (get_viewport_rect().size.x - base.origin.x) / k))
+
+# ---------------------------------------------------------------- 摸猫
+## 手是空的才摸得到：铲子上有便便、花洒正在倒水都不行
+func _may_pet() -> bool:
+	return pet != null and state in ["scoop", "clean"] and held.is_empty() and pour < 0.1 and pet.welcome() and _player.act != _meow
+
+func _pet_on() -> void:
+	petting = true
+	near = false
+	_player.queue.clear()
+	pet.press(base * finger)
+
+func _pet_off() -> void:
+	petting = false
+	pet_t = 0.0
+	pet.release()
+	if pet.petting():
+		_player.queue.clear()
+		_player.play("sit")
+	near = false
+	if down:                                           # 还按着：铲子从手指上面冒出来
+		tool = _want()
+	else:                                              # 放开了：铲子回到旁边，不挡着猫
+		tool = _rest()
+	tool_v = Vector2.ZERO
+
+func _pet(dt: float) -> void:
+	if pet == null:
+		return
+	if petting:
+		if not down or not state in ["scoop", "turn", "clean"] or not pet.over(base * finger, PET_OUT):
+			_pet_off()
+		elif not pet.petting() and _watch.eye.length() < 0.8:       # 眼睛先看回来，才接得上摸的动作
+			pet.play_pet()
+	else:
+		pet_t = pet_t + dt if down and _may_pet() and pet.over(base * finger) else 0.0
+		if pet_t > PET_WAIT:
+			_pet_on()
+	if _player.now == "sit" and _player.queue.is_empty() and _player.act != _watch and _player.act != _meow:      # 摸完坐好，再看着铲子
+		_watch.eye = Vector2.ZERO
+		_player.act = _watch
+		_player.t = 0.0
+	pet.live(dt)
+	tool_a = move_toward(tool_a, 0.0 if petting else 1.0, dt * 9.0)
 
 ## 洗完的那一刻不能退，会漏算「清干净」
 func _can_leave() -> bool:
@@ -303,7 +389,9 @@ func _process(dt: float) -> void:
 		"turn":
 			stats.clean += dt
 			if since > 0.45:
-				tool = Vector2(330, 1010)
+				tool = Vector2(330 if box > 0 else 125, 1010)
+				face = 1.0
+				_face = 1.0
 				_go("clean")
 		"clean":
 			stats.clean += dt
@@ -323,6 +411,7 @@ func _process(dt: float) -> void:
 				set_process(false)
 				done.emit()
 				return
+	_pet(dt)
 	_move_tool(dt)
 	_move_poops(dt)
 	_move_bits(dt)
@@ -355,19 +444,32 @@ func fit() -> void:
 func _step_cat(dt: float) -> void:
 	var c := _cat.position + Vector2(400, 340) * _cat.scale.x
 	var to := (tool - c).limit_length(300.0) / 300.0
-	if state in ["in", "end", "out"]:
+	if petting:
+		to = Vector2.ZERO
+	elif state in ["in", "end", "out"]:
 		to = Vector2.ZERO if _player.act == _meow else Vector2(0.3, 0.1)
-	_watch.eye = _watch.eye.lerp(Vector2(to.x * 7.0, to.y * 6.0), 1.0 - exp(-dt * 7.0))
+	_watch.eye = _watch.eye.lerp(Vector2(to.x * 7.0, to.y * 6.0), 1.0 - exp(-dt * (20.0 if petting else 7.0)))
 	_watch.perk = maxf(0.0, _watch.perk - dt * 2.0)
 	_player.step(dt)
 
+## 没拿着的时候放哪里：花洒比较宽，放左下角，整个看得到，也不盖住脏的地方
+func _rest() -> Vector2:
+	return Vector2(_sides().x + 125.0, 846) if state == "clean" and box == 0 else Vector2(330, 800)
+
+## 拿着的时候跟到哪里：浮在手指上面，左右不出画面
+func _want() -> Vector2:
+	var can := state == "clean" and box == 0
+	var s := _sides() + (Vector2(10, -10) if can else Vector2(38, -38))
+	return Vector2(clampf(finger.x, s.x, s.y), maxf(finger.y - (FLOAT.can if can else FLOAT.scoop), 170.0))
+
 func _move_tool(dt: float) -> void:
+	if petting:
+		return
 	var was := tool
-	var want := Vector2(330, 800)
+	var want := _rest()
 	var use := state in ["scoop", "clean"]
 	if use and down:
-		want = finger + (Vector2(0, -14) if state == "clean" and box == 0 else Vector2(0, -74))
-		want.y = maxf(want.y, 170.0)
+		want = _want()
 	elif use and tool_in >= 1.0:
 		want = tool
 	elif not use:
@@ -380,6 +482,12 @@ func _move_tool(dt: float) -> void:
 	if down and tool.distance_to(want) < 34.0:
 		near = true
 	tool_v = (tool - was) / maxf(dt, 0.001)
+	var s := _sides()
+	if face > 0.0 and tool.x + CAN.size.x > s.y - 8.0:
+		face = -1.0
+	elif face < 0.0 and tool.x - CAN.size.x < s.x + 8.0:
+		face = 1.0
+	_face = move_toward(_face, face, dt * 14.0)
 	lean = lerpf(lean, clampf(tool_v.x * 0.00035, -0.3, 0.3), 1.0 - exp(-dt * 12.0))
 
 func _scoop(dt: float) -> void:
@@ -540,7 +648,10 @@ func _in_pail(q: Dictionary) -> void:
 
 # ---------------------------------------------------------------- 清理
 func _clean(dt: float) -> void:
-	if down and near:
+	var wet := POUR_OUT if pour > 0.0 else POUR_IN
+	var aim := box == 0 and down and near and stains.any(func(q: Dictionary) -> bool: return q.a > 0.0 and absf(tool.x - q.p.x) < wet.x and absf(tool.y - q.p.y) < wet.y)
+	pour = move_toward(pour, float(aim), dt / 0.16)          # 靠近脏的地方才倾斜，斜到底才出水；移开就停
+	if down and near and (box > 0 or pour >= 1.0):
 		if box == 0:
 			drip += dt
 			if drip > 0.022:
@@ -552,7 +663,7 @@ func _clean(dt: float) -> void:
 				play("water%d" % (randi() % 3))
 		for s in stains:
 			var a: Vector2 = tool + (Vector2(0, 0) if box == 0 else Vector2(0, 10)) - s.p
-			if s.a > 0.0 and absf(a.x) < 52.0 and absf(a.y) < 36.0:
+			if s.a > 0.0 and absf(a.x) < (52.0 if box > 0 else POUR_OUT.x) and absf(a.y) < (36.0 if box > 0 else POUR_OUT.y):
 				s.a -= dt * 1.5 if box == 0 else tool_v.length() * dt / 150.0
 				if s.a <= 0.04:
 					s.a = 0.0
@@ -565,7 +676,7 @@ func _clean(dt: float) -> void:
 			if clock - step_snd > 0.16:
 				step_snd = clock
 				play("dig%d" % (randi() % 3), 1.1)
-	if since > 0.5 and stains.all(func(s: Dictionary) -> bool: return s.a <= 0.0):
+	if since > 0.5 and (_player.act == _watch or pet == null) and stains.all(func(s: Dictionary) -> bool: return s.a <= 0.0):
 		_go("sand" if box > 0 else "end")
 		if box > 0:
 			play("sprinkle")
@@ -777,18 +888,19 @@ func _draw_bit(ci: CanvasItem, b: Dictionary) -> void:
 			ScoopKit.put(ci, "hint", b.p, Vector2.ONE * b.s * sin(PI * k), 0.0, Color(1, 1, 1, sin(PI * k)))
 
 func _draw_tool(ci: CanvasItem) -> void:
+	var fade := Color(1, 1, 1, tool_a)
 	if state in ["scoop", "turn"] or (state == "in" and zoom > 0.9):
-		shadow(ci, tool + Vector2(7, 30), Vector2(36, 11), 0.5 if tool.y > 440.0 else 0.0)
-		ScoopKit.put(ci, "scoop", tool, Vector2.ONE, lean)
+		shadow(ci, tool + Vector2(7, 30), Vector2(36, 11), 0.5 * tool_a if tool.y > 440.0 else 0.0)
+		ScoopKit.put(ci, "scoop", tool, Vector2.ONE, lean, fade)
 		for i in range(held.size() - 1, -1, -1):
 			var q := held[i]
 			ScoopKit.put(ci, pic(q.d), q.p + Vector2(0, sin(clock * 9.0 + i) * 0.6), Vector2.ONE * (0.94 if ShopItems.LITTER[litter].carry == 1 else 0.72), lean * 0.8 + 0.05 * sin(clock * 7.0 + i))
 	if state in ["clean", "sand", "end"]:
 		if box == 0:
-			var pour := 1.0 if down and state == "clean" else 0.0
-			ScoopKit.put(ci, "can", tool + Vector2(0, -76), Vector2.ONE, 0.32 * (1.0 - pour) + 0.02 * sin(clock * 11.0) * pour)
+			var turn := 0.32 * (1.0 - smoothstep(0.0, 1.0, pour)) + 0.02 * sin(clock * 11.0) * pour
+			ScoopKit.put(ci, "can", tool + Vector2(0, -76), Vector2(_face, 1.0), turn * signf(face), fade)
 		else:
-			ScoopKit.put(ci, "rake", tool, Vector2.ONE, lean)
+			ScoopKit.put(ci, "rake", tool, Vector2.ONE, lean, fade)
 	if state == "sand":
 		var a := smoothstep(0.0, 0.12, since) * (1.0 - smoothstep(0.9, 1.0, since / _pour()))
 		ScoopKit.put(ci, "bag", _bag(), Vector2.ONE, 0.06 * sin(clock * 22.0), Color(1, 1, 1, a))

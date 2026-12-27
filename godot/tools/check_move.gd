@@ -59,6 +59,15 @@ func on_trowel() -> void:
 	yard._look(yard.tree.beside().x)
 	await tap(screen(yard.items.filter(func(it: Dictionary) -> bool: return it.kind == "trowel")[0].foot + Vector2(0, -20)))
 
+## 东西浮在手指上面：脚底要落在画面的 p，手指该在哪里
+func under(p: Vector2) -> Vector2:
+	var y := p.y
+	for i in 60:
+		y = lerpf(y, p.y + yard.mover.above(y), 0.5)
+	return Vector2(p.x, y)
+
+var clear := true                # 拖的东西都没被手指盖住
+
 ## 拖一样东西到 to；回传放手后在哪里
 func drag(n: String, to: Vector2) -> Vector2:
 	var it := item(n)
@@ -66,10 +75,14 @@ func drag(n: String, to: Vector2) -> Vector2:
 	await process_frame
 	var hold: Vector2 = it.foot + Vector2(0, -8)
 	press(screen(hold), true)
+	var end := under(screen(to))
 	for k in 6:
-		slide(screen(hold.lerp(to + Vector2(0, -8), (k + 1) / 6.0)))
+		slide(screen(hold).lerp(end, (k + 1) / 6.0))
 		await process_frame
-	press(screen(to + Vector2(0, -8)), false)
+	await wait(0.3)
+	if to.y > 500.0:
+		clear = clear and end.y - screen(it.foot).y > 40.0 * yard.talk.unit
+	press(end, false)
 	await wait(0.6)
 	return it.foot
 
@@ -104,6 +117,18 @@ func _go() -> void:
 	was = bush.foot
 	got = await drag("bush1#1", pond)
 	ok("放在池塘里：自己回去", got.distance_to(was) < 0.1)
+	ok("拖着的时候东西浮在手指上面", clear)
+	was = item("chest#1").foot
+	yard._look(was.x)
+	await process_frame
+	press(screen(was + Vector2(0, -8)), true)
+	await wait(0.4)
+	press(screen(was + Vector2(2, -8)), false)
+	await wait(0.4)
+	ok("按住没拖就放开：东西没动", item("chest#1").foot == was)
+	got = await drag("chest#1", Vector2(was.x, 900))
+	ok("最下面也放得到", got.distance_to(Vector2(was.x, 900)) < 3.0)
+	await drag("chest#1", was)
 	# 空的草地：滑的是风景
 	yard._look(2300.0)
 	await process_frame

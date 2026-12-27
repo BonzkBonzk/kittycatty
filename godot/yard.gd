@@ -33,6 +33,7 @@ var mover := YardMove.new()          # 小铲子：玩家自己搬东西
 var touch := YardTouch.new()       # small things that move when tapped
 var sky := YardSky.new()             # 早上、白天、傍晚、晚上的光
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
+var beside := YardPet.new()      # petting the cat that sits beside the box while scooping: the same rules
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
 var goal := 0.0
@@ -121,6 +122,7 @@ func _ready() -> void:
 	add_child(sky)
 	add_child(scoop)
 	scoop.done.connect(_scooped)
+	beside.setup_scoop(self, scoop, food.id)
 	scoop.mew.connect(func(n: String) -> void: talk.play(n))
 	add_child(hud)
 	talk = YardTalk.new()
