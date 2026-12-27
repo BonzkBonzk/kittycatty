@@ -6,6 +6,12 @@ extends Node2D
 
 const PX := 2.5                  # the pictures have 2.5 pixels per yard point
 
+## 平常的镜头拉远几倍。我说「镜头太近了 拉远一点点」（12-28）；1.0 = 以前，刚好 932 点高。推近互动的镜头不跟着变
+const FAR := [1.0, 1.15, 1.3]
+static var far := 1.15
+const UP := 60.0                # 拉远多出来的高度，上面最多分到这么多：再高就看到 20 级以上的树在画面外切断的地方
+const MORE := 300.0              # 草地上下多铺这么多
+
 const SHORT := 450               # 按下到放开不超过这么久（毫秒）才算点一下：点旁边会退出
 
 var size := Vector2(1960, 932)
@@ -42,6 +48,7 @@ var close := 2.0                 # how much bigger things are when close
 var focus := ""                  # what it is close to
 var zoom := 1.0
 const TestPanel := preload("res://yard_test.gd")
+var first_x := 915.0             # 第一屏看哪里（yard_layout.json 的 start）
 var look_x := 915.0             # what the opening screen looks at
 var speed := 0.0                 # yard points per second
 var clock := 0.0
@@ -70,6 +77,7 @@ func _ready() -> void:
 		lawn.flip_h = i % 2 == 1
 		lawn.position.x = 1959.0 * i
 		ground.add_child(lawn)
+		_more_lawn(lawn)
 	kinds = _json("res://art/yard/kinds.json")
 	var pale := false
 	var many := {}                                  # 每一种摆到第几个了
@@ -86,7 +94,8 @@ func _ready() -> void:
 			pale = true
 			var haze := ColorRect.new()
 			haze.color = Color(0.89, 0.915, 0.75, 0.42)
-			haze.size = Vector2(size.x, 274)
+			haze.position.y = -MORE
+			haze.size = Vector2(size.x, 274 + MORE)
 			haze.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ground.add_child(haze)
 		if kinds.has(it.get("kind", "")):          # an unknown thing is skipped, it must not break the yard
@@ -140,11 +149,13 @@ func _ready() -> void:
 	_home_screen()
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+	open_at()
 
 func _measure(plan: Dictionary) -> void:
 	size.x = plan.get("long", 1960.0)
 	rest = plan.get("rest", 0.0)
-	look_x = plan.get("start", 915.0)
+	first_x = plan.get("start", 915.0)
+	look_x = first_x
 	glide = plan.get("glide", glide)
 	top_speed = plan.get("top_speed", top_speed)
 	brake = plan.get("brake", brake)
@@ -250,12 +261,40 @@ func _sprite(name_: String, at: Array, foot: Vector2, flip: bool, line: float, t
 
 func _fit() -> void:
 	var vs := get_viewport_rect().size
-	zoom = maxf(vs.y / size.y, vs.x / size.x)
+	zoom = maxf(maxf(vs.y / size.y, vs.x / size.x) / far, vs.x / size.x)
 	_look(look_x)
 	talk.fit(vs)
 	var k := maxf(minf(vs.x / 430.0, vs.y / 800.0), vs.y / 932.0)
 	scoop.base = Transform2D(0.0, Vector2(k, k), 0.0, Vector2((vs.x - 430.0 * k) / 2.0, (vs.y - 932.0 * k) * 0.78))
 	scoop.top = ((talk.top + 22.0) * talk.unit - scoop.base.origin.y) / k - 22.0
+
+## 草地图上下再铺一段：同一张图倒过来接，接口对得上
+func _more_lawn(lawn: Sprite2D) -> void:
+	for up in [true, false]:
+		var s := Sprite2D.new()
+		s.texture = lawn.texture
+		s.centered = false
+		s.flip_h = lawn.flip_h
+		s.flip_v = true
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 0.0 if up else size.y - MORE, lawn.texture.get_width(), MORE)
+		s.position = Vector2(lawn.position.x, -MORE if up else size.y)
+		ground.add_child(s)
+
+## 画面最上面是庭院的哪里
+func top() -> float:
+	var extra := get_viewport_rect().size.y / zoom - size.y
+	return -minf(UP, extra * 0.55) if extra > 0.0 else -extra / 2.0
+
+## 第一屏看哪里：小店要嘛整间，要嘛不出现，不露一半（我说的，12-28）。往比较近的那边挪
+func open_at() -> void:
+	var half := get_viewport_rect().size.x / zoom / 2.0
+	var l := YardShop.SPOT.x - YardShop.HALF
+	var r := YardShop.SPOT.x + YardShop.HALF
+	var x := first_x
+	if x + half > l and x + half < r:
+		x = l - half if x + half - l < r - x - half else r - half
+	_look(x)
 
 func _look(x: float) -> void:
 	var e := _ends()
@@ -289,12 +328,12 @@ func _give() -> float:
 ## puts the whole picture where the camera wants it. On the way in and out one point stands still: a straight zoom, no swing
 func _frame() -> void:
 	var vs := get_viewport_rect().size
-	var from := -Vector2(look_x - vs.x / zoom / 2.0, (size.y - vs.y / zoom) / 2.0) * zoom
-	var z := zoom * pow(close, smoothstep(0.0, 1.0, near))
+	var from := -Vector2(look_x - vs.x / zoom / 2.0, top()) * zoom
+	var big := maxf(vs.y / size.y, vs.x / size.x) * close          # 推近后跟拉远多少没有关系
+	var z := zoom * pow(big / zoom, smoothstep(0.0, 1.0, near))
 	world.scale = Vector2(z, z)
 	world.position = from
 	if near > 0.0:
-		var big := zoom * close
 		var to := vs * Vector2(0.5, 0.56) - aim * big
 		to = to.clamp(vs - size * big, Vector2.ZERO)          # never past the edge of the yard
 		world.position = from.lerp(to, (z - zoom) / (big - zoom))

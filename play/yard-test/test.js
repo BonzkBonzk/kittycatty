@@ -4,7 +4,8 @@
 // 开头故事（story/）演在上面的一层 iframe：新的存档先演，演到最后的黑屏才开庭院；进度另外一格，演完才写进存档。
 // 3. 其他按钮：改好测试存档，叫游戏（godot/yard_test.gd 的 catYard）当场更新画面。只有「重来」会重新打开。
 (() => {
-  const REAL = 'kittycatty_save', MINE = 'kittycatty_test', CLOCK = 'kittycatty_test_clock', STORY = 'kittycatty_test_story', BEFORE = 'kittycatty_test_before';
+  const REAL = 'kittycatty_save', MINE = 'kittycatty_test', CLOCK = 'kittycatty_test_clock', STORY = 'kittycatty_test_story', BEFORE = 'kittycatty_test_before', FAR = 'kittycatty_test_far';
+  const zoomOut = localStorage[FAR]; if (zoomOut) window.catFar = Number(zoomOut);           // 镜头远近选过哪一档
   window.catTest = true;                              // 游戏看到这个才接上面板
   const P = Storage.prototype, get = P.getItem, set = P.setItem, del = P.removeItem;
   const name = k => String(k).startsWith(REAL) ? MINE + String(k).slice(REAL.length) : k;
@@ -137,12 +138,14 @@
     catYard('hide', where);
     note('它去躲了，收起面板去找它，点到就算找到');
   };
+  const look = i => { if (!window.catYard) return note('等庭院打开了再按'); write(FAR, String(i)); catYard('far', String(i)); };
   const DO = {
     story: () => { const w = frame && frame.contentWindow; if (w && w.catAgain) w.catAgain(); else toStory({ at: 0 }); },
     ten: () => { const w = frame && frame.contentWindow; if (w && w.catJump) w.catJump(9); else toStory({ at: 13, think: 9 }); },
     play: () => { if (!begin) return note('已经在庭院里了');
       if (hasCat()) drop(STORY); else newSave((tale() || {}).name || '奶油');
       wake(); start(false); },
+    far0: () => look(0), far1: () => look(1), far2: () => look(2),
     back: () => { const s = read(BEFORE); if (!s) return note('没有收起来的进度');
       if (window.catYard) { catYard('save'); if (window.catBusy) return note('先退出铲屎再按'); }
       const now = hasCat() ? read(MINE) : ''; write(MINE, s); if (now) write(BEFORE, now); else drop(BEFORE); drop(STORY); shut = true; location.reload(); },
@@ -169,6 +172,7 @@
   const TABS = {
     '故事': [['story', '从故事开始'], ['ten', '第十天'], ['play', '直接开始玩'], ['back', '换回之前的进度']],
     '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间']],
+    '镜头': [['far0', '以前的'], ['far1', '远一点'], ['far2', '再远一点']],
     '猫': [['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
