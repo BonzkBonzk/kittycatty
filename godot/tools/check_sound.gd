@@ -85,6 +85,10 @@ func _go() -> void:
 	ok("音乐开得回来", YardMusic.on())
 	tap.call(Vector2(20, 800))
 	ok("点牌子外面就收起来", not talk.sound)
+	yard.near = 0.0
+	tap.call(talk._credits_rect().get_center())
+	ok("制作名单：%s" % ("点得开" if YardMusic.SHOW_CREDITS else "测试版先不写，点那里没有反应"), talk.credits == YardMusic.SHOW_CREDITS)
+	talk.credits = false
 	for q: Variant in ["x", null, -3, 9e9]:
 		GameSave.d.sfx = q
 		ok("坏掉的值 %s 不会出错" % str(q), YardSound.loud() >= 0.0 and YardSound.loud() <= 1.0)

@@ -22,6 +22,8 @@ const AIR := {
 	"night": {"bed": {"wind_night": 0.6, "night_crickets": 0.8}, "one": [["frog", 3, 5.0, 11.0, 0.28], ["owl", 2, 22.0, 34.0, 0.32]]},
 	"late": {"bed": {"night_crickets": 1.6}, "one": []}}
 const PURR := 0.35
+## 游戏里写不写制作名单。我说「测试版的制作名单 都不要写先」（12-27）；来源写在网页旁边的 CREDITS.txt。换正式版前改回 true，publish.sh 会挡
+const SHOW_CREDITS := false
 ## 制作名单。乐器音色和 CC BY 的录音是授权要求写的，不能拿掉；全文在 godot/music/，跟着网页一起放
 const CREDITS := [["音乐", "KittyCatty Day、KittyCatty Night 等"], ["创作", "BonzkBonzk"], ["音效", "为 KittyCatty 做的"],
 	["乐器音色", "MuseScore_General SoundFont（MIT License）"], ["", "© S. Christian Collins, Frank Wen, Michael Cowgill"],

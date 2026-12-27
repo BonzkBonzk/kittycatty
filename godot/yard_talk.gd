@@ -115,7 +115,7 @@ func _buttons() -> Dictionary:
 	out.music = _music_rect()
 	if hiding_tag():
 		out.hiding = _tag_rect()
-	if yard.near == 0.0:
+	if yard.near == 0.0 and YardMusic.SHOW_CREDITS:
 		out.credits = _credits_rect()
 	if card != "" and card_a > 0.6:
 		var c := _card_at()
@@ -250,7 +250,7 @@ func _draw() -> void:
 	var w := maxf(76.0, ScoopKit.text_w(who, 21) + 34.0)
 	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
 	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
-	if yard.near < 0.3:
+	if yard.near < 0.3 and YardMusic.SHOW_CREDITS:
 		ScoopKit.text(self, "制作名单", _credits_rect().get_center(), 14, Color(ScoopKit.SOFT.lerp(Color("f3ead8"), yard.sky.now.dark), 1.0 - yard.near / 0.3), true)
 	if hiding_tag():
 		_button("chip", _tag_rect(), "", _down == "hiding")
