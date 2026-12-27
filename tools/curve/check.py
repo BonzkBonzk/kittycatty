@@ -14,9 +14,9 @@ def say(ok, name, info):
     if not ok: bad.append(name)
 errs = [l for l in log if 'ERROR' in l and 'MSAA' not in l and 'V-Sync' not in l]
 say(not errs, '引擎报错', f'{len(errs)} 条 {errs[:1] or ""}')
-O = np.array([700, 100])
+O = np.array([1700, 1500])      # 画布够大：翻跟斗坐起来时整只转 110 度，也不会画到外面少算
 def poly(*q):
-    m = np.zeros((1100, 1900), np.uint8)
+    m = np.zeros((3200, 3600), np.uint8)
     for a in q: cv2.fillPoly(m, [np.int32(a + O)], 1)
     return m
 area = np.array([poly(np.vstack([P(f['cat']['rump']), P(f['cat']['belly']), P(f['cat']['chest'])]), P(f['cat']['back'])).sum() for f in fr], float)
