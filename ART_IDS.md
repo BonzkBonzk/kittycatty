@@ -244,3 +244,7 @@
 
 ## 音乐（2026-12-27）
 - Drive「KittyCatty 素材/音乐」1cRndQqjXcy_LO1Xou3qu7K0PDYI2dpUr：bgm_morning（暂定）1huYsMVHQn87WszUDBmexnppW9-yOB_d5、bgm_evening（暂定）1yHvtcWq5eAllgzsGCugJxwF1kXXvsf-t、bgm_day 1f7xMaY0uzXEtdSnMxuvFW9tTouXi8rqI、bgm_night 1J98wxlpf4NakIyYzLx7PdcnGAbAUDD2x、bgm_night 旧版 1MO0nns_mOir1QMhZJuP4pUtTxhFrYtkb、bgm_warm_quiet 1BnRY62NLojzl5Ial9HA5ZKfZ__oExTxh、bgm_warm_warm 1b2DEI7ZWPdeM1W7gi2fhkxPanDPSaiiE、bgm_warm_full 19lAg-5utMdd8_WiyJNdiYnlxzQLj59v0。
+
+## 大树新样子和四种皮肤（2026-12-27，「好，暂定」）
+- 程式画的，没有 Canva 编号。Drive「KittyCatty 素材」：tree_skins_2026-12-27_1.tgz 1pXfLAR5F2hajo9dZ_8-prA2_zjYAlAW7（图和脚本）、tree_skins_2026-12-27_2_preview.tgz 1fbelamyjiDXQFzr0m3brw7lAL3UYo3gP（预览）。
+- 补齐等级（同一天）：tree_all_levels_2026-12-27_1.tgz 1MpdjAoWFmteDFd3tKeBSv_BkA1XF1FNt（绿树和脚本）、_2 17NAOvOxQBeqAe_vgoLQ9IcWyh-2pDUVK（皮肤 17 级）、_3 1qreoAv3u1mA8dUek3xniLt-UAR72UPOf（20 级起）、_4 1nOiE6-_FkAXGKmE7zdbnURVASDnx8tRZ（1–14 级）。

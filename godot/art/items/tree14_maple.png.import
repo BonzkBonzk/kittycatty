@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d1uf6ymp0brec"
-path="res://.godot/imported/bulb.png-6c3d7af3ce26dbcb83a71b5a217b251f.ctex"
+uid="uid://biiwtj7ije1qd"
+path="res://.godot/imported/tree14_maple.png-f7a693c6796a8adb8aa54a53357c6a15.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/shop/bulb.png"
-dest_files=["res://.godot/imported/bulb.png-6c3d7af3ce26dbcb83a71b5a217b251f.ctex"]
+source_file="res://art/items/tree14_maple.png"
+dest_files=["res://.godot/imported/tree14_maple.png-f7a693c6796a8adb8aa54a53357c6a15.ctex"]
 
 [params]
 

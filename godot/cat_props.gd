@@ -147,14 +147,11 @@ func _draw_top() -> void:
 	if _s.has("cloth") and _s.cloth[1] > 0.02:
 		_top.modulate.a = _s.cloth[1]
 		_cloth(_s.cloth[0], _s.cloth[2])
-	if _s.has("hands") and _s.hands[0] < 0.98:
-		_top.modulate.a = 1.0 - smoothstep(0.80, 0.98, _s.hands[0])
-		_hold_front(_s.hands[0], _s.hands[1])
 	if _s.has("hand") and _s.hand[1] > 0.02:
 		_top.modulate.a = _s.hand[1]
 		_hand(_s.hand[0], lerpf(0.8, 1.0, _s.hand[1]), _s.hand[2])
 
-## 抱猫的两只手。猫不知道手长什么样，手只看猫的 mine.hands（托在哪、多大）：以后换成手套，只改下面两个函数
+## 抱猫的两只手。猫不知道手长什么样，手只看猫的 mine.hands（托在哪、多大）：换样子只改 _mitt
 func _seat(off: float, up: float) -> Transform2D:
 	var big: float = cat.mine.hands[2]
 	return Transform2D(-0.10 * off, Vector2.ONE * big, 0.0, cat.mine.hands[0] + (Vector2(-300, 40) * off + Vector2(-34, 12) * (1.0 - up)) * big)
@@ -215,46 +212,19 @@ func _mitt(on: Node2D) -> void:
 			on.draw_colored_polygon(q, Color(0.93, 0.80, 0.68, 0.45))
 		_line(on, c, 5.0, true)
 
-## 大拇指：抱住猫的旁边
-func _thumb(on: Node2D) -> void:
-	var skin := GLOVE if glove else SKIN
-	var p := _blob(Vector2(-102, 22), Vector2(37, 66), -0.62)
-	on.draw_colored_polygon(p, skin)
-	var i := 17                                   # 底下那段不画线，连着手掌
-	_line(on, p.slice(i) + p.slice(0, 5), 6.0)
-
-## 两只手掌都在猫的下面、后面，掌心朝上，猫的重量压在上面；托胸那只的大拇指在前面扶着
+## 两只手掌都在猫的下面、后面，掌心朝上：猫坐在左边那只上，前胸靠着右边那只，前脚搭在上面
 const SEAT := Vector3(66, 22, 1.44)            # 手掌在哪、转多少
-const CHEST := Vector3(-44, 78, 1.22)
+const CHEST := Vector3(-96, 90, 1.12)
 func _seat_at(off: float, up: float) -> Transform2D:
 	return _seat(off, up) * Transform2D(SEAT.z, Vector2(0.86, 1.32), 0.0, Vector2(SEAT.x, SEAT.y))
 func _chest_at(off: float, up: float) -> Transform2D:
-	return _chest(off, up) * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(CHEST.x, CHEST.y)) * Transform2D(CHEST.z, Vector2.ZERO)
+	return _chest(off, up) * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(CHEST.x, CHEST.y)) * Transform2D(CHEST.z, Vector2(0.90, 1.16), 0.0, Vector2.ZERO)
 
 func _hold_back(off: float, up: float) -> void:
 	for t: Transform2D in [_chest_at(off, up), _seat_at(off, up)]:
 		_back.draw_set_transform_matrix(t)
 		_mitt(_back)
 	_back.draw_set_transform(Vector2.ZERO)
-
-func _hold_front(off: float, up: float) -> void:
-	_top.draw_set_transform_matrix(_chest_at(off, up))
-	_thumb(_top)
-	_top.draw_set_transform(Vector2.ZERO)
-
-## 皮肤 + 底下的影子 + 线
-func _skin(on: Node2D, shape: PackedVector2Array, low: Array) -> void:
-	on.draw_colored_polygon(shape, SKIN)
-	for q in Geometry2D.intersect_polygons(shape, _smooth(low)):
-		on.draw_colored_polygon(q, SKIN.lerp(SKIN_LOW, 0.55))
-	_line(on, shape, 5.0, true)
-
-## 袖口：中间在哪，往哪个方向
-func _cuff(on: Node2D, at: Vector2, way: float) -> void:
-	var t := Transform2D(way, at)
-	on.draw_colored_polygon(t * _smooth([Vector2(-14, -58), Vector2(40, -64), Vector2(78, -62), Vector2(84, 0), Vector2(78, 62), Vector2(40, 64), Vector2(-14, 58), Vector2(-20, 0)]), CUFF)
-	_line(on, t * _smooth([Vector2(6, -58), Vector2(0, 0), Vector2(6, 58)], false), 3.5, false, CUFF_LOW)
-	_line(on, t * _smooth([Vector2(-14, -58), Vector2(40, -64), Vector2(78, -62), Vector2(84, 0), Vector2(78, 62), Vector2(40, 64), Vector2(-14, 58), Vector2(-20, 0)]), 5.0, true)
 
 ## 一小块鸡肉，跟故事里那块一样：圆圆一条，两道纹。从上面一口一口少掉，越来越短
 const MEAT := Color("fdeedb")

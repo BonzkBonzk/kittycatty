@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ska2umh0fjbk"
-path="res://.godot/imported/bulb_on.png-8236ce44d8cd32b8533df0e09dde27e6.ctex"
+uid="uid://cqfmweyxjfom3"
+path="res://.godot/imported/tree1_sakura.png-23c73ca27e16139d110b62ff0a5bf7e1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/shop/bulb_on.png"
-dest_files=["res://.godot/imported/bulb_on.png-8236ce44d8cd32b8533df0e09dde27e6.ctex"]
+source_file="res://art/items/tree1_sakura.png"
+dest_files=["res://.godot/imported/tree1_sakura.png-23c73ca27e16139d110b62ff0a5bf7e1.ctex"]
 
 [params]
 

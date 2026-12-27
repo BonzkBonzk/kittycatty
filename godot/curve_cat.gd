@@ -42,7 +42,7 @@ var mine := {
 	"belly_low": Vector2(0.35, 0.85),   # when, on the way down, its belly becomes the one of the stretch (a leg may have hidden part of the line)
 	"gap": preload("res://art/curve/p_back_gap.png"),   # tools/curve/back_gap.py: the back line where the raised tail grows out; null = its line has no gap
 	"lift_at": Vector2(250, 432),      # sitting: the back of the neck, where the body hangs from when it is picked up
-	"hands": [Vector2(80, 872), Vector2(530, 640), 1.25],      # held up in two hands: where the one under its rump and the one under its chest are, how big
+	"hands": [Vector2(80, 872), Vector2(505, 682), 1.25],      # held up in two hands: where the one under its rump and the one under its chest are, how big
 	"held_soft": 0.0,                  # how much rounder it gets in the hands (a small body curls up and would look thin)
 	"sink": 1.0,                       # how far the shoulders sink when it dozes off (a small body: less)
 	"chest_in": 0.0,                   # > 0: sitting, the chest runs into the far front leg without an edge (a round chest)
