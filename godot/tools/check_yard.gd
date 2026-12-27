@@ -89,6 +89,11 @@ func _initialize() -> void:
 	print("大树 %d 级" % yard.tree.level)
 	print("%d 分钟：动作 %s\n躲过 %s\n走过的范围 %s，最长一个动作 %.0f 秒" % [MINUTES, done, spots, seen, longest])
 	print("合格" if bad.is_empty() else "不合格 %s" % bad)
+	# 刚好在喵的时候结束，声音还没收掉，引擎会当成 ERROR：先拆掉庭院，等声音停
+	yard.free()
+	for i in 5:
+		await process_frame
+		OS.delay_msec(40)
 	quit(0 if bad.is_empty() else 1)
 
 ## 脚真的踩在盆里、便便上（从盆后面走过、被盆挡住一点不算）

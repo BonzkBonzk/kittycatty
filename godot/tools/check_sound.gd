@@ -103,7 +103,7 @@ func _go() -> void:
 				need.append("amb_%s%d.ogg" % [o[0], i + 1])
 	gone = need.filter(func(n: String) -> bool: return n != "" and not FileAccess.file_exists("res://music/" + n))
 	ok("每个时段都有环境声，歌和环境声 %d 个档都在 %s" % [need.size(), str(gone)], gone.is_empty() and YardMusic.AIR.size() == YardSky.PARTS.size())
-	ok("半夜：很小声的歌播一遍，安静的时候只有蟋蟀，歌没有放大", YardMusic.AIR.late.bed.keys() == ["night_crickets"] and YardMusic.AIR.late.one.is_empty() and YardMusic.SONGS.late == "bgm_midnight.ogg" and YardMusic.REST_LATE.pass == 1 and YardMusic.REST_LATE.duck < 1.0)
+	ok("半夜：很小声的歌播一遍，安静的时候只有蟋蟀，歌没有放大", YardMusic.AIR.late.bed.keys() == ["night_crickets"] and YardMusic.AIR.late.one.is_empty() and YardMusic.SONGS.late == "bgm_midnight.ogg" and YardMusic.REST_LATE.pass == 1 and YardMusic.DUCK[YardMusic.SONGS.late] < 1.0)
 	# 猫叫：嘴张着的时候才有声音，声音停的时候嘴也差不多合上
 	GameSave.d.sfx = 1.0
 	var off := 0.0
