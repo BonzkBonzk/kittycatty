@@ -72,6 +72,22 @@ func _go() -> void:
 					fails += 1
 			ok("%d 级，躲%s 8 次：都躲好、找得到、会走出来（最久走 %.0f 秒）" % [lv, "树后面" if where == "tree" else "草丛", slow], fails == 0 and stirred)
 
+	# 玩家要看得出它在玩
+	cat.finding = false
+	cat.way = []
+	yard._hide_news()
+	cat.hide_at = "tree"
+	CatRoutine.hide(cat.id)
+	run(20.0, func() -> bool: return cat.playing())
+	yard._hide_news()
+	ok("跑去躲的时候说一句，挂着「躲猫猫中」", yard.talk.toast.contains("躲猫猫") and yard.talk._buttons().has("hiding"))
+	run(60.0, func() -> bool: return cat.hiding())
+	ok("躲好以后牌子还在", yard.talk._buttons().has("hiding"))
+	yard._found()
+	yard._hide_news()
+	ok("找到了牌子就拿掉，不会说「自己走出来」", not yard.talk._buttons().has("hiding") and not yard._lost)
+	run(60.0, func() -> bool: return not cat.finding)
+
 	var g := YardGrow._open()
 	g.day.found = 0
 	g.lv = 20
@@ -91,7 +107,11 @@ func _go() -> void:
 
 	run(40.0, func() -> bool: return not cat.finding)
 	hide("tree")
+	yard._hide_news()
 	var out := run(150.0, func() -> bool: return cat.hide_in.is_empty())
+	yard.talk.toast_t = 9.0
+	yard._hide_news()
+	ok("没找到：说它自己走出来了", yard.talk.toast.contains("自己走出来"))
 	ok("没找到：%.0f 秒后自己走出来，经验没有变" % out, out < 120.0 and YardGrow._open().day.found == 1)
 
 	hide("bush")

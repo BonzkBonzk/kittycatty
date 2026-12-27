@@ -84,6 +84,10 @@ func live(d: float) -> void:
 	shade.position = position + Vector2(face * (on.x - 445.0) * SCALE, 0)
 	shade.scale.x = on.y / 430.0
 
+## 正在玩躲猫猫：从跑去躲，到被找到或自己走出来
+func playing() -> bool:
+	return not hide_in.is_empty() and not finding
+
 ## 躲好了没有
 func hiding() -> bool:
 	return not hide_in.is_empty() and player.now in ["sit", "doze"]

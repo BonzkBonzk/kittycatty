@@ -412,6 +412,11 @@ func _tap(p: Vector2) -> void:
 
 ## 会变的东西：猫砂盆、便便、长大的树
 func keep_off() -> void:
+	for it: Dictionary in items:
+		if it.kind == "trowel" and it.foot != tree.beside():
+			cat.blocks.erase(cat._patch(it))
+			mover.shift(it, tree.beside() - it.foot)
+			cat.blocks.append(cat._patch(it))
 	cat.keep_off(litter.blocks() + ([tree.block()] as Array[Rect2]))
 
 ## 买到了：小店关上，镜头退回来时直接停在新东西那里，看它蹦出来
@@ -536,6 +541,7 @@ func _process(delta: float) -> void:
 		_frame()
 		if near == 1.0:
 			_keep_seen()                         # so that it is still on the screen when the camera goes back
+	_hide_news()
 	_news(delta)
 	_tick += delta
 	if _tick > 20.0:                          # real time goes on: hungry, a new day
@@ -546,6 +552,21 @@ func _process(delta: float) -> void:
 		_tell()
 		food.refresh()
 		talk.refresh()
+
+## 躲猫猫要让玩家知道：跑去躲的时候说一句，整段时间名字下面挂着「躲猫猫中」（YardTalk），没找到自己走出来也说一句。
+## 还不熟、怕生躲起来的也说一样的话，不然就猜得到好感了
+var _playing := false
+var _lost := false               # 走出来了，等画面上没有别的字再说
+func _hide_news() -> void:
+	var who := GameSave.cat_name(cat.id)
+	if cat.playing() != _playing:
+		_playing = cat.playing()
+		_lost = not _playing and not cat.finding and not cat.petting() and not cat.busy_eating() and not cat.hold and not cat.plan.has("pet")
+		if _playing:
+			talk.say("%s 想玩躲猫猫，跑去躲起来了" % who)
+	if _lost and talk.toast_t >= 4.0:
+		_lost = false
+		talk.say("%s 自己走出来了，下次再找它" % who)
 
 ## 猫的作息用旁白小字说一句。每一种一次陪伴只说一次；画面上还有别的字、在铲屎时先等一下
 var _heard := {"visit": 0, "woke": 0, "tired": false}
