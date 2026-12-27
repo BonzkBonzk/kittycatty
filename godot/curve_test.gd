@@ -269,7 +269,7 @@ func _seen() -> Dictionary:
 func _step(d: float) -> void:
 	t += d
 	var room: Variant = player.act.get("room")
-	bowl = 1.0 if player.now.begins_with("eat") else room if room != null else move_toward(bowl, 0.0, d * (3.0 if last.begins_with("eat") else 1.2) * float(not player.eat.visible))
+	bowl = 1.0 if player.now.begins_with("eat") or player.now == "drink" else room if room != null else move_toward(bowl, 0.0, d * (3.0 if last.begins_with("eat") or last == "drink" else 1.2) * float(not player.eat.visible))
 	if t >= stop_at:
 		stop_at = INF
 		player.hurry()

@@ -132,6 +132,8 @@ func _draw_front() -> void:
 		_meat(_s.meat[0], _s.meat[1], _s.meat[2], _s.meat[3])
 	if _s.get("bit", 0.0) > 0.10:
 		_bit(_s.bit)
+	if _s.get("lap", 0.0) > 0.02:
+		CatEat.lap(_front, cat._head_xf() * Transform2D(0.0, CurveCat.NOSE + cat.new_face.get("at", Vector2.ZERO)), _s.lap, 44.0)
 	if _s.has("lick") and _s.lick[0] > 0.02:
 		CatEat.tongue(_front, cat._head_xf() * Transform2D(0.0, CurveCat.NOSE + cat.new_face.get("at", Vector2.ZERO)), _s.lick[0], _s.lick[1])
 		_front.draw_set_transform_matrix(Transform2D.IDENTITY)
