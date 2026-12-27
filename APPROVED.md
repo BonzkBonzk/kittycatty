@@ -17,7 +17,7 @@
 | 跑步 | 小样：「可以不错」12-24。之后细修的尾巴、后腿、表情：没有认可。并进同一套时：「其他不错」12-25；**起步、停下：没有认可** | `cat_actions/run.gd`、`cat_run.gd`、`run_face.gd` | play/、play/curve/ |
 | 坐下 | **没有认可**（第一版） | `cat_actions/sit_down.gd` | play/yard/ |
 | 摸头、奶凶 | 「可以吧 暂定」12-25 | `cat_actions/pet.gd` `refuse.gd`，庭院由 `yard_pet.gd` 接 | play/yard/（只有中猫） |
-| 清理完「喵」 | 动作没有单独说过；声音「猫叫 所有都太难听了 给我网站 我自己去找」「声音过后才加」12-25，现在没有叫声 | `cat_actions/meow.gd` | 铲屎、play/yard/ |
+| 清理完「喵」 | 动作没有单独说过；声音「猫叫 所有都太难听了 给我网站 我自己去找」「声音过后才加」12-25；12-27 Duet 的猫叫先接在测试版，等我听 | `cat_actions/meow.gd` | 铲屎、play/yard/ |
 | 低头吃、舔嘴 | 盆：保留第 3 版图的盆，「盆不懂动食物就可以了」12-25。猫粮：没有认可，「猫粮很假 融入不了猫盆」，要有满／中／空（这句说的是旧版，之后重画成一颗颗的；新版在这里没有存到原话）。动作和速度：GAME_NOTES.md 记着我说可以，这里没有存到原话 | `cat_actions/eat.gd` `eat_hungry.gd`、`cat_eat.gd`、`art/eat/` | play/curve/、play/yard/（只有中猫） |
 
 ## 猫的样子

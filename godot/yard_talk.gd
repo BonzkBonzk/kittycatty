@@ -57,11 +57,11 @@ func fit(vs: Vector2) -> void:
 	top = maxf(yard.notch("--sat") * tall, 10.0) + 6.0
 	low = maxf(yard.notch("--sab") * tall, 10.0)
 
-func play(n: String, pitch := 1.0) -> void:
+func play(n: String, pitch := 1.0, far := 1.0) -> void:
 	if _snd == null:
 		_snd = YardSound.new()
 		add_child(_snd)
-	_snd.play(n, pitch)
+	_snd.play(n, pitch, far)
 
 ## 冒一个字，往上飘一下就不见。at = 庭院的点
 var _pops := []
@@ -351,12 +351,12 @@ func _draw_credits() -> void:
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(22)
 	var c := Vector2(wide / 2.0, tall * 0.42 + 8.0 * (1.0 - credits_a))
-	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 82 + 25 * YardMusic.CREDITS.size())))
+	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 74 + 21 * YardMusic.CREDITS.size())))
 	ScoopKit.text(self, "制作名单", c + Vector2(0, -74), 20, Color(ScoopKit.INK, credits_a), true)
 	for i in YardMusic.CREDITS.size():
-		var y := -34.0 + i * 25.0
-		ScoopKit.text(self, YardMusic.CREDITS[i][0], c + Vector2(-150, y), 15, Color(ScoopKit.SOFT, credits_a))
-		ScoopKit.text(self, YardMusic.CREDITS[i][1], c + Vector2(-76, y), 15, Color(ScoopKit.INK, credits_a))
+		var y := -40.0 + i * 21.0
+		ScoopKit.text(self, YardMusic.CREDITS[i][0], c + Vector2(-156, y), 13, Color(ScoopKit.SOFT, credits_a))
+		ScoopKit.text(self, YardMusic.CREDITS[i][1], c + Vector2(-98, y), 12, Color(ScoopKit.INK, credits_a))
 
 ## 躲猫猫的时候，名字下面挂一块小牌子；点了给一句提示
 func hiding_tag() -> bool:
