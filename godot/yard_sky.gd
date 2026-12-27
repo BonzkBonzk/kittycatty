@@ -182,9 +182,10 @@ static func moon_shape(ph: int, r: float) -> PackedVector2Array:
 		out.append(Vector2(-side * bulge * r * v.x, r * v.y))
 	return out
 
-## 月亮很远，庭院滑动时它几乎不动
+## 月亮很远，庭院滑动时它几乎不动。iPhone 会把最上面一段弄糊，月亮要在那一段下面（跟金币那排一样高）
 func moon_at() -> Vector2:
-	return Vector2(yard.look_x + 52.0 - (yard.look_x - yard.tree.position.x) * 0.035, 96.0)
+	var y: float = (yard.talk.top + 22.0) * yard.talk.unit / yard.zoom if yard.talk.top > 90.0 else 96.0
+	return Vector2(yard.look_x + 52.0 - (yard.look_x - yard.tree.position.x) * 0.035, y)
 
 func _draw_moon() -> void:
 	var ph := phase()

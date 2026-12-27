@@ -34,6 +34,9 @@ static func put(ci: CanvasItem, n: String, p: Vector2, size := Vector2.ONE, turn
 	ci.draw_texture_rect(t, Rect2(at(n), t.get_size() / PX), false, col)
 	ci.draw_set_transform(Vector2.ZERO)
 
+## 1 点 = 几个萤幕像素。字照这个大小重新做，不是拿小字放大，iPhone 的 3 倍萤幕才不会糊
+static var fine := 1.0
+
 static func font() -> Font:
 	if _font == null:
 		var f: FontFile = load("res://art/font/fredoka.woff2")
@@ -48,7 +51,10 @@ static func text_w(s: String, size: int) -> float:
 static func text(ci: CanvasItem, s: String, p: Vector2, size: int, col := INK, mid := false) -> void:
 	if mid:
 		p.x -= text_w(s, size) / 2.0
-	ci.draw_string(font(), p + Vector2(0, size * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	line(ci, s, p + Vector2(0, size * 0.36), size, col)
+
+static func line(ci: CanvasItem, s: String, p: Vector2, size: int, col: Color) -> void:
+	ci.draw_string(font(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col, TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, fine)
 
 ## 小头像：现在只有一只猫，以后照 id 换图
 static func avatar(ci: CanvasItem, _cat: String, p: Vector2, r: float, a := 1.0) -> void:

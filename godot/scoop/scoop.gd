@@ -918,7 +918,7 @@ func _draw_say(ci: CanvasItem) -> void:
 	ScoopKit.put(ci, "say", p, Vector2(k, k), 0.0, Color(1, 1, 1, a))
 	ci.draw_set_transform(p, -0.05, Vector2(k, k))
 	var s: String = _meow.says
-	ci.draw_string(ScoopKit.font(), Vector2(62.0 - ScoopKit.text_w(s, 28) / 2.0, -36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(ScoopKit.INK, a))
+	ScoopKit.line(ci, s, Vector2(62.0 - ScoopKit.text_w(s, 28) / 2.0, -36), 28, Color(ScoopKit.INK, a))
 	ci.draw_set_transform(Vector2.ZERO)
 
 func _draw_ui() -> void:

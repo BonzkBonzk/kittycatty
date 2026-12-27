@@ -52,9 +52,10 @@ func pick(q: Dictionary) -> void:
 func fit(vs: Vector2) -> void:
 	unit = minf(vs.x / 430.0, vs.y / 720.0)
 	scale = Vector2(unit, unit)
+	ScoopKit.fine = maxf(unit, 1.0)
 	wide = vs.x / unit
 	tall = vs.y / unit
-	top = maxf(yard.notch("--sat") * tall, 10.0) + 6.0
+	top = maxf((yard.notch("--sat") + yard.notch("--blur")) * tall, 10.0) + 6.0
 	low = maxf(yard.notch("--sab") * tall, 10.0)
 
 func play(n: String, pitch := 1.0, far := 1.0) -> void:
@@ -74,8 +75,8 @@ func _draw_pops() -> void:
 		var size := 1.0 + 0.35 * sin(PI * minf(q[2] / 0.22, 1.0))
 		draw_set_transform(yard.screen(q[1]) / unit + Vector2(0, -16.0 * smoothstep(0.0, 0.5, q[2])), 0.0, Vector2(size, size))
 		var at := Vector2(-ScoopKit.text_w(q[0], 24) / 2.0, 8)
-		draw_string_outline(ScoopKit.font(), at, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(Color("fffaf0"), a))
-		draw_string(ScoopKit.font(), at, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(ScoopKit.INK, a))
+		draw_string_outline(ScoopKit.font(), at, q[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 8, Color(Color("fffaf0"), a), TextServer.JUSTIFICATION_KASHIDA | TextServer.JUSTIFICATION_WORD_BOUND, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, ScoopKit.fine)
+		ScoopKit.line(self, q[0], at, 24, Color(ScoopKit.INK, a))
 	draw_set_transform(Vector2.ZERO)
 
 ## 画面下面一行小字，过一会儿自己不见
@@ -130,7 +131,7 @@ func _buttons() -> Dictionary:
 		out.back = Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40)
 	for b: String in _bubbles():
 		var at := _bubble_at(b)
-		out["bubble " + b] = Rect2(at + Vector2(-120 if _flipped(at) else 2, -74), Vector2(118, 80))
+		out["bubble " + b] = Rect2(at + Vector2(-1.0 if _flipped(b) else 1.0, 1.0) * BUBBLE_MID * BUBBLE_SIZE - TAP / 2.0, TAP)
 	return out
 
 func press(p: Vector2) -> bool:
@@ -220,18 +221,22 @@ func _bubbles() -> Array[String]:
 		out.append("food")
 	return out
 
-## 小聊天框的尾巴尖，在东西的右上方
-func _bubble_at(b: String) -> Vector2:
+## 冒着小聊天框的东西，框的尾巴尖在它的右上方（庭院的点）
+func _bubble_spot(b: String) -> Vector2:
 	var p: Vector2 = yard.food.spot + Vector2(22, -30)
 	if b == "box":
 		p = yard.litter.position + Vector2(20, -96)
 	elif b == "lawn":
 		p = yard.litter.first("lawn") + Vector2(8, -20)
+	return p
+
+func _bubble_at(b: String) -> Vector2:
+	var p := _bubble_spot(b)
 	return yard.screen(p) / unit + Vector2(0, 2.0 * sin(clock * 2.4 + p.x))
 
-## 太靠画面右边就反过来，往左边冒
-func _flipped(at: Vector2) -> bool:
-	return at.x > wide - 118.0 and at.x < wide + 10.0
+## 往左边冒：只有东西搬到庭院最右边时。看庭院里的位置，不看画面，滑动时才不会左右跳来跳去
+func _flipped(b: String) -> bool:
+	return _bubble_spot(b).x > yard.size.x - yard.rest - 110.0
 
 func _card_for() -> Vector2:
 	return yard.screen(yard.food.spot + Vector2(0, -44) if card != "poop" else yard.litter.at(picked) + Vector2(0, -12)) / unit
@@ -260,8 +265,8 @@ func _draw() -> void:
 	for b in _bubbles():
 		var p := _bubble_at(b)
 		var a: float = 1.0 - yard.near / 0.3
-		var at := Transform2D(0.0, Vector2.ONE * (0.94 if _down == "bubble " + b else 1.0), 0.0, p)
-		for q: Array in bubble_parts(b, _flipped(p)):
+		var at := Transform2D(0.0, Vector2.ONE * BUBBLE_SIZE * (0.94 if _down == "bubble " + b else 1.0), 0.0, p)
+		for q: Array in bubble_parts(b, _flipped(b)):
 			draw_set_transform_matrix(at * q[1])
 			draw_texture(q[0], Vector2.ZERO, Color(1, 1, 1, a))
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -436,6 +441,8 @@ func _button(pic: String, r: Rect2, s: String, held: bool, a := 1.0) -> void:
 		ScoopKit.text(self, s, r.get_center(), 18, Color(ScoopKit.INK, a), true)
 
 ## 小聊天框由哪几张图叠成：[[图, 图的左上角和大小（尾巴尖是原点，点）]]，第一张是框，后面是图示。check_talk.gd 照这个量图示有没有碰到框线
+const BUBBLE_SIZE := 0.6                          # 画出来多大；手指能点的范围（TAP）不跟着变小
+const TAP := Vector2(118, 80)
 const BUBBLE_MID := Vector2(62.0, -46.8)           # 框里空白的正中
 static func bubble_parts(b: String, flipped: bool) -> Array:
 	var side := -1.0 if flipped else 1.0

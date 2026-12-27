@@ -137,6 +137,7 @@ func _ready() -> void:
 		var t := TestPanel.new()
 		t.yard = self
 		add_child(t)
+	_home_screen()
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 
@@ -603,6 +604,12 @@ func _news(d: float) -> void:
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN]:
 		_tick = 100.0                            # back from another app: catch up at once
+
+## iPhone, opened from the home screen: the system blurs the top of the page (status bar + about 40 points), so the
+## coins and the name go below that (--blur). The page also starts one status bar too short, until it asks for 100vh
+func _home_screen() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("if (navigator.standalone) { const s = document.createElement('style'); s.textContent = ':root{--blur:40px} html,body{min-height:100vh}'; document.head.append(s); }")
 
 ## iPhone: space kept free for the notch and the home bar, as a part of the screen height
 func notch(side: String) -> float:

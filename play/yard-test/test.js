@@ -121,7 +121,7 @@
     const st = document.createElement('style');
     st.textContent = `#kt,#kt *{box-sizing:border-box;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none}
 #kt{position:fixed;inset:0;z-index:9;color:#6b4a35;pointer-events:none}
-#kt>button{pointer-events:auto;position:absolute;left:10px;top:calc(68px + env(safe-area-inset-top))}
+#kt>button{pointer-events:auto;position:absolute;left:10px;top:calc(68px + env(safe-area-inset-top) + var(--blur,0px))}
 #kt button{min-height:44px;padding:0 13px;border:1.5px solid #c98f63;border-radius:14px;background:#fffaf0;color:#6b4a35;font-size:15px;touch-action:manipulation}
 #kt button:active{background:#f6dcc0}
 #kt .box{display:none;position:absolute;left:0;right:0;bottom:0;pointer-events:auto;background:#fdf4e3;border-top:2px solid #c98f63;border-radius:18px 18px 0 0;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
