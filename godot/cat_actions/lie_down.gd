@@ -43,6 +43,10 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 		o.sleepy = 1.0
 		o.lie = [_picture(t - LOW, -up).merged(_alive(t - LOW, -up, d), true)]
 		return
+	stand_part(o, t, up, body)
+
+## 换图以前沉下去（up < 0）、换回来以后撑起来（up = 几秒了）
+static func stand_part(o: Dictionary, t: float, up: float, own: Dictionary) -> void:
 	var low := pow(clampf(t / LOW, 0.0, 1.0), 2.2)
 	if up >= 0.0:
 		low = pow(1.0 - clampf(up / RISE, 0.0, 1.0), 2.5)
@@ -53,7 +57,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.wag = -0.55 * low                    # 尾巴先放下来，起来时才翘回去
 	if up < 0.0:
 		o.bow = 0.26 * low                 # 前脚先往前伸、胸口先低下去，再整只趴下
-	var down: float = SINK * body.get("low", 1.0) * (1.0 if up < 0.0 else 2.0)          # 起来：从低低的一下撑起来
+	var down: float = SINK * own.get("low", 1.0) * (1.0 if up < 0.0 else 2.0)          # 起来：从低低的一下撑起来
 	o.hip_y += down * low
 	o.chest_y += down * low
 	o.head_off += Vector2(-20 if up < 0.0 else 8, 1.15 * down) * low

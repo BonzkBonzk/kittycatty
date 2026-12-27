@@ -362,6 +362,25 @@ const SOFT := {
 	"sleep_belly": {"tex": "res://art/soft/sleep_belly.png", "face": Vector2(522, 421), "face_rot": -1.48, "face_scale": 1.12, "story": "limp", "quiet": Vector2(8.1, 10.2), "sink": [10.1, 10.8, 11.4, 12.6, 6.0]},
 	"sleep_flat": {"tex": "res://art/soft/sleep_flat.png", "face": Vector2(318, 469), "face_rot": -0.33, "face_scale": 1.12, "story": "sigh", "sink": [9.6, 10.6, 11.6, 13.0, 8.0]},
 }
+## 醒着翻肚子（cat_actions/belly.gd）：跟睡姿同一张图、同一副骨架，换成醒着的脸，耳朵、脚、尾巴都不自己动，听动作的
+const AWAKE := {
+	"soft_tip_kitten": ["soft_sleep_side_kitten", {}, []],
+	"soft_tummy_kitten": ["soft_sleep_belly_kitten", {"EarT": "EarL", "EarB": "EarR"}, [
+		{"name": "PawM", "parent": "Base", "base": Vector2(535, 345), "tip": Vector2(485, 180), "band": 26.0,
+		 "poly": [Vector2(425, 160), Vector2(550, 160), Vector2(576, 260), Vector2(560, 335), Vector2(440, 340)], "ev": []}]]}
+func awake(name: String) -> Dictionary:
+	var A: Array = AWAKE[name]
+	var P: Dictionary = POSES.filter(func(q: Dictionary) -> bool: return q.name == A[0])[0].duplicate(true)
+	P.erase("quiet")
+	P.erase("tells")
+	P.erase("zzz")
+	P.merge({"name": name, "face_script": "res://awake_face.gd", "rise": 9.0}, true)
+	for q in P.parts:
+		q.name = A[1].get(q.name, q.name)
+		q.ev = []
+	P.parts.append_array(A[2])
+	P.head_r += 26.0                       # 动作会把头放大一点：整条外框线都要跟着头走
+	return P
 const SOFT_INK := Color("d39a78")
 
 func sstep(a: float, b: float, v: float) -> float:
@@ -712,7 +731,7 @@ func build(P: Dictionary) -> void:
 
 func _init() -> void:
 	var only := OS.get_environment("ONLY")          # e.g. ONLY=soft_sleep: build just that scene
-	for P in POSES:
+	for P in POSES + AWAKE.keys().map(awake):
 		if P.name.begins_with("soft_sleep_"):
 			P = P.merged({"face_script": "res://soft_sleep_face.gd", "zzz_color": SOFT_INK, "story": P.get("tells", "bubble"), "sink": [12.9, 13.7, 14.4, 15.5, P.rise * 0.4]})
 		if only in ["", P.name]:

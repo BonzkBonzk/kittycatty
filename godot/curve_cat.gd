@@ -63,6 +63,7 @@ var mine := {
 	"bed_scene": null,
 	"face": {}}                        # what cat_face.gd draws differently
 var garden := false      # 后面是庭院、不是奶油色的纸：头的软边后面先垫一层毛色，不然会透出草地（尤其晚上）
+var arch := Vector2.ZERO  # a hand on its back: [where (x), how far] the back comes up to meet it. The length of the back stays
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
 var lid := 0.0
@@ -715,6 +716,9 @@ func _lines() -> Dictionary:
 		back[i].y += (bob + lerpf(hip_y, chest_y, front)) * k
 		var up := clampf(1.0 - absf(i - 2.5) / 4.0, 0.0, 1.0)
 		back[i].y -= (br + 34.0 * (body_fat - 1.0)) * up
+	if arch.y != 0.0:
+		for i in 9:
+			back[i].y -= arch.y * exp(-pow((back[i].x - arch.x) / 95.0, 2.0)) * (1.0 - BACK_PAW[i]) * smoothstep(0.0, 1.0, i)
 	for i in range(15, 20):
 		back[i].y += (bob + hip_y) * (1.0 - BACK_PAW[i])
 	for i in bel.size():

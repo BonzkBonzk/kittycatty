@@ -44,9 +44,10 @@ const ACTIONS := {
 	"listen": preload("res://cat_actions/listen.gd"),
 	"lie_down": preload("res://cat_actions/lie_down.gd"),
 	"listen_stand": preload("res://cat_actions/listen_stand.gd"),
+	"belly": preload("res://cat_actions/belly.gd"),
 }
 ## the story of the first cat: made and checked for the kitten only
-const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off", "wash", "litter", "snack", "follow", "pounce", "bat", "groom", "drink", "listen", "listen_stand", "lie_down"]
+const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off", "wash", "litter", "snack", "follow", "pounce", "bat", "groom", "drink", "listen", "listen_stand", "lie_down", "belly"]
 const WET := Color(0.955, 0.955, 0.95)        # wet fur is darker
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
@@ -233,6 +234,7 @@ func _show(o: Dictionary) -> void:
 	cat.arms = o.get("arms", {})
 	cat.fluff = o.get("fluff", 0.0)
 	cat.lean = o.get("lean", 0.0)
+	cat.arch = o.get("arch", Vector2.ZERO)
 	cat.hang = o.get("hang", 0.0)
 	cat.hang_wag = o.get("hang_wag", 0.0)
 	cat.body_fat = 1.0 + o.get("fat", 0.0)
@@ -281,7 +283,7 @@ func view() -> Vector2:
 	var sit_x: float = -385.0 + (cat.art.HEAD_SIT_AT.x - CurveArt.HEAD_SIT_AT.x) * 0.5          # the middle of the sitting cat
 	var v := Vector2(500.0 + lerpf(sit_x, -65.0 if cat.mine.tail_arc else 0.0, cat.fwd) + (45.0 + 0.5 * more) * cat.bow, 1290.0 + more + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(455, 1290) if act.pose == "lie" else Vector2(450, 1740) if act.pose == "belly" and not cat.mine.bed else Vector2(455, 1500), act.laid())
+		v = v.lerp(Vector2(455, 1290) if act.pose in ["lie", "tip", "tummy"] else Vector2(450, 1740) if act.pose == "belly" and not cat.mine.bed else Vector2(455, 1500), act.laid())
 	return v
 
 ## a body that reaches further in the stretch needs more room (all the time, or the picture would shrink on the way down)

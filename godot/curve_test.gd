@@ -86,6 +86,10 @@ func show_action(name: String) -> void:
 	if name in ["dirty", "clean"]:             # the kitten of the story, before its bath
 		muddy = name == "dirty"
 		name = last
+	stroke = ""
+	if name.begins_with("pet_"):
+		stroke = name.trim_prefix("pet_")
+		name = "pet"
 	if name == "sleep":                        # 累了去睡觉：随便一种睡姿
 		name = "sleep_" + ["curl", "paws", "flat", "side", "belly"].filter(func(p: String) -> bool: return player.can("sleep_" + p)).pick_random()
 	if name.begins_with("pounce_"):              # 指定结果
@@ -220,8 +224,17 @@ func _pet(e: InputEvent) -> void:
 		a.down = e.pressed
 		a.seen = e.pressed or not DisplayServer.is_touchscreen_available()
 	if e is InputEventMouse:
-		a.finger = cat.get_global_transform().affine_inverse() * (get_canvas_transform().affine_inverse() * e.position)
+		_touch_at(a, cat.get_global_transform().affine_inverse() * (get_canvas_transform().affine_inverse() * e.position))
 		a.seen = a.seen or e is InputEventMouseMotion
+
+## 手在猫身上的 p：摸到哪个部位、怎么反应（小猫先有；别的身形只看头）
+func _touch_at(a: CatAction, p: Vector2) -> void:
+	a.finger = p
+	if a is PetAction and cat.mine.size < 0.8:
+		a.where = p
+		a.spot = PetAction.part_at(cat, p)
+		if a.spot in ["back", "tail"]:
+			a.finger = cat.mine.head + (p - cat.mine.head).limit_length(270.0)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if playing:
@@ -230,7 +243,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e is InputEventMouseButton:
 			finger = Vector2.INF
 		return
-	if player.act is PetAction or player.act is RefuseAction:
+	if player.act is PetAction or player.act is RefuseAction or player.act is BellyAction:
 		_pet(e)
 		return
 	if e is InputEventMouseButton and e.pressed and OS.get_environment("CAT_LOCK") != "1":
@@ -279,8 +292,41 @@ func _poking() -> void:
 			a.finger = cat.mine.get("head", RefuseAction.HEAD) + POKES[i][1].lerp(POKES[i + 1][1], u)
 			a.down = POKES[i][2] == 1 or (POKES[i + 1][2] == 1 and u > 0.7)
 
+## 录摸下巴、脸颊、背、尾巴用的手（CAT_PLAY=pet_chin …，CAT_TRUST=0 = 还不熟）：按住来回摸，停一停，拿开
+var stroke := ""
+var _dot: Node2D
+func _stroking() -> void:
+	var a: PetAction = player.act
+	var h: Vector2 = cat.mine.head
+	var u := 0.5 - 0.5 * cos(TAU * maxf(t - 1.0, 0.0) / 2.4)
+	var rub := Vector2(26.0 * sin(t * 7.0), 0)
+	var p := h + {"cheek": Vector2(105, 75) + 38.0 * Vector2(cos(t * 3.4), sin(t * 3.4)), "chin": Vector2(35, 150) + (rub if t < 4.6 else Vector2.ZERO), "tail": Vector2(-430, 260) + Vector2(24, 40) * sin(t * 2.3),
+		"back": Vector2(lerpf(-110, -275, u), lerpf(95, 215, u)), "head": Vector2(10, -110) + rub * 2.0}[stroke] as Vector2
+	if OS.get_environment("CAT_TRUST") != "":
+		a.trust = OS.get_environment("CAT_TRUST").to_float()
+	a.seen = t > 0.4 and t < 7.0
+	a.down = t > 1.0 and t < 6.5
+	_touch_at(a, p.lerp(Vector2(950, -100), 1.0 - smoothstep(0.4, 1.0, t) + smoothstep(6.5, 7.0, t)))
+
 func _step(d: float) -> void:
 	t += d
+	if player.act is PetAction and stroke != "":
+		_stroking()
+	if player.act is BellyAction and OS.get_environment("CAT_LOCK") == "1":          # 录影：翻好了再伸手，一直摸到它抱住
+		player.act.seen = t > 2.6 and t < 10.6
+		player.act.down = t > 3.2 and t < 10.4
+		player.act.finger = BellyAction.TUMMY + Vector2(60.0 * sin(t * 5.0), 0)
+	if _dot == null and OS.get_environment("CAT_HAND") == "1":          # 录给人看时，用一个圆点代表手指
+		_dot = Node2D.new()
+		_dot.z_index = 50
+		_dot.draw.connect(func() -> void:
+			if player.act.get("seen"):
+				_dot.draw_circle(Vector2.ZERO, 46.0 if player.act.down else 34.0, Color(0.35, 0.55, 0.85, 0.55 if player.act.down else 0.25)))
+		add_child(_dot)
+	if _dot and player.act.get("seen") != null:
+		var w: Variant = player.act.get("where")
+		_dot.position = cat.get_global_transform() * (w if w != null and stroke != "" else player.act.finger)
+		_dot.queue_redraw()
 	if player.act is RefuseAction and OS.get_environment("CAT_LOCK") == "1":
 		_poking()
 	var room: Variant = player.act.get("room")

@@ -5,7 +5,7 @@ extends Node2D
 ## 三张头朝左的图翻过来用，这样躺下前后猫都朝同一边。
 
 const FLOOR := 885.0
-const WIDE := {"curl_thin": 1094.0, "curl_fat": 1202.0, "curl_kitten": 882.0, "curl_old": 1115.0, "paws_kitten": 964.0, "flat_kitten": 878.0, "side_kitten": 900.0, "belly_kitten": 1046.0, "lie_kitten": 968.0}          # 图多宽
+const WIDE := {"curl_thin": 1094.0, "curl_fat": 1202.0, "curl_kitten": 882.0, "curl_old": 1115.0, "paws_kitten": 964.0, "flat_kitten": 878.0, "side_kitten": 900.0, "belly_kitten": 1046.0, "lie_kitten": 968.0, "tip_kitten": 900.0, "tummy_kitten": 1046.0}          # 图多宽
 const SIZE := 0.9                       # 睡姿的图比坐着的猫大一点，缩到两边的头一样大
 ## 每张：场景、要不要翻、脸在图里哪里、脸歪几度（弧度，照图里没翻的）
 const POSES := {
@@ -24,6 +24,8 @@ const POSES := {
 	"flat_kitten": {"flip": false, "face": Vector2(645.0, 316.0), "rot": 0.0},
 	"side_kitten": {"flip": false, "face": Vector2(622.0, 312.0), "rot": 0.30},
 	"belly_kitten": {"flip": false, "face": Vector2(708.0, 245.0), "rot": 1.48},
+	"tip_kitten": {"flip": false, "face": Vector2(622.0, 312.0), "rot": 0.30},          # 翻肚子（belly.gd）：醒着的侧躺、肚子朝天
+	"tummy_kitten": {"flip": false, "face": Vector2(708.0, 245.0), "rot": 1.48},
 	"lie_kitten": {"flip": false, "face": Vector2(740.0, 292.0), "rot": 0.0}}
 
 var _own := {}                          # 这只猫自己的样子（curve_cat.gd 的 mine），中猫是空的
@@ -74,7 +76,7 @@ static func face_rot(id: String) -> float:
 
 static func _ground(id: String) -> float:
 	return {"curl": 759.0, "paws": 634.0, "flat": 642.0, "side": 776.0, "belly": 757.0,
-		"curl_thin": 676.0, "curl_fat": 737.0, "curl_kitten": 513.0, "paws_kitten": 479.0, "flat_kitten": 474.0, "side_kitten": 479.0, "belly_kitten": 462.0, "lie_kitten": 527.0, "curl_old": 630.0}[id]
+		"curl_thin": 676.0, "curl_fat": 737.0, "curl_kitten": 513.0, "paws_kitten": 479.0, "flat_kitten": 474.0, "side_kitten": 479.0, "belly_kitten": 464.0, "lie_kitten": 527.0, "tip_kitten": 479.0, "tummy_kitten": 464.0, "curl_old": 630.0}[id]
 
 ## list = 这一格要画的图，后面的盖在前面上：
 ##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓, drool 口水}
@@ -109,6 +111,8 @@ func show_list(list: Array) -> void:
 			head.scale = Vector2.ONE * p.get("big", 1.0)          # 趴着的图头画得比站着小一点，放大到换图时看不出
 			for q in [["Base/Head/EarL", p.ears[0]], ["Base/Head/EarR", p.ears[1]], ["Base/Tail", p.tail]]:
 				n.get_node("Skeleton/" + q[0]).rotation += side * q[1]
+			for q in p.get("limbs", {}):
+				n.get_node("Skeleton/Base/" + q).rotation += side * p.limbs[q]
 			continue
 		n.get_node("Zzz").modulate.a = p.z
 		n.get_node("Zzz").scale.x = signf(n.global_transform.determinant())          # 图翻了（或猫朝左），Z 不能翻
