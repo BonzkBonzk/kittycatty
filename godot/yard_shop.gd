@@ -26,6 +26,7 @@ static var _at := {}
 static var _kinds := {}
 
 var yard: Node2D
+var bulb: Sprite2D               # 亮着的灯泡
 var unit := 1.0
 var wide := 430.0
 var tall := 932.0
@@ -76,6 +77,16 @@ func setup(y: Node2D, fence: Node) -> void:
 	s.position = SPOT + at("stall")
 	fence.get_parent().add_child(s)
 	fence.get_parent().move_child(s, fence.get_index())
+	for id in ["bulb", "bulb_on"]:                 # 灯泡吊在棚子正中间；亮着的那张晚上由 yard_sky.gd 慢慢显出来
+		var b := Sprite2D.new()
+		b.texture = tex(DIR + id)
+		b.centered = false
+		b.scale = Vector2.ONE / PX
+		b.position = SPOT + at(id)
+		s.add_sibling(b)
+		bulb = b
+	s.get_parent().move_child(bulb, bulb.get_index() + 1)
+	bulb.modulate.a = 0.0
 	_lower(s)
 
 ## 棚子前面那几片栅栏换成矮一半的，柜台才看得到。高的那条在两边切断，中间放 low_fence
@@ -245,31 +256,31 @@ func _what(p: Vector2) -> String:
 func _press(b: String) -> void:
 	match b:
 		"out", "x":
-			yard.talk.play("tap")
+			yard.talk.play("close")
 			close()
 		"back":
-			yard.talk.play("tap")
+			yard.talk.play("close")
 			pick = ""
 		"go":
 			if YardGrow.why_not(pick) == "coins":
-				yard.talk.play("tap")
+				yard.talk.play("toggle")
 				YardGrow.aim("" if _wanted(pick) else pick)
 			elif YardGrow.buy(pick):
-				yard.talk.play("find")
+				yard.talk.play("jingle_buy")
 				_happy = 1.0
 				bought.emit(pick)
 		"strip":
 			var g := _strip_item()
 			if g != "":
-				yard.talk.play("tap")
+				yard.talk.play("tab")
 				pick = g
 		_:
 			if b.begins_with("tab "):
-				yard.talk.play("tap")
+				yard.talk.play("tab")
 				tab = b.substr(4)
 				roll = 0.0
 			elif b.begins_with("item "):
-				yard.talk.play("tap")
+				yard.talk.play("tab")
 				pick = b.substr(5)
 
 static func _wanted(id: String) -> bool:

@@ -22,9 +22,9 @@
   };
   const setOff = ms => { off = ms; write(CLOCK, String(ms)); };
 
-  // 歌放在正式庭院的文件夹；浏览器读不懂 ogg、改由游戏自己放时，会照这一页的网址去找
+  // 歌都放在测试版自己的文件夹（新歌先只在这里）
   const ask = window.fetch.bind(window);
-  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/\/yard-test\/(bgm_\w+\.ogg)/, '/yard/$1') : u, o);
+  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/^(bgm_\w+\.ogg)$/, '../yard-test/$1') : u, o);
 
   const sec = () => Math.floor(Date.now() / 1000);
   const load = () => { try { return JSON.parse(read(MINE)); } catch (e) { return null; } };
@@ -66,8 +66,17 @@
     Object.assign(n, { up: up ? t + up : t - 1, own: false, debt: 0, shift: 0, seen: t, visit: t, touch: 0, woke: 0, met: true });
     if (n.act) n.act.id = '';
   }, up ? '' : 'sleep');
+  const hide = where => {
+    if (!window.catYard) return note('等庭院打开了再按');
+    catYard('save');
+    if (window.catBusy) return note('先退出铲屎再按');
+    catYard('hide', where);
+    note('它去躲了，收起面板去找它，点到就算找到');
+  };
   const DO = {
+    hideTree: () => hide('tree'), hideBush: () => hide('bush'),
     m: () => forward(8), a: () => forward(14), e: () => forward(18), n: () => forward(21), z: () => forward(2.5), real,
+    moon: () => { if (!window.catYard) return note('等庭院打开了再按'); catYard('moon'); const h = new Date().getHours(); note(h >= 20 || h < 6 ? '换好了，看围栏上面和池塘' : '换好了，先按「晚上 9 点」才看得到'); },
     sleep: () => night(0), tired: () => night(40),
     hungry: () => edit((d, c) => { if (c.care) { c.care.full = 0; c.care.at = sec(); }
       Object.assign(d.grow, { bowl: sec() - 30 * 86400, meals: 0, meal_day: '' }); if (d.coins < 50) d.coins = 50; }),
@@ -85,8 +94,9 @@
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
   const TABS = {
-    '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['real', '真实时间']],
+    '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间']],
     '猫': [['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
+    '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
     '等级': [['lv1', '1 级'], ['lv10', '10 级'], ['lv20', '20 级'], ['lv50', '50 级']],
     '重来': [['fresh', '清掉测试进度']],
@@ -94,14 +104,14 @@
   let line, said = '', noteTill = 0;
   function note(s) { said = s; noteTill = realNow() + 5000; }
   function status() {
-    const d = new Date(), h = d.getHours();
-    const part = h < 5 ? '半夜' : h < 12 ? '早上' : h < 17 ? '下午' : h < 19 ? '傍晚' : '晚上';
+    const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+    const part = h < 6 ? '半夜' : h < 10 ? '早上' : h < 17 ? '白天' : h < 19.5 ? '傍晚' : '晚上';
     const s = window.catMusic ? catMusic.state() : '', save = load();
-    const song = save && save.music === false ? '音乐关掉了' : !window.catMusic || !catMusic.touched ? '点一下画面才有音乐' :
-      s.includes('night') ? '♪ 晚上那首' : s.includes('day') ? '♪ 白天那首' : catMusic.bad ? (h >= 7 && h < 19 ? '♪ 白天那首' : '♪ 晚上那首') : '音乐下载中';
+    const song = save && save.music === false ? '音乐关掉了' : d.getHours() < 6 ? '半夜没有音乐' : !window.catMusic || !catMusic.touched ? '点一下画面才有音乐' :
+      (['morning 早上', 'day 白天', 'evening 傍晚', 'night 晚上'].map(x => x.split(' ')).filter(x => s.includes('_' + x[0])).map(x => '♪ ' + x[1] + '那首')[0]) || (catMusic.bad ? '♪ 这个时段那首' : '音乐下载中');
     if (realNow() < noteTill) { line.textContent = said; return; }
     sure = false;
-    line.textContent = (off ? '假装现在 ' : '真实时间 ') + part + ' ' + h + ':' + String(d.getMinutes()).padStart(2, '0') + '　' + song;
+    line.textContent = (off ? '假装现在 ' : '真实时间 ') + part + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '　' + song;
   }
   function build() {
     const st = document.createElement('style');

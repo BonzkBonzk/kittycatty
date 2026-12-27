@@ -2,7 +2,7 @@ class_name YardPet
 extends Node2D
 ## 摸猫：镜头推近以后，手指在猫身上滑就是摸。摸哪里给不给，问 CatCare；猫怎么反应，是 PetAction（舒服、怕生）和 RefuseAction（躲、哈气、拍手）。
 ## 画面上不写好感，也没有任何数字，玩家自己看猫的反应。
-## 这个节点挂在猫的身体上，用猫图的坐标画爱心。
+## 这个节点挂在猫的身体上，用猫图的坐标。
 
 const HEAD := PetAction.HEAD
 const SLIP := 0.4                # 摸着摸着滑到不给摸的地方：这么久才算数，不会一滑就翻脸
@@ -11,12 +11,12 @@ const NEWS := {"chin": "今天，%s 让你摸下巴了", "back": "今天，%s �
 var cat: YardCat
 var id := ""
 var down := false
-var finger := Vector2.ZERO       # 萤幕上
+var finger := Vector2.ZERO       # 萤幕上，真的手指
+var hand := YardHand.new()       # 半透明的小手；摸到哪里照它的指尖算
 var part := ""                   # 正摸着哪里
 var _hold := 0.0                 # 手在不给摸的地方多久
 var _move := 0.0                 # 刚刚有在滑
 var _hits := 0
-var _next := 0.6
 var _hearts := []                # [几时, 第几颗, 往旁边多少]
 var _n := 0
 var _t := 0.0
@@ -25,6 +25,9 @@ func setup(c: YardCat, who: String) -> void:
 	cat = c
 	id = who
 	cat.body.add_child(self)
+	hand.visible = false
+	cat.yard.hud.add_child(hand)
+	cat.yard.hud.move_child(hand, 0)                # 按钮和字在它上面
 	z_index = 1
 
 func press(p: Vector2) -> void:
@@ -45,9 +48,9 @@ func release() -> void:
 	down = false
 	part = ""
 
-## 手指在猫图的哪里
+## 小手的指尖在猫图的哪里
 func _at() -> Vector2:
-	return cat.body.get_global_transform().affine_inverse() * finger
+	return cat.body.get_global_transform().affine_inverse() * YardHand.tip(finger, cat.yard.talk.unit)
 
 ## 坐着的猫，这一点是哪个部位；没碰到 = ""
 func part_at(f: Vector2) -> String:
@@ -63,6 +66,7 @@ func part_at(f: Vector2) -> String:
 func live(d: float) -> void:
 	_t += d
 	_move -= d
+	_wave(d)
 	if not _hearts.is_empty() or visible:
 		queue_redraw()
 	if cat.yard.focus == "cat" and cat.yard.goal == 1.0 and fmod(_t, 1.0) < d:
@@ -94,13 +98,8 @@ func live(d: float) -> void:
 		return
 	if fine and _move > 0.0 and a.joy > 0.6 and CatCare.pet(id, part, d) == "first":          # 它觉得舒服才算摸到
 		if NEWS.has(part):
+			cat.yard.talk.play("star")
 			cat.yard.talk.say(NEWS[part] % GameSave.cat_name(id))
-		for i in 4:
-			_heart(0.16 * i, [-60.0, 40.0, -10.0, 80.0][i])
-	_next -= d * a.joy
-	if _next <= 0.0 and a.joy > 0.8:
-		_heart(0.0, 0.0)
-		_next = 1.15
 
 func play_pet() -> void:
 	var a := PetAction.new()
@@ -111,6 +110,11 @@ func play_pet() -> void:
 func _heart(wait: float, x: float) -> void:
 	_hearts.append([_t + wait, _n, x])
 	_n += 1
+
+## 小手。摸的时候没有别的特效（我说的，12-27：手可以，特效不要）；爱心只在躲猫猫找到时冒。猫不喜欢、正在躲：手停在那里，不跟着手指
+func _wave(d: float) -> void:
+	var on: bool = down and part != "" and cat.petting() and cat.yard.near > 0.9
+	hand.live(d, YardHand.tip(finger, cat.yard.talk.unit), on, cat.player.now == "refuse", cat.yard.talk.unit)
 
 func _draw() -> void:
 	_hearts = _hearts.filter(func(h: Array) -> bool: return _t - h[0] < HEART_LIFE)

@@ -120,6 +120,10 @@ func _ready() -> void:
 func play(n: String, pitch := 1.0) -> void:
 	if not _snd.has(n):
 		return
+	var v: Variant = GameSave.d.get("sfx", 1.0)          # 庭院的「音效大小」
+	_snd[n].volume_linear = clampf(v, 0.0, 1.0) if v is float or v is int else 1.0
+	if _snd[n].volume_linear <= 0.0:
+		return
 	_snd[n].pitch_scale = pitch * randf_range(0.95, 1.06)
 	_snd[n].play()
 

@@ -32,18 +32,23 @@ func tap(p: Vector2) -> bool:
 	match h[0]:
 		"dong":
 			yard.talk.pop("咚", p + Vector2(0, -16))
-			yard.talk.play("tap", 0.55)
+			yard.talk.play("stone")
 		"ring":
 			_rings.append([p, 0.0])
-			yard.talk.play("water%d" % (randi() % 3), 1.2)
+			yard.talk.play("water")
 		_:
 			for o: Array in _on:
 				if o[0] == best.nodes:
 					o[2] = minf(o[2], 0.08)          # 还在摇就接着摇，不从头跳
 					return true
 			_on.append([best.nodes, h[1], 0.0])
-			yard.talk.play("dig%d" % (randi() % 3), 1.5)
+			yard.talk.play(YardSound.of(best.kind))
 	return true
+
+## 有猫躲在后面：自己轻轻动一下，没有声音
+func stir(it: Dictionary, much: float) -> void:
+	if it.has("nodes") and not _on.any(func(o: Array) -> bool: return o[0] == it.nodes):
+		_on.append([it.nodes, (how(it.kind) + ["", 0.03])[1] * much, 0.0])
 
 static func how(kind: String) -> Array:
 	for k: String in HOW:

@@ -26,11 +26,23 @@ const ACTIONS := {
 	"refuse": preload("res://cat_actions/refuse.gd"),
 	"eat": preload("res://cat_actions/eat.gd"),
 	"eat_hungry": preload("res://cat_actions/eat_hungry.gd"),
+	"sniff": preload("res://cat_actions/sniff.gd"),
+	"sniff_shy": preload("res://cat_actions/sniff_shy.gd"),
+	"hide": preload("res://cat_actions/hide.gd"),
+	"back_off": preload("res://cat_actions/back_off.gd"),
+	"shake_off": preload("res://cat_actions/shake_off.gd"),
+	"wash": preload("res://cat_actions/wash.gd"),
+	"litter": preload("res://cat_actions/litter.gd"),
 }
+## the story of the first cat: made and checked for the kitten only
+const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off", "wash", "litter"]
+const WET := Color(0.955, 0.955, 0.95)        # wet fur is darker
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
 var cat: CurveCat
 var eat: Node2D            # the bowl and the eating body (CatEat.beside(cat)); only stages with a bowl set it
+var props: CatProps        # things the action needs (a hand, …); only stages that show them set it
+var bare := false          # for the automatic check: only the cat, nothing in front of it and not hiding
 var now := ""
 var act: CatAction
 var t := 0.0
@@ -79,6 +91,8 @@ func fits(name: String) -> bool:
 
 ## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up. The kitten can eat and be petted too
 func can(name: String) -> bool:
+	if name in KITTEN:
+		return cat.mine.bed == "curl_kitten"
 	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or name == "refuse")
 
 ## the player touches the cat; false = the running action does not care
@@ -140,7 +154,9 @@ func _next() -> void:
 			push_error("cat: %s cannot follow %s (it starts in another pose)" % [name, now])
 	_begin(name)
 
+var _shade := 1.0           # 地上的影子多浓：站在盆里就没有
 func _show(o: Dictionary) -> void:
+	_shade = o.get("shade", 1.0)
 	var quiet: float = lively * (1.0 - o.get("busy", 0.0))      # an action can ask for quiet
 	var still: float = (1.0 - o.amp) * quiet
 	cat.fwd = o.fwd
@@ -171,6 +187,8 @@ func _show(o: Dictionary) -> void:
 	cat.arm = o.get("arm", 0.0)
 	cat.fluff = o.get("fluff", 0.0)
 	cat.lean = o.get("lean", 0.0)
+	cat.body_fat = 1.0 + o.get("fat", 0.0)
+	cat.self_modulate = Color.WHITE.lerp(WET, o.get("wet", 0.0))
 	cat.hold = o.get("hold", 0.0)
 	cat.new_face = o.face
 	cat.new_face.open *= 1.0 - cat.shut
@@ -186,10 +204,13 @@ func _show(o: Dictionary) -> void:
 	cat.head_off = o.head_off + Vector2(0, o.bob * 0.7 - 2.0 * cat.breath * (1.0 + 2.5 * o.deep)) + _look(c - 0.12, 3, 0.5) * calm
 	speed = o.speed * (cat.mine.pace if act is WalkAction else 1.0)
 	_lay_down(o.get("lie", []))
+	cat.sink(0.0 if bare else o.get("sink", 0.0))
 	cat.refresh()
 	_run(o.get("run", {}))
 	if eat:
 		eat.show_eat(o.get("eat", {}))
+	if props and not bare:
+		props.show_props(o.get("props", {}))
 
 ## the next action is wanted now: a sleeping cat does not finish its nap first
 func hurry() -> void:
@@ -198,7 +219,7 @@ func hurry() -> void:
 
 ## the cat goes away: so does everything drawn in its place
 func clear() -> void:
-	for n in [_runner, _bed, eat]:
+	for n in [_runner, _bed, eat, props]:
 		if n:
 			n.queue_free()
 
@@ -243,7 +264,7 @@ func draw_shadow(on: CanvasItem, ground: float) -> void:
 		for i in 48:
 			var a := TAU * i / 48.0
 			pts.append(Vector2(s.x, ground - 26) + Vector2(cos(a) * (s.y + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0) * (1.0 - 0.3 * s.z)))
-		on.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, 0.028 - 0.009 * s.z))
+		on.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, (0.028 - 0.009 * s.z) * _shade))
 	if now == "run" and act.amp >= 1.0:
 		CatRun.dust(on, act.cyc, ground)
 

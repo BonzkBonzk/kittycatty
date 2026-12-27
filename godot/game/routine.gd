@@ -118,6 +118,14 @@ static func touch(id: String) -> Dictionary:
 		GameSave.save()
 	return {"ok": true, "woke": woke, "do": ["stretch"] if woke else [], "sleepy": _sleepy(id, k, t)}
 
+## 现在就去躲起来（测试版的按钮）。睡着的会醒
+static func hide(id: String) -> void:
+	if touch(id).ok:
+		_next.erase(id)
+		var k: Dictionary = GameSave.d.cats[id].nap
+		k.up = maxi(k.up, GameSave.now() + 180)          # 不要躲到一半去睡
+		_put(id, k, GameSave.now(), "seek", ["sit"], "hide", 60, false)
+
 ## 手放开、玩完时叫：存档。没有叫也没关系，猫过一下会自己去做别的
 static func done(id: String) -> void:
 	if not _open(id).is_empty():

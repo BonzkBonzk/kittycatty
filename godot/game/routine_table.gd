@@ -84,6 +84,8 @@ static var ACTS: Array[Dictionary] = [
 		"w": {"night": 1, "dawn": 2, "morning": 2, "noon": 1, "dusk": 3, "evening": 4}},
 	{"id": "peek", "name": "躲起来，露出一点点", "do": ["sit"], "at": ["hide"], "secs": [30, 60], "tier": [0, 1], "calm": true, "ready": true,
 		"w": {"night": 4, "dawn": 4, "morning": 5, "noon": 4, "dusk": 4, "evening": 5}},
+	{"id": "seek", "name": "躲猫猫，躲好等你来找", "do": ["sit"], "at": ["hide"], "secs": [40, 60], "tier": [2, 4], "ready": true,          # 多常躲是【建议】
+		"w": {"dawn": 1, "morning": 1, "noon": 1, "dusk": 2, "evening": 1}},
 	# 某件事发生才做
 	{"id": "beg", "name": "坐在空饭盆旁边看着你", "do": ["sit"], "at": ["food"], "secs": [30, 50], "calm": true, "ready": true},
 	{"id": "back_off", "name": "退到远一点的地方", "do": ["sit"], "at": ["far", "hide"], "secs": [20, 35], "calm": true, "ready": true},

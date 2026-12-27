@@ -37,8 +37,9 @@ all 100
 L
 wait "${J[@]}"
 for a in sit doze poke meow stand_up sit_down idle stretch walk run walk_tired sleep_curl sleep_paws sleep_flat sleep_side sleep_belly eat_hungry eat all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
+# CAT_PROPS=0：只录猫自己（草丛会盖住身体和眼睛，量不到）；有草丛的样子要自己看
 # 另外四只：同样的动作，用各自的基准（stand_<身形>.json）量；shape.py 还没有它们的标准，等我点头才存
-for b in thin fat kitten old; do export CAT_BODY=$b; J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$b/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$b/$a" > "$T/$b/$a.txt" 2>&1 || touch "$T/fail"; echo "== $b $a"; grep -v '^合格' "$T/$b/$a.txt") & J+=($!); sleep .4; done < <([ $b != kitten ] || printf 'eat 34\neat_hungry 16\n'; cat <<'L'
+for b in thin fat kitten old; do export CAT_BODY=$b CAT_PROPS=0; J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$b/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$b/$a" > "$T/$b/$a.txt" 2>&1 || touch "$T/fail"; echo "== $b $a"; grep -v '^合格' "$T/$b/$a.txt") & J+=($!); sleep .4; done < <([ $b != kitten ] || printf 'eat 34\neat_hungry 16\nsniff 6\nsniff_shy 6\nhide 22\nback_off 5\nshake_off 5\nwash 11\nlitter 22\n'; cat <<'L'
 sit 4
 doze 20
 poke 20 - 13.5
@@ -52,7 +53,7 @@ sleep_curl 20 15
 all 60
 L
 )
-wait "${J[@]}"; done; unset CAT_BODY
+wait "${J[@]}"; done; unset CAT_BODY CAT_PROPS
 [ ! -e "$T/fail" ] || stop
 mkdir -p "$T/web"; godot4 --headless --path godot --export-release Curve "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }

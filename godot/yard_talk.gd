@@ -18,9 +18,11 @@ var toast := ""
 var toast_t := 99.0
 var credits := false             # 制作名单开着
 var credits_a := 0.0
+var sound := false               # 点了小音符：音乐开关、音效大小
+var sound_a := 0.0
 var clock := 0.0
 var _down := ""                  # 手指按着哪个按钮
-var _snd := {}
+var _snd: YardSound
 var _empty := false              # 饭盆空了
 var _has := {"box": false, "lawn": false}      # 盆里、草坪上有没有便便
 
@@ -45,7 +47,7 @@ func pick(q: Dictionary) -> void:
 	picked = q
 	card = "poop"
 	card_a = 0.0
-	play("tap", 1.2)
+	play("open")
 
 func fit(vs: Vector2) -> void:
 	unit = minf(vs.x / 430.0, vs.y / 720.0)
@@ -56,12 +58,10 @@ func fit(vs: Vector2) -> void:
 	low = maxf(yard.notch("--sab") * tall, 10.0)
 
 func play(n: String, pitch := 1.0) -> void:
-	if not _snd.has(n):
-		_snd[n] = AudioStreamPlayer.new()
-		_snd[n].stream = load("res://art/scoop/snd/%s.wav" % n)
-		add_child(_snd[n])
-	_snd[n].pitch_scale = pitch
-	_snd[n].play()
+	if _snd == null:
+		_snd = YardSound.new()
+		add_child(_snd)
+	_snd.play(n, pitch)
 
 ## 冒一个字，往上飘一下就不见。at = 庭院的点
 var _pops := []
@@ -87,6 +87,7 @@ func _process(d: float) -> void:
 	clock += d
 	toast_t += d
 	credits_a = move_toward(credits_a, float(credits), d / 0.16)
+	sound_a = move_toward(sound_a, float(sound), d / 0.16)
 	for q: Array in _pops:
 		q[2] += d
 	_pops = _pops.filter(func(q: Array) -> bool: return q[2] < 0.9)
@@ -102,7 +103,18 @@ func _buttons() -> Dictionary:
 	var out := {}
 	if yard.scoop.state != "":
 		return out
+	if yard.mover.ask:                        # 提示框开着，别的都按不到
+		out.ask_no = Rect2(wide / 2.0 - 126, tall * 0.42 + 62, 120, 46)
+		out.ask_yes = Rect2(wide / 2.0 + 6, tall * 0.42 + 62, 120, 46)
+		return out
+	if yard.mover.on:
+		if yard.mover.held.is_empty():
+			out.move_reset = Rect2(wide / 2.0 - 150, tall - low - 52, 168, 44)
+			out.move_done = Rect2(wide / 2.0 + 30, tall - low - 52, 120, 44)
+		return out
 	out.music = _music_rect()
+	if hiding_tag():
+		out.hiding = _tag_rect()
 	if yard.near == 0.0:
 		out.credits = _credits_rect()
 	if card != "" and card_a > 0.6:
@@ -123,13 +135,15 @@ func _buttons() -> Dictionary:
 
 func press(p: Vector2) -> bool:
 	_down = ""
-	if credits:                               # 开着的时候点哪里都是关掉
+	if credits or sound:                      # 开着的时候，手指都归它
 		_down = "credits"
 		return true
 	var b := _buttons()
 	for id: String in b:
 		if b[id].grow(5).has_point(p / unit):
 			_down = id
+	if yard.mover.ask:                        # 点框外面不算，也拖不到后面的东西
+		return true
 	return _down != "" or (card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit))
 
 func release() -> void:
@@ -138,9 +152,14 @@ func release() -> void:
 func tap(p: Vector2) -> bool:
 	if credits:
 		credits = false
-		play("tap")
+		play("close")
+		return true
+	if sound:
+		_tap_sound(p / unit)
 		return true
 	var b := _buttons()
+	if yard.mover.ask and not b.has(_down):
+		return true
 	if _down == "" or not b.has(_down) or not b[_down].grow(12).has_point(p / unit):
 		return card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit)      # 点到牌子空白的地方：不要关掉
 	match _down:
@@ -151,24 +170,31 @@ func tap(p: Vector2) -> bool:
 		"fill": _fill(false)
 		"sure": _fill(true)
 		"music":
-			yard.music.flip()
-			play("tap")
-			say("音乐开了" if YardMusic.on() else "音乐关掉了")
+			play("open")
+			sound = true
+		"hiding":
+			play("leaves")
+			say("左右滑滑看，会动的草丛和大树后面最可疑")
 		"credits":
-			play("tap")
+			play("open")
 			credits = true
+		"move_done": yard.mover.stop()
+		"move_reset", "ask_yes": yard.mover.reset()
+		"ask_no":
+			yard.mover.ask = false
+			play("close")
 		"no", "back":
-			play("tap")
+			play("close")
 			yard.go_close("")
 	return true
 
 func _fill(sure: bool) -> void:
 	var got: Dictionary = yard.food.fill(CatBowl.price(), sure)
 	if got.ask != "":
-		play("tap")
+		play("open")
 		card = "more"
 	elif got.ok:
-		play("sprinkle")
+		play("bowl_fill")
 		if got.coins == 0:
 			say("金币不够也没关系，这一盆请 %s 吃" % GameSave.cat_name(yard.food.id))
 		card = ""
@@ -177,7 +203,7 @@ func _fill(sure: bool) -> void:
 		yard._tell()
 		yard.cat.feed(yard.food.hungry())
 	else:                                             # 今天加了两次，或多加的钱不够
-		play("tap")
+		play("no")
 		say("今天已经加过两次了，明天再来吧" if CatBowl._meals() >= GrowTable.BOWL_DAY else "还差 %d 金币" % (CatBowl.price() - int(GameSave.d.coins)))
 		yard.go_close("")
 
@@ -185,7 +211,7 @@ func _fill(sure: bool) -> void:
 ## 现在冒着哪几个小聊天框
 func _bubbles() -> Array[String]:
 	var out: Array[String] = []
-	if yard.near >= 0.3 or yard.goal > 0.0 or yard.scoop.state != "" or card == "poop":
+	if yard.near >= 0.3 or yard.goal > 0.0 or yard.scoop.state != "" or card == "poop" or yard.mover.on:
 		return out
 	for w: String in _has:
 		if _has[w]:
@@ -225,19 +251,25 @@ func _draw() -> void:
 	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
 	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
 	if yard.near < 0.3:
-		ScoopKit.text(self, "制作名单", _credits_rect().get_center(), 14, Color(ScoopKit.SOFT, 1.0 - yard.near / 0.3), true)
+		ScoopKit.text(self, "制作名单", _credits_rect().get_center(), 14, Color(ScoopKit.SOFT.lerp(Color("f3ead8"), yard.sky.now.dark), 1.0 - yard.near / 0.3), true)
+	if hiding_tag():
+		_button("chip", _tag_rect(), "", _down == "hiding")
+		ScoopKit.text(self, "躲猫猫中", _tag_rect().get_center(), 15, ScoopKit.INK, true)
 	_draw_music()
 	_draw_pops()
 	for b in _bubbles():
 		var p := _bubble_at(b)
 		var a: float = 1.0 - yard.near / 0.3
-		var side := -1.0 if _flipped(p) else 1.0
-		ScoopKit.put(self, "say", p, Vector2(side, 1) * (0.94 if _down == "bubble " + b else 1.0), 0.0, Color(1, 1, 1, a))
-		p += Vector2(62.0 * side, -42)
-		if b == "food":
-			_bowl_icon(p, 0.13, a)
-		else:
-			ScoopKit.put(self, "scoop", p + Vector2(13, -11), Vector2.ONE * 0.46, 0.7, Color(1, 1, 1, a))
+		var at := Transform2D(0.0, Vector2.ONE * (0.94 if _down == "bubble " + b else 1.0), 0.0, p)
+		for q: Array in bubble_parts(b, _flipped(p)):
+			draw_set_transform_matrix(at * q[1])
+			draw_texture(q[0], Vector2.ZERO, Color(1, 1, 1, a))
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if yard.mover.on:
+		var b := _buttons()
+		if b.has("move_done"):
+			_button("chip", b.move_reset, "全部放回原位", _down == "move_reset")
+			_button("chip_on", b.move_done, "完成", _down == "move_done")
 	if card_a > 0.0 and card != "":
 		_draw_card()
 	if yard.near > 0.6 and yard.goal == 1.0 and yard.focus != "shop":
@@ -249,12 +281,68 @@ func _draw() -> void:
 		var y := tall - low - 100.0
 		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
 		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+	if yard.mover.ask:
+		_draw_ask()
+	if sound_a > 0.0:
+		_draw_sound()
 	if credits_a > 0.0:
 		_draw_credits()
 
 ## 「制作名单」四个小字，在庭院最左边的角落，滑到那里才看得到
 func _credits_rect() -> Rect2:
 	return Rect2(yard.screen(Vector2(yard.rest, 0)).x / unit + 76.0, tall - low - 34.0, 76, 28)
+
+## 「全部放回原位」先问一次。后面变暗一点，两个按钮在画面中间，离刚才按的地方很远
+func _draw_ask() -> void:
+	draw_rect(Rect2(0, 0, wide, tall), Color(0.35, 0.22, 0.16, 0.3))
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("fffaf0")
+	box.border_color = Color("cf9d78")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(22)
+	draw_style_box(box, Rect2(wide / 2.0 - 146, tall * 0.42 - 34, 292, 160))
+	ScoopKit.text(self, "全部放回原位？", Vector2(wide / 2.0, tall * 0.42 - 2), 20, ScoopKit.INK, true)
+	ScoopKit.text(self, "你搬过的东西都会回到原本的地方", Vector2(wide / 2.0, tall * 0.42 + 30), 15, ScoopKit.SOFT, true)
+	_button("chip", _buttons().ask_no, "不用了", _down == "ask_no")
+	_button("chip_on", _buttons().ask_yes, "放回", _down == "ask_yes")
+
+## 小音符点开的牌子：音乐开、关；音效关、小、大。点牌子外面就收起来
+func _sound_box() -> Rect2:
+	return Rect2(wide / 2.0 - 150.0, tall * 0.34, 300, 158)
+
+func _sound_rects() -> Array:                     # [哪里, 写什么, 音乐还是音效, 多少]
+	var o := _sound_box().position
+	return [[Rect2(o + Vector2(106, 22), Vector2(84, 44)), "开", "music", 1.0], [Rect2(o + Vector2(198, 22), Vector2(84, 44)), "关", "music", 0.0],
+		[Rect2(o + Vector2(106, 88), Vector2(56, 44)), "关", "sfx", YardSound.SIZES[0]], [Rect2(o + Vector2(166, 88), Vector2(56, 44)), "小", "sfx", YardSound.SIZES[1]],
+		[Rect2(o + Vector2(226, 88), Vector2(56, 44)), "大", "sfx", YardSound.SIZES[2]]]
+
+func _tap_sound(p: Vector2) -> void:
+	for q: Array in _sound_rects():
+		if q[0].grow(4).has_point(p):
+			if q[2] == "sfx":
+				GameSave.d.sfx = q[3]
+				GameSave.save()
+			elif YardMusic.on() != (q[3] > 0.0):
+				yard.music.flip()
+			play("yes" if q[2] == "sfx" else "toggle")          # 顺便听听现在多大声
+			return
+	if not _sound_box().has_point(p):
+		sound = false
+		play("close")
+
+func _draw_sound() -> void:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(Color("fffaf0"), sound_a)
+	box.border_color = Color(Color("cf9d78"), sound_a)
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(22)
+	var r := _sound_box()
+	draw_style_box(box, r)
+	ScoopKit.text(self, "音乐", r.position + Vector2(20, 44), 17, Color(ScoopKit.INK, sound_a))
+	ScoopKit.text(self, "音效大小", r.position + Vector2(20, 110), 17, Color(ScoopKit.INK, sound_a))
+	for q: Array in _sound_rects():
+		var on: bool = YardMusic.on() == (q[3] > 0.0) if q[2] == "music" else is_equal_approx(YardSound.loud(), q[3])
+		_button("chip_on" if on else "chip", q[0], q[1], false, sound_a)
 
 func _draw_credits() -> void:
 	var box := StyleBoxFlat.new()
@@ -263,12 +351,19 @@ func _draw_credits() -> void:
 	box.set_border_width_all(2)
 	box.set_corner_radius_all(22)
 	var c := Vector2(wide / 2.0, tall * 0.42 + 8.0 * (1.0 - credits_a))
-	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 233)))
+	draw_style_box(box, Rect2(c - Vector2(170, 104), Vector2(340, 82 + 25 * YardMusic.CREDITS.size())))
 	ScoopKit.text(self, "制作名单", c + Vector2(0, -74), 20, Color(ScoopKit.INK, credits_a), true)
 	for i in YardMusic.CREDITS.size():
 		var y := -34.0 + i * 25.0
 		ScoopKit.text(self, YardMusic.CREDITS[i][0], c + Vector2(-150, y), 15, Color(ScoopKit.SOFT, credits_a))
 		ScoopKit.text(self, YardMusic.CREDITS[i][1], c + Vector2(-76, y), 15, Color(ScoopKit.INK, credits_a))
+
+## 躲猫猫的时候，名字下面挂一块小牌子；点了给一句提示
+func hiding_tag() -> bool:
+	return yard.cat.playing() and yard.near < 0.3 and yard.scoop.state == "" and not yard.mover.on
+
+func _tag_rect() -> Rect2:
+	return Rect2(wide - 14.0 - 92.0, top + 50.0, 92, 36)
 
 ## 音乐开关：金币旁边一个小音符，关掉就变淡、画一条斜线
 func _music_rect() -> Rect2:
@@ -340,11 +435,25 @@ func _button(pic: String, r: Rect2, s: String, held: bool, a := 1.0) -> void:
 	if s != "":
 		ScoopKit.text(self, s, r.get_center(), 18, Color(ScoopKit.INK, a), true)
 
-## 空的饭盆，小小一个
-func _bowl_icon(p: Vector2, k: float, a: float) -> void:
-	for n in ["back", "bowl"]:
-		var r: Rect2 = CatEat.AT[n]
-		draw_texture_rect(_eat(n), Rect2(p + (r.position - Vector2(668, 800)) * k, r.size * k), false, Color(1, 1, 1, a))
+## 小聊天框由哪几张图叠成：[[图, 图的左上角和大小（尾巴尖是原点，点）]]，第一张是框，后面是图示。check_talk.gd 照这个量图示有没有碰到框线
+const BUBBLE_MID := Vector2(62.0, -46.8)           # 框里空白的正中
+static func bubble_parts(b: String, flipped: bool) -> Array:
+	var side := -1.0 if flipped else 1.0
+	var say := ScoopKit.tex("say")
+	var out := [[say, Transform2D(0.0, Vector2(side, 1) / ScoopKit.PX, 0.0, ScoopKit.at("say") * Vector2(side, 1))]]
+	var mid := BUBBLE_MID * Vector2(side, 1)
+	if b == "food":
+		var all: Rect2 = CatEat.AT.back.merge(CatEat.AT.bowl)
+		for n in ["back", "bowl"]:
+			var r: Rect2 = CatEat.AT[n]
+			out.append([_eat(n), Transform2D(0.0, r.size / _eat(n).get_size() * BOWL_SIZE, 0.0, mid + (r.position - all.get_center()) * BOWL_SIZE)])
+	else:
+		var t := ScoopKit.tex("scoop")
+		var turn := Transform2D(0.9, Vector2.ONE * SCOOP_SIZE / ScoopKit.PX, 0.0, Vector2.ZERO)
+		out.append([t, turn.translated(mid + Vector2(-1.8, 2.5) - turn * (t.get_size() / 2.0))])
+	return out
+const BOWL_SIZE := 0.115
+const SCOOP_SIZE := 0.3
 
 static var _pics := {}
 static func _eat(n: String) -> Texture2D:

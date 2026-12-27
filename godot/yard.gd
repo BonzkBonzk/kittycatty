@@ -29,7 +29,9 @@ var tree := YardTree.new()          # 中央的大树，跟着等级长
 var pet := YardPet.new()
 var shop := YardShop.new()           # 围栏外的小店：棚子和面板
 var goods := YardGoods.new()         # 小店买回来的东西
+var mover := YardMove.new()          # 小铲子：玩家自己搬东西
 var touch := YardTouch.new()       # small things that move when tapped
+var sky := YardSky.new()             # 早上、白天、傍晚、晚上的光
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
@@ -59,6 +61,7 @@ func _ready() -> void:
 		world.add_child(n)
 	var plan := _json("res://yard_layout.json")
 	_measure(plan)
+	mover.yard = self
 	for i in ceili(size.x / 1960.0):                   # the lawn picture, every second one mirrored so that the ends meet
 		var lawn := Sprite2D.new()
 		lawn.texture = load("res://art/yard/ground.png")
@@ -68,7 +71,16 @@ func _ready() -> void:
 		ground.add_child(lawn)
 	kinds = _json("res://art/yard/kinds.json")
 	var pale := false
+	var many := {}                                  # 每一种摆到第几个了
 	for it in plan.get("items", []):
+		many[it.kind] = many.get(it.kind, 0) + 1
+		var home := Vector2(it.x, it.y)
+		if kinds.has(it.kind) and not it.has("cut"):
+			it.name = it.kind if it.kind in ["food", "litter"] else "%s#%d" % [it.kind, many[it.kind]]
+			var p := mover.spot(it.name, home) if not it.kind in YardMove.STAY else home
+			it.home = home
+			it.x = p.x
+			it.y = p.y
 		if it.get("kind", "") == "fence" and not pale:          # everything behind the fence is paler: far away and quiet
 			pale = true
 			var haze := ColorRect.new()
@@ -82,6 +94,7 @@ func _ready() -> void:
 			elif it.kind == "litter":
 				litter.setup(Vector2(it.x, it.y), ground)
 				stand.add_child(litter)
+				items.append({"kind": "litter", "foot": litter.position, "flip": false, "data": {"layer": "low"}, "nodes": [litter] as Array[Node2D], "name": "litter", "home": it.home})
 			elif it.kind == "tree":
 				tree.setup(Vector2(it.x, it.y), kinds, shadows)
 				stand.add_child(tree)
@@ -105,6 +118,7 @@ func _ready() -> void:
 	pet.setup(cat, food.id)
 	keep_off()
 	cat.appear()
+	add_child(sky)
 	add_child(scoop)
 	scoop.done.connect(_scooped)
 	add_child(hud)
@@ -114,6 +128,7 @@ func _ready() -> void:
 	hud.add_child(shop)
 	shop.bought.connect(_bought)
 	add_child(music)
+	sky.setup(self)
 	if TestPanel.wanted():                  # 只有 play/yard-test/
 		var t := TestPanel.new()
 		t.yard = self
@@ -164,7 +179,7 @@ var _saved := true
 func _place_bowl(it: Dictionary) -> void:
 	food.setup(Vector2(it.x, it.y), YardCat.EAT_FACE)
 	stand.add_child(food)
-	items.append({"kind": "food", "foot": food.spot, "flip": false, "data": kinds.food})
+	items.append({"kind": "food", "foot": food.spot, "flip": false, "data": kinds.food, "nodes": [food] as Array[Node2D], "size": food.scale, "name": "food", "home": it.home})
 
 ## one thing: shadow on the ground, back part, front part (the cat fits between the two)
 func _place(it: Dictionary, k := {}, dir := "res://art/yard/") -> Dictionary:
@@ -192,6 +207,9 @@ func _place(it: Dictionary, k := {}, dir := "res://art/yard/") -> Dictionary:
 	var out := {"kind": it.kind, "foot": foot, "flip": flip, "data": k, "nodes": nodes}
 	if shade:
 		out.shade = shade
+	if it.has("name"):
+		out.name = it.name                       # 可以搬
+		out.home = it.home
 	items.append(out)
 	return out
 
@@ -294,7 +312,7 @@ func open_pet() -> void:
 	if cat.busy_eating():
 		talk.say("让它先吃完吧")
 		return
-	talk.play("tap")
+	talk.play("tab")
 	cat.come_pet()
 	go_close("cat", cat.middle(), 2.5)
 
@@ -319,6 +337,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					pass
 				elif focus == "cat":
 					pet.press(e.position)
+				elif mover.on and near == 0.0 and mover.grab(e.position):
+					_press = Vector2.INF
 				elif near == 0.0:
 					_drag = true
 					speed = 0.0
@@ -327,6 +347,8 @@ func _unhandled_input(e: InputEvent) -> void:
 				if _drag:
 					_let_go()
 				_drag = false
+				if not mover.held.is_empty():
+					mover.drop()
 				pet.release()
 				if _press != Vector2.INF:
 					_tap(e.position)
@@ -341,6 +363,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_press = Vector2.INF                       # a swipe, not a tap
 	if e is InputEventMouseMotion:
 		pet.move(e.position)
+		mover.move(e.position)
 	if e is InputEventMouseMotion and _drag:
 		_pull(-e.relative.x / zoom)
 		if _trail[-1].x == clock:
@@ -358,8 +381,15 @@ func _tap(p: Vector2) -> void:
 			go_close("")                          # beside everything: back
 		return
 	var at := (p - world.position) / world.scale.x
+	if mover.on:
+		if mover.on_trowel(at):
+			mover.stop()
+		return
 	if food_rect().has_point(p):
 		open_bowl()
+		return
+	if cat.hiding() and cat.hit(at):
+		_found()
 		return
 	if cat.hit(at) and not (cat.hide_in.get("kind", "") == "tree" and touch.on_tree(at)):      # 躲在树后面：要点露出来的地方
 		talk.pick({})
@@ -371,14 +401,22 @@ func _tap(p: Vector2) -> void:
 		q = litter.hit(at, 200.0)
 	litter.picked = q
 	talk.pick(q)
+	if q.is_empty() and mover.on_trowel(at):
+		mover.start()
+		return
 	if q.is_empty() and shop.hit(at) and not tree.covers(at):
-		talk.play("tap")
+		talk.play("shop_open")
 		shop.open()
 	elif q.is_empty():
 		touch.tap(at)
 
 ## 会变的东西：猫砂盆、便便、长大的树
 func keep_off() -> void:
+	for it: Dictionary in items:
+		if it.kind == "trowel" and it.foot != tree.beside():
+			cat.blocks.erase(cat._patch(it))
+			mover.shift(it, tree.beside() - it.foot)
+			cat.blocks.append(cat._patch(it))
 	cat.keep_off(litter.blocks() + ([tree.block()] as Array[Rect2]))
 
 ## 买到了：小店关上，镜头退回来时直接停在新东西那里，看它蹦出来
@@ -400,7 +438,7 @@ func food_rect() -> Rect2:
 	return Rect2(c - Vector2(46, 48) * world.scale.x, Vector2(92, 62) * world.scale.x)
 
 func open_bowl() -> void:
-	talk.play("tap")
+	talk.play("open")
 	talk.card = "" if cat.busy_eating() else "bowl"          # 正在来吃、正在吃：只推近看，不挡住它
 	go_close("food", food.spot + Vector2(50, -56), 2.0)
 
@@ -408,7 +446,7 @@ func open_bowl() -> void:
 func open_scoop(place: String) -> void:
 	if scoop.state != "" or near > 0.0 or litter.list(place).is_empty() and GameSave.left(place).is_empty():
 		return
-	talk.play("tap")
+	talk.play("open")
 	talk.pick({})
 	litter.picked = {}
 	speed = 0.0
@@ -425,12 +463,34 @@ func _scooped() -> void:
 		YardGrow.did("clean")
 		YardGrow.tend(true, GameSave.d.cats.values().map(func(x: Dictionary) -> Dictionary: return {"fed": not CatBowl.empty(), "fit": x.get("body", "mid") == "mid"}))
 	if litter.box() > had:
-		talk.play("find")
+		talk.play("put_wood")
 		talk.say("有一个旧纸箱了，以后它有地方上厕所" if litter.box() == 1 else "换了一个更大的猫砂盆")
 	talk.refresh()
+	_level_up(had)
+	keep_off()
+
+## 升级了就说一声。had = 之前的猫砂盆几级
+func _level_up(had: int) -> void:
 	if tree.refresh():
-		talk.play("find")
+		talk.play("jingle_level")
 		talk.say("庭院 %d 级了！" % tree.level if litter.box() == had else "庭院 %d 级了！有纸箱给它上厕所了" % tree.level if litter.box() == 1 else "庭院 %d 级了！猫砂盆也变大了" % tree.level)
+	keep_off()
+
+## 躲猫猫：点到躲着的猫就算找到。没找到也没关系，它躲一阵子会自己走出来
+func _found() -> void:
+	var had := litter.box()
+	talk.pick({})
+	litter.picked = {}
+	talk.play("star")
+	touch.stir(cat.hide_in, 1.0)
+	cat.found()
+	for i in 4:
+		pet._heart(0.3 + 0.16 * i, [-60.0, 40.0, -10.0, 80.0][i])
+	var got := YardGrow.found_cat()
+	talk.say("找到 %s 了！%s" % [GameSave.cat_name(cat.id), "+%d 经验" % got.xp if got.xp > 0 else ""])
+	talk.pop("+%d 经验" % got.xp if got.xp > 0 else "！", cat.middle() + Vector2(0, -70))
+	_level_up(had)
+	talk.refresh()
 	keep_off()
 
 ## the yard keeps the speed the finger had in its last tenth of a second; a finger that rested first gives none
@@ -462,6 +522,8 @@ func _process(delta: float) -> void:
 	tree.live(delta)
 	touch.live(delta)
 	goods.live(delta)
+	sky.live(delta)
+	mover.live(delta)
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
 		cat.modulate.a = 1.0 - smoothstep(0.0, 0.4, scoop.zoom)          # it sits beside the box in the close picture: never two cats
@@ -479,6 +541,7 @@ func _process(delta: float) -> void:
 		_frame()
 		if near == 1.0:
 			_keep_seen()                         # so that it is still on the screen when the camera goes back
+	_hide_news()
 	_news(delta)
 	_tick += delta
 	if _tick > 20.0:                          # real time goes on: hungry, a new day
@@ -490,12 +553,27 @@ func _process(delta: float) -> void:
 		food.refresh()
 		talk.refresh()
 
+## 躲猫猫要让玩家知道：跑去躲的时候说一句，整段时间名字下面挂着「躲猫猫中」（YardTalk），没找到自己走出来也说一句。
+## 还不熟、怕生躲起来的也说一样的话，不然就猜得到好感了
+var _playing := false
+var _lost := false               # 走出来了，等画面上没有别的字再说
+func _hide_news() -> void:
+	var who := GameSave.cat_name(cat.id)
+	if cat.playing() != _playing:
+		_playing = cat.playing()
+		_lost = not _playing and not cat.finding and not cat.petting() and not cat.busy_eating() and not cat.hold and not cat.plan.has("pet")
+		if _playing:
+			talk.say("%s 想玩躲猫猫，跑去躲起来了" % who)
+	if _lost and talk.toast_t >= 4.0:
+		_lost = false
+		talk.say("%s 自己走出来了，下次再找它" % who)
+
 ## 猫的作息用旁白小字说一句。每一种一次陪伴只说一次；画面上还有别的字、在铲屎时先等一下
 var _heard := {"visit": 0, "woke": 0, "tired": false}
 var _listen := 0.0
 func _news(d: float) -> void:
 	_listen -= d
-	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits or shop.visible:
+	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits or shop.visible or mover.on:
 		return
 	_listen = 0.5
 	var n := CatRoutine.news(food.id)
