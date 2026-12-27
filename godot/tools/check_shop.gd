@@ -80,6 +80,23 @@ func _go() -> void:
 	root.size = Vector2i(390, 844)
 	await open_yard()
 	ok("新存档：庭院没有小店的东西", yard.goods.placed.is_empty())
+	var half_seen := []                              # 第一屏：小店整间或不出现；画面上下不露出草地外面；推近的大小不跟着镜头远近变
+	for vs: Vector2i in [Vector2i(390, 664), Vector2i(390, 844), Vector2i(440, 956), Vector2i(768, 1024)]:
+		root.size = vs
+		await wait(0.1)
+		for f: float in yard.FAR:
+			yard.far = f
+			yard._fit()
+			yard.open_at()
+			var half: float = vs.x / yard.zoom / 2.0
+			var l: float = shop.SPOT.x - shop.HALF - yard.look_x
+			var r: float = shop.SPOT.x + shop.HALF - yard.look_x
+			if l < half - 0.5 and r > half + 0.5 or yard.top() < -yard.MORE or yard.top() + vs.y / yard.zoom > yard.size.y + yard.MORE or absf(yard.food.spot.x - yard.look_x) > half - 50.0:
+				half_seen.append([vs, f])
+	ok("镜头三档、四种萤幕：小店不露一半，不露边，看得到饭盆 %s" % [half_seen], half_seen.is_empty())
+	yard.far = 1.15
+	root.size = Vector2i(390, 844)
+	await wait(0.1)
 	var g := YardGrow._open()
 	g.lv = 12
 	GameSave.d.coins = 1200
