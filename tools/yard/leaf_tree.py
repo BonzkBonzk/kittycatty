@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """大树（照我传的参考图的感觉，不照描）：叶团由一片片小叶子叠成，边缘是叶子尖；亮面黄绿、暗面深绿；树干往上自然分叉，树枝伸进叶子里。
-   python3 -B tools/yard/leaf_tree.py   → /tmp/crowns/leaf_green.png。要先 pip install shapely
+   不单独跑：python3 tools/yard/art.py tree5 tree7 tree10 tree14 tree17 画绿树，tree_skins.py 画皮肤。要先 pip install shapely
 每片叶子朝叶团外面长，从外圈画到受光的地方，像屋瓦一样一片盖一片；颜色照它对着光的角度从 RAMP 里挑。"""
 import os,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
@@ -47,31 +47,41 @@ CLUMPS=[(0,-276,112,72,-.5),(-88,-226,56,50,-.5),(92,-228,56,50,-.5),(0,-228,72,
         (2,-344,54,34,.03),(-56,-316,50,38,.05),(62,-314,50,38,-.03),(-104,-276,42,38,.02),(12,-300,48,29,.05),(114,-270,40,37,-.03),(-42,-268,50,33,.09),
         (-120,-230,37,38,.01),(124,-226,36,38,-.03),(62,-256,52,36,.08),(8,-217,38,27,.02),(-44,-206,34,25,-.02),(47,-203,31,21,-.05),
         (-122,-184,32,30,-.03),(126,-180,32,29,-.05),(-80,-212,42,32,.07),(86,-212,42,31,.04),(-92,-172,36,25,.03),(98,-170,36,24,0)]
-def trunk(w=41,root=22,top=.86):
-    P=smooth([(-w*top,-160),(-w*.93,-126),(-w,-50),(-w*1.12,-16),(-w-root,2),(-w*.62,-1),(-w*.25,5),(w*.2,0),(w*.55,6),(w+root,1),(w*1.12,-18),(w,-50),(w*.93,-126),(w*top,-160)])
-    base=Polygon(P).buffer(0).difference(Polygon([(-90,-300),(90,-300),(90,-128),(-90,-128)]))
-    G=unary_union([base]+[limb(*l) for l in LIMBS]);G=G.buffer(15).buffer(-15).buffer(-1.2).buffer(1.2)      # 树杈的缝藏在叶子里，露出来会像两只眼睛。先胖再瘦：枝和干的夹角自己变成圆弧
+def trunk(w=41,root=22,top=.86,k=1,yt=112):
+    m=lambda y:(y+112)*k-yt      # 树杈的高度照等级缩放，yt = 从多高开始分叉（猫头上面）
+    P=smooth([(-w*top,m(-160)),(-w*.93,m(-126)),(-w,-50*k),(-w*1.12,-16),(-w-root,2),(-w*.62,-1),(-w*.25,5),(w*.2,0),(w*.55,6),(w+root,1),(w*1.12,-18),(w,-50*k),(w*.93,m(-126)),(w*top,m(-160))])
+    base=Polygon(P).buffer(0).difference(Polygon([(-90,-300),(90,-300),(90,m(-128)),(-90,m(-128))]))
+    G=unary_union([base]+[limb([(x*k,m(y)) for x,y in q],a*k,b*k) for q,a,b in LIMBS]);G=G.buffer(15*k).buffer(-15*k).buffer(-1.2).buffer(1.2)      # 树杈的缝藏在叶子里，露出来会像两只眼睛。先胖再瘦：枝和干的夹角自己变成圆弧
     E=even(np.array(max(getattr(G,'geoms',[G]),key=lambda g:g.area).exterior.coords),1.5)
-    b=soft(smooth([(w*.45,-190),(w*1.5,-200),(w*1.2,-14),(w*.62,-8)]),C['wood2'],.75,6)
+    b=soft(smooth([(w*.45,m(-190)),(w*1.5,m(-200)),(w*1.2,-14),(w*.62,-8)]),C['wood2'],.75,6)
     s=shape(E,C['wood'],C['wood2'],(-8,-3),2.1,5,.6,b)
-    for q,c in(([(-24,-20),(-21,-34),(-25,-48)],0),([(25,-22),(28,-44),(24,-66)],1),([(-24,-124),(-30,-148),(-44,-170)],1),([(-3,-126),(-1,-150),(-4,-180)],0),([(18,-124),(25,-146),(40,-168)],1),([(30,-92),(27,-108),(29,-122)],0)):s+=stroke(q,1.7,'#bd8a66' if c else C['wood2'])
+    for q,c in(([(-24,-20),(-21,-34),(-25,-48)],0),([(25,-22),(28,-44),(24,-66)],1),([(-24,-124),(-30,-148),(-44,-170)],1),([(-3,-126),(-1,-150),(-4,-180)],0),([(18,-124),(25,-146),(40,-168)],1),([(30,-92),(27,-108),(29,-122)],0)):s+=stroke([(x*w/41,y*w/41 if y>-80 else m(y)) for x,y in q],1.7 if k==1 else 1.5,'#bd8a66' if c else C['wood2'])
     return s
-def crown(ramp=GREEN,L=14,clumps=None,leaf=leafp,droop=False,vein=True,deco=None):
+def crown(ramp=GREEN,L=14,clumps=CLUMPS,leaf=leafp,droop=False,vein=True,deco=None):
     """deco(第几团, x, y, rx, ry, 亮度) → 画在那一团上面的花、果子、雪，会被更前面的叶团盖住"""
     body='';outs=[]
-    for ci,(x,y,rx,ry,d) in enumerate(clumps or CLUMPS):
+    for ci,(x,y,rx,ry,d) in enumerate(clumps):
         B,o=clump(x,y,rx,ry,d,L,ramp,leaf,droop);outs+=[Polygon(B).buffer(0)]+[Polygon(p).buffer(.4) for p,_ in o]
-        if d>-.3:body+=soft(B+[4,12],ramp[0],.85,5)      # 投在后面叶子上的影子
+        if d>-.3:body+=soft(B+[4*L/14,12*L/14],ramp[0],.85,5*L/14)      # 投在后面叶子上的影子
         art.n+=1;i=art.n;body+=f'<clipPath id=c{i}><polygon points="{f(B)}"/></clipPath><polygon points="{f(B)}" fill="{tone(.34+d,ramp)}"/><g clip-path="url(#c{i})">'+soft((B-[x,y])*.66+[x-rx*.2,y-ry*.38],tone(.74+d,ramp),.9,ry*.2)+soft((B-[x,y])*[1,.45]+[x+rx*.15,y+ry*.75],tone(.1+d,ramp),.8,ry*.2)+'</g>'
         for p,v in o:
             body+=f'<polygon points="{f(p)}" fill="{tone(v,ramp)}" stroke="{tone(v-.3,ramp)}" stroke-width=.8 stroke-opacity=.75 stroke-linejoin=round />'
             if vein and v>.72:q=p[0]+(p[8]-p[0])*np.array([[.14],[.7]]);body+=f'<path d="M{q[0][0]:.1f} {q[0][1]:.1f}L{q[1][0]:.1f} {q[1][1]:.1f}" stroke="{tone(v-.35,ramp)}" stroke-width=.6 opacity=.6 />'
         if deco:body+=deco(ci,x,y,rx,ry,d)
-    G=unary_union(outs).buffer(2.5).buffer(-4.2).buffer(1.7);G=[g for g in getattr(G,'geoms',[G]) if g.area>60]
+    G=unary_union(outs).buffer(.18*L).buffer(-.3*L).buffer(.12*L);G=[g for g in getattr(G,'geoms',[G]) if g.area>60]
     art.n+=1;u=art.n;s=f'<clipPath id=c{u}>'+''.join(f'<polygon points="{f(np.array(g.exterior.coords))}"/>' for g in G)+f'</clipPath><g clip-path="url(#c{u})">'+''.join(f'<polygon points="{f(np.array(g.exterior.coords))}" fill="{tone(.3,ramp)}"/>' for g in G)+body+'</g>'
     for g in G:s+=line(even(np.array(g.exterior.coords),1.2),1.5,True,True)
     return s
-def tree(ramp=GREEN,**q):
-    t=trunk();c=crown(ramp,**q);return t+c+carve(-2,-86,23)
-if __name__=='__main__':
-    art.OUT='/tmp/crowns';art.S={'leaf_green':(tree,None,{})};sys.argv[1:]=list(art.S);art.main()
+# 小树的叶团：照树冠的半宽、半高算
+SMALL=[(0,.02,.86,.8,-.4),(-.06,-.52,.52,.4,.04),(-.58,-.06,.42,.44,.02),(.58,-.1,.42,.44,-.02),(.04,-.02,.5,.42,.08),(-.32,.46,.44,.36,.05),(.36,.44,.44,.36,0)]
+# 等级: 小树 (高, 干半宽, 树冠中心, 半宽, 半高, 叶子大小)；大树 (干半宽, 树根, 缩放, 分叉高度, 猫头 x,y,r, 叶子大小)
+STAGE={5:(112,6,-106,44,38,9.5),7:(134,9,-136,62,52,11),10:(23,17,.62,72,(0,-52,16),12),14:(33,20,.8,94,(-1,-70,20),13),17:(41,22,1,112,(-2,-86,23),14)}
+def tree(lv=17,ramp=GREEN,big=None,small=None,L=0,**q):
+    """一个等级的整棵树，带影子。big、small = 换掉平常的叶团排法（圣诞的松树用）"""
+    a=STAGE[lv];L=a[5]+L if len(a)>5 else 14
+    if lv<10:
+        h,w,cy,rx,ry,L0=a;return art.sapling(h,w,[[(0,-h*.43),(12,-h*.52),(19,-h*.62)],[(-1,-h*.5),(-12,-h*.59),(-17,-h*.68)]] if lv==5 else [],[])+crown(ramp,L,[(x*rx,cy+y*ry,p*rx,r*ry,d) for x,y,p,r,d in small or SMALL],**q)
+    w,root,k,yt,cv,L0=a;return art.sh(8,4,w*1.32+root,8+w*.12)+trunk(w,root,k=k,yt=yt)+crown(ramp,L,[(x*k,(y+112)*k-yt,p*k,r*k,d) for x,y,p,r,d in big or CLUMPS],**q)+carve(*cv)
+def stage(lv):
+    """art.py 的 TREE 用：平常的绿树"""
+    art.seed('leaf_green');return tree(lv)
