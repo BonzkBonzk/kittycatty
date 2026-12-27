@@ -46,7 +46,7 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 		for j in _sets[i][1]:                # 舌头每点一下，水面一圈
 			var g: float = (s - (j + 0.34) / LAP) / 0.75
 			if g > 0.0 and g < 1.0:
-				rings.append([668.0 - 12.0 * (j % 2), g])
+				rings.append([646.0 - 12.0 * (j % 2), g])
 	var smell := ss(NEAR - 0.1, NEAR + 0.05, t) * (1.0 - ss(DIP - 0.25, DIP - 0.1, t))
 	var glance := 0.0                      # 第一组喝完，抬眼看你一下，嘴还在水边
 	if _sets.size() > 1:
@@ -67,13 +67,14 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 			at.y -= 4.0 * sin(PI * u)
 	o.head_rot = rot
 	o.head_off = _reach(at, rot)
-	var tuck := ss(0.16, 0.38, t) * (1.0 - ss(length - _end - 0.80, length - _end - 0.44, w))
-	o.paws.FF.off += Vector2(_own.get("tuck", TUCK) * tuck, -10.0 * (hump(0.16, 0.38, t) + hump(length - _end - 0.80, length - _end - 0.44, w)))
-	e.bowl = ss(0.36, 0.56, t) * (1.0 - ss(length - _end - 1.10, length - _end - 0.76, w))
+	# 远的前脚先往后一缩，盆马上长出来盖住（盆在的时候脚不能露出来）；两样都要快，没有盆却少一只脚的时间越短越好
+	var tuck := ss(0.24, 0.39, t) * (1.0 - ss(length - _end - 0.89, length - _end - 0.74, w))
+	o.paws.FF.off += Vector2(_own.get("tuck", TUCK) * tuck, -10.0 * (hump(0.24, 0.39, t) + hump(length - _end - 0.89, length - _end - 0.74, w)))
+	e.bowl = ss(0.36, 0.49, t) * (1.0 - ss(length - _end - 1.02, length - _end - 0.89, w))
 	var near := minf(1.0, SWAP / maxf(k, 0.001))
 	e.sit = [_reach(sit_nose.lerp(nose, minf(k, SWAP)) + Vector2(0.0, -12.0) * sin(PI * minf(k, SWAP)), rot * near) if k > SWAP else o.head_off, rot * near]
-	o.wag = 0.07 * sin(TAU * t / 2.4) * k
-	o.ears = 0.05 * hump(0.05, 0.4, t) + 0.05 * gulp
+	o.wag = 0.10 * sin(TAU * t / 2.4) * k
+	o.ears = 0.05 * hump(0.05, 0.4, t) + 0.05 * gulp + 0.035 * hump(0.0, 0.5, fmod(maxf(0.0, t - DIP), 1.9)) * on
 	o.droop = 0.02 * k
 	o.busy = ss(0.0, 0.3, t) * (1.0 - ss(length - 0.5, length, t))
 	# ---- 脸：专心看水 → 喝的时候眯着 → 抬头睁圆 → 舔嘴时笑 ----

@@ -390,21 +390,17 @@ static func lap(on: CanvasItem, f: Transform2D, out: float, far := 50.0) -> void
 	for i in 28:
 		hole.append(at + Vector2(0, 5) + Vector2.from_angle(TAU * i / 28.0) * Vector2(15.0, 12.0 * minf(1.0, out * 2.0) + 1.0))
 	on.draw_colored_polygon(hole, Color("9c5a4c"))
-	var long := far * out
+	var long := maxf(far * out, 8.0)
 	var p := PackedVector2Array()
-	for i in 15:                                            # 左边往下、尖端圆、右边往上
-		var u := i / 14.0
-		p.append(at + Vector2(-lerpf(10.0, 15.0, u) , u * long * 0.72))
-	for i in range(1, 16):
-		var a := PI - PI * i / 16.0
-		p.append(at + Vector2(cos(a) * 15.0, long * 0.72 + sin(a) * minf(long * 0.34, 15.0)))
-	for i in 15:
-		var u := 1.0 - i / 14.0
-		p.append(at + Vector2(lerpf(10.0, 15.0, u), u * long * 0.72))
-	if out > 0.12:
-		on.draw_colored_polygon(p, CatFace.TONGUE.lerp(Color("f29a93"), 0.45))
-		on.draw_polyline(p, Color("c98474"), 3.6, true)
-		on.draw_line(at + Vector2(0, 5), at + Vector2(0, long * 0.7), Color("d98579"), 3.0, true)
+	for i in 41:                                            # 上面窄、下面圆的一片，左边往下、右边往上；尖端微微往左弯
+		var a := PI * i / 40.0
+		var u := (1.0 - cos(a * 2.0)) / 2.0 if i <= 20 else (1.0 - cos((PI - a) * 2.0)) / 2.0
+		var side := -1.0 if i <= 20 else 1.0
+		var wide := lerpf(10.0, 19.0, smoothstep(0.0, 0.62, u)) * sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, (u - 0.55) / 0.45), 2.0)))
+		p.append(at + Vector2(side * wide - 5.0 * u * u * out, u * long))
+	on.draw_colored_polygon(p, CatFace.TONGUE.lerp(Color("f29a93"), 0.45))
+	on.draw_polyline(p, Color("d08f80"), 3.0, true)
+	on.draw_line(at + Vector2(0, 6), at + Vector2(-1.5, long * 0.55), Color("e08f86"), 2.6, true)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw_top() -> void:
@@ -412,7 +408,7 @@ func _draw_top() -> void:
 		_kibble(b[0], Transform2D(b[3], Vector2.ONE * b[2], 0.0, b[1]), b[4])
 	var f := _face_xf()
 	if _s.get("lap", 0.0) > 0.02:
-		lap(_top, f, _s.lap, 84.0)
+		lap(_top, f, _s.lap, 74.0)
 	if _s.lick[0] > 0.02:
 		tongue(_top, f, _s.lick[0], _s.lick[1])
 
