@@ -24,7 +24,7 @@ func _go() -> void:
 	yard.cat.plan = ["wait 99", "wait 99"] as Array[String]
 	yard.talk.refresh()
 	var only := OS.get_environment("POST_ONLY")
-	for q in [["1_letter_falls", 12], ["2_letter_in", 12], ["3_letter_open", 12], ["4_notes_tree", 12], ["5_notes_open", 12], ["6_sweep", 12], ["7_notes_small", 3], ["8_notes_old", 50]]:
+	for q in [["1_letter_falls", 12], ["2_letter_in", 12], ["3_letter_open", 12], ["4_notes_tree", 12], ["5_notes_open", 12], ["6_sweep", 12], ["7_notes_small", 3], ["8_notes_old", 50], ["9_box", 12]]:
 		if only == "" or q[0] in only.split(","):
 			await _shot(q[0], q[1])
 	quit()
@@ -83,6 +83,9 @@ func _shot(what: String, lv: int) -> void:
 			var p := PostNotes.new()
 			p.jobs = [{"id": "leaves", "name": "扫一扫落叶"}, {"id": "lost_yarn", "name": "找回猫弄丢的毛线球"}, {"id": "twigs", "name": "捡一捡小树枝"}]
 			_put(p, yard.talk)
+		"9_box":
+			yard.go_close("shop", BOX + Vector2(0, -30), 1.75)
+			yard.near = 1.0
 		"6_sweep":
 			_sweep()
 	yard._frame()

@@ -30,6 +30,7 @@ func _stamp(i: int) -> void:
 		c.x += 41.0
 	PostArt.put(self, "stamp_big" if last else "stamp_on" if on else "stamp", c)
 	if last:
+		PostArt.put(self, "crown", c + Vector2(62, -30), 1.0, 0.3)
 		ScoopKit.text(self, str(i + 1), c + Vector2(-62, -24), 15, PostArt.SOFT, true)
 		if day.item.is_empty():
 			PostArt.coins(self, day.coins, c, 24)

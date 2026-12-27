@@ -159,7 +159,89 @@ def mail_c(letter=False):
     for x,y in((-14,-71),(0,-72.4),(14,-71)):s+=stroke([(x-6,y),(x,y+3),(x+6,y)],1.1,'#d07c6b')
     if letter:s+=mail(-54.6,.85)+line(poly([(-11,-56),(11,-56),(11,-53),(-11,-53)],1.5),1.2)
     return s+tuft(-9,4,.8)+tuft(10,4,.7)
+
+def crown():
+    """小皇冠 34 x 26，戴在第 7 格的角上；原点 = 底边中间"""
+    G,H='#f6d077','#e2ad4e'
+    s=shape(poly([(-12,0),(-14.4,-13),(-6.6,-7),(0,-17),(6.6,-7),(14.4,-13),(12,0)],1.6),G,H,(-1.6,-2),1.5,1.4,.15)
+    s+=shape(poly([(-12.4,-3.4),(12.4,-3.4),(12,2),(-12,2)],1.6),'#fbe2a0',H,(-1,-1.4),1.3,1,.1)
+    for x,y,r in((-14.4,-14,2.1),(0,-18.4,2.4),(14.4,-14,2.1)):s+=shape(ell(x,y,r,r,8),'#ea9c8c','#d98273',(-.5,-.5),1,.5,.05)
+    return s+paw(0,-1,.34,'#c98a3c')
+def mail_plain(letter=False):
+    """一开始就有的：最普通的小木箱，斜屋顶，没有脸没有耳朵"""
+    s=post_(40)
+    s+=shape(poly([(-21,-68),(21,-68),(21,-37),(-21,-37)],2.6),'#ecc9a2','#d9ab7e',(-3,-4),1.8,2.6,.35)
+    for y in(-47.4,):s+=stroke([(-19,y),(0,y+.7),(19,y)],1.2,GRAIN)
+    for x,y in((-12,-42),(9,-43)):s+=stroke([(x-4,y),(x+4,y+.5)],.9,GRAIN)
+    s+=SLOT(-56.4,11.5)+shape(poly([(-27,-66),(-21,-77),(21,-77),(27,-66)],2.4),'#c98f68','#b47a55',(-2,-3),1.8,1.8,.3)
+    if letter:s+=mail(-57,.72)+shape(poly([(-11.5,-58),(11.5,-58),(11.5,-54.6),(-11.5,-54.6)],1.6),'#b07c55',w=1.2,amp=.1)
+    return s+tuft(-9,4,.8)+tuft(10,4,.7)
+# ---- 信箱皮肤：每一种的信从不同地方出来
+def skin_toast(letter=True):
+    """吐司机：信像吐司一样弹出来"""
+    s=post_(42)
+    if letter:s+=f'<g transform="translate(0 3)">{mail(-70,1.15)}</g>'
+    s+=shape(poly([(-29,-70),(29,-70),(31,-38),(-31,-38)],10),'#bfe0d8','#98c6bd',(-4,-5),1.9,3,.35,soft(ell(-14,-65,10,3),'#e6f5f0',1,2))
+    s+=shape(poly([(-19,-72.4),(19,-72.4),(19,-68),(-19,-68)],2),'#8b6a58','#6f5244',(0,1.5),1.4,1,.1)
+    s+=face(-55,.95)
+    s+=shape(poly([(30,-60),(37,-60),(37,-55),(30,-55)],2),'#ea9c8c','#d98273',(-1,-1),1.3,.8,.1)
+    for x in(-22,22):s+=shape(poly([(x-5,-39),(x+5,-39),(x+4,-35),(x-4,-35)],1.4),C['wood'],C['wood2'],w=1.2,amp=.1)
+    return s+tuft(-9,4,.8)+tuft(10,4,.7)
+def skin_fish(letter=True):
+    """贪吃鱼：嘴巴咬着信"""
+    s=post_(40)
+    s+=shape(smooth([(20,-58),(31,-73),(41,-76),(38,-62),(42,-47),(31,-49)]),'#f7b98c','#e79d6c',(-2,-3),1.7,2,.25)
+    s+=shape(smooth([(-6,-74),(4,-88),(18,-86),(16,-72)]),'#f7b98c','#e79d6c',(-2,-2),1.6,1.6,.2)
+    s+=shape(smooth([(-33,-58),(-25,-73),(-5,-80),(14,-74),(26,-59),(14,-44),(-5,-38),(-25,-44)]),'#fbd0a6','#efb27f',(-4,-6),1.9,3.4,.35,soft(ell(-4,-42,22,7),'#fff0dc',1,3))
+    for x,y in((4,-65),(12,-60),(5,-54),(14,-52)):s+=stroke([(x-3,y-4),(x+1.6,y),(x-3,y+4)],1.2,'#dd9660')
+    s+=shape(smooth([(2,-50),(12,-44),(8,-39),(-1,-43)]),'#f7b98c','#e79d6c',(-1,-1),1.3,1,.15)
+    s+=shape(ell(-14,-66,5.4,5.8),'#fffaf2',w=1.3,amp=.05)+'<circle cx=-15.4 cy=-65.4 r=3.2 fill="#6b4431"/><circle cx=-14.4 cy=-67 r=1.1 fill="#fff"/><ellipse cx=-8 cy=-56 rx=4 ry=2.4 fill="#f2a08c" opacity=.7 />'
+    s+=shape(ell(-28,-54,5.4,7),'#a87458','#8a5a3f',(0,2),1.5,1,.1)
+    if letter:s+=f'<g transform="translate(-36 -49) rotate(-14)">{mail(5,.95)}</g>'
+    return s+stroke([(-26,-61),(-23.6,-54),(-26,-47)],2,'#e79d6c')+tuft(-9,4,.8)+tuft(10,4,.7)
+def skin_mushroom(letter=True):
+    """蘑菇小屋：晚上窗户会亮"""
+    s=sh(2,1,24,6)
+    s+=shape(smooth([(-15,-46),(15,-46),(17,-20),(21,-3),(14,2),(-14,2),(-21,-3),(-17,-20)]),'#fff3e2','#f0d9bd',(-4,-3),1.8,3,.35)
+    s+=shape(poly([(-7,2),(-7,-12),(-4,-18),(4,-18),(7,-12),(7,2)],3),'#dcb08a','#c08d66',(-1.4,-1.6),1.4,1,.2)+'<circle cx=4 cy=-7 r=1.2 fill="#8a5a3c"/>'
+    if letter:s+=mail(-28,.85)
+    s+=SLOT(-27.4,10)
+    e=''.join(soft(ell(x,y,a,b),'#fff6ea',1,.5) for x,y,a,b in((-20,-62,6.6,5.4),(3,-73,8,6),(24,-60,5.6,5),(-3,-53,4.6,3.2),(-32,-50,4,3),(14,-50,3,2.2)))
+    return s+shape(smooth([(-38,-46),(-34,-64),(-19,-80),(0,-85),(19,-80),(34,-64),(38,-46),(20,-41),(0,-40),(-20,-41)]),'#ee9f90','#d97f70',(-5,-7),1.9,3.6,.35,e)+tuft(-23,4,.8)+tuft(23,4,.7)
+def skin_moon(letter=True):
+    """月亮：信夹在弯弯里，下面吊一颗星；晚上发光"""
+    s=post_(38,'#b9a7cf','#9d8ab8')
+    t=np.radians(np.linspace(-48,228,26));O=np.c_[31*np.cos(t),-62+31*np.sin(t)]
+    q=np.radians(np.linspace(222,-42,22));I=np.c_[2+24*np.cos(q),-71+24*np.sin(q)]
+    M=poly(np.vstack([O,I]),2)
+    if letter:s+=f'<g transform="translate(1 -47) rotate(6)">{mail(0,1.15)}</g>'
+    s+=shape(M,'#fbe6ad','#eccb7c',(-3,-5),1.9,3,.3)
+    for a in(-1,1):s+=f'<path d="M{a*7-3} -41.4Q{a*7} -38.6 {a*7+3} -41.4" fill=none stroke="#8a5a3c" stroke-width=1.4 stroke-linecap=round /><ellipse cx={a*13.4} cy=-38.6 rx=3 ry=1.8 fill="#f3b3a5" opacity=.8 />'
+    s+='<path d="M-3 -37.4Q-1.5 -35.4 0 -37.2Q1.5 -35.4 3 -37.4" fill=none stroke="#8a5a3c" stroke-width=1.1 stroke-linecap=round />'
+    def star(x,y,r):
+        k=np.arange(10)*np.pi/5-np.pi/2;z=np.where(np.arange(10)%2==0,r,r*.52);return shape(poly(np.c_[x+z*np.cos(k),y+z*np.sin(k)],r*.3),'#fff3cf','#f0cf85',(-1,-1),1.3,.8,.08)
+    return s+star(12,-86,5.4)+star(-9,-91,3.8)+tuft(-9,4,.8)+tuft(10,4,.7)
+def skin_milk(letter=True):
+    """牛奶盒：盒口打开，信插在里面"""
+    s=post_(34)
+    s+=shape(poly([(-21,-58),(-20,-68),(-13,-84),(13,-84),(20,-68),(21,-58)],2),'#e8d6c2','#cfb79f',(0,3),1.6,1.4,.2)
+    if letter:s+=mail(-66,1.15)
+    s+=shape(poly([(-21,-67),(0,-61),(21,-67),(21,-32),(-21,-32)],3),'#fffaf0','#efe0cb',(-4,-4),1.9,3,.3,f'<polygon points="{f(poly([(-24,-42),(-10,-44.6),(4,-41),(24,-44),(24,-28),(-24,-28)],3))}" fill="#a9cfe0"/>')
+    for a in(-1,1):s+=shape(poly([(a*21,-67),(a*33,-77),(a*29,-59),(a*21,-55)],2),'#fffaf0','#efe0cb',(-1,-2),1.6,1.2,.2)
+    return s+face(-53,.85)+tuft(-9,4,.8)+tuft(10,4,.7)
+def skin_balloon(letter=True):
+    """热气球：飘在木桩上，信坐在篮子里"""
+    s=post_(16)+shape(ell(0,-16.6,6,2.4),'#e8c39d',C['wood'],w=1.3,amp=.1)+stroke([(0,-17),(2.4,-22),(0,-28)],1.4,'#b98a66')
+    for a in(-1,1):s+=stroke([(a*15,-58),(a*11.4,-43)],1.2,'#b98a66')
+    if letter:s+=mail(-41,.92)
+    s+=shape(poly([(-12.4,-43.6),(12.4,-43.6),(10,-28),(-10,-28)],3),'#dcb08a','#c08d66',(-2,-2),1.7,1.6,.25)
+    for y in(-38.4,-33.4):s+=stroke([(-10.6,y),(0,y+1),(10.6,y)],1,'#b07c55')
+    P=smooth([(-15,-58),(-27,-72),(-30,-88),(-19,-104),(0,-109),(19,-104),(30,-88),(27,-72),(15,-58),(0,-55.6)]);e=''
+    for a,b in((-30,-17),(-6,6),(17,30)):e+=f'<polygon points="{f(smooth([(a*.35,-110),(b*.35,-110),(b,-86),(b*.55,-54),(a*.55,-54),(a,-86)]))}" fill="#ee9f90" opacity=.95 />'
+    return s+shape(P,'#fff3e2','#efd2b6',(-5,-6),1.9,3.4,.3,e+soft(ell(20,-72,9,20),'#c97b66',.22,4))+tuft(-9,4,.8)+tuft(10,4,.7)
 art.S={
+ 'crown':(crown,None,{}),
+ **{'mail_'+q+'_in':(g,None,{}) for q,g in(('toast',skin_toast),('fish',skin_fish),('mushroom',skin_mushroom),('moon',skin_moon),('milk',skin_milk),('balloon',skin_balloon))},
  'letter':(letter,None,{}),'sheet':(sheet,None,{}),'pocket':(pocket,None,{}),'flap':(flap,None,{}),
  'stamp':(lambda:stamp(76,86,'#f6efdf','#eee2cb'),None,{}),'stamp_on':(lambda:stamp(76,86,'#fce3d6','#f5cdbb'),None,{}),
  'stamp_big':(lambda:stamp(158,86,'#f6efdf','#eee2cb'),None,{}),'mark':(mark,None,{}),
@@ -168,7 +250,7 @@ art.S={
  'bit1':(lambda:bit('#fff6e2','#f3dcb5',-7),None,{}),'bit2':(lambda:bit('#fbd9cb','#efb9a5',4),None,{}),'bit3':(lambda:bit('#e3edcf','#c6d8a4',9),None,{}),
  'i_leaves':(i_leaves,None,{}),'i_twigs':(i_twigs,None,{}),'i_lost_yarn':(i_yarn,None,{}),'i_pond':(i_pond,None,{}),'i_fence':(i_fence,None,{}),
  'leaf_a':(lambda:drop(0,0,0,1,*LEAF3[0]),None,{}),'leaf_b':(lambda:drop(0,0,0,1,*LEAF3[1]),None,{}),'leaf_c':(lambda:drop(0,0,0,1,*LEAF3[2]),None,{}),
- **{f'mail_{q}{x}':((lambda g=g,b=b:g(b)),None,{}) for q,g in(('a',mail_a),('b',mail_b),('c',mail_c)) for x,b in(('',False),('_in',True))},
+ **{f'mail_{q}{x}':((lambda g=g,b=b:g(b)),None,{}) for q,g in(('plain',mail_plain),('a',mail_a),('b',mail_b),('c',mail_c)) for x,b in(('',False),('_in',True))},
  'broom':(broom,None,{}),
 }
 art.OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/art/post')
