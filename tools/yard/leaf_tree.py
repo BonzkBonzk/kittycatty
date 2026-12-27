@@ -10,7 +10,6 @@ from shapely.ops import unary_union
 import art
 from art import C,shape,line,stroke,smooth,even,soft,f,carve
 GREEN=['#74945f','#8cab6e','#a9c380','#bfd38f','#d2e09c','#e4ecb0']      # 深 → 亮
-INK='#6f8c5c'
 def leafp(x,y,a,L,w):
     t=np.linspace(0,1,9);u=np.c_[2*t*(1-t)*.42*L+t*t*L,-2*t*(1-t)*w*L];P=np.vstack([u,u[::-1][1:]*[1,-1]]);c,s=np.cos(a),np.sin(a);return P@np.array([[c,s],[-s,c]])+[x,y]
 def tone(v,ramp):
@@ -34,19 +33,20 @@ def limb(P,w0,w1):
 LIMBS=[([(-20,-112),(-28,-150),(-50,-184),(-84,-216),(-104,-250)],36,8),([(-2,-112),(2,-165),(-6,-215),(4,-300)],38,12),([(20,-112),(32,-152),(60,-184),(92,-212),(112,-250)],34,7),
        ([(66,-186),(88,-196),(108,-200),(122,-218)],8,3.5),([(-46,-178),(-46,-206),(-36,-244)],11,5),([(8,-168),(24,-204),(30,-244)],11,5)]
 # (x, y, 半宽, 半高, 亮度)，由后到前。大小不一、左右不对称，中间留深色的缝
-CLUMPS=[(0,-280,98,66,-.5),(-76,-246,52,40,-.5),(80,-248,52,38,-.5),(0,-232,66,18,-.55),
-        (2,-346,50,32,.03),(-50,-318,46,36,.05),(58,-316,46,36,-.03),(-94,-280,38,36,.02),(12,-302,46,28,.05),(106,-270,36,34,-.04),(-38,-268,48,32,.09),
-        (-104,-234,40,36,0),(60,-258,50,35,.08),(10,-242,32,20,-.03),(-68,-212,36,25,.05),(102,-216,36,26,-.03)]
+CLUMPS=[(0,-276,112,72,-.5),(-88,-226,56,50,-.5),(92,-228,56,50,-.5),(0,-228,72,22,-.55),
+        (2,-344,54,34,.03),(-56,-316,50,38,.05),(62,-314,50,38,-.03),(-104,-276,42,38,.02),(12,-300,48,29,.05),(114,-270,40,37,-.03),(-42,-268,50,33,.09),
+        (-120,-230,37,38,.01),(124,-226,36,38,-.03),(62,-256,52,36,.08),(8,-217,38,27,.02),(-44,-206,34,25,-.02),(47,-203,31,21,-.05),
+        (-122,-184,32,30,-.03),(126,-180,32,29,-.05),(-80,-212,42,32,.07),(86,-212,42,31,.04),(-92,-172,36,25,.03),(98,-170,36,24,0)]
 def trunk(w=41,root=22,top=.86):
     P=smooth([(-w*top,-160),(-w*.93,-126),(-w,-50),(-w*1.12,-16),(-w-root,2),(-w*.62,-1),(-w*.25,5),(w*.2,0),(w*.55,6),(w+root,1),(w*1.12,-18),(w,-50),(w*.93,-126),(w*top,-160)])
     base=Polygon(P).buffer(0).difference(Polygon([(-90,-300),(90,-300),(90,-128),(-90,-128)]))
-    G=unary_union([base]+[limb(*l) for l in LIMBS]);G=G.buffer(9).buffer(-9).buffer(-1.2).buffer(1.2)      # 先胖再瘦：枝和干的夹角自己变成圆弧
+    G=unary_union([base]+[limb(*l) for l in LIMBS]);G=G.buffer(15).buffer(-15).buffer(-1.2).buffer(1.2)      # 树杈的缝藏在叶子里，露出来会像两只眼睛。先胖再瘦：枝和干的夹角自己变成圆弧
     E=even(np.array(max(getattr(G,'geoms',[G]),key=lambda g:g.area).exterior.coords),1.5)
     b=soft(smooth([(w*.45,-190),(w*1.5,-200),(w*1.2,-14),(w*.62,-8)]),C['wood2'],.75,6)
     s=shape(E,C['wood'],C['wood2'],(-8,-3),2.1,5,.6,b)
     for q,c in(([(-24,-20),(-21,-34),(-25,-48)],0),([(25,-22),(28,-44),(24,-66)],1),([(-24,-124),(-30,-148),(-44,-170)],1),([(-3,-126),(-1,-150),(-4,-180)],0),([(18,-124),(25,-146),(40,-168)],1),([(30,-92),(27,-108),(29,-122)],0)):s+=stroke(q,1.7,'#bd8a66' if c else C['wood2'])
     return s
-def crown(ramp=GREEN,ink=INK,L=14):
+def crown(ramp=GREEN,L=14):
     body='';outs=[]
     for x,y,rx,ry,d in CLUMPS:
         B,o=clump(x,y,rx,ry,d,L,ramp);outs+=[Polygon(B).buffer(0)]+[Polygon(p).buffer(.4) for p,_ in o]
@@ -59,7 +59,7 @@ def crown(ramp=GREEN,ink=INK,L=14):
     art.n+=1;u=art.n;s=f'<clipPath id=c{u}>'+''.join(f'<polygon points="{f(np.array(g.exterior.coords))}"/>' for g in G)+f'</clipPath><g clip-path="url(#c{u})">'+''.join(f'<polygon points="{f(np.array(g.exterior.coords))}" fill="{tone(.3,ramp)}"/>' for g in G)+body+'</g>'
     for g in G:s+=line(even(np.array(g.exterior.coords),1.2),1.5,True,True)
     return s
-def tree(ramp=GREEN,ink=INK):
-    t=trunk();c=crown(ramp,ink);return t+c+carve(-2,-86,23)
+def tree(ramp=GREEN):
+    t=trunk();c=crown(ramp);return t+c+carve(-2,-86,23)
 if __name__=='__main__':
     art.OUT='/tmp/crowns';art.S={'leaf_green':(tree,None,{})};sys.argv[1:]=list(art.S);art.main()
