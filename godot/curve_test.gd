@@ -15,6 +15,7 @@ var scroll := 0.0
 var bowl := 0.0             # 1 = room for the bowl (or for a hand: SniffAction.room)
 var floor_x := 0.0          # how far the floor has moved in all
 var last := "all"
+var muddy := OS.get_environment("CAT_MUD") == "1"
 var stop_at := INF
 var poke_at := INF
 var _js: JavaScriptObject
@@ -74,10 +75,14 @@ func show_body(name: String) -> void:
 	_fit()
 
 func show_action(name: String) -> void:
+	if name in ["dirty", "clean"]:             # the kitten of the story, before its bath
+		muddy = name == "dirty"
+		name = last
 	if name == "sleep":                        # 累了去睡觉：随便一种睡姿
 		name = "sleep_" + ["curl", "paws", "flat", "side", "belly"].filter(func(p: String) -> bool: return player.can("sleep_" + p)).pick_random()
 	if name != "all" and not (CatPlayer.ACTIONS.has(name) and player.can(name)):
 		return
+	player.dirty(muddy and cat.mine.bed == "curl_kitten")      # every button starts just as dirty again
 	last = name
 	var list: Array[String] = ALL if name == "all" else ([name] as Array[String])
 	if name.begins_with("sleep_"):
@@ -117,10 +122,25 @@ func _process(delta: float) -> void:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
 	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
-		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "feet": player.run_feet(), "floor": floor_x, "cam": [cam.zoom.x, cam.position.x, cam.position.y], "at": [cat.global_position.x, cat.global_position.y, cat.global_scale.x], "reach": cat.reach, "cat": cat.report}))
+		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "feet": player.run_feet(), "floor": floor_x, "cam": [cam.zoom.x, cam.position.x, cam.position.y], "at": [cat.global_position.x, cat.global_position.y, cat.global_scale.x], "reach": cat.reach, "cat": _seen()}))
 	_step(minf(delta, 0.05))
 	_fit()
 	queue_redraw()
+
+## the report with every line where it is seen: a cat that is carried swings a little ("at" only says where it is and how big)
+func _seen() -> Dictionary:
+	var turn := cat.carried.get_rotation()
+	if cat.carried == Transform2D.IDENTITY:
+		return cat.report
+	var r := cat.report.duplicate()
+	for k in r:
+		if r[k] is Array and not r[k].is_empty() and r[k][0] is Vector2 and k != "head":
+			var paw: bool = k in ["HN", "HF", "FN", "FF"]          # paws: how far off the floor they are matters too
+			r[k] = r[k].map(func(p: Vector2) -> Vector2: return cat.carried * p if paw else p.rotated(turn))
+	if r.has("head_at"):
+		var h := Vector2(r.head_at[0], r.head_at[1]).rotated(turn)
+		r.head_at = [h.x, h.y, r.head_at[2] + turn]
+	return r
 
 func _step(d: float) -> void:
 	t += d
