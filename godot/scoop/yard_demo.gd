@@ -123,8 +123,6 @@ func _draw_world() -> void:
 	var b: int = LEVELS[level][0]
 	if b > 0:
 		if b == 4:
-			ScoopKit.put(ci, "roof_b", o + Vector2(215, 452) * s, Vector2(s, s) * 1.75)
-			ScoopKit.put(ci, "roof_f", o + Vector2(215, 452) * s, Vector2(s, s) * 1.75)
 		_small("shade", o, s)
 		_small("sand%d" % LEVELS[level][1], o, s)
 		_small("box%d" % b, o, s)

@@ -22,6 +22,11 @@ static func at(n: String) -> Vector2:
 		_at = JSON.parse_string(FileAccess.get_file_as_string(DIR + "kinds.json"))
 	return Vector2(_at[n][0], _at[n][1])
 
+## 猫砂盆用哪张图。样子和等级分开：几级、装几坨、多少金币只看 own.box，这里只决定画什么。
+## 以后卖皮肤，就在这里照买的皮肤换图，规则一行都不用动
+static func box_pic() -> String:
+	return "box%d" % int(GameSave.d.own.box)
+
 ## 画一张图，原点放在 p
 static func put(ci: CanvasItem, n: String, p: Vector2, size := Vector2.ONE, turn := 0.0, col := Color.WHITE) -> void:
 	var t := tex(n)

@@ -31,10 +31,24 @@ def spots():
     for p in((60,560),(214,486),(250,640),(80,760),(238,760),(366,650),(372,500),(40,700)):s+=tuft(*p,R.uniform(1.1,1.6))
     return s+flower3(214,560,5,'cream',20)+flower3(64,610,4.6,'pink',18)+stone3(384,560,15,True)
 
-# ---------- 猫砂盆：里面的沙共用同一个开口 ----------
-IN=[(64,446),(366,446),(394,752),(36,752)]
+# ---------- 猫耳盆（我 12-27 选的 B）----------
+# 真的照立体算：地上一圈、盆边一圈（每个方向可以不同高），再投到画面，所以前后左右的边一定对得上。
+# 以后换皮肤（南瓜、小木屋……）外形可以不同，但这几个数字要一样，便便的位置、点的范围、猫进出的前缘才不用改：
+#   CX,CY 盆中间的地面；RX,RY 盆边一圈；FLOOR 沙多高；FRONT 前缘中间多高
+CX,CY,RX,RY,FLOOR,FRONT=215,689,207,140,44,70
+LOOKS={1:('#ecca9f','#d6a679','#f3dab7','#b98a62',5),2:(C['roof'],C['roof2'],'#fbe0cd','#cf967a',3.2),3:(C['wood'],C['wood2'],'#eccba8','#a87a52',5),4:('#fdf3e6','#86b4b1',C['water'],'#9cc4c2',3.2)}      # 外墙、外墙暗、盆边、里面、多方（大 = 方）
+IN=[(-90,430),(520,430),(520,770),(-90,770)]          # 沙先画大一点，再照盆底剪
+def curve(rx,ry,n,H,m=240):
+    t=np.linspace(0,2*np.pi,m,endpoint=False);c,s=np.cos(t),np.sin(t)
+    return np.c_[CX+rx*np.sign(c)*abs(c)**(2/n),CY+ry*np.sign(s)*abs(s)**(2/n)-np.array([H(a) for a in t])]
+def ease(a,b,x):x=min(max((x-a)/(b-a),0),1);return x*x*(3-2*x)
+def tall(t,ears=True):
+    """盆边往这个方向多高：sin = 1 正前面、-1 正后面。后面两边尖起来 = 耳朵"""
+    a,b=np.sin(t),abs(np.cos(t));ear=max(0,1-abs(b-.62)/.2)**.85*(a<0)*ears
+    return 100-(100-FRONT)*ease(.2,1,a)*(1-ease(.35,.85,b))+34*ear
+def floor(n):return curve(RX*.93-14,RY*.9-10,n,lambda t:FLOOR)
 def sandpoly():return poly(IN,34)
-def sand(k):
+def grains(k):
     a,b,c=SAND[k];s=''
     e=soft(poly([(30,430),(400,430),(388,474),(42,474)],20),b,.95,8)
     for i in range(7):
@@ -59,52 +73,33 @@ def sand(k):
         if k==3:
             for i in range(17):e+=blossom(R.uniform(60,374),R.uniform(478,736),2.6,('cream','pink')[i%2],False)
     P=sandpoly();return shape(P,a,None,w=1.2,amp=0,extra=e).replace(f'fill="{C["line"]}"',f'fill="{c}"',0)
-# 外框：开口以外的边、前面的墙
-HOLE=lambda:f(sandpoly()[::-1])
-def ring(P,fill,shade,extra=''):
-    """中间挖空的边框"""
-    pen.n+=1;P=wob(P,1);h=sandpoly();n=pen.n
-    d=f'M{f(P)}Z M{f(h)}Z'
-    return (f'<clipPath id=c{n}><path clip-rule=evenodd d="{d}"/></clipPath><path fill-rule=evenodd d="{d}" fill="{fill}"/><g clip-path="url(#c{n})">'
-      f'<path fill-rule=evenodd fill="{shade}" style="filter:blur(4px)" d="M-900-900H1900V1900H-900Z M{f(P+np.array([-7,-9]))}Z"/>{extra}</g>'+line(P,2.2,taper=True)+line(h,1.7,taper=True))
-def inner(col):
-    """后面的内墙投在沙上的影子"""
-    pen.n+=1;h=sandpoly();n=pen.n
-    return f'<clipPath id=c{n}><polygon points="{f(h)}"/></clipPath><g clip-path="url(#c{n})"><path fill-rule=evenodd d="M-90-90H900V1900H-90Z M{f(h+np.array([5,15]))}Z" fill="{col}" opacity=.55 style="filter:blur(5px)"/></g>'
-def ground():return ''
-def shade():return soft(ell(222,806,206,34),'#c5cf95',.95,7)+soft(poly([(14,470),(420,470),(436,800),(6,800)],40),'#c5cf95',.7,8)
-def box1():
-    s=ground();c,d,e='#e3bd94','#cf9f73','#f0d3ae'
-    s+=shape(poly([(50,430),(66,392),(366,392),(382,430)],5),e,c,(-4,-5),2)                       # 后面翻开的盖
-    s+=shape(poly([(46,430),(14,448),(2,600),(22,740)],6),e,c,(-4,-5),2)+shape(poly([(384,430),(416,448),(428,600),(408,740)],6),c,d,(-6,-5),2)
-    s+=shape(poly([(20,748),(410,748),(402,836),(30,836)],6),c,d,(-6,-10),2.1,6)                  # 前墙
-    s+=ring(poly([(44,426),(386,426),(414,772),(16,772)],12),e,c)+inner('#a87a54')
-    s+=soft(poly([(188,758),(242,758),(242,800),(188,800)],2),'#f8e6c8',.9,.6)+stroke([(188,776),(188,799),(204,797),(222,800),(242,798),(242,776)],1.1,'#d8b48c')
-    s+=at(318,808,paw(),1.25)+stroke([(48,800),(74,801),(98,799)],1.2,d)+stroke([(52,812),(70,811)],1.2,d)
-    return s+grass(36,840,5,44)+grass(380,842,4,40)
+def sand(k):
+    """沙：每个等级的盆底方圆不同，画方的那种，圆盆多出来的角被 box 盖住"""
+    pen.n+=1;q=pen.n;P=floor(5);g=re.sub(r'<path[^>]*class="?l"?[^>]*/>','',grains(k))
+    return f'<clipPath id=q{q}><polygon points="{f(P)}"/></clipPath><g clip-path="url(#q{q})"><rect x=-20 y=400 width=470 height=460 fill="{SAND[k][0]}"/><g transform="translate(0 {P[:,1].min():.1f}) scale(1 .84) translate(0 -446)">{g}</g></g>'
+def shade():return soft(ell(218,772,206,48),'#7c8a47',.4,7)      # 深色半透明：草地、木板上都是变暗，不会变亮
+def box(lv):
+    wall,wall2,lip,inside,n=LOOKS[lv];low=lambda t:tall(t,False)
+    rim=curve(RX,RY,n,tall);hole=curve(RX-22,RY-15,n,low);base=curve(RX*.9,RY*.88,n,lambda t:0);Q=floor(n)
+    s=shape(np.vstack([rim[:121],base[:121][::-1]]),wall,C['cream2'] if lv==4 else wall2,(-7,-9),2.1,6,.6)
+    pen.n+=1;k=pen.n                                       # 里面的墙：开口减去看得到的沙
+    a=f'<clipPath id=h{k}><polygon points="{f(hole)}"/></clipPath><mask id=m{k}><rect x=-90 y=300 width=700 height=700 fill="#fff"/><polygon points="{f(Q)}" fill="#000"/></mask>'
+    a+=f'<g clip-path="url(#h{k})"><g mask="url(#m{k})"><polygon points="{f(hole)}" fill="{inside}"/>{soft(curve(RX-30,RY-20,n,lambda t:low(t)-26),wall2,.55,9)}</g>'
+    a+=f'<clipPath id=q{k}><polygon points="{f(Q)}"/></clipPath><g clip-path="url(#q{k})"><path fill-rule=evenodd d="M-90-90H900V1900H-90Z M{f(Q+np.array([3,15]))}Z" fill="{inside}" opacity=.6 style="filter:blur(6px)"/></g>{line(np.vstack([Q[118:],Q[:3]]),1.3)}</g>'
+    pen.n+=1;m=pen.n;d=f'M{f(rim)}Z M{f(hole[::-1])}Z'
+    a+=f'<clipPath id=r{m}><path clip-rule=evenodd d="{d}"/></clipPath><path fill-rule=evenodd d="{d}" fill="{lip}"/><g clip-path="url(#r{m})"><path fill-rule=evenodd d="M-900-900H1900V1900H-900Z M{f(rim+np.array([-5,-6]))}Z" fill="{wall}" style="filter:blur(3px)"/></g>'
+    a+=''.join(line(np.vstack([P,P[:3]]),w) for P,w in((rim,2.2),(hole,1.6)))
+    pen.n+=1;u=pen.n;front=np.vstack([hole[:121],[[-90,CY-90],[-90,1000],[520,1000],[520,CY-90]]])          # 外墙只在前半圈，开口里面不能有
+    s=f'<clipPath id=o{u}><polygon points="{f(front)}"/></clipPath><g clip-path="url(#o{u})">{s}</g>'+a
+    y=CY+RY*.88-26
+    if lv==1:s+=soft(poly([(186,y-24),(244,y-24),(243,y+8),(187,y+8)],2),'#f8e6c8',.95,.6)+stroke([(186,y-24),(187,y+7),(203,y+5),(222,y+8),(243,y+6),(244,y-24)],1.1,'#d8b48c')+stroke([(66,y-6),(92,y-2),(116,y-3)],1.2,wall2)+at(322,y-10,paw(),1.05)
+    if lv==2:s+=at(CX,y,paw('#fdf0df',.95),1.15)
+    if lv==3:s+=stroke([(40,y-18),(130,y-3),(300,y-3),(390,y-18)],1.4)+at(CX,y-2,paw('#b98458',.9),1)
+    if lv==4:s+=at(CX,y,paw(C['roof2'],1),1.05)+blossom(110,y-6,4.6,'pink',False)+blossom(320,y-6,4.6,'pink',False)
+    for e in(-1,1):                                        # 耳朵里面粉粉的
+        x,z=rim[int(np.argmin(np.where((rim[:,0]-CX)*e>0,rim[:,1],1e4)))];s+=shape(poly([(x-e*1.5,z+10),(x-e*15,z+31),(x+e*6,z+31)],3),C['pink'],None,w=1,amp=.2)
+    return s+grass(52,CY+RY*.88-7,4,40)+grass(376,CY+RY*.88-7,4,40)
 def paw(c='#c08d66',o=.75):return f'<g fill="{c}" opacity={o}><ellipse cx=0 cy=5 rx=7.4 ry=6 />'+''.join(f'<ellipse cx={a} cy={b} rx=2.7 ry=3.3 />' for a,b in((-8.6,-2.4),(-3.2,-7),(3.2,-7),(8.6,-2.4)))+'</g>'
-def box2():
-    s=ground()+shape(poly([(26,742),(404,742),(392,838),(38,838)],22),C['roof'],C['roof2'],(-7,-12),2.2,6)
-    s+=ring(poly([(42,422),(388,422),(420,778),(10,778)],44),'#f8d8c2',C['roof'],soft(poly([(52,428),(376,428),(376,436),(52,436)],4),'#fdeee2',.95,1.5)+soft(ell(40,560,5,90),'#fdeee2',.9,2))+inner('#c98f70')
-    s+=soft(ell(70,806,14,4.5),'#fbe3d3',.95,2)+at(215,806,paw('#fdf0df',.95),1.5)
-    return s+grass(44,842,5,46)+grass(372,844,5,44)
-def box3():
-    s=ground();w,d,l=C['wood'],C['wood2'],'#ecc9a6'
-    s+=shape(poly([(20,752),(410,752),(404,842),(26,842)],5),w,d,(-6,-8),2.2,5)
-    s+=stroke([(24,796),(140,798),(280,795),(406,797)],1.7)
-    for a,b in((60,774),(230,776),(150,818),(320,820)):s+=stroke([(a,b),(a+22,b-2),(a+46,b+1)],1.2,'#b98458')
-    s+=ring(poly([(40,418),(390,418),(420,780),(10,780)],7),l,w,''.join(stroke([(a,768),(a+26,766),(a+50,769)],1.1,w) for a in(60,170,290))+stroke([(26,540),(24,600),(21,650)],1.1,w)+stroke([(404,520),(406,590),(409,640)],1.1,d))+inner('#a5764f')
-    for p in(((40,418),(64,448)),((390,418),(366,448)),((10,780),(38,750)),((420,780),(392,750))):s+=stroke([p[0],((p[0][0]+p[1][0])/2+1,(p[0][1]+p[1][1])/2),p[1]],1.5)
-    for x,y in((36,790),(36,826),(394,790),(394,826)):s+=f'<circle cx={x} cy={y} r=2.6 fill="{C["line"]}"/>'
-    return s+at(215,812,shape(ell(0,0,25,19),l,w,(-2,-3),1.5,2,.3)+paw('#b98458',.9),1)+grass(30,846,5,40)+grass(392,848,5,40)
-def box4():
-    s=ground();c,d='#fdf3e6',C['cream2']
-    s+=shape(poly([(24,742),(406,742),(396,842),(34,842)],26),c,d,(-7,-12),2.2,6)
-    s+=ring(poly([(42,420),(388,420),(422,780),(8,780)],46),C['water'],C['water2'],soft(poly([(54,426),(374,426),(374,434),(54,434)],4),'#eef8f5',.95,1.5)+soft(ell(39,560,5,90),'#eef8f5',.9,2))+inner('#8fb6b2')
-    s+=stroke([(34,796),(120,802),(215,804),(310,802),(396,796)],3.4,C['water2'])
-    s+=at(215,812,shape(ell(0,2,27,21),C['cream'],d,(-2,-3),1.6,2,.3)+paw(C['roof2'],1),1)
-    for x in(96,334):s+=blossom(x,822,4.6,'pink',False)
-    return s+grass(40,846,5,46)+grass(384,848,5,44)
 DOOR=smooth([(-68,2),(-70,-52),(-46,-100),(0,-114),(46,-100),(70,-52),(68,2)],False)
 def roof_b():return sh(3,2,98,14)+shape(even(np.vstack([DOOR,DOOR[:1]])),'#b8977a','#d2b294',(0,16),1.5,9,.4)
 def roof_f():
@@ -229,7 +224,7 @@ def find_bell():return shape(ell(0,-13,12.5,12.5),'#f2cf8a','#e6b96f',(-3,-3),1.
 def hint():return ''.join(f'<path d="M{x} {y-r}Q{x} {y} {x+r} {y}Q{x} {y} {x} {y+r}Q{x} {y} {x-r} {y}Q{x} {y} {x} {y-r}Z" fill="#fffdf2" stroke="#e2b96f" stroke-width=1.1 />' for x,y,r in((0,0,10),(13,-10,5.5)))
 # 名字：(画法, 原点以左、以上、以右、以下各留多少)
 FULL=(0,0,430,932);WIDE=(60,40,490,972)
-S=dict(bg=(bg,WIDE),shade=(shade,WIDE),lawn=(spots,FULL),bald=(bald,FULL),box1=(box1,FULL),box2=(box2,FULL),box3=(box3,FULL),box4=(box4,FULL),roof_b=(roof_b,(112,120,112,24)),roof_f=(roof_f,(128,186,128,24)),stain_g=(lambda:stain(-1),(50,26,50,26)),can=(can,(20,130,170,70)),rake=(rake,(52,18,52,138)),bag=(bag,(90,130,60,50)),bloom=(bloom,(16,30,18,8)),drop=(drop,(6,10,6,8)),
+S=dict(bg=(bg,WIDE),shade=(shade,WIDE),lawn=(spots,FULL),bald=(bald,FULL),box1=(lambda:box(1),FULL),box2=(lambda:box(2),FULL),box3=(lambda:box(3),FULL),box4=(lambda:box(4),FULL),roof_b=(roof_b,(112,120,112,24)),roof_f=(roof_f,(128,186,128,24)),stain_g=(lambda:stain(-1),(50,26,50,26)),can=(can,(20,130,170,70)),rake=(rake,(52,18,52,138)),bag=(bag,(90,130,60,50)),bloom=(bloom,(16,30,18,8)),drop=(drop,(6,10,6,8)),
  say=(lambda:say(),(10,86,136,96)),card=(lambda:pill(236,112,26,tail=True),(8,8,244,134)),go=(lambda:pill(206,44,fill='#f0c3a6',edge='#c8936a'),(8,8,214,58)),note=(lambda:pill(214,40,tail=True),(8,8,222,62)),coins=(lambda:pill(112,44),(8,8,120,58)),hintbar=(lambda:pill(210,38),(8,8,218,52)),chip=(lambda:pill(92,40),(8,8,100,54)),chip_on=(lambda:pill(92,40,fill='#f0c3a6',edge='#c8936a'),(8,8,100,54)),sheet=(lambda:pill(390,440,30),(8,8,398,456)),row=(lambda:pill(354,132,22,fill='#fdf0df'),(8,8,362,146)),
  poop0=(lambda:poop(0),(34,62,34,8)),poop1=(lambda:poop(1),(36,56,36,8)),poop2=(lambda:poop(2),(36,46,36,8)),poop3=(lambda:poop(3),(42,80,42,8)),
  grassy=(lambda:mound(-1),(50,38,50,16)),grassy2=(lambda:mound(-2),(50,38,50,16)),grassy3=(lambda:mound(-3),(50,38,50,16)),scoop=(scoop,(42,36,42,120)),pail_b=(lambda:pail_b()+pail_lid(),(56,136,62,16)),pail_f=(pail_f,(50,80,50,12)),
