@@ -23,8 +23,10 @@ func _go() -> void:
 	g.bowl = GameSave.now()
 	yard.cat.plan = ["wait 99", "wait 99"] as Array[String]
 	yard.talk.refresh()
+	var only := OS.get_environment("POST_ONLY")
 	for q in [["1_letter_falls", 12], ["2_letter_in", 12], ["3_letter_open", 12], ["4_notes_tree", 12], ["5_notes_open", 12], ["6_sweep", 12], ["7_notes_small", 3], ["8_notes_old", 50]]:
-		await _shot(q[0], q[1])
+		if only == "" or q[0] in only.split(","):
+			await _shot(q[0], q[1])
 	quit()
 
 func _put(node: Node, to: Node) -> void:
@@ -46,8 +48,9 @@ func _shot(what: String, lv: int) -> void:
 	var letter_in := what != "1_letter_falls"
 	var kinds: Dictionary = yard._json("res://art/items/kinds.json")
 	things.append(yard._sprite("mailbox_s", kinds.mailbox.at_s, BOX, false, 0.0, yard.shadows, "res://art/items/"))
-	var pic := "mailbox_letter" if letter_in and what != "3_letter_open" else "mailbox"
-	things.append(yard._sprite(pic, kinds[pic].at, BOX, false, 0.0, yard.stand, "res://art/items/"))
+	var pic := "mail_" + OS.get_environment("POST_BOX") + ("_in" if letter_in and what != "3_letter_open" else "")
+	var at := PostArt.at(pic)
+	things.append(yard._sprite(pic, [at.x, at.y], BOX, false, 0.0, yard.stand, PostArt.DIR))
 	var bits := Node2D.new()
 	_put(bits, yard.tree)
 	bits.draw.connect(func() -> void:
@@ -67,7 +70,7 @@ func _shot(what: String, lv: int) -> void:
 				over.draw_set_transform(Vector2.ZERO)
 				ScoopKit.text(over, "！", p + YardTalk.BUBBLE_MID * 0.6 + Vector2(1, 0), 25, Color("e0826f"), true))
 		"3_letter_open":
-			yard.go_close("shop", BOX + Vector2(0, 61), 2.1)
+			yard.go_close("shop", BOX + Vector2(0, 78), 2.0)
 			yard.near = 1.0
 			var p := PostLetter.new()
 			p.day = {"cell": 3, "item": YardGrow.item("lamp"), "coins": 0}

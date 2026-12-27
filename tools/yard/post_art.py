@@ -115,15 +115,60 @@ def broom():
     s+=shape(smooth(u((-11,-48),(11,-48),(22,-22),(27,0),(13,4),(0,1),(-13,4),(-27,0),(-22,-22))),'#f3d59d','#e0b877',(-3,-3),1.8,2.4,.4)
     for x in(-15,-7,1,9,16):s+=stroke(u((x*.5,-36),(x*.8,-20),(x*1.1,-5)),1.1,'#cb9a5e')
     return s+shape(poly(u((-13,-50),(13,-50),(15,-39),(-15,-39)),2),'#ea9c8c','#d98273',(-1,-2),1.5,1,.2)
+
+# ---- 信箱的三种新样子（选好一种就换掉 items.py 的 mailbox）。原点 = 脚底线正中间
+SLOT=lambda y,w=13:shape(poly([(-w,y-2.6),(w,y-2.6),(w,y+2.6),(-w,y+2.6)],2.6),'#a87458','#8a5a3f',(0,2),1.3,1,.1)
+def post_(h,c=None,d=None):return sh(2,1,15,4)+shape(poly([(-3.6,-h),(3.6,-h),(4,2),(-4,2)],2),c or C['wood'],d or C['wood2'],(-2,0),1.6,1.5,.35)
+def mail(y,k=1):                                            # 从投信口露出来的信
+    s=shape(poly([(-9*k,y-15*k),(9*k,y-16*k),(9.6*k,y+1),(-9*k,y+1)],1.5),'#fffdf6',C['cream2'],(-1.6,-2),1.4,1.2,.15)
+    return s+stroke([(-8*k,y-14*k),(.6*k,y-7*k),(8.4*k,y-15*k)],1.1,'#dcb492')+f'<circle cx={.6*k} cy={y-7*k} r={2.4*k} fill="#ea9c8c"/>'
+def face(y,k=1):
+    s=''.join(f'<ellipse cx={a*8.6*k} cy={y} rx={2*k} ry={2.6*k} fill="#6b4431"/><circle cx={a*8.6*k+.7*k} cy={y-1*k} r={.8*k} fill="#fff"/><ellipse cx={a*14*k} cy={y+5*k} rx={3.4*k} ry={2*k} fill="#f3b3a5" opacity=.75 />' for a in(-1,1))
+    s+=f'<polygon points="{f(smooth([(-1.7*k,y+3*k),(1.7*k,y+3*k),(0,y+5*k)]))}" fill="#e58f80"/>'
+    return s+f'<path d="M{-3.8*k} {y+6.4*k}Q{-2*k} {y+8.8*k} 0 {y+6.6*k}Q{2*k} {y+8.8*k} {3.8*k} {y+6.4*k}" fill=none stroke="#8a5a3c" stroke-width={1.1*k} stroke-linecap=round />'
+def ears(P,Q,c,d):
+    s=''
+    for a in(-1,1):s+=shape(smooth([(a*x,y) for x,y in P]),c,d,(-2,-2),1.7,1.6,.2)+shape(smooth([(a*x,y) for x,y in Q]),'#f6bfb2',w=.9,amp=.05)
+    return s
+def mail_a(letter=False):
+    """A 花花小猫头：圆圆胖胖，信从头顶的缝插进去"""
+    s=post_(42)
+    s+=ears([(25,-58),(24,-76),(20,-84),(12,-78),(5,-70)],[(21,-66),(20.4,-75),(18.6,-78),(13,-73)],'#f0b98f','#dd9f76')
+    s+=shape(smooth([(0,-75),(13,-73.4),(24,-65),(28,-53),(24,-41.5),(12,-36.6),(0,-36),(-12,-36.6),(-24,-41.5),(-28,-53),(-24,-65),(-13,-73.4)]),'#fff3e2','#f3dcc3',(-5,-6),1.9,3.4,.4,soft(smooth([(3,-80),(34,-80),(34,-52),(23,-55),(13,-62)]),'#f0b98f',1,1)+soft(smooth([(-34,-78),(-14,-78),(-18,-66),(-34,-60)]),'#d9a07c',1,1))
+    if letter:s+=mail(-66)
+    s+=SLOT(-65.4,11.5)+face(-54)
+    s+=shape(poly([(-13,-39.4),(13,-39.4),(13,-34),(-13,-34)],2.6),'#ea9c8c','#d98273',(-1,-1.6),1.4,1,.15)+shape(ell(0,-32.6,3.6,3.6),'#f3d38f','#e3bb70',(-1,-1),1.2,.8,.1)     # 项圈和铃铛
+    return s+tuft(-9,4,.8)+tuft(10,4,.7)
+def mail_b(letter=False):
+    """B 粉红圆顶信箱：没有脸，顶上两只小耳朵，旁边一面脚印小旗"""
+    s=post_(40)
+    s+=shape(poly([(25,-68),(28,-68),(28,-50),(25,-50)],1),'#f3d38f','#e3bb70',(-1,0),1.2,.8,.1)+shape(poly([(27,-69),(42,-69),(42,-58),(27,-58)],2),'#fff3e2','#f3dcc3',(-1,-2),1.4,1,.2)+paw(34.6,-63,.56,'#e08a78')
+    s+=ears([(23,-70),(22,-84),(18.6,-88),(11,-81),(6,-76)],[(19.4,-76),(19,-82),(17.4,-84),(12.4,-79.4)],'#f7c9bc','#ecab9b')
+    P=[(-26,-39),(-26,-62)]+[(26*np.cos(t),-62-20*np.sin(t)) for t in np.linspace(np.pi,0,11)[1:-1]]+[(26,-62),(26,-39)]
+    s+=shape(poly(P,5),'#f7c9bc','#ecab9b',(-4,-6),1.9,3.2,.35,soft(ell(-11,-74,8,3.4),'#fde6dc',1,2))
+    s+=shape(poly([(-20,-60),(20,-60),(20,-45),(-20,-45)],4),'#fbdcd2','#f3bfb1',(-1.6,-2),1.3,1.4,.2)+paw(0,-51.6,.74,'#e08a78')
+    if letter:s+=mail(-68)
+    return s+SLOT(-67.4,12.5)+tuft(-9,4,.8)+tuft(10,4,.7)
+def mail_c(letter=False):
+    """C 小木屋信箱：奶油色墙、粉红屋顶，屋顶两角翘成猫耳"""
+    s=post_(40)
+    s+=shape(poly([(-22,-66),(22,-66),(22,-33),(-22,-33)],3),'#fff3e2','#f3dcc3',(-3,-4),1.8,2.6,.35)
+    s+=SLOT(-54.4,11)+paw(0,-41.4,.72,'#e8a78c')
+    s+=shape(smooth([(-32,-60),(-29,-74),(-25,-90),(-15,-81),(0,-79),(15,-81),(25,-90),(29,-74),(32,-60),(16,-63.6),(0,-64.6),(-16,-63.6)]),'#f0a897','#de8b7a',(-4,-5),1.9,2.6,.3)
+    for a in(-1,1):s+=shape(smooth([(a*25,-76),(a*24,-84),(a*17.6,-78)]),'#fbdcd2',w=.9,amp=.05)
+    for x,y in((-14,-71),(0,-72.4),(14,-71)):s+=stroke([(x-6,y),(x,y+3),(x+6,y)],1.1,'#d07c6b')
+    if letter:s+=mail(-54.6,.85)+line(poly([(-11,-56),(11,-56),(11,-53),(-11,-53)],1.5),1.2)
+    return s+tuft(-9,4,.8)+tuft(10,4,.7)
 art.S={
  'letter':(letter,None,{}),'sheet':(sheet,None,{}),'pocket':(pocket,None,{}),'flap':(flap,None,{}),
  'stamp':(lambda:stamp(76,86,'#f6efdf','#eee2cb'),None,{}),'stamp_on':(lambda:stamp(76,86,'#fce3d6','#f5cdbb'),None,{}),
- 'stamp_big':(lambda:stamp(158,86,'#e6efd0','#d3e0b4'),None,{}),'mark':(mark,None,{}),
+ 'stamp_big':(lambda:stamp(158,86,'#f6efdf','#eee2cb'),None,{}),'mark':(mark,None,{}),
  'note_cream':(lambda:note('#fff6e2','#f6e2bf'),None,{}),'note_pink':(lambda:note('#fde6dc','#f6cdbd'),None,{}),'note_mint':(lambda:note('#eaf1dc','#d3e0b8'),None,{}),
  'label':(label,None,{}),'peg':(peg,None,{}),
  'bit1':(lambda:bit('#fff6e2','#f3dcb5',-7),None,{}),'bit2':(lambda:bit('#fbd9cb','#efb9a5',4),None,{}),'bit3':(lambda:bit('#e3edcf','#c6d8a4',9),None,{}),
  'i_leaves':(i_leaves,None,{}),'i_twigs':(i_twigs,None,{}),'i_lost_yarn':(i_yarn,None,{}),'i_pond':(i_pond,None,{}),'i_fence':(i_fence,None,{}),
  'leaf_a':(lambda:drop(0,0,0,1,*LEAF3[0]),None,{}),'leaf_b':(lambda:drop(0,0,0,1,*LEAF3[1]),None,{}),'leaf_c':(lambda:drop(0,0,0,1,*LEAF3[2]),None,{}),
+ **{f'mail_{q}{x}':((lambda g=g,b=b:g(b)),None,{}) for q,g in(('a',mail_a),('b',mail_b),('c',mail_c)) for x,b in(('',False),('_in',True))},
  'broom':(broom,None,{}),
 }
 art.OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/art/post')
