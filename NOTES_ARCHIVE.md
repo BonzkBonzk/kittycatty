@@ -3,6 +3,12 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
+- 2026-12-28 早上：**铲杂草能玩了**，独立试玩页 play/weed-test/（存档 `kittycatty_weed_test`，不碰别的进度）。庭院的档案一行没改。
+  - `godot/weeds/weeds.gd`（YardWeeds）= 全部玩法；`weed_demo.gd` 继承 `yard.gd`，override 的就是接进庭院要加的：`_ends`（镜头边）、`_cat_room`（猫只走开放的地方）、`_unhandled_input` 和 `_tap`（先问 weeds）、`_process`（`live(d)`）、`opened`（重算猫的格子）。测试按钮不用搬。
+  - 接的时候还要做：价钱等级改看 `GrowTable.LAND`；没开的地方不准放东西（`YardWeeds.closed(x)`）；猫不躲去没开的地方；**旧存档先 `open_all()`**，不然已经摆的东西会关在草里；`art/weeds/*` 和 kinds.json 加进导出清单。
+  - 左 2、右 1、右 2 铲完的礼物还没画，先都送小花。
+  - 检查 `check_weeds.gd`：四块都用模拟手指铲完、中途离开再开、钱不够、等级不够、坏存档。手机大小的 Chromium 试过付钱、铲、重新打开；真的 iPhone 没试过。
+  - 顺手看到：main 的导出清单（Yard）漏了 `pounce.gd`、`bat.gd`、`groom.gd` 等新动作，下次导出庭院会被挡住；`tools/weeds/publish.sh` 自己补齐，没有改清单。
 - 2026-12-28 早上：**舔毛洗脸、喝水、转头转耳朵**（小猫，第二批；只放 play/curve/，没接庭院）。没有新图。
   - `groom.gd`：舔脚背几下 → 用脚擦脸 → 再舔再擦，次数随机。`cat_face.gd` 多了 `wink`（只挤紧一边的眼睛）；举起的脚改成画在眼睛、嘴的前面（`curve_cat.gd` 的 `_paws`），坐着拍也一起变好。
   - `drink.gd`：跟吃饭同一个盆、同一条低头的路线，盆里画水和圆圈（`cat_eat.gd` 的 `water`），舌头用 `lap`。盆的颜色跟饭盆一样，接庭院时可以换皮。
