@@ -5,7 +5,7 @@ extends Node2D
 ## 三张头朝左的图翻过来用，这样躺下前后猫都朝同一边。
 
 const FLOOR := 885.0
-const WIDE := {"curl_thin": 1094.0, "curl_fat": 1202.0, "curl_kitten": 882.0, "curl_old": 1115.0}          # 图多宽
+const WIDE := {"curl_thin": 1094.0, "curl_fat": 1202.0, "curl_kitten": 882.0, "curl_old": 1115.0, "paws_kitten": 964.0, "flat_kitten": 878.0, "side_kitten": 900.0, "belly_kitten": 1046.0, "lie_kitten": 968.0}          # 图多宽
 const SIZE := 0.9                       # 睡姿的图比坐着的猫大一点，缩到两边的头一样大
 ## 每张：场景、要不要翻、脸在图里哪里、脸歪几度（弧度，照图里没翻的）
 const POSES := {
@@ -18,7 +18,13 @@ const POSES := {
 	"curl_thin": {"flip": false, "face": Vector2(819.3, 372.0), "rot": 0.075},
 	"curl_fat": {"flip": false, "face": Vector2(889.3, 420.1), "rot": 0.122},
 	"curl_kitten": {"flip": false, "face": Vector2(652.8, 306.6), "rot": -0.115},
-	"curl_old": {"flip": false, "face": Vector2(820.0, 374.0), "rot": 0.078}}
+	"curl_old": {"flip": false, "face": Vector2(820.0, 374.0), "rot": 0.078},
+	# 小猫别的姿势：BODY 的 "beds" = {姿势: 场景}；lie = 醒着趴着（lie_down.gd）
+	"paws_kitten": {"flip": false, "face": Vector2(735.0, 294.0), "rot": 0.0},
+	"flat_kitten": {"flip": false, "face": Vector2(645.0, 316.0), "rot": 0.0},
+	"side_kitten": {"flip": false, "face": Vector2(622.0, 312.0), "rot": 0.30},
+	"belly_kitten": {"flip": false, "face": Vector2(708.0, 245.0), "rot": 1.48},
+	"lie_kitten": {"flip": false, "face": Vector2(740.0, 292.0), "rot": 0.0}}
 
 var _own := {}                          # 这只猫自己的样子（curve_cat.gd 的 mine），中猫是空的
 var _size := SIZE
@@ -34,14 +40,19 @@ func wear(mine: Dictionary) -> void:
 	_floor = mine.foot - 3.6
 
 ## 四只的影子：[中间, 半宽, 0]，照图的宽度
-static func shadow(mine: Dictionary, face_x: float) -> Vector3:
+static func shadow(mine: Dictionary, face_x: float, pose := "curl") -> Vector3:
 	var k: float = SIZE / mine.size
-	var w: float = WIDE[mine.bed]
-	return Vector3(face_x - 36.0 + (w * 0.5 - POSES[mine.bed].face.x) * k, w * 0.5 * k, 0.0)
+	var id := _which(mine, pose)
+	var w: float = WIDE[id]
+	return Vector3(face_x - 36.0 + (w * 0.5 - POSES[id].face.x) * k, w * 0.5 * k, 0.0)
+
+## 这只猫做这个姿势用哪张图：有自己的就用自己的，没有就蜷着
+static func _which(mine: Dictionary, pose: String) -> String:
+	return pose + "_" + mine.bed.trim_prefix("curl_") if mine.get("beds", {}).has(pose) else mine.bed
 
 func _get_pose(id: String) -> Node2D:
 	if not _made.has(id):
-		var n: Node2D = (_own.bed_scene if not _own.is_empty() else POSES[id].scene).instantiate()
+		var n: Node2D = (POSES[id].scene if _own.is_empty() else _own.beds[id.get_slice("_", 0)] if _own.get("beds", {}).has(id.get_slice("_", 0)) else _own.bed_scene).instantiate()
 		var ap: AnimationPlayer = n.get_node("Anim")
 		ap.autoplay = ""
 		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
@@ -63,7 +74,7 @@ static func face_rot(id: String) -> float:
 
 static func _ground(id: String) -> float:
 	return {"curl": 759.0, "paws": 634.0, "flat": 642.0, "side": 776.0, "belly": 757.0,
-		"curl_thin": 676.0, "curl_fat": 737.0, "curl_kitten": 513.0, "curl_old": 630.0}[id]
+		"curl_thin": 676.0, "curl_fat": 737.0, "curl_kitten": 513.0, "paws_kitten": 479.0, "flat_kitten": 474.0, "side_kitten": 479.0, "belly_kitten": 462.0, "lie_kitten": 527.0, "curl_old": 630.0}[id]
 
 ## list = 这一格要画的图，后面的盖在前面上：
 ##   {id, t 这张图播到第几秒, x 脸的横坐标（睡稳时）, tall 高度倍数, wide 宽度倍数, nod 头再多转几弧度, lift 头再抬高多少, show 0..1, z 0..1 Z 有多浓, fx 泡泡有多浓, drool 口水}
@@ -72,7 +83,7 @@ func show_list(list: Array) -> void:
 		_made[id].visible = false
 	for i in list.size():
 		var p: Dictionary = list[i]
-		var id: String = p.id if _own.is_empty() else _own.bed
+		var id: String = p.id if _own.is_empty() else _which(_own, p.id)
 		var P: Dictionary = POSES[id]
 		var n := _get_pose(id)
 		n.visible = p.show > 0.01
@@ -92,5 +103,12 @@ func show_list(list: Array) -> void:
 		face.drool = p.drool
 		face.calm = p.get("calm", 1.0)
 		face._process(0.0)                    # 刚换上来的第一格，嘴和口水就要对
+		if p.has("face"):                     # 醒着：表情、耳朵、尾巴都听动作的
+			face.show_face(p.face, p.look)
+			head.position.x += p.get("side", 0.0) / n.scale.x
+			head.scale = Vector2.ONE * p.get("big", 1.0)          # 趴着的图头画得比站着小一点，放大到换图时看不出
+			for q in [["Base/Head/EarL", p.ears[0]], ["Base/Head/EarR", p.ears[1]], ["Base/Tail", p.tail]]:
+				n.get_node("Skeleton/" + q[0]).rotation += side * q[1]
+			continue
 		n.get_node("Zzz").modulate.a = p.z
 		n.get_node("Zzz").scale.x = signf(n.global_transform.determinant())          # 图翻了（或猫朝左），Z 不能翻

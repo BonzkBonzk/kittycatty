@@ -259,3 +259,9 @@
 
 ## 猫砂盆皮肤 6 种（2026-12-28，「6种可以吧」）
 - 程式画的，没有 Canva 编号。Drive「KittyCatty 素材」：box_skins_2026-12-28.tgz 1H2nSJ_6lcJcPJDIawehGfnR7bmr8fxvU（图和脚本）。
+
+## 小猫趴着和四种睡姿（2026-12-28）
+- 参考图：小猫坐着 MAHe9p9xeDo、蜷着 MAHe9tmthjc，姿势照中猫（肚子朝天 MAHe9vEDvhQ）。设计 DAHepiE2Dys 第 22–24 页，导出宽 3200，`tools/curve/prep_pose.py` 去底，都没有脸。用在 `godot/art/curve_kitten/`。
+- 醒着趴 + 搁爪睡 MAHe9vAAh3U → `lie.png`、`sleep_paws.png`。Drive：soft_kitten_lie_paws_v1.png 1aGnl9MUtn77LZ8NFk-FXAaM86fNkzcpW。
+- 趴平 + 侧躺 MAHe9kJ6lAc → `sleep_flat.png`、`sleep_side.png`。Drive：soft_kitten_flat_side_v1.png 1_eWt4sJfBIv0brfa5AwJ5bIHQjDnYLuL。
+- 肚子朝天 MAHe9i0TMxU → `sleep_belly.png`。Drive：soft_kitten_belly_v1.png 1qwEw7XkLo2y12bFtMMHjPNGxNZIH4F6Z。

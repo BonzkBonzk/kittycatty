@@ -239,6 +239,102 @@ const POSES := [
 			 "ev": [[9.0, 0.9, 0.07], [9.9, 0.8, 0.05]]},
 		],
 	},
+	# 小猫另外几种睡姿（12-28，图照它自己画的，头跟蜷着那张一样大）
+	{
+		"name": "soft_sleep_paws_kitten", "tex": "res://art/curve_kitten/sleep_paws.png", "rise": 17.0, "tells": "yawn", "quiet": Vector2(5.8, 7.8),
+		"back_y": 150.0, "body_x": [-INF, INF],
+		"head_c": Vector2(735, 235), "head_r": 212.0, "neck": Vector2(560, 370),
+		"face": Vector2(735, 294), "face_rot": 0.0, "face_scale": 0.726, "zzz": Vector2(740, 5),
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(604, 100), "tip": Vector2(560, 18),
+			 "poly": [Vector2(520, 200), Vector2(525, 0), Vector2(600, 0), Vector2(690, 90)],
+			 "ev": EV_L},
+			{"name": "EarR", "parent": "Head", "base": Vector2(872, 100), "tip": Vector2(914, 21),
+			 "poly": [Vector2(785, 90), Vector2(880, 0), Vector2(950, 0), Vector2(955, 200)],
+			 "ev": EV_R},
+			{"name": "Tail", "parent": "Base", "base": Vector2(200, 400), "tip": Vector2(27, 415),
+			 "poly": [Vector2(0, 340), Vector2(190, 340), Vector2(190, 470), Vector2(0, 470)],
+			 "ev": [[9.0, 0.9, 0.07], [11.0, 0.8, 0.05]]},
+		],
+	},
+	{
+		"name": "soft_sleep_flat_kitten", "tex": "res://art/curve_kitten/sleep_flat.png", "rise": 18.0, "tells": "sigh",
+		"back_y": 165.0, "body_x": [-INF, INF],
+		"head_c": Vector2(645, 262), "head_r": 212.0, "neck": Vector2(470, 400),
+		"face": Vector2(645, 316), "face_rot": 0.0, "face_scale": 0.726, "zzz": Vector2(650, 5),
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(495, 105), "tip": Vector2(445, 25),
+			 "poly": [Vector2(415, 215), Vector2(415, 5), Vector2(490, 5), Vector2(580, 95)],
+			 "ev": EV_L},
+			{"name": "EarR", "parent": "Head", "base": Vector2(790, 100), "tip": Vector2(828, 20),
+			 "poly": [Vector2(705, 85), Vector2(790, 0), Vector2(860, 0), Vector2(865, 200)],
+			 "ev": EV_R},
+			{"name": "Tail", "parent": "Base", "base": Vector2(125, 380), "tip": Vector2(45, 310),
+			 "poly": [Vector2(0, 280), Vector2(85, 280), Vector2(85, 345), Vector2(120, 350), Vector2(110, 420), Vector2(0, 420)],
+			 "ev": [[9.0, 0.9, 0.07], [11.0, 0.8, 0.05]]},
+		],
+	},
+	{
+		"name": "soft_sleep_side_kitten", "tex": "res://art/curve_kitten/sleep_side.png", "rise": 17.0, "tells": "murmur",
+		"back_y": 175.0, "body_x": [-INF, INF],
+		"head_c": Vector2(635, 272), "head_r": 210.0, "neck": Vector2(460, 410),
+		"face": Vector2(622, 312), "face_rot": 0.30, "face_scale": 0.726, "zzz": Vector2(690, 20),
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(545, 115), "tip": Vector2(525, 15),
+			 "poly": [Vector2(465, 175), Vector2(480, 0), Vector2(560, 0), Vector2(625, 100)],
+			 "ev": EV_L},
+			{"name": "EarR", "parent": "Head", "base": Vector2(800, 195), "tip": Vector2(880, 130),
+			 "poly": [Vector2(760, 145), Vector2(870, 115), Vector2(900, 125), Vector2(895, 200), Vector2(830, 290)],
+			 "ev": EV_R},
+			{"name": "PawH", "parent": "Base", "base": Vector2(195, 385), "tip": Vector2(195, 462),
+			 "poly": [Vector2(150, 400), Vector2(238, 400), Vector2(238, 475), Vector2(150, 475)],
+			 "ev": [[5.6, 0.5, -0.10], [6.3, 0.4, -0.07], [13.6, 0.5, -0.09]]},
+			{"name": "Tail", "parent": "Base", "base": Vector2(150, 390), "tip": Vector2(20, 395),
+			 "poly": [Vector2(0, 340), Vector2(135, 340), Vector2(135, 440), Vector2(0, 440)],
+			 "ev": [[9.0, 0.9, 0.07], [11.0, 0.8, 0.05]]},
+		],
+	},
+	{
+		"name": "soft_sleep_belly_kitten", "tex": "res://art/curve_kitten/sleep_belly.png", "rise": 17.0, "tells": "limp", "quiet": Vector2(8.1, 10.2),
+		"back_y": 90.0, "body_x": [-INF, 560.0],
+		"head_c": Vector2(765, 245), "head_r": 212.0, "neck": Vector2(585, 400),
+		"face": Vector2(708, 245), "face_rot": 1.48, "face_scale": 0.726, "zzz": Vector2(740, -10),
+		"parts": [
+			{"name": "EarT", "parent": "Head", "base": Vector2(880, 130), "tip": Vector2(990, 70),
+			 "poly": [Vector2(850, 45), Vector2(1010, 45), Vector2(1000, 130), Vector2(935, 200), Vector2(890, 140)],
+			 "ev": [[3.1, 0.34, 0.15], [10.6, 0.32, 0.15]]},
+			{"name": "EarB", "parent": "Head", "base": Vector2(900, 375), "tip": Vector2(1030, 405),
+			 "poly": [Vector2(935, 295), Vector2(1046, 390), Vector2(1046, 445), Vector2(860, 445), Vector2(900, 380)],
+			 "ev": [[6.4, 0.34, -0.10], [6.75, 0.3, -0.07]]},
+			{"name": "PawF", "parent": "Breath", "base": Vector2(530, 110), "tip": Vector2(512, 20),
+			 "poly": [Vector2(462, 85), Vector2(462, 5), Vector2(560, 5), Vector2(580, 100)],
+			 "ev": [[2.0, 0.6, -0.12], [8.3, 0.5, -0.1]]},
+			{"name": "PawH", "parent": "Breath", "base": Vector2(290, 110), "tip": Vector2(295, 15),
+			 "poly": [Vector2(245, 100), Vector2(245, 5), Vector2(345, 5), Vector2(345, 85)],
+			 "ev": [[5.2, 0.5, -0.14], [13.4, 0.6, -0.12]]},
+			{"name": "PawN", "parent": "Base", "base": Vector2(180, 170), "tip": Vector2(185, 75),
+			 "poly": [Vector2(135, 155), Vector2(135, 60), Vector2(230, 60), Vector2(230, 150)],
+			 "ev": [[5.45, 0.5, -0.10], [11.7, 0.5, 0.08]]},
+			{"name": "Tail", "parent": "Base", "base": Vector2(180, 390), "tip": Vector2(20, 380),
+			 "poly": [Vector2(0, 325), Vector2(155, 325), Vector2(155, 440), Vector2(0, 440)],
+			 "ev": [[9.0, 0.9, 0.08], [11.2, 0.8, 0.06]]},
+		],
+	},
+	# 醒着趴着：脸、耳朵、尾巴、头都由动作（lie_down.gd）摆，这里只有呼吸
+	{
+		"name": "soft_lie_kitten", "tex": "res://art/curve_kitten/lie.png", "rise": 8.0,
+		"back_y": 235.0, "body_x": [-INF, INF],
+		"head_c": Vector2(742, 240), "head_r": 250.0, "head_back_band": 70.0, "head_floor": 455.0, "neck": Vector2(590, 425),
+		"face": Vector2(740, 292), "face_rot": 0.0, "face_scale": 0.726, "face_script": "res://awake_face.gd",
+		"parts": [
+			{"name": "EarL", "parent": "Head", "base": Vector2(616, 100), "tip": Vector2(582, 16),
+			 "poly": [Vector2(535, 200), Vector2(540, 0), Vector2(610, 0), Vector2(700, 90)], "ev": []},
+			{"name": "EarR", "parent": "Head", "base": Vector2(868, 100), "tip": Vector2(905, 18),
+			 "poly": [Vector2(785, 90), Vector2(870, 0), Vector2(945, 0), Vector2(945, 200)], "ev": []},
+			{"name": "Tail", "parent": "Base", "base": Vector2(205, 455), "tip": Vector2(28, 448),
+			 "poly": [Vector2(0, 370), Vector2(195, 370), Vector2(195, 520), Vector2(0, 520)], "ev": []},
+		],
+	},
 	{
 		"name": "soft_sleep_old", "tex": "res://art/curve_old/sleep.png", "rise": 15.0,
 		"back_y": 95.0, "body_x": [-INF, INF],
@@ -618,7 +714,7 @@ func _init() -> void:
 	var only := OS.get_environment("ONLY")          # e.g. ONLY=soft_sleep: build just that scene
 	for P in POSES:
 		if P.name.begins_with("soft_sleep_"):
-			P = P.merged({"face_script": "res://soft_sleep_face.gd", "zzz_color": SOFT_INK, "story": "bubble", "sink": [12.9, 13.7, 14.4, 15.5, P.rise * 0.4]})
+			P = P.merged({"face_script": "res://soft_sleep_face.gd", "zzz_color": SOFT_INK, "story": P.get("tells", "bubble"), "sink": [12.9, 13.7, 14.4, 15.5, P.rise * 0.4]})
 		if only in ["", P.name]:
 			build(P)
 		if SOFT.has(P.name) and only in ["", "soft_" + P.name]:

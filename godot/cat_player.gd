@@ -111,7 +111,7 @@ func can(name: String) -> bool:
 		return not str(cat.art.resource_path if cat.art else "").contains("curve_art_old")          # 不 preload：庭院没有老猫，不用跟着打包
 	if name in KITTEN:
 		return cat.mine.bed == "curl_kitten"
-	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" and not cat.mine.has("run") or name.begins_with("sleep_") or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or name == "refuse")
+	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" and not cat.mine.has("run") or (name.begins_with("sleep_") and not cat.mine.get("beds", {}).has(name.trim_prefix("sleep_"))) or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or (name == "refuse" and cat.mine.bed != "curl_kitten"))
 
 ## dirty all over (with a leaf on its head), or clean. The mud stays on through every action until it is washed off (WashAction)
 func dirty(on := true) -> void:
@@ -281,7 +281,7 @@ func view() -> Vector2:
 	var sit_x: float = -385.0 + (cat.art.HEAD_SIT_AT.x - CurveArt.HEAD_SIT_AT.x) * 0.5          # the middle of the sitting cat
 	var v := Vector2(500.0 + lerpf(sit_x, -65.0 if cat.mine.tail_arc else 0.0, cat.fwd) + (45.0 + 0.5 * more) * cat.bow, 1290.0 + more + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(450, 1740) if act.pose == "belly" else Vector2(455, 1500), act.laid())
+		v = v.lerp(Vector2(455, 1290) if act.pose == "lie" else Vector2(450, 1740) if act.pose == "belly" and not cat.mine.bed else Vector2(455, 1500), act.laid())
 	return v
 
 ## a body that reaches further in the stretch needs more room (all the time, or the picture would shrink on the way down)
@@ -306,7 +306,7 @@ func shadow() -> Vector3:
 		var right: float = cat.report.FF[2].x + 57.0
 		s = Vector3((left + right) / 2.0 - 30.0 * (1.0 - cat.fwd), (right - left) / 2.0 + 40.0, 0.0)
 	if act is LieAction:
-		s = s.lerp(CatSleep.shadow(cat.mine, LieAction.FACE_X) if cat.mine.bed else Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
+		s = s.lerp(CatSleep.shadow(cat.mine, LieAction.FACE_X, act.pose) if cat.mine.bed else Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
 	if _runner and _runner.visible:
 		s.z = clampf(_runner.up / 50.0, 0.0, 1.0)
 	return s
