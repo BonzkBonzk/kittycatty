@@ -62,6 +62,7 @@ var mine := {
 	"bed": "",                         # its own picture for sleeping curled up (cat_sleep.gd POSES) and its scene (tools/build_sleep.gd)
 	"bed_scene": null,
 	"face": {}}                        # what cat_face.gd draws differently
+var garden := false      # 后面是庭院、不是奶油色的纸：头的软边后面先垫一层毛色，不然会透出草地（尤其晚上）
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
 var lid := 0.0
@@ -980,7 +981,11 @@ func _draw() -> void:
 	var trunk := _smooth(back.slice(0, 10))
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
-	_fill(trunk, fill)
+	if garden:                  # 坐着时肚子的底比脚低一点点，奶油色的纸上看不出来，草地上会露出一小块白
+		for q in Geometry2D.intersect_polygons(trunk, PackedVector2Array([Vector2(-600, -600), Vector2(2000, -600), Vector2(2000, mine.foot - 12.0), Vector2(-600, mine.foot - 12.0)])):
+			_fill(q, fill)
+	else:
+		_fill(trunk, fill)
 	if mine.chest_in > 0.0 and _w_sit() > 0.0 and not arms.has("FF"):      # sitting, a round chest runs into the far front leg: its colour fades out over the leg, no edge
 		var inner := Geometry2D.offset_polygon(_smooth(ln.FF), -9.0)      # not over its line
 		var leg: PackedVector2Array = inner[0] if inner.size() else PackedVector2Array()
@@ -1031,14 +1036,18 @@ func _draw() -> void:
 		for i in range(jaw.size() - 1, -1, -1):
 			under.append(jaw[i] - Vector2(0, 40))
 		_fill(under, fill)
-	if (self_modulate != Color.WHITE or self.hang > 0.0) and not mine.jaw.is_empty() and (bow <= 0.0 or muddy() > 0.0):      # wet fur is darker than the page: the soft edge must not let it through
+	if (self_modulate != Color.WHITE or self.hang > 0.0 or garden) and not mine.jaw.is_empty() and (bow <= 0.0 or muddy() > 0.0 or garden):      # wet fur is darker than the page: the soft edge must not let it through
 		var under := _smooth(PackedVector2Array([Vector2(700, 478)] + mine.jaw + [Vector2(888, 455), Vector2(914, 430)]))
 		for i in range(under.size() - 1, -1, -1):
 			under.append(under[i] - Vector2(0, 70))
 		_fill(under, fill)
-	if muddy() > 0.0 or self.hang * mine.held_soft > 0.0:          # the same all round the head: a dull coat, or the garden behind a lifted cat, shows every see-through hair
+	if muddy() > 0.0 or self.hang * mine.held_soft > 0.0 or garden:          # the same all round the head: a dull coat, or the garden behind a lifted cat, shows every see-through hair
 		for q in Geometry2D.offset_polygon(_head_shape, -7.0):
-			_fill(q, fill)
+			if garden and self.hang <= 0.0:          # 只垫脸，不垫耳朵：耳朵正在动，会从旁边露出来
+				for r in Geometry2D.intersect_polygons(q, PackedVector2Array([Vector2(0, 190), Vector2(1400, 190), Vector2(1400, 900), Vector2(0, 900)])):
+					_fill(r, fill)
+			else:
+				_fill(q, fill)
 		if not mine.jaw.is_empty():      # and the corner between the back of its head and its back
 			_fill(PackedVector2Array([Vector2(477, 338), Vector2(484, 372), Vector2(499, 402), Vector2(524, 428), Vector2(560, 446), Vector2(600, 400), Vector2(520, 320)]), fill)
 	_head()
