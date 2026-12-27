@@ -10,7 +10,7 @@ const SPOTS := {
 	"sunflower": [850, 730], "star_lights": [330, 372], "tent": [250, 690],
 	"goldfish": [590, 600], "chime": [800, 420],
 	"bench": [960, 420], "lamp": [1105, 400], "path": [1040, 565], "cushion": [1130, 700],
-	"succulent": [1275, 400], "pinwheel": [1725, 430],
+	"succulent": [1178, 404], "pinwheel": [1725, 430],
 	"cat_grass": [1905, 400], "scratcher": [1825, 650], "crate": [2040, 490],
 	"hammock": [2290, 390], "blanket": [2190, 700], "umbrella": [2360, 650],
 	"cabin": [2555, 420], "wood_fence": [2545, 620], "fountain": [2730, 700]}

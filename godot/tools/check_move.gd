@@ -56,7 +56,7 @@ func tap(p: Vector2) -> void:
 	await process_frame
 
 func on_trowel() -> void:
-	yard._look(1540.0)
+	yard._look(yard.tree.beside().x)
 	await tap(screen(yard.items.filter(func(it: Dictionary) -> bool: return it.kind == "trowel")[0].foot + Vector2(0, -20)))
 
 ## 拖一样东西到 to；回传放手后在哪里

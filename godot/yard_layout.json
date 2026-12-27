@@ -38,7 +38,7 @@
 {"kind": "reeds", "x": 495, "y": 512},
 {"kind": "tree", "x": 1470, "y": 334},
 {"kind": "chest", "x": 1616, "y": 420},
-{"kind": "trowel", "x": 1540, "y": 434},
+{"kind": "trowel", "x": 1330, "y": 350},
 {"kind": "litter", "x": 1345, "y": 560},
 {"kind": "food", "x": 1570, "y": 568}
 ]}

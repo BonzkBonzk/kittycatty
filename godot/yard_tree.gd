@@ -78,6 +78,10 @@ func hole(dir: float, peek: bool) -> Vector2:
 		return position + Vector2(-18.0 * dir, -28.0)
 	return position + Vector2((half - 5.0 if peek else minf(-18.0, 52.0 - half)) * dir, -30.0)
 
+## 小铲子插在树的左边，靠着围栏，不挡庭院中间。树粗了跟着往外让，留出猫躲着露尾巴的地方
+func beside() -> Vector2:
+	return position + Vector2(-(now.half * size + 104.0), 16.0)
+
 ## 整只猫站在这里会被树挡住
 func covers(p: Vector2) -> bool:
 	return p.y < position.y and position.y - p.y < 130.0 and absf(p.x - position.x) < now.half * size + 70.0

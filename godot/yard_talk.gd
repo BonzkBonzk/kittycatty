@@ -109,6 +109,8 @@ func _buttons() -> Dictionary:
 			out.move_done = Rect2(wide / 2.0 + 30, tall - low - 52, 120, 44)
 		return out
 	out.music = _music_rect()
+	if hiding_tag():
+		out.hiding = _tag_rect()
 	if yard.near == 0.0:
 		out.credits = _credits_rect()
 	if card != "" and card_a > 0.6:
@@ -162,6 +164,9 @@ func tap(p: Vector2) -> bool:
 		"music":
 			play("open")
 			sound = true
+		"hiding":
+			play("leaves")
+			say("左右滑滑看，会动的草丛和大树后面最可疑")
 		"credits":
 			play("open")
 			credits = true
@@ -236,6 +241,9 @@ func _draw() -> void:
 	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
 	if yard.near < 0.3:
 		ScoopKit.text(self, "制作名单", _credits_rect().get_center(), 14, Color(ScoopKit.SOFT.lerp(Color("f3ead8"), yard.sky.now.dark), 1.0 - yard.near / 0.3), true)
+	if hiding_tag():
+		_button("chip", _tag_rect(), "", _down == "hiding")
+		ScoopKit.text(self, "躲猫猫中", _tag_rect().get_center(), 15, ScoopKit.INK, true)
 	_draw_music()
 	_draw_pops()
 	for b in _bubbles():
@@ -322,6 +330,13 @@ func _draw_credits() -> void:
 		var y := -34.0 + i * 25.0
 		ScoopKit.text(self, YardMusic.CREDITS[i][0], c + Vector2(-150, y), 15, Color(ScoopKit.SOFT, credits_a))
 		ScoopKit.text(self, YardMusic.CREDITS[i][1], c + Vector2(-76, y), 15, Color(ScoopKit.INK, credits_a))
+
+## 躲猫猫的时候，名字下面挂一块小牌子；点了给一句提示
+func hiding_tag() -> bool:
+	return yard.cat.playing() and yard.near < 0.3 and yard.scoop.state == "" and not yard.mover.on
+
+func _tag_rect() -> Rect2:
+	return Rect2(wide - 14.0 - 92.0, top + 50.0, 92, 36)
 
 ## 音乐开关：金币旁边一个小音符，关掉就变淡、画一条斜线
 func _music_rect() -> Rect2:
