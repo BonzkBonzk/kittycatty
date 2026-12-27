@@ -27,7 +27,7 @@ const CREDITS := [["音乐", "KittyCatty Day、KittyCatty Night 等"], ["创作"
 	["猫叫", "Cat.mp3 — telesik"], ["", "20100423.hungry.cats.02 — dobroide"], ["", "CAT MEOW — xtrgamr"], ["", "garage cat 01 — Kyster"],
 	["小鸟", "Port d'Aula-Oiseaux 2、3；BIRDS — Julien Nicolas"], ["", "Daintree Rainforrest Birds 1、2 — digifishmusic"], ["", "voice of birds recorded in the forest — moloch777"],
 	["青蛙", "tree frog — reinsamba；FrogsFLP — daveincamas"], ["蜜蜂", "Bumble bee long — CGEffex"],
-	["也谢谢", "peridactyloptrix、philsapphire、tuberatanka、aminut、"], ["", "Oneirophile、urupin、keweldog（CC0）"], ["呼噜", "Cat Purring #3 — Joseph SARDIN, bigsoundbank.com"]]
+	["也谢谢", "peridactyloptrix、philsapphire、tuberatanka、"], ["", "aminut、Oneirophile、urupin、keweldog（CC0）"], ["呼噜", "Cat Purring #3 — Joseph SARDIN"], ["", "bigsoundbank.com"]]
 
 const JS := """
 (() => {
