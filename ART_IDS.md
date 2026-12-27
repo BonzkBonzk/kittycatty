@@ -244,6 +244,10 @@
 
 ## 音乐（2026-12-27）
 - Drive「KittyCatty 素材/音乐」1cRndQqjXcy_LO1Xou3qu7K0PDYI2dpUr：bgm_morning（暂定）1huYsMVHQn87WszUDBmexnppW9-yOB_d5、bgm_evening（暂定）1yHvtcWq5eAllgzsGCugJxwF1kXXvsf-t、bgm_day 1f7xMaY0uzXEtdSnMxuvFW9tTouXi8rqI、bgm_night 1J98wxlpf4NakIyYzLx7PdcnGAbAUDD2x、bgm_night 旧版 1MO0nns_mOir1QMhZJuP4pUtTxhFrYtkb、bgm_warm_quiet 1BnRY62NLojzl5Ial9HA5ZKfZ__oExTxh、bgm_warm_warm 1b2DEI7ZWPdeM1W7gi2fhkxPanDPSaiiE、bgm_warm_full 19lAg-5utMdd8_WiyJNdiYnlxzQLj59v0。
+- 2026-12-28 补（同一个文件夹，只备份，还没放进游戏）：bgm_xmas 11dPhiRimAA52IjqzkxgBXWV6-vjtwbiF、bgm_cny 1p5JN-98lX0lAOMMIqZQmg1afCBOqcuOX、bgm_worry 1fn-lBf7WLcXp3fb8rKuNu_2RscNqDA3J、bgm_meow 1KRSNevfL0ki8lw_pSSgf7sv8_6n3WF_Y。
+
+## 片尾花絮影片（2026-12-28，第 6 版，还没定）
+- Drive「KittyCatty 素材/片尾花絮影片」15TV-C18lqSy05-_e2jTHgSL2_bNzVbDl：花絮影片_v6.mp4（5 分 40 秒，19060423 字节）。连接器一次最多约 7 MB，所以原样拆成 3 份：part00 1cEC_4rVGzfXK4Wnzz3nRHb5jjsGMCv_b、part01 1MUx3jc1CqpnOr4SKQWAFMIetKQOMEY5B、part02 1bET0hztP0VT8DtR8JIlH1tRFhE53mUjM。接回去的方法和 SHA-256 在同一个文件夹的「怎样还原.txt」。
 
 ## 大树新样子和四种皮肤（2026-12-27，「好，暂定」）
 - 程式画的，没有 Canva 编号。Drive「KittyCatty 素材」：tree_skins_2026-12-27_1.tgz 1pXfLAR5F2hajo9dZ_8-prA2_zjYAlAW7（图和脚本）、tree_skins_2026-12-27_2_preview.tgz 1fbelamyjiDXQFzr0m3brw7lAL3UYo3gP（预览）。
