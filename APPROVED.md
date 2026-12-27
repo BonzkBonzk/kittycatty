@@ -55,6 +55,7 @@
 | 第二批物品图：石板路、木栅栏、猫草盆、纸球、长椅、庭院小灯、多肉小盆栽、向日葵 | 「好都可以」12-27（静态图） | `art/items/`、`tools/yard/items.py`、`paper_ball.py` | 还没接 |
 | 第三批物品图：小雨伞、小帐篷、猫爬架、新花色饭碗、新款逗猫棒、风铃、吊床、小拱桥、小木屋、小喷泉、星星灯串 | 「可以」12-27（静态图） | `art/items/`、`tools/yard/items.py`、`bowl_skin.py` | 还没接 |
 | 双手抱起来、吃地上的鸡肉、跟着停下看你、脏小猫 | 「动作不错」12-27（动作不再改，只换手的图） | `cat_actions/held.gd` `held_stand.gd` `snack.gd` `follow.gd`、`curve_cat.gd` 的 `MUD`、`art/mud/` | play/curve/；开头故事要用 |
+| 开头故事（19 幕试玩版：剧情、字幕、画面、声音） | 「故事开头暂定吧」12-28 | 规则和字幕在 `GAME_STORY_AND_RULES.md`；试玩版在仓库外 | 还没接进游戏，下一步接测试版 |
 | 大树新样子（绿树，茂密的叶子） | 「好，暂定」12-27（静态图） | `art/yard/tree5–17`、`tools/yard/leaf_tree.py` | 还没放上网页（先放测试版） |
 | 大树四种皮肤：樱花、枫叶、橘子、圣诞 | 「好，暂定」12-27（静态图） | `art/items/tree<等级>_<皮肤>`、`tools/yard/tree_skins.py` | 还没接 |
 | 玩家的手：毛衣袖的手（抱猫、洗澡、闻手同一双）；手套皮肤以后做 | 三种静态图里选「1 毛衣袖的手」12-27；放进动作后我还没看 | `art/hand/`、`tools/art/hand.py`、`cat_props.gd` 的 `_paint_hand` | play/curve/；故事、庭院共用 |
