@@ -15,7 +15,7 @@ const LOOK := {
 	"night": {"tint": Color(0.56, 0.57, 0.77), "cat": 0.62, "mist": 0.0, "cast": 0.0, "warm": Color(0.42, 0.36, 1.0, 0.12), "wash": Color(0.035, 0.03, 0.12), "dark": 1.0, "shop": 1.0, "rays": 0.0, "moon": 1.0},
 	"late": {"tint": Color(0.45, 0.49, 0.68), "cat": 0.7, "mist": 0.0, "cast": 0.0, "warm": Color(0.1, 0.25, 0.8, 0.10), "wash": Color(0.0, 0.015, 0.09), "dark": 1.0, "shop": 0.9, "rays": 0.0, "moon": 1.0}}
 const LAMP := Color(1.0, 0.6, 0.16)          # 要比看起来的更橘：加在蓝色上面会变白
-const RING := [Vector2(-76, -99), Vector2(-57, -97), Vector2(-38, -99), Vector2(-19, -97), Vector2(0, -99), Vector2(19, -97), Vector2(38, -99), Vector2(57, -97), Vector2(76, -99), Vector2(84, -84), Vector2(84, -67), Vector2(-84, -84), Vector2(-84, -67), Vector2(-76, -41), Vector2(-57, -41), Vector2(-38, -41), Vector2(-19, -41), Vector2(0, -41), Vector2(19, -41), Vector2(38, -41), Vector2(57, -41), Vector2(76, -41)]          # 小店那圈灯泡在哪（shop_art.py 的 RING 乘 K）
+const RING := [Vector2(-78, -158), Vector2(-86, -146), Vector2(-94, -133), Vector2(-100, -120), Vector2(-88, -99), Vector2(-76, -110), Vector2(-63, -99), Vector2(-50, -110), Vector2(-38, -99), Vector2(-25, -110), Vector2(-13, -99), Vector2(0, -110), Vector2(13, -99), Vector2(25, -110), Vector2(38, -99), Vector2(50, -110), Vector2(63, -99), Vector2(76, -110), Vector2(88, -99), Vector2(78, -158), Vector2(86, -146), Vector2(94, -133), Vector2(100, -120)]          # 小店那圈灯泡在哪（shop_art.py 的 RING 乘 K）
 const FLY := Color(0.85, 1.0, 0.25)
 const FLIES := 14                # 整个庭院几只萤火虫，一个画面大约看到两三只
 

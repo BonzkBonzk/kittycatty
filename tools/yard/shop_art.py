@@ -52,13 +52,14 @@ def stall():
     s+=''.join(f'<ellipse cx={a} cy={T+5} rx=1.9 ry=2.4 fill="#8a5a3c"/>' for a in(-6.5,6.5))+stroke([(-3,T+10),(-1.4,T+11.6),(0,T+10.2),(1.4,T+11.6),(3,T+10)],1.2,'#8a5a3c')
     for a in(-13,13):s+=f'<ellipse cx={a} cy={T+10} rx=3 ry=1.7 fill="{C["pink"]}" opacity=.8 />'
     return s
-RING=[(-54+13.5*i,-69.5 if i%2 else -71) for i in range(9)]+[(60,-60),(60,-48),(-60,-60),(-60,-48)]+[(-54+13.5*i,-29.5) for i in range(9)]
+EDGE=[(56,-113),(61.5,-104),(67,-95),(72.5,-86)]                                    # 右边那条斜边，从上到下；左边照样翻过去
+HEM=[(-63+9*i,-71 if i%2==0 else -78.5) for i in range(15)]                          # 布的下边：圆边最低的地方一颗，两片中间一颗
+EDGE=[(56,-113),(61.5,-104),(67,-95),(71.5,-85.5)]                                    # 右边那条斜边，从上到下；左边照样翻过去
+HEM=[(-63+9*i,-71 if i%2==0 else -78.5) for i in range(15)]                          # 布的下边：圆边最低的地方一颗，两片中间一颗
+RING=[(-x,y) for x,y in EDGE]+HEM+[(x,y) for x,y in EDGE]
 def lights(on):
-    """绕着小店窗口一圈的小灯泡（布边、两根柱子、柜台边）。原点跟 stall 一样；lights = 没开，lights_on = 亮着。改位置要连 yard_sky.gd 的 RING 一起改"""
+    """沿着棚子左右斜边和布的下边挂的小灯泡（我 12-27 圈的位置）。原点跟 stall 一样；lights = 没开，lights_on = 亮着。改位置要连 yard_sky.gd 的 RING 一起改"""
     s=''
-    if not on:
-        s+=stroke([(-60,-76)]+[(-54+13.5*i,-74.5 if i%2 else -76) for i in range(9)]+[(60,-76)],.9,'#a9795a')+stroke([(-54+13.5*i,-33) for i in range(9)],.9,'#a9795a')
-        for a in(-60,60):s+=stroke([(a,-76),(a+.6,-60),(a-.4,-48),(a*.98,-34)],.9,'#a9795a')
     for x,y in RING:
         s+=shape(ell(x,y,2.3,2.8,10),'#ffd993' if on else '#fbf3df','#f3bd72' if on else '#eadbbd',(-.8,-.8),.9,.6,.1)
         if not on:s+=shape(poly([(x-1.2,y-4.2),(x+1.2,y-4.2),(x+1.2,y-2.4),(x-1.2,y-2.4)],.4),'#c98f68',w=.6,amp=.05)
