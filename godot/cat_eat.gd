@@ -41,6 +41,8 @@ var _body: Node2D
 var _head: Node2D
 var _face: CatFace
 var _shade: Node2D
+var _crumbs: Sprite2D
+var _water: Node2D                      # 喝水（drink.gd）：盆里是水，没有猫粮
 var ground_shade: Node2D                # 盆在地上的影子，庭院晚上不跟猫一起提亮
 var _food: Array[Sprite2D] = []
 var _top: Node2D
@@ -62,9 +64,10 @@ func _ready() -> void:
 		_tex[n] = load(DIR + n + ".png")
 	ground_shade = _painter(_draw_ground)
 	_body = _painter(_draw_body)
-	_sprite("floor")
+	_crumbs = _sprite("floor")
 	_sprite("back")
 	var last := _sprite("food%d" % (LEVELS - 1))                 # 剩的碎屑在盆底，头伸进去时会被头挡住
+	_water = _painter(_draw_water)
 	_head = _painter(_draw_head)
 	_face = CatFace.new()
 	add_child(_face)
@@ -144,10 +147,17 @@ func show_eat(s: Dictionary) -> void:
 		_face.open = f.open * cat.mine.lid
 		_face.look = cat.look
 		_face.sniff = s.sniff
+		_face.wink = f.get("wink", 0.0)
 		for k in ["slack", "gape", "oh", "blush", "joy", "puff", "wide"]:
 			_face.set(k, f.get(k, 0.0))
 	var lv: float = clampf(s.level, 0.0, LEVELS - 1.0)
+	_water.visible = s.has("water")
+	_crumbs.visible = not _water.visible
+	_water.queue_redraw()
 	for i in LEVELS:
+		if _water.visible:
+			_food[i].visible = false
+			continue
 		var a := 1.0 if i == int(lv) else 0.0
 		if i == int(lv) + 1:
 			a = smoothstep(0.0, 0.5, lv - int(lv))
@@ -251,7 +261,7 @@ func _draw_head() -> void:
 		return
 	var h := _head_xf()
 	if not _own.is_empty():                                # 头图的下沿是淡掉的，先垫一层底色，盆才不会从腮帮透出来
-		for q in Geometry2D.offset_polygon(PackedVector2Array(art.HEAD_POLY_SIT), -5.0):
+		for q in Geometry2D.offset_polygon(PackedVector2Array(art.HEAD_POLY_SIT), -0.5 if _s.has("water") else -5.0):
 			_head.draw_colored_polygon(h * q, cat.fill)
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -350,10 +360,59 @@ func _draw_rim() -> void:
 	if a > 0.0:
 		_shade.draw_polyline(_put * cat._smooth(PackedVector2Array(RIM)), Color(Color("cf9c70"), a), 6.0, true)
 
+## 盆里的水：s.water = [[圆圈中心的横坐标, 圆圈过了多久 0..1], …]
+func _draw_water() -> void:
+	var c := HOLE + Vector2(0, 5)
+	var r := HOLE_R * Vector2(0.985, 0.94)
+	var oval := func(at: Vector2, size: Vector2) -> PackedVector2Array:
+		var p := PackedVector2Array()
+		for i in 64:
+			p.append(_put * (at + Vector2.from_angle(TAU * i / 64.0) * size))
+		return p
+	for i in 8:                                             # 边上深一点，中间亮
+		_water.draw_colored_polygon(oval.call(c + Vector2(0, 1.0 * i), r * (1.0 - 0.07 * i)), Color("9fcbd6").lerp(Color("c9e6ea"), i / 7.0))
+	for q in _s.get("water", []):
+		var g: float = q[1]
+		var ring: PackedVector2Array = oval.call(Vector2(q[0], c.y + 18.0), Vector2(26.0 + 92.0 * g, 9.0 + 26.0 * g))
+		for piece in Geometry2D.intersect_polyline_with_polygon(ring + PackedVector2Array([ring[0]]), oval.call(c, r * 0.97)):
+			if piece.size() > 1:
+				_water.draw_polyline(piece, Color(1, 1, 1, 0.75 * (1.0 - g)), 4.0 * _put.get_scale().x, true)
+	for q in [[-0.62, -0.30, 0.17], [-0.40, -0.52, 0.07]]:       # 反光
+		_water.draw_colored_polygon(oval.call(c + r * Vector2(q[0], q[1]), Vector2(r.x * q[2], 4.5)), Color(1, 1, 1, 0.7))
+
+## 舌头往下伸：喝水、舔自己的脚。out = 伸多长，far = 最长多少
+static func lap(on: CanvasItem, f: Transform2D, out: float, far := 50.0) -> void:
+	var at := Vector2(6.0, 27.0)
+	on.draw_set_transform_matrix(f)
+	if out <= 0.12:
+		return
+	var hole := PackedVector2Array()
+	for i in 28:
+		hole.append(at + Vector2(0, 5) + Vector2.from_angle(TAU * i / 28.0) * Vector2(15.0, 12.0 * minf(1.0, out * 2.0) + 1.0))
+	on.draw_colored_polygon(hole, Color("9c5a4c"))
+	var long := far * out
+	var p := PackedVector2Array()
+	for i in 15:                                            # 左边往下、尖端圆、右边往上
+		var u := i / 14.0
+		p.append(at + Vector2(-lerpf(10.0, 15.0, u) , u * long * 0.72))
+	for i in range(1, 16):
+		var a := PI - PI * i / 16.0
+		p.append(at + Vector2(cos(a) * 15.0, long * 0.72 + sin(a) * minf(long * 0.34, 15.0)))
+	for i in 15:
+		var u := 1.0 - i / 14.0
+		p.append(at + Vector2(lerpf(10.0, 15.0, u), u * long * 0.72))
+	if out > 0.12:
+		on.draw_colored_polygon(p, CatFace.TONGUE.lerp(Color("f29a93"), 0.45))
+		on.draw_polyline(p, Color("c98474"), 3.6, true)
+		on.draw_line(at + Vector2(0, 5), at + Vector2(0, long * 0.7), Color("d98579"), 3.0, true)
+	on.draw_set_transform_matrix(Transform2D.IDENTITY)
+
 func _draw_top() -> void:
 	for b in _s.bits:
 		_kibble(b[0], Transform2D(b[3], Vector2.ONE * b[2], 0.0, b[1]), b[4])
 	var f := _face_xf()
+	if _s.get("lap", 0.0) > 0.02:
+		lap(_top, f, _s.lap, 84.0)
 	if _s.lick[0] > 0.02:
 		tongue(_top, f, _s.lick[0], _s.lick[1])
 

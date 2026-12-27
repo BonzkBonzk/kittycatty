@@ -83,7 +83,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 		strike = r.x
 		lift = r.y
 	# ---- 头：跟着东西，慢半拍；想拍的时候歪一边 ----
-	var goal := Vector2(_to.x * 13.0, _to.y * 13.0) + Vector2(8, 8) * strike + Vector2(-5, 2) * lift * (1.0 - strike)
+	var goal := Vector2(_to.x * 13.0, _to.y * 11.0) + Vector2(8, 4) * strike + Vector2(-5, 2) * lift * (1.0 - strike)
 	var turn := 0.09 * _to.y * signf(_to.x + 0.01) + _tilt * 0.10 * lift * (1.0 - strike) + (_tilt * 0.05 * ss(0.5, 1.2, _still) if not _quit else 0.0)
 	var n := maxi(1, int(ceil(d / 0.017)))
 	for i in n:
@@ -95,7 +95,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.head_off = _off
 	o.head_rot = _rot
 	o.hold = 1.0
-	o.fat = 0.04 * lift                                # 手举起来，肚子鼓一点
+	o.fat = 0.04 * lift + 0.10 * strike                                # 手举起来，肚子鼓一点
 	o.lean = 0.012 * _to.x + 0.016 * strike - 0.010 * lift * (1.0 - strike)
 	for id in ["HN", "HF", "FN", "FF"]:
 		o.paws[id].off.x -= o.lean * maxf(CurveCat.FLOOR - body.get("foot", CurveCat.FLOOR), 0.0)
@@ -122,7 +122,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 		_f[q] = lerpf(_f[q], want[q], 1.0 - exp(-d * 24.0))
 		if q != "wide" or _f[q] > 0.02:
 			o.face[q] = _f[q]
-	o.face.open *= 1.0 - ss(0.0, 0.12, _wink) * (1.0 - ss(0.15, 0.36, _wink))
+	o.face.open *= 1.0 - ss(0.0, 0.16, _wink) * (1.0 - ss(0.18, 0.38, _wink))
 	o.look = Vector2(_to.x * 24.0, _to.y * 17.0)
 	o.face.at = Vector2(_to.x * 8.0, _to.y * 8.0)
 
