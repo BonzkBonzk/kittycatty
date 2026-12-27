@@ -71,7 +71,7 @@
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
 
 ## 下一步
-- 小猫的动作接进故事（接法看 NOTES_ARCHIVE 12-27）。
+- 开头故事 1–19 幕试玩版全部能玩，等我试；说好才接进测试版（接法看 NOTES_ARCHIVE 12-27）。
 - 跑步、吃饭四只还没有图。
 - **曲线猫标准：跟我的四格图完全一样**（godot/art/curve/src/ref_soft.png）——线条、身形弧度、毛边、光影。不准自己重画，不准凹凸不平。
   - 图由 `tools/curve/peel.py` 生成，改图后重跑再 `--import`；细节在 NOTES_ARCHIVE.md。
