@@ -184,7 +184,7 @@ static func moon_shape(ph: int, r: float) -> PackedVector2Array:
 
 ## 月亮很远，庭院滑动时它几乎不动。iPhone 会把最上面一段弄糊，月亮要在那一段下面（跟金币那排一样高）
 func moon_at() -> Vector2:
-	var y: float = (yard.talk.top + 22.0) * yard.talk.unit / yard.zoom if yard.talk.top > 90.0 else 96.0
+	var y: float = yard.top() + maxf((yard.talk.top + 22.0) * yard.talk.unit / yard.zoom, 96.0) if yard.talk.top > 90.0 else yard.top() + 96.0
 	return Vector2(yard.look_x + 52.0 - (yard.look_x - yard.tree.position.x) * 0.035, y)
 
 func _draw_moon() -> void:
@@ -221,7 +221,7 @@ func _draw_stars() -> void:
 	_blob(_glint, moon_at(), Vector2(210, 210), Color(0.85, 0.8, 0.6, (0.12 + 0.34 * full) * now.moon))
 	var many := int(lerpf(90.0, 46.0, full))
 	for i in many:
-		var p := Vector2(fposmod(i * 613.7, yard.size.x) + (yard.look_x - yard.size.x / 2.0) * 0.6, 14.0 + fposmod(i * 97.3, 172.0))
+		var p := Vector2(fposmod(i * 613.7, yard.size.x) + (yard.look_x - yard.size.x / 2.0) * 0.6, yard.top() + 14.0 + fposmod(i * 97.3, 172.0 - yard.top()))
 		if p.distance_to(moon_at()) < 48.0:
 			continue
 		var on := 0.55 + 0.45 * sin(_clock * (0.7 + 0.13 * (i % 7)) + i * 2.1)
@@ -273,15 +273,18 @@ static func _blob(ci: CanvasItem, p: Vector2, s: Vector2, c: Color) -> void:
 func _draw_shine() -> void:
 	if now.warm.a > 0.005:
 		_shine.draw_texture_rect(_fall, Rect2(0, 0, yard.size.x, 760), false, now.warm)
+		_shine.draw_rect(Rect2(0, yard.top(), yard.size.x, -yard.top()), now.warm)          # 拉远后上面多出来的
 	if now.rays > 0.02:                           # 从左上角斜斜照进来的晨光
 		for i in 7:
 			var x := 140.0 + i * 470.0 + 26.0 * sin(_clock * 0.13 + i)
 			var w := 120.0 + 50.0 * (i % 3)
 			var a: float = (0.1 + 0.025 * sin(_clock * 0.4 + i * 1.7)) * now.rays
-			_shine.draw_polygon([Vector2(x, 0), Vector2(x + w / 2.0, 0), Vector2(x + w * 0.9 + 420, 800), Vector2(x + 420 - w * 0.3, 800)], [Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, a), Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, 0)])
-			_shine.draw_polygon([Vector2(x + w / 2.0, 0), Vector2(x + w, 0), Vector2(x + w * 1.8 + 420, 800), Vector2(x + w * 0.9 + 420, 800)], [Color(1, 0.72, 0.5, a), Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, 0)])
+			var up: float = yard.top()                    # 从画面最上面开始
+			var l := x + 0.525 * up
+			_shine.draw_polygon([Vector2(l, up), Vector2(l + w / 2.0, up), Vector2(x + w * 0.9 + 420, 800), Vector2(x + 420 - w * 0.3, 800)], [Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, a), Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, 0)])
+			_shine.draw_polygon([Vector2(l + w / 2.0, up), Vector2(l + w, up), Vector2(x + w * 1.8 + 420, 800), Vector2(x + w * 0.9 + 420, 800)], [Color(1, 0.72, 0.5, a), Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, 0), Color(1, 0.72, 0.5, 0)])
 	if now.wash.b > 0.004:
-		_shine.draw_rect(Rect2(0, 0, yard.size.x, yard.size.y), now.wash)
+		_shine.draw_rect(Rect2(0, -yard.MORE, yard.size.x, yard.size.y + yard.MORE * 2.0), now.wash)
 	if now.dark < 0.02:
 		return
 	var flick := 1.0 + 0.04 * sin(_clock * 2.1)

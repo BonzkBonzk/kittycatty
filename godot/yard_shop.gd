@@ -16,9 +16,10 @@ const TABS := [["cat", "猫会用"], ["look", "摆设"], ["plant", "植物"], ["
 const CAT := ["crate", "cushion", "scratcher", "blanket", "wood_fence"]      # 猫现在真的会去用的；其他的等动作做好了再加进来
 const CARD := Vector2(120, 176)
 const STEP := Vector2(127, 185)
-const SPOT := Vector2(1765, 262)          # 棚子的脚在庭院哪里：围栏后面，第一屏的右边只露出一点点
-const GAP := Vector2(1671, 1856)          # 高栅栏在这两个 x 切断：刚好贴着旁边两片木片
-const LOW_X := 1676.5                     # 矮栅栏从哪里开始
+const SPOT := Vector2(1809, 262)          # 棚子的脚在庭院哪里：围栏后面，第一屏的右边外面（yard.gd open_at 不让它露一半）
+const HALF := 106.0                       # 棚子中间到两边
+const GAP := Vector2(1715, 1899.6)          # 高栅栏在这两个 x 切断：刚好贴着旁边两片木片
+const LOW_X := 1720.5                     # 矮栅栏从哪里开始
 const TOP := 272.0                        # 面板从哪里开始，上面留给棚子
 
 static var _tex := {}
