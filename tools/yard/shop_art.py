@@ -52,14 +52,17 @@ def stall():
     s+=''.join(f'<ellipse cx={a} cy={T+5} rx=1.9 ry=2.4 fill="#8a5a3c"/>' for a in(-6.5,6.5))+stroke([(-3,T+10),(-1.4,T+11.6),(0,T+10.2),(1.4,T+11.6),(3,T+10)],1.2,'#8a5a3c')
     for a in(-13,13):s+=f'<ellipse cx={a} cy={T+10} rx=3 ry=1.7 fill="{C["pink"]}" opacity=.8 />'
     return s
-def bulb(on):
-    """棚子正中间吊着的灯泡。原点跟 stall 一样；bulb = 没开，bulb_on = 亮着"""
-    P=smooth([(-2.6,-72.6),(2.6,-72.6),(4.2,-70),(6.6,-66),(5,-61.2),(0,-59.4),(-5,-61.2),(-6.6,-66),(-4.2,-70)])
-    s=stroke([(0,-84),(.3,-79),(0,-75)],1.5)
-    s+=shape(P,'#ffe39a' if on else '#fbf6e6','#ffd277' if on else '#e9dfc6',(-2,-2),1.5,1,.15)
-    s+=stroke([(-2.4,-67),(-1.2,-64.4),(0,-66.8),(1.2,-64.4),(2.4,-67)],1.1,'#f0a94e' if on else '#c9a988')
-    if not on:s+=stroke([(-4.2,-67),(-3.6,-69)],1.2,'#ffffff')
-    return s+shape(poly([(-3.2,-76.4),(3.2,-76.4),(3.2,-72),(-3.2,-72)],1),'#d9a57c','#b98660',(-1,-1),1.3,.8,.15)
+RING=[(-54+13.5*i,-69.5 if i%2 else -71) for i in range(9)]+[(60,-60),(60,-48),(-60,-60),(-60,-48)]+[(-54+13.5*i,-29.5) for i in range(9)]
+def lights(on):
+    """绕着小店窗口一圈的小灯泡（布边、两根柱子、柜台边）。原点跟 stall 一样；lights = 没开，lights_on = 亮着。改位置要连 yard_sky.gd 的 RING 一起改"""
+    s=''
+    if not on:
+        s+=stroke([(-60,-76)]+[(-54+13.5*i,-74.5 if i%2 else -76) for i in range(9)]+[(60,-76)],.9,'#a9795a')+stroke([(-54+13.5*i,-33) for i in range(9)],.9,'#a9795a')
+        for a in(-60,60):s+=stroke([(a,-76),(a+.6,-60),(a-.4,-48),(a*.98,-34)],.9,'#a9795a')
+    for x,y in RING:
+        s+=shape(ell(x,y,2.3,2.8,10),'#ffd993' if on else '#fbf3df','#f3bd72' if on else '#eadbbd',(-.8,-.8),.9,.6,.1)
+        if not on:s+=shape(poly([(x-1.2,y-4.2),(x+1.2,y-4.2),(x+1.2,y-2.4),(x-1.2,y-2.4)],.4),'#c98f68',w=.6,amp=.05)
+    return s
 LOW=34                                                                               # 棚子前面那段矮栅栏多高（旁边的是 72）
 def low_fence():
     """跟 art.fence 同一种木片，只有一半高；原点 = 棚子前第一片左边的缝，地上那条线"""
@@ -75,7 +78,7 @@ def water():
     for x,y in((-40,-20),(30,-26),(2,20)):e+=stroke([(x-8,y+2),(x,y),(x+8,y+2)],1.5,'#f1faf6')
     return shape(P,C['water'],'#a6cccb',(-4,-5),1.8,4,.5,e)
 art.S={
- 'stall':(stall,None,{}),'low_fence':(low_fence,None,{}),'bulb':(lambda:bulb(False),None,{}),'bulb_on':(lambda:bulb(True),None,{}),
+ 'stall':(stall,None,{}),'low_fence':(low_fence,None,{}),'lights':(lambda:lights(False),None,{}),'lights_on':(lambda:lights(True),None,{}),
  'panel':(lambda:rect(406,580,30,PAPER,y0=-500,lw=2.1),None,{}),
  'card':(lambda:rect(120,176,20,'#fdf0df',C['cream2']),None,{}),
  'card_off':(lambda:rect(120,176,20,'#f6efdf',None,col='#e2cbb0'),None,{}),
@@ -92,5 +95,5 @@ if __name__=='__main__':sys.argv[1:]=[a for a in sys.argv[1:] if a in art.S] or 
 if __name__=='__main__':
     p=f'{art.OUT}/kinds.json';k=json.load(open(p))
     for n in sys.argv[1:]:
-        if n not in('stall','low_fence','bulb','bulb_on','heart','heart_off','water'):k[n]['at'][1]=round(k[n]['at'][1]+(500 if n=='panel' else 300),2)
+        if n not in('stall','low_fence','lights','lights_on','heart','heart_off','water'):k[n]['at'][1]=round(k[n]['at'][1]+(500 if n=='panel' else 300),2)
     json.dump(k,open(p,'w'),ensure_ascii=False,indent=1)

@@ -364,11 +364,11 @@ func _drop() -> void:
 			var near_ := position + Vector2(14.0 * face, 0)
 			var on: Array[Vector2] = []
 			var from := position
-			if _covered(near_) or _covered(near_ + Vector2(40.0 * face, 0)):                 # 正走过树后面：照原路走，一走出来就躺；整条路都被挡住就走到底
+			if _hidden(near_) or _hidden(near_ + Vector2(40.0 * face, 0)):                 # 正走过树后面：照原路走，一走出来就躺；整条路都被挡住就走到底
 				for p in way:
 					var leg := p - from
 					var far := 14.0
-					while far < leg.length() and (_covered(from + leg.normalized() * far) or _covered(from + leg.normalized() * (far + 40.0))):          # 躺下还会往前一点
+					while far < leg.length() and (_hidden(from + leg.normalized() * far) or _hidden(from + leg.normalized() * (far + 40.0))):          # 躺下还会往前一点
 						far += 10.0
 					if far < leg.length():
 						on.append(from + leg.limit_length(minf(far + 14.0, leg.length())))
@@ -406,7 +406,7 @@ func _place(at: String) -> Vector2:
 			"fence": p = Vector2(position.x + rng.randf_range(-260, 260), ROOM.position.y + rng.randf_range(0, 20))
 			"pond": p = foot + Vector2(side * rng.randf_range(225, 290), rng.randf_range(-60, 80))
 			"food": p = _bowl_stop() + Vector2(rng.randf_range(10, 90), rng.randf_range(-60, 10))
-		if ROOM.has_point(p) and absf(p.x - position.x) > 70.0 and _here(p.x, i) and _free(p) and not _covered(p):
+		if ROOM.has_point(p) and absf(p.x - position.x) > 70.0 and _here(p.x, i) and _free(p) and not _hidden(p):
 			return p
 	return _spot()
 var _tries := 0
@@ -542,12 +542,12 @@ func _to_bowl() -> void:
 func _room_to_lie() -> bool:
 	var end := way[way.size() - 1]
 	var front := end + Vector2(LIE_AHEAD * signf(end.x - (position.x if way.size() == 1 else way[way.size() - 2].x)), 0)
-	return ROOM.has_point(front) and _free(front) and not _covered(front)
+	return ROOM.has_point(front) and _free(front) and not _hidden(front)
 
 func _spot(near := 140.0, far := 460.0) -> Vector2:
 	for i in 100 if near_you else 40:
 		var p := Vector2(clampf(position.x + rng.randf_range(near, far) * (1 if rng.randf() < 0.5 else -1), ROOM.position.x, ROOM.end.x), rng.randf_range(ROOM.position.y, ROOM.end.y))
-		if absf(p.x - position.x) > minf(near, 100.0) and _here(p.x, i) and _free(p) and not _covered(p):
+		if absf(p.x - position.x) > minf(near, 100.0) and _here(p.x, i) and _free(p) and not _hidden(p):
 			return p
 	return position
 
@@ -556,7 +556,7 @@ func _go_on(at: Vector2, ahead: float) -> bool:
 	var first := signf(at.x - position.x)
 	for dir: float in [first, -first]:
 		var to := at - Vector2(ahead * dir, 0)
-		if absf(to.x - position.x) < 60.0 or not _here(to.x, 0) or not _free(to) or not _free(at) or _covered(at):
+		if absf(to.x - position.x) < 60.0 or not _here(to.x, 0) or not _free(to) or not _free(at) or _hidden(at):
 			continue
 		_go(to)
 		if way.is_empty() or _turns() > 0:
@@ -839,6 +839,10 @@ func _free(p: Vector2) -> bool:
 	return true
 
 ## would something tall hide it here? (only wanted when it really hides)
+## 选地方时用：离被挡住的边再远一点。走路会提早几点停，刚好选在边上就会停进去
+func _hidden(p: Vector2) -> bool:
+	return _covered(p) or _covered(p + Vector2(8, 0)) or _covered(p - Vector2(8, 0))
+
 func _covered(p: Vector2) -> bool:
 	if yard.tree.covers(p):
 		return true

@@ -26,7 +26,7 @@ static var _at := {}
 static var _kinds := {}
 
 var yard: Node2D
-var bulb: Sprite2D               # 亮着的灯泡
+var lights: Sprite2D             # 亮着的一圈小灯泡
 var unit := 1.0
 var wide := 430.0
 var tall := 932.0
@@ -77,16 +77,16 @@ func setup(y: Node2D, fence: Node) -> void:
 	s.position = SPOT + at("stall")
 	fence.get_parent().add_child(s)
 	fence.get_parent().move_child(s, fence.get_index())
-	for id in ["bulb", "bulb_on"]:                 # 灯泡吊在棚子正中间；亮着的那张晚上由 yard_sky.gd 慢慢显出来
+	for id in ["lights", "lights_on"]:             # 绕着窗口一圈小灯泡；亮着的那张晚上由 yard_sky.gd 慢慢显出来
 		var b := Sprite2D.new()
 		b.texture = tex(DIR + id)
 		b.centered = false
 		b.scale = Vector2.ONE / PX
 		b.position = SPOT + at(id)
 		s.add_sibling(b)
-		bulb = b
-	s.get_parent().move_child(bulb, bulb.get_index() + 1)
-	bulb.modulate.a = 0.0
+		lights = b
+	s.get_parent().move_child(lights, lights.get_index() + 1)
+	lights.modulate.a = 0.0
 	_lower(s)
 
 ## 棚子前面那几片栅栏换成矮一半的，柜台才看得到。高的那条在两边切断，中间放 low_fence

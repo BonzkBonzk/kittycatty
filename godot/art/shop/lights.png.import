@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ska2umh0fjbk"
-path="res://.godot/imported/bulb_on.png-8236ce44d8cd32b8533df0e09dde27e6.ctex"
+uid="uid://baodgap3k75o"
+path="res://.godot/imported/lights.png-a13023b8185c59606351cf46f089be60.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/shop/bulb_on.png"
-dest_files=["res://.godot/imported/bulb_on.png-8236ce44d8cd32b8533df0e09dde27e6.ctex"]
+source_file="res://art/shop/lights.png"
+dest_files=["res://.godot/imported/lights.png-a13023b8185c59606351cf46f089be60.ctex"]
 
 [params]
 
