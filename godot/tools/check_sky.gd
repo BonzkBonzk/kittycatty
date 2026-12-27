@@ -15,7 +15,7 @@ func _initialize() -> void:
 	ok("一整天每分钟的颜色最多差 %.3f，看不出跳" % most, most < 0.01)
 	ok("8 点早上、14 点白天、18 点傍晚、21 点晚上、2 点半半夜，都是完整的样子", [[8.0, "morning"], [14.0, "day"], [18.0, "evening"], [21.0, "night"], [2.5, "late"]].all(func(q: Array) -> bool: return YardSky.part(q[0]) == q[1] and YardSky.at(q[0]).hash() == YardSky.LOOK[q[1]].hash()))
 	ok("白天跟原本一模一样", YardSky.LOOK.day.tint == Color.WHITE and YardSky.LOOK.day.warm.a == 0.0)
-	ok("每一段都有歌，半夜没有音乐", YardMusic.SONGS.late == "" and YardSky.PARTS.all(func(p: Array) -> bool: return p[0] == "late" or FileAccess.file_exists("res://music/" + YardMusic.SONGS.get(p[0], "?"))))
+	ok("每一段都有歌", YardSky.PARTS.all(func(p: Array) -> bool: return FileAccess.file_exists("res://music/" + YardMusic.SONGS.get(p[0], "?"))))
 	# 真的日期（UTC）：2024-01-11 新月、2024-01-25 满月、2025-03-14 满月、2025-03-29 新月、2026-08-12 新月、2026-08-28 满月
 	ok("月亮照真的日期圆缺", [[1704974220, 0], [1706205240, 4], [1741935300, 4], [1743245880, 0], [1786556220, 0], [1787890680, 4]].all(func(q: Array) -> bool: return YardSky.phase(q[0]) == q[1]))
 	var seen := {}

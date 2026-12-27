@@ -89,7 +89,7 @@ func _go() -> void:
 		GameSave.d.sfx = q
 		ok("坏掉的值 %s 不会出错" % str(q), YardSound.loud() >= 0.0 and YardSound.loud() <= 1.0)
 	# 环境声、呼噜、歌：不打包，放在 godot/music/
-	var need := ["purr.ogg", "bgm_midnight.ogg", YardMusic.SEEK]
+	var need := ["purr.ogg", YardMusic.SEEK]
 	for part: String in YardMusic.AIR:
 		need.append(YardMusic.SONGS[part])
 		for n: String in YardMusic.AIR[part].bed:
@@ -99,7 +99,7 @@ func _go() -> void:
 				need.append("amb_%s%d.ogg" % [o[0], i + 1])
 	gone = need.filter(func(n: String) -> bool: return n != "" and not FileAccess.file_exists("res://music/" + n))
 	ok("每个时段都有环境声，歌和环境声 %d 个档都在 %s" % [need.size(), str(gone)], gone.is_empty() and YardMusic.AIR.size() == YardSky.PARTS.size())
-	ok("半夜只有蟋蟀", YardMusic.AIR.late.bed.keys() == ["night_crickets"] and YardMusic.AIR.late.one.is_empty() and YardMusic.SONGS.late == "")
+	ok("半夜：很小声的歌播一遍，安静的时候只有蟋蟀，歌没有放大", YardMusic.AIR.late.bed.keys() == ["night_crickets"] and YardMusic.AIR.late.one.is_empty() and YardMusic.SONGS.late == "bgm_midnight.ogg" and YardMusic.REST_LATE.pass == 1 and YardMusic.REST_LATE.duck < 1.0)
 	# 猫叫：嘴张着的时候才有声音，声音停的时候嘴也差不多合上
 	GameSave.d.sfx = 1.0
 	var off := 0.0
