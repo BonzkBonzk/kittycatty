@@ -239,7 +239,10 @@ func _new_plan() -> void:
 	if by_clock:
 		var r := CatRoutine.now(id)
 		var act: String = r.get("act", "")
-		_n = r.get("n", -1)
+		if r.get("n", -1) != _n and not busy_eating():      # 刚好这一刻换下一件事：留给 _routine 照步骤做，不然这一件会整件漏掉，躲着的猫要多等一轮才出来
+			_ask = 0.0
+			plan = ["wait 0.1"]
+			return
 		if act == "stroll":
 			plan = ["up", "stroll", "wait 1.5"]
 		elif act == "sleep":

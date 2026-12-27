@@ -5,7 +5,7 @@ extends RefCounted
 
 ## 每天第一次清理完，猫多喜欢你一点：照猫砂盆 0 到 4 级
 const BOX_LOVE: Array[float] = [0.0, 0.1, 0.2, 0.3, 0.4]
-const BOX_SAY: Array[String] = ["", "便便不会再到处都是了", "圆圆的边，猫比较喜欢", "宽宽的，猫可以转身", "有屋顶，猫最喜欢躲进去"]
+const BOX_SAY: Array[String] = ["", "便便不会再到处都是了", "圆圆的边，猫比较喜欢", "宽宽的，猫可以转身", "滑滑的边，两只小耳朵，猫最喜欢"]
 ## 猫砂 = 清理更快。carry = 一铲装几坨；dig = 一坨要划多远（点）；spots = 几成的便便会留脏印；mess = 每个脏印要抹多久（0 到 1）
 ## 改完跑 tools/scoop/timing.sh：每升一级都要比上一级快
 const LITTER := [

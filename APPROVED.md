@@ -45,6 +45,7 @@
 |---|---|---|---|
 | 庭院画面 | 加长庭院 + 中央大树的静态图：「可以」「都暂定吧，先让游戏跑起来」12-27（接进游戏后还没说） | `yard.gd`、`yard_tree.gd`、`yard_layout.json`、`art/yard/` | play/yard/（共用） |
 | 庭院的饭碗、猫砂盆 | 没有单独说过 | 饭碗 `yard_food.gd` + `art/eat/`，猫砂盆 `yard_litter.gd` + `art/scoop/`（旧的 `art/yard/food.png` `litter.png` 不再显示） | play/yard/ |
+| 猫砂盆的形状：B 猫耳盆（后面高、前面低、两只小耳朵） | 我从 A、B 两张静态图选了「B 猫耳盆」12-27（接进游戏后还没说） | `tools/scoop/art.py` 的 `box()`、`art/scoop/box1–4`、`cat_props.gd` 的 `_box_back` `_box_front` | 庭院、铲屎、小猫上猫砂盆（先放测试版） |
 | 铲屎玩法和画面 | 「好先暂定」12-25；试过网页「可以不错」12-26 | `scoop/scoop.gd`、`art/scoop/` | play/yard/（`yard_litter.gd` 接），play/scoop/ 样片 |
 | 小店画面（棚子、柜台、面板） | v3「可以了」12-27（静态图） | `yard_shop.gd`、`tools/yard/shop_art.py`、`art/shop/` | play/yard/ |
 | 小店接进庭院：买东西、21 样的位置、猫怎么用 | 「我觉得很好，只是桥太奇怪了」12-27（静态图；桥拿掉了） | `yard_goods.gd`、`yard_shop.gd` | play/yard/ |
