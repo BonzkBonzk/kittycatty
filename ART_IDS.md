@@ -261,3 +261,7 @@
   - paw：`paw <图> plain fur=230,220,214`
   - star：`star <图> mirror crease light=0.15,246,236,250`
   - berry：`berry <图> crease seed light=0.35,255,216,210 leaf=164,188,130`
+- **第二版（手腕有立体装饰）**：左手草莓＋右手夜空 MAHe9URm-Cc（页 PBsf96b8QQ6wKygd），Drive glove_strawberry_sky_v2.png 11W4I3zu72JcwXwwPPEqUKV7YyV2tN1CG；左手毛线＋右手猫掌 MAHe9pk25vU（页 PB6C6W8V2fnX1ftJ），Drive glove_stripe_paw_v2.png 1745zHp1ucr7RHgpd2qgJf-18GCutAB5E。
+  - berry2：`berry2 <图> deco=1140 crease light=0.25,255,216,210`
+  - sky：`sky <图> mirror deco=1140 crease light=0.12,246,236,250`
+  - stripe2：`stripe2 <图> cut`；paw2：`paw2 <图> cut plain fur=230,220,214`（对齐和剪下来的外框在 `tools/art/glove_cut.json`）

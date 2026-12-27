@@ -5,6 +5,7 @@
 # mirror：用图里的右手（翻过来），一张图可以画两款，左手一款、右手一款
 # light=0.35,255,216,210：整只往这个颜色调浅；leaf=168,190,132：手腕那圈叶子换成这个颜色
 # deco=1140：手腕有立体装饰（毛边、叶子、吊饰）的，原图这个高度以下连袖子都用新图，轮廓也用新图的
+# cut：新图的手比原来的大、姿势有点偏的，先照 glove_cut.json 的 fit 移到对齐，手腕装饰照 cut 的外框剪下来，叠在原来的毛衣袖上
 # plain：手背要把掌心的花（肉垫）盖成素色；
 # crease：手背把掌心的折线抹掉（花纹淡、线明显的才要）；都不写手背就跟手心一样
 # seed：草莓的小籽描清楚，缩到手机大小还看得到
@@ -23,6 +24,11 @@ if 'mirror' in sys.argv:          # 翻过来，左右移到跟原来的左手�
     al=np.zeros((512,512),bool); t=np.asarray(Image.open(B+'hand.png').resize((235,432),Image.BOX))[...,3]>128; al[78:78+432,30:265]=t
     sh=max(range(-20,21),key=lambda k:(np.roll(sil,k,1)[150:300,:215]==al[150:300,:215]).sum()); print('左右移',sh*4)
     m2=Image.new('RGB',(2048,2048)); m2.paste(ImageOps.mirror(new),(sh*4,0)); new=m2
+cut=None
+if 'cut' in sys.argv:
+    import json; from PIL import ImageOps
+    cut=json.load(open('tools/art/glove_cut.json'))[name]; new=ImageOps.mirror(new) if cut.get('mirror') else new
+    e=np.asarray(new)[:200,300:1700].reshape(-1,3); new=new.transform((2048,2048),Image.AFFINE,cut['fit'],Image.BICUBIC,fillcolor=tuple(int(v) for v in np.median(e,0)))
 full=np.asarray(new).astype(np.float32)
 new=new.crop((120,310,1060,2040)).resize((W,H),Image.BOX)
 new=np.asarray(new).astype(np.float32)
@@ -46,6 +52,7 @@ new=flat*(1-lw)+(np.array(leaf)*(1+(new.mean(2,keepdims=True)/165-1)*1.0) if lea
 fur=next((x[4:] for x in sys.argv if x.startswith('fur=')),None)
 if fur:
     gb=N.gaussian_filter(new[...,1]-new[...,2],1); padw=np.clip((33-gb)/12,0,1)[...,None]
+    if cut: padw=np.clip((N.gaussian_filter(new[...,0]-new[...,1],1)-28)/12,0,1)[...,None]      # 这张的毛本来就偏灰，改看红不红
     mid=np.median(new[330:460,330:400][padw[330:460,330:400,0]<.1],0); r=new.mean(2,keepdims=True)/mid.mean()
     new=(new+(np.array([250,205,200])-new)*.35)*padw+np.array([float(v) for v in fur.split(',')])*(1+(r-1)*1.15)*(1-padw)
 LINE=np.array([204,152,112],np.float32); SKIN=np.array([254,232,214],np.float32)
@@ -56,8 +63,18 @@ a=hand[...,3]; ins=N.distance_transform_edt(np.pad(a>128,1))[1:-1,1:-1]
 EDGE=9; w=linew(hand[...,:3])*np.clip((EDGE+2-ins)/3,0,1)
 ys,xs=np.mgrid[:H,:W]
 core=ins>EDGE+1
+if cut:                            # 对齐后还是盖不到的边（新图是蓝底的地方），用旁边的颜色补
+    bg=np.median(full[:200,300:1700].reshape(-1,3),0); far=np.abs(full-bg).sum(2); br=full[...,0]-full[...,2]
+    lab,n=N.label((far<46)&(br<bg[0]-bg[2]+18)); sz=N.sum(np.ones_like(lab),lab,range(n+1)); sz[0]=0; solid=~(sz>20000)[lab]
+    # 右边不够宽的，每一行从掌心往外拉宽一点，拉到原来那只手的边
+    top0=min(q[1] for q in cut['cut'][0])//2-155+80; sv=solid[310:2040:2,120:1060:2].copy(); cx=230; e0,e1=[np.array([cx+max(1,int((~r[cx:]).argmax()) if (~r[cx:]).any() else W-cx-1) for r in m]) for m in (sv,a>128)]
+    rows=(np.arange(H)>12)&(np.arange(H)<top0+20)&(e0>cx+20)&(e1>cx+20); k=np.interp(np.arange(H),np.where(rows)[0],((e0-cx)/(e1-cx))[rows]); k=np.minimum(N.gaussian_filter1d(k,7),1)[:,None]
+    u=np.where(xs>cx,cx+(xs-cx)*k,xs); new=np.dstack([N.map_coordinates(new[...,i],[ys,u],order=1) for i in range(3)])
+    fit=N.map_coordinates(N.binary_erosion(sv,iterations=11).astype(np.float32),[ys,u],order=1)>.5
+    pm=Image.new('L',(2048,2048),0); ImageDraw.Draw(pm).polygon([tuple(q) for q in cut['cut'][0]],fill=255); pm=N.binary_dilation((np.asarray(pm)>0)[310:2040:2,120:1060:2],iterations=3)
+    fit&=N.map_coordinates(pm.astype(np.float32),[ys,u],order=1)<.1; core&=fit      # 毛边也不要拉进手套里
 idx=N.distance_transform_edt(~core,return_distances=False,return_indices=True); fill=new[idx[0],idx[1]]
-soft=np.clip((ins-EDGE)/3,0,1)[...,None]; paint=new*soft+fill*(1-soft)
+soft=(np.clip((ins-EDGE)/3,0,1)*(N.gaussian_filter(fit.astype(np.float32),1.5) if cut else 1))[...,None]; paint=new*soft+fill*(1-soft)
 glove=paint*(1-w[...,None])+hand[...,:3]*w[...,None]
 # 毛衣袖用原来的：袖口那条边往下一小段慢慢换回去
 top=np.interp(xs,[(v-120)/2 for v in (560,600,760,915,960)],[(v-310)/2 for v in (1240,1252,1310,1372,1380)])
@@ -78,6 +95,15 @@ if deco:                           # 去蓝底（跟 hand.py 一样），只留�
         lab,n=N.label(near); hit=np.unique(lab[r0:r0+3,250:430]); g=np.isin(lab,hit[hit>0]); g=N.binary_closing(g,iterations=4)
         g=N.gaussian_filter(g.astype(np.float32),.8)[...,None]*light[0]; dc=dc+(np.array(light[1:])-dc)*g
     out=np.where(q[...,3:]>0,(glove*(1-T)+dc*T),glove); a=a*(1-t)+q[...,3]*t; ins=N.distance_transform_edt(np.pad(a>128,1))[1:-1,1:-1]
+if cut:
+    m=Image.new('L',(2048,2048),0); d=ImageDraw.Draw(m); d.polygon([tuple(q) for q in cut['cut'][0]],fill=255)
+    for h in cut['cut'][1:]: d.polygon([tuple(q) for q in h],fill=0)
+    k=N.binary_erosion(solid,iterations=2)&(np.asarray(m)>0); ix=N.distance_transform_edt(~N.binary_erosion(solid,iterations=4),return_distances=False,return_indices=True)
+    al=np.clip(N.gaussian_filter(k.astype(np.float32),1.2),0,1)
+    q=np.dstack([full[ix[0],ix[1]]*al[...,None],al*255])[310:2040,120:1060].reshape(H,2,W,2,4).mean((1,3)); q=np.roll(q,cut.get('dx',0),1); dc=q[...,:3]*255/np.maximum(q[...,3:],1); t=q[...,3:]/255
+    sh=N.gaussian_filter(np.roll(t[...,0],5,0),4)[...,None]*.22*(1-t)*(ys>ys.min()+(1240-310)/2)[...,None]      # 装饰下面一点点影子，才不像贴上去的
+    out=out*(1-sh)+np.array([200,150,115])*sh
+    a2=np.maximum(a,q[...,3]); out=np.where(a[...,None]>0,out,dc)*(1-t)+dc*t; a=a2; ins=N.distance_transform_edt(np.pad(a>128,1))[1:-1,1:-1]
 save=lambda n,rgb,al:Image.fromarray(np.dstack([rgb,al]).clip(0,255).round().astype(np.uint8)).save(O+n+'.png')
 save('hand',out,a)
 
@@ -114,7 +140,7 @@ else:
 
 # 大拇指：同一张，加上原来补的那条内侧线
 TH=thumb.shape[0]; ho,hs=mound[:TH],hand[:TH]
-ta=np.minimum(thumb[...,3],a[:TH]) if deco else thumb[...,3]; d=np.clip(linew(thumb[...,:3])-linew(hs[...,:3]),0,1)
+ta=np.minimum(thumb[...,3],a[:TH]) if deco or cut else thumb[...,3]; d=np.clip(linew(thumb[...,:3])-linew(hs[...,:3]),0,1)
 ti=N.distance_transform_edt(np.pad(ta>128,((1,1),(1,1))))[1:-1,1:-1]; d=np.where(ti<14,linew(thumb[...,:3]),d)*np.clip((14-ti)/4,0,1); d[388:]*=np.clip((392-ys[388:TH])/4,0,1)
 d=np.maximum(d,np.where(ta>0,0,1))
 save('thumb',ho*(1-d[...,None])+LINE*d[...,None]*1.0,ta)
