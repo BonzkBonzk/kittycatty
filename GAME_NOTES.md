@@ -22,6 +22,7 @@
 - **另外四只的坐、打瞌睡、伸懒腰**：在 play/curve/ 换猫看（12-26），还没接庭院。
 - **四只蜷着睡**：图暂定，打磨在 NOTES_ARCHIVE 12-26。
 - **测试版的新东西**：躲猫猫、五个时间段、月亮、小灯泡、歌、环境声、猫叫、呼噜（`yard_music.gd`；歌要盖过环境声，`loud.py` 量）、点园艺小铲子移东西（`yard_move.gd`）、小手（`yard_hand.gd`）、音效（`yard_sound.gd`）。
+- **信、小纸条的静态图**（12-28，分支 claude/project-thread-8o3z7v）：信箱、打开的信、夹在树上的纸条、扫落叶；可以才做进画面（`post_*.gd`，图 `tools/yard/post_art.py`）。
 - **小店、庭院**：在 iPhone 试 play/yard/，会不会卡。
 
 **共 5 只**（12-25）：小猫 1、普通猫 3（瘦中胖）、老猫 1。换身形：`curve_cat.gd` 的 `art`；描线 `tools/curve/bodies.py`，剥图 `peel_body.py`。
