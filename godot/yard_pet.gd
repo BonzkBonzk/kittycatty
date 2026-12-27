@@ -2,13 +2,16 @@ class_name YardPet
 extends Node2D
 ## 摸猫：镜头推近以后，手指在猫身上滑就是摸。摸哪里给不给，问 CatCare；猫怎么反应，是 PetAction（舒服、怕生）和 RefuseAction（躲、哈气、拍手）。
 ## 画面上不写好感，也没有任何数字，玩家自己看猫的反应。
-## 这个节点挂在猫的身体上，用猫图的坐标。
+## 这个节点挂在猫的身体上，用猫图的坐标。铲屎的近景里也有一只（setup_scoop），规则完全一样。
 
 const HEAD := PetAction.HEAD
 const SLIP := 0.4                # 摸着摸着滑到不给摸的地方：这么久才算数，不会一滑就翻脸
 const HEART_LIFE := 1.9
 const NEWS := {"chin": "今天，%s 让你摸下巴了", "back": "今天，%s 让你摸背了", "tail": "今天，%s 让你摸尾巴了"}
-var cat: YardCat
+var cat: YardCat                 # 庭院的猫；铲屎近景里是空的
+var scoop: Node2D                # 铲屎的那一层；庭院里是空的
+var yard: Node2D
+var body: CurveCat
 var id := ""
 var down := false
 var finger := Vector2.ZERO       # 萤幕上，真的手指
@@ -23,12 +26,42 @@ var _t := 0.0
 
 func setup(c: YardCat, who: String) -> void:
 	cat = c
+	yard = c.yard
+	body = c.body
+	_start(who)
+	yard.hud.add_child(hand)
+	yard.hud.move_child(hand, 0)                    # 按钮和字在它上面
+
+func setup_scoop(y: Node2D, layer: Node2D, who: String) -> void:
+	yard = y
+	scoop = layer
+	body = layer._cat
+	_start(who)
+	layer.add_child(hand)
+	hand.top_level = true
+	hand.z_index = 9
+	layer.pet = self
+
+func _start(who: String) -> void:
 	id = who
-	cat.body.add_child(self)
+	body.add_child(self)
 	hand.visible = false
-	cat.yard.hud.add_child(hand)
-	cat.yard.hud.move_child(hand, 0)                # 按钮和字在它上面
 	z_index = 1
+
+func _player() -> CatPlayer:
+	return cat.player if cat != null else scoop._player
+
+func petting() -> bool:
+	return _player().now in ["pet", "refuse"]
+
+## 铲屎的时候给不给摸：正在躲猫猫、正在吃，就不算在旁边
+func welcome() -> bool:
+	return not yard.cat.playing() and not yard.cat.busy_eating()
+
+## 手指在画面的 p，小手有没有碰到猫。room = 再远多少也算（猫图的像素）
+func over(p: Vector2, room := 0.0) -> bool:
+	var f: Vector2 = body.get_global_transform().affine_inverse() * YardHand.tip(p, yard.talk.unit)
+	return part_at(f) != "" or room > 0.0 and body.hit(f, room)
 
 func press(p: Vector2) -> void:
 	down = true
@@ -50,13 +83,13 @@ func release() -> void:
 
 ## 小手的指尖在猫图的哪里
 func _at() -> Vector2:
-	return cat.body.get_global_transform().affine_inverse() * YardHand.tip(finger, cat.yard.talk.unit)
+	return body.get_global_transform().affine_inverse() * YardHand.tip(finger, yard.talk.unit)
 
 ## 坐着的猫，这一点是哪个部位；没碰到 = ""
 func part_at(f: Vector2) -> String:
 	if Rect2(-430, 480, 200, 400).has_point(f):
 		return "tail"
-	if not cat.body.hit(f, 60.0):
+	if not body.hit(f, 60.0):
 		return ""
 	var gap := f - HEAD
 	if gap.length() < PetAction.TOUCH:
@@ -69,12 +102,12 @@ func live(d: float) -> void:
 	_wave(d)
 	if not _hearts.is_empty() or visible:
 		queue_redraw()
-	if cat.yard.focus == "cat" and cat.yard.goal == 1.0 and fmod(_t, 1.0) < d:
+	if (scoop.petting if scoop != null else yard.focus == "cat" and yard.goal == 1.0) and fmod(_t, 1.0) < d:
 		CatRoutine.touch(id)                 # 陪着它的时候不会去睡
-	cat.yard.music.purr(down and part != "" and cat.petting() and cat.player.act is PetAction and cat.player.act.joy > 0.6)
-	if not cat.petting():
+	var p := _player()
+	yard.music.purr(down and part != "" and petting() and p.act is PetAction and p.act.joy > 0.6)
+	if not petting():
 		return
-	var p := cat.player
 	var f := _at()
 	part = part_at(f) if down else ""
 	var fine := part != "" and CatCare.can_pet(id, part) and not CatCare.sulking(id)
@@ -99,13 +132,13 @@ func live(d: float) -> void:
 		return
 	if fine and _move > 0.0 and a.joy > 0.6 and CatCare.pet(id, part, d) == "first":          # 它觉得舒服才算摸到
 		if NEWS.has(part):
-			cat.yard.talk.play("star")
-			cat.yard.talk.say(NEWS[part] % GameSave.cat_name(id))
+			yard.talk.play("star")
+			yard.talk.say(NEWS[part] % GameSave.cat_name(id))
 
 func play_pet() -> void:
 	var a := PetAction.new()
 	a.trust = CatCare.tier(id) / 4.0
-	cat.player.play_made("pet", a)
+	_player().play_made("pet", a)
 	_hits = 0
 
 func _heart(wait: float, x: float) -> void:
@@ -114,8 +147,8 @@ func _heart(wait: float, x: float) -> void:
 
 ## 小手。摸的时候没有别的特效（我说的，12-27：手可以，特效不要）；爱心只在躲猫猫找到时冒。猫不喜欢、正在躲：手停在那里，不跟着手指
 func _wave(d: float) -> void:
-	var on: bool = down and part != "" and cat.petting() and cat.yard.near > 0.9
-	hand.live(d, YardHand.tip(finger, cat.yard.talk.unit), on, cat.player.now == "refuse", cat.yard.talk.unit)
+	var on: bool = down and part != "" and petting() and (scoop != null or yard.near > 0.9)
+	hand.live(d, YardHand.tip(finger, yard.talk.unit), on, _player().now == "refuse", yard.talk.unit)
 
 func _draw() -> void:
 	_hearts = _hearts.filter(func(h: Array) -> bool: return _t - h[0] < HEART_LIFE)

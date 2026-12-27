@@ -11,6 +11,7 @@ for s in 5 6 7; do (YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --sc
 (godot4 --headless --path godot --script res://tools/check_hide.gd --fixed-fps 30 >"$T/hide.log" 2>&1 || touch "$T/fail") &
 (YARD_MOVED=1 YARD_FULL=1 YARD_SEED=8 godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/8.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_move.gd --fixed-fps 30 >"$T/move.log" 2>&1 || touch "$T/fail") &
+(godot4 --headless --path godot --script res://tools/check_scoop.gd --fixed-fps 30 >"$T/scoop.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30 >"$T/hand.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_sound.gd >"$T/sound.log" 2>&1 || touch "$T/fail") &
 (python3 tools/yard/loud.py >"$T/loud.log" 2>&1 || touch "$T/fail") &      # 歌有没有盖过环境声

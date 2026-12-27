@@ -8,6 +8,8 @@ extends RefCounted
 const STAY: Array[String] = ["trowel", "tree", "fence", "deck", "pond", "reeds", "goldfish"]
 const EDGE := 52.0               # 手指离画面边多近（点），庭院跟着滑
 const SLIDE := 420.0             # 滑多快
+const UP := 58.0                 # 拖的时候脚底浮在手指上面多高（点），手指不会盖住它。跟开头故事一样
+const RISE := 0.16               # 浮起来要几秒
 const LAWN := Rect2(62, 350, 0, 556)          # 脚底可以在哪里；宽度看庭院多长
 const POOP := Vector2(62, 46)    # 便便那块草，中间往两边多大
 
@@ -16,7 +18,9 @@ var on := false
 var held := {}                   # 正拖着的那一样
 var ask := false                 # 「全部放回原位？」的提示框开着
 var _from := Vector2.ZERO        # 拖之前在哪里
-var _grip := Vector2.ZERO        # 手指离脚底多远
+var _grip := Vector2.ZERO        # 按下去的时候，脚底离手指多远
+var _start := Vector2.INF        # 按下去的地方；手指动了才浮起来，只点一下不会搬走
+var _lift := 0.0                 # 浮起来多少
 var _finger := Vector2.ZERO      # 手指在画面哪里
 var _good := true
 var _back := []                  # 放不下，正滑回去的 [哪一样, 从哪里, 到哪里, 过了多久]
@@ -244,6 +248,8 @@ func grab(p: Vector2) -> bool:
 	_from = best.foot
 	_grip = best.foot - at
 	_finger = p
+	_start = p
+	_lift = 0.0
 	_good = true
 	yard.talk.play("pick_up")
 	return true
@@ -253,6 +259,11 @@ func _over(it: Dictionary, p: Vector2) -> bool:
 		"litter": return yard.litter.on_box(p)
 		"food": return Rect2(it.foot + Vector2(-46, -48), Vector2(92, 62)).has_point(p)
 	return yard.touch._over(it, p)
+
+## 手指在这个高度，东西浮多高（画面的像素）。靠近画面最下面就慢慢贴近手指，不然最下面放不到
+func above(y: float) -> float:
+	var unit: float = yard.talk.unit
+	return UP * unit * clampf((yard.get_viewport_rect().size.y - y) / (90.0 * unit), 0.0, 1.0)
 
 func move(p: Vector2) -> void:
 	_finger = p
@@ -284,7 +295,12 @@ func live(d: float) -> void:
 		var push := clampf((_finger.x - w + edge) / edge, 0.0, 1.0) - clampf((edge - _finger.x) / edge, 0.0, 1.0)
 		if push != 0.0:
 			yard._look(yard.look_x + push * SLIDE * d)
-		var to: Vector2 = (_finger - yard.world.position) / yard.world.scale.x + _grip
+		if _start != Vector2.INF and _finger.distance_to(_start) > 8.0 * yard.talk.unit:
+			_start = Vector2.INF
+		if _start == Vector2.INF:
+			_lift = minf(1.0, _lift + d / RISE)
+		var grip := _grip.lerp(Vector2(_grip.x, -above(_finger.y) / yard.world.scale.x), smoothstep(0.0, 1.0, _lift))
+		var to: Vector2 = (_finger - yard.world.position) / yard.world.scale.x + grip
 		var box := _lawn()
 		to = to.clamp(box.position, box.end - Vector2.ONE)
 		if to != held.foot:
