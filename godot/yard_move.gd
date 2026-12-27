@@ -14,7 +14,7 @@ const POOP := Vector2(62, 46)    # 便便那块草，中间往两边多大
 var yard: Node2D
 var on := false
 var held := {}                   # 正拖着的那一样
-var sure := 0.0                  # 「全部放回」按了第一次，几秒内再按才算
+var ask := false                 # 「全部放回原位？」的提示框开着
 var _from := Vector2.ZERO        # 拖之前在哪里
 var _grip := Vector2.ZERO        # 手指离脚底多远
 var _finger := Vector2.ZERO      # 手指在画面哪里
@@ -164,13 +164,14 @@ func start() -> void:
 		yard.talk.say("让它先吃完吧")
 		return
 	on = true
-	sure = 0.0
+	ask = false
 	yard.talk.pick({})
 	yard.talk.play("spade")
 	yard.talk.say("拖一拖，就能搬东西")
 	yard.cat.stay()
 
 func stop() -> void:
+	ask = false
 	if not held.is_empty():
 		drop()
 	for q: Array in _back:
@@ -191,13 +192,13 @@ func _calm(it: Dictionary) -> void:
 		n.skew = 0.0
 		n.scale = it.size if it.kind == "food" else Vector2.ONE
 
-## 全部放回原位：要按两次
+## 全部放回原位：先跳提示框（YardTalk 画），在框里按「放回」才算
 func reset() -> void:
-	if sure <= 0.0:
-		sure = 3.0
+	if not ask:
+		ask = true
 		yard.talk.play("open")
 		return
-	sure = 0.0
+	ask = false
 	_saved().clear()
 	for it: Dictionary in yard.items:
 		if can(it):
@@ -277,7 +278,6 @@ func live(d: float) -> void:
 	if not on:
 		return
 	_t += d
-	sure = maxf(0.0, sure - d)
 	if not held.is_empty():
 		var w: float = yard.get_viewport_rect().size.x
 		var edge: float = EDGE * yard.talk.unit
