@@ -69,6 +69,11 @@ func over() -> bool:
 func poke() -> bool:
 	return false
 
+## 眨一下眼：从 a 秒开始，乘在 open 上。半闭那几格会像不爽，所以只垂一点就直接闭上，再直接张开
+static func blinked(a: float, t: float, long := 0.13) -> float:
+	var u := t - a
+	return 0.58 if u > 0.0 and u < 0.034 or u >= long and u < long + 0.034 else 0.0 if u >= 0.034 and u < long else 1.0
+
 static func ss(a: float, b: float, v: float) -> float:
 	return smoothstep(a, b, v)
 

@@ -143,6 +143,8 @@ var _face: Node2D
 var _new: CatFace
 var fx := []             # little effects of the action (cat_fx.gd)
 var _fx: CatFx
+var _paws: Node2D
+var _pen: CanvasItem = self      # what _strip and _raised draw on
 const CROWN := Vector2(778, 118)        # top of the head, between the ears
 
 func _ready() -> void:
@@ -157,6 +159,14 @@ func _ready() -> void:
 	for k in mine.face:
 		_new.set(k, mine.face[k])
 	add_child(_new)
+	_paws = Node2D.new()          # a raised paw lies over the eyes and the mouth
+	add_child(_paws)
+	_paws.draw.connect(func() -> void:
+		_pen = _paws
+		for id in ["FF", "FN"]:
+			if arms.has(id):
+				_raised(id)
+		_pen = self)
 	_fx = CatFx.new()
 	add_child(_fx)
 	for id in ["HN", "HF", "FN", "FF"]:
@@ -175,7 +185,7 @@ func sink(v: float) -> void:
 		_cut.set_shader_parameter("floor_y", (get_global_transform() * Vector2(0, mine.foot + 14.0 - 90.0 * smoothstep(60.0, 200.0, v) - v)).y)
 	if (v > 0.0) != (material != null):
 		material = _cut if v > 0.0 else null
-		for n: CanvasItem in [_face, _new, _fx]:
+		for n: CanvasItem in [_face, _new, _paws, _fx]:
 			n.use_parent_material = v > 0.0
 	sunk = v
 
@@ -221,6 +231,7 @@ func refresh() -> void:
 		_new.hiss = new_face.get("hiss", 0.0)
 		_new.puff = new_face.get("puff", 0.0)
 		_new.brave = new_face.get("brave", 0.0)
+		_new.wink = new_face.get("wink", 0.0)
 		_new.worry = new_face.get("worry", 0.0)
 		_new.sniff = new_face.get("sniff", 0.0)
 		_new.gape = new_face.gape
@@ -236,6 +247,7 @@ func refresh() -> void:
 		_new.look = look
 	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - art.HEAD_SIT_ROT * 0.5)
 	queue_redraw()
+	_paws.queue_redraw()
 
 ## is this point (in the cat's own coordinates) on the cat? With some room around it for a finger.
 func hit(p: Vector2, room := 40.0) -> bool:
@@ -397,7 +409,7 @@ func _ladder(p: PackedVector2Array, cols: PackedColorArray) -> void:
 			idx.append_array([a + 1, b - 1, b])
 		a += 1
 		b -= 1
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, p, cols)
+	RenderingServer.canvas_item_add_triangle_array(_pen.get_canvas_item(), idx, p, cols)
 
 ## one strip of the user's own drawing (hairs, line, light and shadow next to it), laid along a line of the skeleton.
 ## p = the control points (same number as in the drawing), us = where each of them is on the strip.
@@ -440,7 +452,7 @@ func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: floa
 		if i < m - 1:
 			var k := i * 2
 			idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+	RenderingServer.canvas_item_add_triangle_array(_pen.get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 ## the drawing of the pose the cat is in; on the way between two poses one line turns into the other (they lie on the same curve)
 func _pose_strip(p: PackedVector2Array, st: Array, sit: Array, low: Array, w_sit: float, w_low: float, fade0 := 0.0, fade1 := 0.0) -> void:
@@ -598,7 +610,7 @@ func _arm_line(id: String) -> PackedVector2Array:
 	var a: Dictionary = arms[id]
 	var root := arm_root(id)
 	var way: Vector2 = a.at - root
-	var long := clampf(way.length(), 40.0, ARM_LONG)
+	var long := clampf(way.length(), 40.0, a.get("long", ARM_LONG))
 	var dir := way.normalized()
 	var side := dir.orthogonal()
 	var o := PackedVector2Array()
@@ -629,20 +641,21 @@ func _raised(id: String) -> void:
 		for i in 6:
 			var dark := PackedColorArray()
 			for q in c:
-				dark.append(Color(0.74, 0.50, 0.36, 0.075 * k * smoothstep(20.0, 90.0, (q - root).dot(dir))))
-			draw_polygon(Transform2D(0.0, Vector2(-1.5, 4.0) * (i + 1)) * c, dark)
+				dark.append(Color(0.74, 0.50, 0.36, 0.075 * k * smoothstep(60.0, 130.0, (q - root).dot(dir))))
+			_pen.draw_polygon(Transform2D(0.0, Vector2(0.0, 4.0) * (i + 1)) * c, dark)
 	var cols := PackedColorArray()
 	for q in c:
 		cols.append(Color(tone, smoothstep(8.0, 52.0, (q - root).dot(dir))))
 	if Geometry2D.triangulate_polygon(c).is_empty():
 		_ladder(c, cols)
 	else:
-		draw_polygon(c, cols)
+		_pen.draw_polygon(c, cols)
 	var sit: Array = [art.FN_SIT, art.FN_SIT_U, art.FN_SIT_IN] if id == "FN" else [art.FF_SIT, art.FF_SIT_U, art.FF_SIT_IN]
 	if k < 0.7:
 		_strip(p, sit[0], sit[1], sit[2], 0.14, 0.14, minf(1.0, 2.0 - 2.6 * k))
 	if k > 0.1:
-		_strip(p, art.FN_BOW, art.FN_BOW_U, art.FN_BOW_IN, 0.16, 0.16, minf(1.0, 2.6 * k - 0.26))
+		var near := lerpf(0.16, 0.03, smoothstep(0.5, 1.0, k))       # stretched out, both its sides show almost down to the shoulder
+		_strip(p, art.FN, art.FN_U, art.FN_IN, near, near, minf(1.0, 2.6 * k - 0.26))
 
 ## sitting with the far front paw pulled back behind the near one (eat.gd): the leg that closed the chest is gone, so the chest closes itself: round (mine.eat.round, see _lines), with the furry line of a belly, down to the near leg
 func _under_chest(edge: PackedVector2Array, up: PackedVector2Array, far: PackedVector2Array, near: PackedVector2Array) -> void:
@@ -1041,9 +1054,6 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if leaf > 0.0:
 		_leaf()
-	for id in ["FF", "FN"]:
-		if arms.has(id):
-			_raised(id)
 
 ## the part of the jaw line that is not in front of the body, in the head's own places. Empty while the chest reaches the drawn line
 const JAW_STEP := 8.0
