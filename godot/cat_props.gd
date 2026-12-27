@@ -8,6 +8,9 @@ extends Node2D
 ##   {"dirt": [[在哪, 多大, 多浓, 在头上吗], …]}   身上的脏印子（wash.gd）；在头上的跟着头走
 ##   {"foam": [[在哪, 多大, 在头上吗], …]}        泡泡堆     {"cloth": [在哪, 多浓, 转多少]}   擦身的海绵
 ##   {"drip": [[在哪, 滑了多远, 多浓, 在头上吗], …]}   毛上滑下来的水珠
+##   {"meat": [中间在哪（地上）, 剩多少 1 到 0, 被叼起来多高, 转多少]}   地上的一小块鸡肉（snack.gd）    {"lick": [舌头伸多长, 在哪边]}
+##   {"bit": 露出多少 1 到 0}   叼在嘴里的那一口肉，跟着嘴走
+##   {"hands": [离开多远 0 到 1, 抱起来多少 0 到 1]}     抱猫的两只手（held.gd）：一只托屁股，一只托胸，猫夹在中间
 ##   {"hand": [指尖在哪, 多浓（0 = 没有）, 转多少]}
 
 const INK := Color("d39a78")            # 跟 cat_fx.gd 同一支浅棕彩铅
@@ -74,6 +77,9 @@ func _draw_back() -> void:
 		_box_back(_s.box)
 	else:
 		_back.modulate.a = 1.0
+	if _s.has("hands") and _s.hands[0] < 0.98:
+		_back.modulate.a = 1.0 - smoothstep(0.80, 0.98, _s.hands[0])
+		_hold_back(_s.hands[0], _s.hands[1])
 	if _s.has("drops"):
 		_drops(_s.drops[0], _s.drops[1], _s.drops[2])
 
@@ -120,6 +126,13 @@ func _draw_front() -> void:
 		_front.draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-_s.bush[1], 1), Vector2(_s.bush[0], BUSH_FOOT)))      # 摇：底下不动，上面歪
 		_front.draw_texture_rect(BUSH, Rect2(-BUSH_SIZE.x / 2.0, -BUSH_SIZE.y, BUSH_SIZE.x, BUSH_SIZE.y), false)
 		_front.draw_set_transform(Vector2.ZERO)
+	if _s.has("meat") and _s.meat[1] > 0.0:
+		_meat(_s.meat[0], _s.meat[1], _s.meat[2], _s.meat[3])
+	if _s.get("bit", 0.0) > 0.10:
+		_bit(_s.bit)
+	if _s.has("lick") and _s.lick[0] > 0.02:
+		CatEat.tongue(_front, cat._head_xf() * Transform2D(0.0, CurveCat.NOSE + cat.new_face.get("at", Vector2.ZERO)), _s.lick[0], _s.lick[1])
+		_front.draw_set_transform_matrix(Transform2D.IDENTITY)
 	for q in _s.get("dirt", []):
 		if q[2] > 0.01:
 			_dirt(_on(q[0], q[3]), q[1], q[2])
@@ -134,9 +147,99 @@ func _draw_top() -> void:
 	if _s.has("cloth") and _s.cloth[1] > 0.02:
 		_top.modulate.a = _s.cloth[1]
 		_cloth(_s.cloth[0], _s.cloth[2])
+	if _s.has("hands") and _s.hands[0] < 0.98:
+		_top.modulate.a = 1.0 - smoothstep(0.80, 0.98, _s.hands[0])
+		_hold_front(_s.hands[0], _s.hands[1])
 	if _s.has("hand") and _s.hand[1] > 0.02:
 		_top.modulate.a = _s.hand[1]
 		_hand(_s.hand[0], lerpf(0.8, 1.0, _s.hand[1]), _s.hand[2])
+
+## 抱猫的两只手。猫不知道手长什么样，手只看猫的 mine.hands（托在哪、多大）：以后换成手套，只改下面两个函数
+func _seat(off: float, up: float) -> Transform2D:
+	var big: float = cat.mine.hands[2]
+	return Transform2D(-0.10 * off, Vector2.ONE * big, 0.0, cat.mine.hands[0] + (Vector2(-300, 40) * off + Vector2(-34, 12) * (1.0 - up)) * big)
+func _chest(off: float, up: float) -> Transform2D:
+	var big: float = cat.mine.hands[2]
+	var most := func(m: float, p: Vector2) -> float: return maxf(m, p.x)
+	var ahead: float = cat.art.CHEST_PTS.reduce(most, -INF) - cat.art.CHEST_SIT_PTS.reduce(most, -INF)      # 站着时胸口在前面这么多
+	return Transform2D(0.10 * off, Vector2.ONE * big, 0.0, cat.mine.hands[1] + Vector2(ahead * cat.fwd, 0) + (Vector2(330, 40) * off + Vector2(6, 40) * (1.0 - up)) * big)
+
+## 托胸的那只：手掌在猫后面，前脚搭在上面垂下来
+func _hold_back(off: float, up: float) -> void:
+	_back.draw_set_transform_matrix(_chest(off, up))
+	var palm := _smooth([Vector2(-150, 74), Vector2(-120, 50), Vector2(-40, 20), Vector2(20, -20), Vector2(70, -36), Vector2(122, -2), Vector2(170, 56), Vector2(238, 128),
+		Vector2(176, 208), Vector2(110, 158), Vector2(40, 136), Vector2(-40, 130), Vector2(-116, 122), Vector2(-152, 104)])
+	_skin(_back, palm, [Vector2(-170, 104), Vector2(-40, 112), Vector2(60, 112), Vector2(140, 150), Vector2(200, 214), Vector2(0, 230), Vector2(-170, 160)])
+	_line(_back, _smooth([Vector2(-78, 126), Vector2(-66, 104), Vector2(-40, 96)], false), 4.0)          # 手指中间的线
+	_line(_back, _smooth([Vector2(-14, 132), Vector2(-4, 112), Vector2(20, 104)], false), 4.0)
+	_cuff(_back, Vector2(204, 170), 0.80)
+	_back.draw_set_transform(Vector2.ZERO)
+
+func _hold_front(off: float, up: float) -> void:
+	# 托胸的那只的大拇指，轻轻靠在胸前
+	_top.draw_set_transform_matrix(_chest(off, up))
+	var thumb := _smooth([Vector2(96, 32), Vector2(62, 14), Vector2(22, -8), Vector2(-16, -22), Vector2(-34, -40), Vector2(-20, -58), Vector2(14, -56), Vector2(62, -40), Vector2(104, -14), Vector2(134, 18)], false)
+	_top.draw_colored_polygon(thumb, SKIN)
+	_line(_top, thumb, 5.0)
+	# 托屁股的那只：手心朝上，猫坐在里面，大拇指在旁边扶着
+	_top.draw_set_transform_matrix(_seat(off, up))
+	var palm := _smooth([Vector2(-164, -150), Vector2(-140, -172), Vector2(-114, -156), Vector2(-106, -110), Vector2(-84, -60), Vector2(-34, -30), Vector2(40, -20), Vector2(110, -32), Vector2(164, -48),
+		Vector2(192, -40), Vector2(190, -14), Vector2(150, 12), Vector2(90, 36), Vector2(10, 52), Vector2(-80, 56), Vector2(-160, 76), Vector2(-232, 128), Vector2(-296, 52), Vector2(-226, -10), Vector2(-180, -80)])
+	_skin(_top, palm, [Vector2(210, -30), Vector2(110, 0), Vector2(10, 20), Vector2(-100, 22), Vector2(-190, 50), Vector2(-250, 110), Vector2(-200, 160), Vector2(0, 100), Vector2(210, 40)])
+	_line(_top, _smooth([Vector2(126, 22), Vector2(116, 4), Vector2(94, -4)], false), 4.0)
+	_line(_top, _smooth([Vector2(66, 42), Vector2(56, 22), Vector2(32, 14)], false), 4.0)
+	_line(_top, _smooth([Vector2(-106, -110), Vector2(-112, -84), Vector2(-128, -62)], false), 4.0)
+	_cuff(_top, Vector2(-262, 90), PI - 0.76)
+	_top.draw_set_transform(Vector2.ZERO)
+
+## 皮肤 + 底下的影子 + 线
+func _skin(on: Node2D, shape: PackedVector2Array, low: Array) -> void:
+	on.draw_colored_polygon(shape, SKIN)
+	for q in Geometry2D.intersect_polygons(shape, _smooth(low)):
+		on.draw_colored_polygon(q, SKIN.lerp(SKIN_LOW, 0.55))
+	_line(on, shape, 5.0, true)
+
+## 袖口：中间在哪，往哪个方向
+func _cuff(on: Node2D, at: Vector2, way: float) -> void:
+	var t := Transform2D(way, at)
+	on.draw_colored_polygon(t * _smooth([Vector2(-14, -58), Vector2(40, -64), Vector2(78, -62), Vector2(84, 0), Vector2(78, 62), Vector2(40, 64), Vector2(-14, 58), Vector2(-20, 0)]), CUFF)
+	_line(on, t * _smooth([Vector2(6, -58), Vector2(0, 0), Vector2(6, 58)], false), 3.5, false, CUFF_LOW)
+	_line(on, t * _smooth([Vector2(-14, -58), Vector2(40, -64), Vector2(78, -62), Vector2(84, 0), Vector2(78, 62), Vector2(40, 64), Vector2(-14, 58), Vector2(-20, 0)]), 5.0, true)
+
+## 一小块鸡肉，跟故事里那块一样：圆圆一条，两道纹。从上面一口一口少掉，越来越短
+const MEAT := Color("fdeedb")
+const MEAT_INK := Color("c98f62")
+const MEAT_SKIN := Color("f2b56b")
+const MEAT_LINE := Color("dcb78c")
+func _bit(left: float) -> void:
+	_front.draw_set_transform_matrix(cat._head_xf() * Transform2D(0.0, CurveCat.NOSE + cat.new_face.get("at", Vector2.ZERO)))
+	var h := lerpf(10.0, 34.0, left)
+	var w := lerpf(12.0, 27.0, left)
+	var p := _smooth([Vector2(-w, 41), Vector2(0, 38), Vector2(w, 41), Vector2(w * 0.92, 37 + h * 0.6), Vector2(w * 0.3, 37 + h), Vector2(-w * 0.55, 37 + h * 0.9)])
+	_front.draw_colored_polygon(p, MEAT)
+	for q in Geometry2D.intersect_polygons(p, PackedVector2Array([Vector2(-60, 37 + h * 0.62), Vector2(60, 37 + h * 0.52), Vector2(60, 100), Vector2(-60, 100)])):
+		_front.draw_colored_polygon(q, MEAT_SKIN)
+	_line(_front, p, 4.0, true, MEAT_INK)
+	_front.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _meat(c: Vector2, left: float, high: float, turn: float) -> void:
+	var w := lerpf(0.40, 1.0, left)
+	if high < 12.0:
+		var sh := _oval(c + Vector2(0, -4), Vector2(104.0 * w, 15), 0.0, TAU, 32)
+		_front.draw_colored_polygon(sh, Color(0.54, 0.40, 0.29, 0.16))
+	_front.draw_set_transform(c - Vector2(0, high), turn, Vector2.ONE * minf(1.0, left * 8.0))
+	var h := lerpf(1.08, 1.30, left)
+	var p := _smooth([Vector2(-104 * w, -10 * h), Vector2(-88 * w, -34 * h), Vector2(-46 * w, -62 * h), Vector2(6 * w, -80 * h), Vector2(58 * w, -76 * h), Vector2(90 * w, -58 * h), Vector2(84 * w, -30 * h), Vector2(92 * w, -8 * h), Vector2(60 * w, 1), Vector2(-20 * w, 2), Vector2(-84 * w, 1)])
+	_front.draw_colored_polygon(p, MEAT)
+	for q in Geometry2D.intersect_polygons(p, _smooth([Vector2(-120, -22 * h), Vector2(-40, -14 * h), Vector2(40, -16 * h), Vector2(120, -34 * h), Vector2(120, 30), Vector2(-120, 30)])):
+		_front.draw_colored_polygon(q, MEAT.lerp(MEAT_LINE, 0.35))
+	# 上面一层金黄的皮，跟饭盘上切片的鸡肉一样
+	for q in Geometry2D.intersect_polygons(p, _smooth([Vector2(-140, -120), Vector2(120, -120), Vector2(120, -60 * h), Vector2(62 * w, -62 * h), Vector2(8 * w, -63 * h), Vector2(-42 * w, -44 * h), Vector2(-84 * w, -16 * h), Vector2(-140, 10)])):
+		_front.draw_colored_polygon(q, MEAT_SKIN)
+	for q in [[-34, -20, 0.8], [8, -28, 1.0], [48, -30, 0.9]]:              # 肉的纹路，斜斜几条
+		_line(_front, _smooth([Vector2((q[0] - 16) * w, (q[1] + 14) * h), Vector2((q[0] - 2) * w, q[1] * h), Vector2((q[0] + 14) * w, (q[1] - 14 * q[2]) * h)], false), 3.6, false, MEAT_LINE)
+	_line(_front, p, 5.0, true, MEAT_INK)
+	_front.draw_set_transform(Vector2.ZERO)
 
 ## 挂在毛上、慢慢滑下来的水珠
 func _drip(c: Vector2, a: float) -> void:

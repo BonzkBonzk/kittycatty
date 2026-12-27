@@ -32,10 +32,14 @@ const ACTIONS := {
 	"back_off": preload("res://cat_actions/back_off.gd"),
 	"shake_off": preload("res://cat_actions/shake_off.gd"),
 	"wash": preload("res://cat_actions/wash.gd"),
+	"held": preload("res://cat_actions/held.gd"),
+	"held_stand": preload("res://cat_actions/held_stand.gd"),
+	"follow": preload("res://cat_actions/follow.gd"),
+	"snack": preload("res://cat_actions/snack.gd"),
 	"litter": preload("res://cat_actions/litter.gd"),
 }
 ## the story of the first cat: made and checked for the kitten only
-const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off", "wash", "litter"]
+const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off", "wash", "litter", "snack", "follow"]
 const WET := Color(0.955, 0.955, 0.95)        # wet fur is darker
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
@@ -91,9 +95,19 @@ func fits(name: String) -> bool:
 
 ## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up. The kitten can eat and be petted too
 func can(name: String) -> bool:
+	if name.begins_with("held"):          # 老猫不提
+		return cat.art != preload("res://curve_art_old.gd")
 	if name in KITTEN:
 		return cat.mine.bed == "curl_kitten"
 	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or name == "refuse")
+
+## dirty all over (with a leaf on its head), or clean. The mud stays on through every action until it is washed off (WashAction)
+func dirty(on := true) -> void:
+	cat.mud.clear()
+	if on:
+		cat.mud.resize(CurveCat.MUD.size())
+		cat.mud.fill(1.0)
+	cat.leaf = float(on)
 
 ## the player touches the cat; false = the running action does not care
 func poke() -> bool:
@@ -108,6 +122,8 @@ func _begin(name: String) -> void:
 	act = _made[name] if _made.has(name) else ACTIONS[name].new()
 	_made.erase(name)
 	act.body = cat.mine
+	if act is WashAction and cat.muddy() > 0.0:
+		act.wear(cat.mud)
 	t = 0.0
 	act.start()
 
@@ -187,8 +203,13 @@ func _show(o: Dictionary) -> void:
 	cat.arm = o.get("arm", 0.0)
 	cat.fluff = o.get("fluff", 0.0)
 	cat.lean = o.get("lean", 0.0)
+	cat.hang = o.get("hang", 0.0)
+	cat.hang_wag = o.get("hang_wag", 0.0)
 	cat.body_fat = 1.0 + o.get("fat", 0.0)
-	cat.self_modulate = Color.WHITE.lerp(WET, o.get("wet", 0.0))
+	if o.has("mud"):           # being washed: what is left of every patch
+		cat.mud.assign(o.mud)
+		cat.leaf = minf(cat.leaf, o.get("leaf", 1.0))
+	cat.self_modulate = Color.WHITE.lerp(WET, o.get("wet", 0.0)) * Color.WHITE.lerp(CurveCat.DULL, cat.muddy())
 	cat.hold = o.get("hold", 0.0)
 	cat.new_face = o.face
 	cat.new_face.open *= 1.0 - cat.shut
@@ -205,6 +226,7 @@ func _show(o: Dictionary) -> void:
 	speed = o.speed * (cat.mine.pace if act is WalkAction else 1.0)
 	_lay_down(o.get("lie", []))
 	cat.sink(0.0 if bare else o.get("sink", 0.0))
+	cat.carry(o.get("lift", Vector2.ZERO), o.get("swing", 0.0))
 	cat.refresh()
 	_run(o.get("run", {}))
 	if eat:

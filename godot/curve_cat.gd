@@ -41,6 +41,9 @@ var mine := {
 	"belly_in": 0.0,                   # how softly the belly line starts
 	"belly_low": Vector2(0.35, 0.85),   # when, on the way down, its belly becomes the one of the stretch (a leg may have hidden part of the line)
 	"gap": preload("res://art/curve/p_back_gap.png"),   # tools/curve/back_gap.py: the back line where the raised tail grows out; null = its line has no gap
+	"lift_at": Vector2(250, 432),      # sitting: the back of the neck, where the body hangs from when it is picked up
+	"hands": [Vector2(100, 905), Vector2(530, 640), 1.25],      # held up in two hands: where the one under its rump and the one under its chest are, how big
+	"held_soft": 0.0,                  # how much rounder it gets in the hands (a small body curls up and would look thin)
 	"sink": 1.0,                       # how far the shoulders sink when it dozes off (a small body: less)
 	"chest_in": 0.0,                   # > 0: sitting, the chest runs into the far front leg without an edge (a round chest)
 	"tail_arc": false,                 # the tail hangs down while standing: it swings up behind the cat, not through the body
@@ -74,6 +77,11 @@ var lean := 0.0          # weight to one side: the whole cat tips a very little 
 var fluff := 0.0         # 0..1 the tail puffs up
 var hunch := 0.0         # 0..1 head stretched forward and down to a bowl (sitting): the back rounds up instead of being dragged down by the head. mine.eat.back = where its first points go
 var sunk := 0.0          # crouching behind something: the whole cat is this much lower, and cut off at the floor. set with sink()
+var hang := 0.0          # 0..1 held up in two hands (sitting only): the rump comes forward under the body, the head stays
+var hang_wag := 0.0      # radians: the body lags behind when it is carried about, the lower the more
+var mud: Array[float] = []      # a dirty cat: how much of every patch of MUD is left, 1..0; empty = clean. The whole coat is duller too, the less is left the less. Not part of the drawing: any cat can wear it
+var leaf := 0.0          # the leaf on its head: 1 = lies there, on the way to 0 it slips off
+var carried := Transform2D.IDENTITY      # lifted off its place and turned around the neck, on top of where the stage put it. set with carry()
 var headless := false    # somebody else draws the head (cat_eat.gd: it is between the back and the front of the bowl)
 var swat := 0.0          # > 0.5: the far front paw is lifted to bat (sitting only); the near one stays on the floor, so the body keeps its outline
 var arm := 0.0           # the lifted front leg, radians: 0 = as drawn, > 0 = lower (at most 0.65)
@@ -170,6 +178,20 @@ func sink(v: float) -> void:
 			n.use_parent_material = v > 0.0
 	sunk = v
 
+## picked up: moved by `off` and turned by `turn` around the neck. The stage may keep moving the cat itself
+func carry(off: Vector2, turn: float) -> void:
+	var p: Vector2 = mine.lift_at
+	var c := Transform2D(turn, p + off) * Transform2D(0.0, -p)
+	if c != carried:
+		transform = transform * carried.affine_inverse() * c
+		carried = c
+
+const HANG_TURN := Vector2(-0.05, -0.30)      # a big body, a small one that curls up
+## a point of the sitting body, when it is held up in two hands
+func _hung(q: Vector2) -> Vector2:
+	var p: Vector2 = mine.lift_at
+	return p + ((q - p) * lerpf(1.0, 1.0 + 0.09 * mine.held_soft, hang * smoothstep(0.0, 260.0, q.y - p.y))).rotated((lerpf(HANG_TURN.x, HANG_TURN.y, mine.held_soft) * hang + hang_wag) * smoothstep(0.0, 260.0, q.y - p.y))
+
 func refresh() -> void:
 	var h := _head_xf()
 	_face.transform = h * Transform2D(0.0, NOSE)
@@ -203,6 +225,7 @@ func refresh() -> void:
 		_new.drool = new_face.get("drool", 0.0)
 		_new.oh = new_face.oh
 		_new.meow = new_face.get("meow", 0.0)
+		_new.wide = new_face.get("wide", 0.0)
 		_new.slack = new_face.slack
 		_fx.bubble_at = Vector2(25, 6)               # 从新鼻子的右下边冒出来，不挡嘴和眼睛
 		_fx.bubble_to = Vector2(0.84, 0.54)
@@ -693,6 +716,12 @@ func _lines() -> Dictionary:
 			for i in l.size():
 				l[i].x += lean * maxf(FLOOR - l[i].y, 0.0)
 			o[n] = l
+	if hang > 0.0:
+		for n in o:
+			var l: PackedVector2Array = o[n]
+			for i in l.size():
+				l[i] = _hung(l[i])
+			o[n] = l
 	# the head may move by itself: back and chest line stay under it
 	if _nape.size() == 3:
 		var h := _head_xf()
@@ -713,6 +742,85 @@ func _lines() -> Dictionary:
 			o.chest[3].y = minf(o.chest[3].y, o.chest[2].y - 14.0)
 			o.chest[4].y = minf(o.chest[4].y, o.chest[3].y - 12.0)
 	return o
+
+## patches of mud. on: which part wears it (it moves with that part and never shows outside it).
+## head: at = on the head itself. The others: where it is on the sitting and on the standing cat; it keeps its place next to the outline points `by`.
+const MUD: Array[Dictionary] = [
+	{"on": "head", "at": Vector2(696, 420), "size": Vector2(56, 33), "turn": 0.26},                 # cheek
+	{"on": "head", "at": Vector2(938, 386), "size": Vector2(36, 24), "turn": -0.40},                # the other cheek
+	{"on": "head", "at": Vector2(674, 192), "size": Vector2(66, 40), "turn": -0.46},                # forehead
+	{"on": "back", "by": [5, 6, 17], "sit": Vector2(172, 600), "stand": Vector2(318, 515), "size": Vector2(100, 64), "turn": 0.15},      # rump
+	{"on": "back", "by": [11, 12, 13], "sit": Vector2(318, 690), "stand": Vector2(300, 690), "size": Vector2(62, 34), "turn": 0.0},      # hind paw
+	{"on": "FN", "by": [4, 5, 6, 7], "sit": Vector2(428, 682), "stand": Vector2(604, 680), "size": Vector2(66, 54), "turn": 0.0},
+	{"on": "FF", "by": [4, 5, 6, 7], "sit": Vector2(546, 680), "stand": Vector2(796, 684), "size": Vector2(62, 46), "turn": 0.0},
+	{"on": "tail", "by": [5, 6, 7], "sit": Vector2(72, 436), "stand": Vector2(248, 226), "size": Vector2(52, 44), "turn": 0.0}]
+const MUD_COLOR := Color(0.49, 0.42, 0.34)
+const DULL := Color(0.885, 0.865, 0.845)
+const LEAF_AT := Vector2(806, 142)
+static var MUD_TEX: Array[Texture2D] = []
+
+func muddy() -> float:
+	return mud.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / MUD.size() if mud.size() == MUD.size() else 0.0
+
+## where patch i is now, in the cat's own coordinates (the finger that washes it has to come here)
+func mud_at(i: int) -> Vector2:
+	var m := MUD[i]
+	if m.on == "head":
+		return _head_xf() * (m.at as Vector2)
+	return _mud_mid(m, _tail_now if m.on == "tail" else _lines()[m.on])
+
+var _tail_now := PackedVector2Array()
+var _head_shape := PackedVector2Array()
+func _mud_mid(m: Dictionary, line: PackedVector2Array) -> Vector2:
+	var at := Vector2.ZERO
+	var sit: Array[Vector2] = art.get_script_constant_map()[{"back": "BACK", "FN": "FN", "FF": "FF", "tail": "TAIL"}[m.on] + "_SIT_PTS"]
+	var st: Array[Vector2] = art.get_script_constant_map()[{"back": "BACK", "FN": "FN", "FF": "FF", "tail": "TAIL"}[m.on] + "_PTS"]
+	var off: Vector2 = (m.sit as Vector2).lerp(m.stand, fwd)
+	for i in m.by:
+		at += line[i] / m.by.size()
+		off -= sit[i].lerp(st[i], fwd) / m.by.size()
+	return at + off.rotated(HANG_TURN.y * mine.held_soft * hang)
+
+func _wear(on: String, line: PackedVector2Array, shape: PackedVector2Array) -> void:
+	if mud.size() != MUD.size():
+		return
+	if MUD_TEX.is_empty():
+		for i in 3:
+			MUD_TEX.append(load("res://art/mud/mud%d.png" % i))
+	for i in MUD.size():
+		var m := MUD[i]
+		if m.on != on or mud[i] <= 0.01:
+			continue
+		var x := Transform2D(m.turn, m.at if on == "head" else _mud_mid(m, line))
+		var s: Vector2 = m.size * 1.5
+		var back := x.affine_inverse()
+		for q in Geometry2D.intersect_polygons(shape, x * PackedVector2Array([-s, Vector2(s.x, -s.y), s, Vector2(-s.x, s.y)])):
+			if Geometry2D.triangulate_polygon(q).is_empty():
+				continue
+			var uv := PackedVector2Array()
+			for p in q:
+				uv.append((back * p / s + Vector2.ONE) / 2.0)
+			draw_colored_polygon(q, Color(MUD_COLOR, 0.86 * mud[i]), uv, MUD_TEX[i % 3])
+
+const LEAF := Color(0.63, 0.73, 0.46)
+const LEAF_INK := Color(0.44, 0.52, 0.32)
+func _leaf() -> void:
+	var gone := 1.0 - leaf
+	draw_set_transform_matrix(_head_xf() * Transform2D(-0.50 - 1.3 * gone, LEAF_AT + Vector2(-150.0 * gone, -60.0 * sin(PI * minf(gone * 1.6, 1.0)) + 240.0 * gone * gone)))
+	var a := smoothstep(0.0, 0.3, leaf)
+	var p := PackedVector2Array()
+	for i in 24:
+		var g := PI * i / 23.0
+		p.append(Vector2(-52.0 * cos(g), -27.0 * pow(sin(g), 1.3)))
+	for i in range(1, 23):
+		var g := PI * i / 23.0
+		p.append(Vector2(52.0 * cos(g), 22.0 * pow(sin(g), 1.3)))
+	draw_colored_polygon(p, Color(LEAF, a))
+	p.append(p[0])
+	draw_polyline(p, Color(LEAF_INK, a), 5.0, true)
+	for q in [[Vector2(-50, 0), Vector2(-76, 8), 6.0], [Vector2(-50, 0), Vector2(34, 0), 3.5], [Vector2(-18, 0), Vector2(-6, -13), 3.0], [Vector2(-4, 0), Vector2(8, 11), 3.0], [Vector2(12, 0), Vector2(22, -11), 3.0]]:
+		draw_line(q[0], q[1], Color(LEAF_INK, a), q[2], true)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw() -> void:
 	var ln := _lines()
@@ -765,10 +873,14 @@ func _draw() -> void:
 	_fill(tc, fill)
 	_pose_strip(tl, [art.TAIL, art.TAIL_U, art.TAIL_IN], [art.TAIL_SIT, art.TAIL_SIT_U, art.TAIL_SIT_IN], [art.TAIL_BOW, art.TAIL_BOW_U, art.TAIL_BOW_IN], 1.0 - (smoothstep(0.8, 1.0, tail_p) if mine.tail_arc else smoothstep(0.15, 0.85, tail_p)), smoothstep(0.0, 0.2, tail_bow) if mine.tail_arc else smoothstep(0.15, 0.85, tail_bow), 0.03, 0.02)      # a hanging tail's line is open at the root: only for when it hangs
 
+	_tail_now = tl
+	_wear("tail", tl, tc)
+
 	# ---- far legs ----
 	_leg(ln.HF, "HF", true)
 	if swat <= 0.5:
 		_leg(ln.FF, "FF", true)
+		_wear("FF", ln.FF, _smooth(ln.FF))
 
 	# ---- trunk ----
 	var bc := _smooth(back)
@@ -810,8 +922,11 @@ func _draw() -> void:
 	if mine.gap:       # the line is open where the raised tail grows out: close it when the tail hangs
 		_strip(back, mine.gap, art.BACK_U, art.BACK_IN, 0.0, 0.0, minf(1.0, 2.0 - 2.0 * maxf(_w_sit(), _w_low())) * maxf(1.0 - smoothstep(0.95 if mine.tail_arc else 0.8, 1.0, tail_p), smoothstep(0.0, 0.02, tail_bow) if mine.tail_arc else 0.0))
 
+	_wear("back", back, bc)
+
 	# ---- near front leg, head ----
 	_leg(ln.FN, "FN", false)
+	_wear("FN", ln.FN, _smooth(ln.FN))
 	if swat > 0.5:
 		_arm()
 	var jaw := _jaw(h, trunk)
@@ -824,18 +939,30 @@ func _draw() -> void:
 		for i in range(jaw.size() - 1, -1, -1):
 			under.append(jaw[i] - Vector2(0, 40))
 		_fill(under, fill)
-	if self_modulate != Color.WHITE and not mine.jaw.is_empty() and bow <= 0.0:      # wet fur is darker than the page: the soft edge must not let it through
+	if self_modulate != Color.WHITE and not mine.jaw.is_empty() and (bow <= 0.0 or muddy() > 0.0):      # wet fur is darker than the page: the soft edge must not let it through
 		var under := _smooth(PackedVector2Array([Vector2(700, 478)] + mine.jaw + [Vector2(888, 455), Vector2(914, 430)]))
 		for i in range(under.size() - 1, -1, -1):
 			under.append(under[i] - Vector2(0, 70))
 		_fill(under, fill)
+	if muddy() > 0.0:          # the same all round the head: a dull coat shows every see-through hair
+		for q in Geometry2D.offset_polygon(_head_shape, -7.0):
+			_fill(q, fill)
+		if not mine.jaw.is_empty():      # and the corner between the back of its head and its back
+			_fill(PackedVector2Array([Vector2(477, 338), Vector2(484, 372), Vector2(499, 402), Vector2(524, 428), Vector2(560, 446), Vector2(600, 400), Vector2(520, 320)]), fill)
 	_head()
+	_head_shape = PackedVector2Array(report.head)
+	if ear_flat >= 0.3:         # the ears are somewhere else now: only the skull
+		var skull := Geometry2D.intersect_polygons(_head_shape, PackedVector2Array([Vector2(0, 172), Vector2(1400, 172), Vector2(1400, 900), Vector2(0, 900)]))
+		_head_shape = skull[0] if not skull.is_empty() else _head_shape
+	_wear("head", PackedVector2Array(), PackedVector2Array(report.head))
 	if jaw.size() > 1:
 		var us: Array[float] = []
 		for i in jaw.size():
 			us.append(0.6 - (jaw.size() - 1.0 - i) * JAW_STEP / 600.0)
 		_strip(jaw, art.BELLY, us, 40.0, 0.15, 0.05)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if leaf > 0.0:
+		_leaf()
 
 ## the part of the jaw line that is not in front of the body, in the head's own places. Empty while the chest reaches the drawn line
 const JAW_STEP := 8.0

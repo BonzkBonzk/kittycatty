@@ -78,6 +78,8 @@ func show_action(name: String) -> void:
 		name = "sleep_" + ["curl", "paws", "flat", "side", "belly"].filter(func(p: String) -> bool: return player.can("sleep_" + p)).pick_random()
 	if name != "all" and not (CatPlayer.ACTIONS.has(name) and player.can(name)):
 		return
+	if OS.get_environment("CAT_MUD") == "1":
+		player.dirty()
 	last = name
 	var list: Array[String] = ALL if name == "all" else ([name] as Array[String])
 	if name.begins_with("sleep_"):
@@ -117,10 +119,20 @@ func _process(delta: float) -> void:
 		push_error("curve cat: a shape could not be filled at t=%.2f" % t)
 		cat.bad_fill = 0
 	if OS.get_environment("CAT_CHECK") == "1" and not cat.report.is_empty():
-		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "feet": player.run_feet(), "floor": floor_x, "cam": [cam.zoom.x, cam.position.x, cam.position.y], "at": [cat.global_position.x, cat.global_position.y, cat.global_scale.x], "reach": cat.reach, "cat": cat.report}))
+		print("CHECK ", JSON.stringify({"t": t, "act": player.now, "by": player.shown(), "seen": cat.visible, "bowl": player.eat.modulate.a if player.eat.visible else 0.0, "feet": player.run_feet(), "floor": floor_x, "cam": [cam.zoom.x, cam.position.x, cam.position.y], "at": [cat.global_position.x, cat.global_position.y, cat.global_scale.x], "reach": cat.reach, "cat": _seen()}))
 	_step(minf(delta, 0.05))
 	_fit()
 	queue_redraw()
+
+## the report with the paws where they are seen: a cat that is carried does not stand
+func _seen() -> Dictionary:
+	if cat.carried == Transform2D.IDENTITY:
+		return cat.report
+	var r := cat.report.duplicate()
+	for id in ["HN", "HF", "FN", "FF"]:
+		if r.has(id):
+			r[id] = r[id].map(func(p: Vector2) -> Vector2: return cat.carried * p)
+	return r
 
 func _step(d: float) -> void:
 	t += d

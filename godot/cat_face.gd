@@ -42,6 +42,7 @@ var roll := -0.095                     # 头图本身的倾斜
 var turn := 1.0                        # 头朝右多少：远侧的眼和脸颊会窄一点，鼻子偏过去一点
 var worry := 0.0                       # 怕生：小嘴抿住，嘴角往下一点
 var hiss := 0.0                        # 奶凶奶凶地哈气：嘴小小一个，露两颗小小的尖牙。不皱鼻、不压眼睛（我说太凶，12-24）
+var wide := 0.0                        # 张大嘴咬东西、嚼东西：跟喵同一个嘴形，再大一点
 var puff := 0.0                        # 脸颊鼓起来
 var brave := 0.0                       # 逞强：眼睛还是圆的，只有靠鼻子那边的上缘低一点点（超过 1 就变凶）
 var grin := 0.0                        # 嘴比较宽（老猫）
@@ -188,7 +189,7 @@ func _muzzle(c: Vector2) -> void:
 		_hole(m + Vector2(0, 0.012 * D), 0.042 * oh, 0.100 * oh, 0.0, 0.6, line, oh)
 	elif s > 0.02:
 		_hole(m - Vector2(0, 0.024 * g * D), lerpf(lerpf(0.030, 0.078, s), 0.152, g), lerpf(0.112 * s, 0.405, g), -0.010 * s * (1.0 - g), g, line, smoothstep(0.0, 0.3, s))
-	if meow > 0.02:
+	if maxf(meow, wide) > 0.02:
 		_meow_mouth(m, line)
 	var nose := PackedVector2Array()
 	for i in 40:
@@ -265,17 +266,19 @@ func _drool(face: Transform2D) -> void:
 	draw_circle(Vector2(-0.30 * r, long - 1.25 * r), 0.24 * r, Color(1, 1, 1, 0.95), true, -1.0, true)
 
 func _meow_mouth(m: Vector2, line: Color) -> void:
-	var half := lerpf(0.055, 0.088, meow)
-	var deep := 0.150 * meow
+	var half := maxf(lerpf(0.055, 0.088, meow), lerpf(0.055, 0.155, wide))
+	var deep := maxf(0.150 * meow, 0.270 * wide)
 	var p := PackedVector2Array()
 	for i in 25:                                              # 上缘贴着两撇小嘴：中间高、两边垂下来
 		var u := i / 24.0 * 2.0 - 1.0
-		p.append(m + Vector2(u * half * (_far if u > 0.0 else 1.0), 0.038 * minf(1.0, meow * 2.0) * sin(PI * absf(u)) + 0.022 * absf(u)) * D)
+		p.append(m + Vector2(u * half * (_far if u > 0.0 else 1.0), 0.038 * minf(1.0, maxf(meow, wide) * 2.0) * sin(PI * absf(u)) + 0.022 * absf(u)) * D)
 	for i in range(1, 24):                                    # 下缘：圆圆的 U
 		var a := PI * i / 24.0
 		p.append(m + Vector2(cos(a) * half * (_far if a < PI / 2.0 else 1.0), 0.022 + deep * pow(sin(a), 0.8)) * D)
 	draw_colored_polygon(p, MOUTH)
 	_inside(p, m + Vector2(0, 0.022 + deep * 0.95) * D, Vector2(half * 0.72, deep * 0.48) * D, TONGUE)
+	if wide > 0.02:
+		draw_polyline(p.slice(0, 25), line, 4.0, true)
 	var edge := p.slice(24)
 	edge.append(p[0])
 	draw_polyline(edge, line, 5.0, true)
