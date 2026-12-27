@@ -355,7 +355,7 @@ func _draw_top() -> void:
 		_kibble(b[0], Transform2D(b[3], Vector2.ONE * b[2], 0.0, b[1]), b[4])
 	var f := _face_xf()
 	if _s.lick[0] > 0.02:
-		_tongue(f, _s.lick[0], _s.lick[1])
+		tongue(_top, f, _s.lick[0], _s.lick[1])
 
 func _kibble(id: String, x: Transform2D, a: float) -> void:
 	_top.draw_set_transform_matrix(x)
@@ -364,7 +364,7 @@ func _kibble(id: String, x: Transform2D, a: float) -> void:
 	_top.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 ## 小舌头沿着上唇从一边舔到另一边，尖端往上翘
-func _tongue(f: Transform2D, out: float, side: float) -> void:
+static func tongue(on: CanvasItem, f: Transform2D, out: float, side: float) -> void:
 	var at := Vector2(6.0 + 15.0 * side, 25.0)           # 从嘴里伸出来的地方
 	var dir := Vector2(0.75 * side, -1.0 + 0.35 * absf(side)).normalized()
 	var wide := 0.088 * D * lerpf(0.45, 1.0, out)
@@ -373,12 +373,12 @@ func _tongue(f: Transform2D, out: float, side: float) -> void:
 		var a := TAU * i / 40.0
 		var v := Vector2(cos(a) * wide * (1.0 + 0.12 * sin(a)), sin(a) * 0.128 * D * out - 0.072 * D * out)
 		p.append(at + v.rotated(dir.angle() + PI / 2.0))
-	_top.draw_set_transform_matrix(f)
+	on.draw_set_transform_matrix(f)
 	var hole := PackedVector2Array()                       # 张开一点的嘴，舌头从这里出来
 	for i in 24:
 		hole.append(Vector2(6.0 + 7.0 * side, 21.0) + Vector2.from_angle(TAU * i / 24.0) * Vector2(17.0, 11.0) * out)
-	_top.draw_colored_polygon(hole, Color("9c5a4c"))
-	_top.draw_colored_polygon(p, CatFace.TONGUE.lerp(Color("f29a93"), 0.45))
-	_top.draw_polyline(p.slice(18) + p.slice(0, 3), Color("c98474"), 4.0, true)          # 靠嘴的那一边不描线，才像连着嘴
-	_top.draw_line(at, at + dir * 0.10 * D * out, Color("d98579"), 3.0, true)
-	_top.draw_set_transform_matrix(Transform2D.IDENTITY)
+	on.draw_colored_polygon(hole, Color("9c5a4c"))
+	on.draw_colored_polygon(p, CatFace.TONGUE.lerp(Color("f29a93"), 0.45))
+	on.draw_polyline(p.slice(18) + p.slice(0, 3), Color("c98474"), 4.0, true)          # 靠嘴的那一边不描线，才像连着嘴
+	on.draw_line(at, at + dir * 0.10 * D * out, Color("d98579"), 3.0, true)
+	on.draw_set_transform_matrix(Transform2D.IDENTITY)
