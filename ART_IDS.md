@@ -252,3 +252,6 @@
 ## 玩家的手（2026-12-27，选了「1 毛衣袖的手」）
 - MAHe6YiSoe8（浅蓝底，两只手掌朝上，毛衣袖），设计 DAHepiE2Dys 第 12 页。Drive「KittyCatty 素材」：hand_sweater_v1.png 1D1TlOaLlu9ZGjvIpJkbMX0e6b9eIeafj。游戏用的 `godot/art/hand/` 由 `tools/art/hand.py` 做。
 - 粉红手套的样子（以后的皮肤，程式画的）：hold_hands_glove_ref.png 1lg4J2sWjaejEI7ttR7TGHf9KksBvgLGt。
+
+## 猫砂盆皮肤 6 种（2026-12-28，等我看）
+- 程式画的，没有 Canva 编号。Drive「KittyCatty 素材」：box_skins_2026-12-28.tgz 1H2nSJ_6lcJcPJDIawehGfnR7bmr8fxvU（图和脚本）。
