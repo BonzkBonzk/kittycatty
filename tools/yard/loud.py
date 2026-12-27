@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """歌要盖过环境声：照 yard_music.gd 的数字把每个时段实际播出来的声音混好，用 ffmpeg 量响度（LUFS，耳朵觉得多大声）。
 我说的（12-27）：「背景声都太大声了 bgm要打过背景声」。不合格就不导出。用法：tools/yard/loud.py"""
-import json, re, subprocess, sys
+import glob, itertools, json, re, subprocess, sys
 import numpy as np
 
 GAP = 12.0          # 歌比环境声（底层 + 偶尔的小鸟）至少高几 dB
@@ -76,5 +76,24 @@ for part, a in air.items():
 meow = const('MEOW', sound)
 quiet = min(measure(decode('godot/art/sfx/%s.ogg' % f))[0] for l in meow.values() for f in l) + db(const('MEOW_LOUD', sound))
 ok('最小声的喵 %.1f，比最大声的歌高 %.1f dB' % (quiet, quiet - max(play.values())), quiet - max(play.values()) >= MEOW)
+# 爆音：歌加任何一个音效，或铲屎时两个音效刚好同一刻，加起来不能超过 1
+boost = const('BOOST', sound)
+top = max(abs(decode('godot/music/' + f)).max() for f in play) * loud
+one = {f: decode(f) * boost for f in glob.glob('godot/art/sfx/*.ogg') + glob.glob('godot/art/scoop/snd/*.wav')}
+for f in one:
+    if 'meow' in f:
+        one[f] = one[f] * (const('MEOW_LOUD', sound) / boost)
+
+
+def both(a, b):
+    n = max(len(a), len(b))
+    x = np.zeros((n, 2), 'f4')
+    x[:len(a)] += a
+    x[:len(b)] += b
+    return abs(x).max()
+
+
+most = top + max(max(abs(x).max() for x in one.values()), max(both(one[a], one[b]) for a, b in itertools.combinations([f for f in one if '/scoop/' in f], 2)))
+ok('不会爆音：最大 %.2f' % most, most <= 1.0)
 print('响度全部合格' if not bad else '响度没过')
 sys.exit(bad)

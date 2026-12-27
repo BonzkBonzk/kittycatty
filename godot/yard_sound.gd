@@ -11,7 +11,8 @@ const KINDS := {"bowl_fill": 2, "close": 1, "crate": 1, "heart": 1, "jingle_buy"
 	"put_clay": 1, "put_grass": 1, "put_wood": 1, "rope": 2, "shop_open": 1, "spade": 1, "star": 1, "stone": 2, "tab": 2, "toggle": 1, "water": 3, "yes": 1}
 ## 猫叫：照嘴张多久分（meow.gd 的 mews：0 长的、1 短的、2 两声里的第二声），所以声音停的时候嘴也刚好合上。只有大猫的，小猫进庭院时再加
 const MEOW := {"meow0": ["meow_adult1", "meow_adult2", "meow_adult7"], "meow1": ["meow_adult3", "meow_adult5", "meow_adult6"], "meow2": ["meow_adult4", "meow_adult7", "meow_ask1"]}
-const MEOW_LOUD := 0.6           # 录音本来比点击声响很多
+const BOOST := 1.4               # 音效整体多大声（铲屎小游戏也一样）；再大，几个音效叠在一起会爆音
+const MEOW_LOUD := 0.84          # 录音本来比点击声响很多
 ## 点庭院的东西发什么声音：名字开头 → 哪一种。没写的 = leaves
 const OF := {"stone": "stone", "path": "stone", "chest": "crate", "crate": "crate", "bench": "crate", "cabin": "crate", "wood_fence": "crate", "scratcher": "crate", "tent": "crate",
 	"pond": "water", "goldfish": "water", "fountain": "water", "swing": "rope", "hammock": "rope", "succulent": "pot", "sunflower": "pot", "pot_": "pot",
@@ -59,6 +60,6 @@ func play(n: String, pitch := 1.0, far := 1.0) -> void:
 		_all[f].stream = load(DIR + f + ".ogg")
 		_all[f].max_polyphony = 2
 		add_child(_all[f])
-	_all[f].volume_linear = v * (MEOW_LOUD if MEOW.has(n) else 1.0)
+	_all[f].volume_linear = v * (MEOW_LOUD if MEOW.has(n) else BOOST)
 	_all[f].pitch_scale = pitch * (1.0 if n.begins_with("jingle") else randf_range(1.0 - JITTER, 1.0 + JITTER))
 	_all[f].play()

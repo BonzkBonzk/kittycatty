@@ -22,9 +22,13 @@ const FLIES := 14                # 整个庭院几只萤火虫，一个画面大
 const MONTH := 29.530588         # 月亮圆缺一次几天
 const POND := Vector2(655, 565)  # 倒影在池塘哪里
 
+const PALE := "shader_type canvas_item; uniform vec4 haze; void fragment() { COLOR.rgb = mix(COLOR.rgb, haze.rgb, haze.a); }"
+
 var yard: Node2D
-var _far := Node2D.new()         # 月亮和星星：在围栏和大树后面
+var _far := Node2D.new()         # 月亮和星星：在远处的树、围栏、小店和大树后面
 var _glint := Node2D.new()
+var _pale := ShaderMaterial.new()          # 远处的树用的
+var _haze := Color(0, 0, 0, 0)
 var _pool := Node2D.new()        # 池塘里的倒影
 var now := {}                    # 现在的样子，LOOK 那几格混出来的
 var _shine := Node2D.new()
@@ -45,10 +49,7 @@ func setup(y: Node2D) -> void:
 	_shine.material = add
 	add_child(_shine)
 	yard.shadows.add_child(_cast)
-	for n in yard.ground.get_children():             # 盖淡的那层后面，围栏前面
-		if n is ColorRect:
-			n.add_sibling(_far)
-			break
+	_put_far()
 	_glint.material = add
 	_glint.show_behind_parent = true              # 光晕在月亮后面，月亮才不会糊成一片白
 	_far.add_child(_glint)
@@ -61,6 +62,29 @@ func setup(y: Node2D) -> void:
 	_shine.draw.connect(_draw_shine)
 	now = at(hour())
 	_put()
+
+## 月亮和星星放在草地图前面、远处的树后面，树才挡得住月亮和光晕。
+## 盖淡的那层原本在树前面；放到树前面月亮会被盖灰，所以它移到月亮后面，树自己用 PALE 变淡，看起来一样
+func _put_far() -> void:
+	var all: Array[Node] = yard.ground.get_children()
+	for n in all:
+		if not n is ColorRect:
+			continue
+		_haze = n.color
+		_pale.shader = Shader.new()
+		_pale.shader.code = PALE
+		var first := -1
+		for i in n.get_index():
+			if all[i] is Sprite2D:                    # 草地的图
+				continue
+			if first < 0:
+				first = i
+			for q in all[i].get_children():
+				q.material = _pale
+		if first >= 0:
+			yard.ground.move_child(n, first)
+		n.add_sibling(_far)
+		return
 
 static func _soft(how: GradientTexture2D.Fill, from: Vector2, to: Vector2) -> GradientTexture2D:
 	var g := Gradient.new()
@@ -111,6 +135,7 @@ func _put() -> void:
 	transform = yard.world.transform
 	modulate.a = 1.0 - smoothstep(0.0, 0.4, yard.scoop.zoom) if yard.scoop.state != "" else 1.0
 	yard.world.modulate = now.tint
+	_pale.set_shader_parameter("haze", Color(_haze * now.tint, _haze.a))          # 淡色也要跟着染夜色
 	yard.scoop.modulate = Color.WHITE.lerp(now.tint, 0.35)          # 铲屎的近景也染一点点，不会突然变白天
 	_clear(yard.cat, now.cat)
 	yard.cat.player.eat.ground_shade.modulate = Color(1.0 / yard.cat.modulate.r, 1.0 / yard.cat.modulate.g, 1.0 / yard.cat.modulate.b)
