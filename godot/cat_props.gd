@@ -164,32 +164,82 @@ func _chest(off: float, up: float) -> Transform2D:
 	var ahead: float = cat.art.CHEST_PTS.reduce(most, -INF) - cat.art.CHEST_SIT_PTS.reduce(most, -INF)      # 站着时胸口在前面这么多
 	return Transform2D(0.10 * off, Vector2.ONE * big, 0.0, cat.mine.hands[1] + Vector2(ahead * cat.fwd, 0) + (Vector2(330, 40) * off + Vector2(6, 40) * (1.0 - up)) * big)
 
-## 托胸的那只：手掌在猫后面，前脚搭在上面垂下来
+## 手的样子（两只同一套，左右翻）：庭院摸猫那只小手放大（YardHand.shape）——圆手掌、三只短短的手指、大拇指，没有手腕。
+## 原点 = 手心托住猫的地方，手指朝上。glove = true：同一只手戴上连指手套
+static var glove := false
+const GLOVE := Color("fbcfc4")
+const GLOVE_LOW := Color("eeaa9d")
+const WOOL := Color("fff6ea")
+
+static func _blob(p: Vector2, r: Vector2, turn := 0.0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 40:
+		out.append(p + (Vector2.from_angle(TAU * i / 40.0) * r).rotated(turn))
+	return out
+
+static func _join(list: Array) -> PackedVector2Array:
+	var out: PackedVector2Array = list[0]
+	for q: PackedVector2Array in list.slice(1):
+		out = Geometry2D.merge_polygons(out, q)[0]
+	# 交接的角磨圆：胀开再缩回去
+	out = Geometry2D.offset_polygon(out, 9.0, Geometry2D.JOIN_ROUND)[0]
+	return Geometry2D.offset_polygon(out, -9.0, Geometry2D.JOIN_ROUND)[0]
+
+func _mitt(on: Node2D) -> void:
+	var skin := GLOVE if glove else SKIN
+	var low := GLOVE_LOW if glove else SKIN_LOW
+	var parts := [_blob(Vector2(0, 74), Vector2(118, 82))]
+	if glove:
+		parts.append_array([_blob(Vector2(10, 14), Vector2(100, 62), 0.05)])
+	else:
+		parts.append_array([_blob(Vector2(-54, 4), Vector2(38, 54), -0.20), _blob(Vector2(14, -8), Vector2(39, 58)), _blob(Vector2(80, 8), Vector2(37, 53), 0.22)])
+	var p := _join(parts)
+	on.draw_colored_polygon(p, skin)
+	for k in 8:                                    # 影子在手的外边，一层一层淡进来，跟猫身上的一样软
+		for q in Geometry2D.intersect_polygons(p, _blob(Vector2(30, 176 + 5.0 * k), Vector2(200, 90), -0.16)):
+			on.draw_colored_polygon(q, Color(low, 0.13))
+	if not glove:
+		for q in [Vector2(-60, -26), Vector2(14, -42), Vector2(88, -22)]:                  # 指尖粉粉的
+			for k in 3:
+				on.draw_colored_polygon(_blob(q, Vector2(24, 18) * (1.0 - 0.25 * k)), Color(0.96, 0.62, 0.55, 0.10))
+		_line(on, _smooth([Vector2(-20, 6), Vector2(-21, 28), Vector2(-17, 48)], false), 4.5)
+		_line(on, _smooth([Vector2(48, 6), Vector2(49, 28), Vector2(45, 48)], false), 4.5)
+	_line(on, p, 6.0, true)
+	if glove:
+		var puffs := []                              # 毛茸茸的袖口
+		for x in 5:
+			puffs.append(_blob(Vector2(-84 + 42.0 * x, 146 + 9.0 * cos((x - 2) * 0.8)), Vector2(32, 31)))
+		var c := _join(puffs)
+		on.draw_colored_polygon(c, WOOL)
+		for q in Geometry2D.intersect_polygons(c, _blob(Vector2(10, 186), Vector2(140, 24))):
+			on.draw_colored_polygon(q, Color(0.93, 0.80, 0.68, 0.45))
+		_line(on, c, 5.0, true)
+
+## 大拇指：抱住猫的旁边
+func _thumb(on: Node2D) -> void:
+	var skin := GLOVE if glove else SKIN
+	var p := _blob(Vector2(-102, 22), Vector2(37, 66), -0.62)
+	on.draw_colored_polygon(p, skin)
+	var i := 17                                   # 底下那段不画线，连着手掌
+	_line(on, p.slice(i) + p.slice(0, 5), 6.0)
+
+## 两只手掌都在猫的下面、后面，掌心朝上，猫的重量压在上面；托胸那只的大拇指在前面扶着
+const SEAT := Vector3(66, 22, 1.44)            # 手掌在哪、转多少
+const CHEST := Vector3(-44, 78, 1.22)
+func _seat_at(off: float, up: float) -> Transform2D:
+	return _seat(off, up) * Transform2D(SEAT.z, Vector2(0.86, 1.32), 0.0, Vector2(SEAT.x, SEAT.y))
+func _chest_at(off: float, up: float) -> Transform2D:
+	return _chest(off, up) * Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(CHEST.x, CHEST.y)) * Transform2D(CHEST.z, Vector2.ZERO)
+
 func _hold_back(off: float, up: float) -> void:
-	_back.draw_set_transform_matrix(_chest(off, up))
-	var palm := _smooth([Vector2(-150, 74), Vector2(-120, 50), Vector2(-40, 20), Vector2(20, -20), Vector2(70, -36), Vector2(122, -2), Vector2(170, 56), Vector2(238, 128),
-		Vector2(176, 208), Vector2(110, 158), Vector2(40, 136), Vector2(-40, 130), Vector2(-116, 122), Vector2(-152, 104)])
-	_skin(_back, palm, [Vector2(-170, 104), Vector2(-40, 112), Vector2(60, 112), Vector2(140, 150), Vector2(200, 214), Vector2(0, 230), Vector2(-170, 160)])
-	_line(_back, _smooth([Vector2(-78, 126), Vector2(-66, 104), Vector2(-40, 96)], false), 4.0)          # 手指中间的线
-	_line(_back, _smooth([Vector2(-14, 132), Vector2(-4, 112), Vector2(20, 104)], false), 4.0)
-	_cuff(_back, Vector2(204, 170), 0.80)
+	for t: Transform2D in [_chest_at(off, up), _seat_at(off, up)]:
+		_back.draw_set_transform_matrix(t)
+		_mitt(_back)
 	_back.draw_set_transform(Vector2.ZERO)
 
 func _hold_front(off: float, up: float) -> void:
-	# 托胸的那只的大拇指，轻轻靠在胸前
-	_top.draw_set_transform_matrix(_chest(off, up))
-	var thumb := _smooth([Vector2(96, 32), Vector2(62, 14), Vector2(22, -8), Vector2(-16, -22), Vector2(-34, -40), Vector2(-20, -58), Vector2(14, -56), Vector2(62, -40), Vector2(104, -14), Vector2(134, 18)], false)
-	_top.draw_colored_polygon(thumb, SKIN)
-	_line(_top, thumb, 5.0)
-	# 托屁股的那只：手心朝上，猫坐在里面，大拇指在旁边扶着
-	_top.draw_set_transform_matrix(_seat(off, up))
-	var palm := _smooth([Vector2(-164, -150), Vector2(-140, -172), Vector2(-114, -156), Vector2(-106, -110), Vector2(-84, -60), Vector2(-34, -30), Vector2(40, -20), Vector2(110, -32), Vector2(164, -48),
-		Vector2(192, -40), Vector2(190, -14), Vector2(150, 12), Vector2(90, 36), Vector2(10, 52), Vector2(-80, 56), Vector2(-160, 76), Vector2(-232, 128), Vector2(-296, 52), Vector2(-226, -10), Vector2(-180, -80)])
-	_skin(_top, palm, [Vector2(210, -30), Vector2(110, 0), Vector2(10, 20), Vector2(-100, 22), Vector2(-190, 50), Vector2(-250, 110), Vector2(-200, 160), Vector2(0, 100), Vector2(210, 40)])
-	_line(_top, _smooth([Vector2(126, 22), Vector2(116, 4), Vector2(94, -4)], false), 4.0)
-	_line(_top, _smooth([Vector2(66, 42), Vector2(56, 22), Vector2(32, 14)], false), 4.0)
-	_line(_top, _smooth([Vector2(-106, -110), Vector2(-112, -84), Vector2(-128, -62)], false), 4.0)
-	_cuff(_top, Vector2(-262, 90), PI - 0.76)
+	_top.draw_set_transform_matrix(_chest_at(off, up))
+	_thumb(_top)
 	_top.draw_set_transform(Vector2.ZERO)
 
 ## 皮肤 + 底下的影子 + 线
@@ -213,11 +263,11 @@ const MEAT_SKIN := Color("f2b56b")
 const MEAT_LINE := Color("dcb78c")
 func _bit(left: float) -> void:
 	_front.draw_set_transform_matrix(cat._head_xf() * Transform2D(0.0, CurveCat.NOSE + cat.new_face.get("at", Vector2.ZERO)))
-	var h := lerpf(10.0, 34.0, left)
-	var w := lerpf(12.0, 27.0, left)
+	var h := lerpf(9.0, 25.0, left)
+	var w := lerpf(10.0, 20.0, left)
 	var p := _smooth([Vector2(-w, 41), Vector2(0, 38), Vector2(w, 41), Vector2(w * 0.92, 37 + h * 0.6), Vector2(w * 0.3, 37 + h), Vector2(-w * 0.55, 37 + h * 0.9)])
 	_front.draw_colored_polygon(p, MEAT)
-	for q in Geometry2D.intersect_polygons(p, PackedVector2Array([Vector2(-60, 37 + h * 0.62), Vector2(60, 37 + h * 0.52), Vector2(60, 100), Vector2(-60, 100)])):
+	for q in Geometry2D.intersect_polygons(p, PackedVector2Array([Vector2(-60, 37 + h * 0.45), Vector2(60, 37 + h * 0.35), Vector2(60, 100), Vector2(-60, 100)])):
 		_front.draw_colored_polygon(q, MEAT_SKIN)
 	_line(_front, p, 4.0, true, MEAT_INK)
 	_front.draw_set_transform_matrix(Transform2D.IDENTITY)

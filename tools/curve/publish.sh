@@ -6,6 +6,7 @@ godot4 --headless --path godot --import >/dev/null 2>&1 || true
 stop() { echo '没有导出。先修好再来。'; exit 1; }
 godot4 --headless --path godot --script res://tools/check_actions.gd 2>&1 | tee "$T/act.log" | grep 合格 || true
 ! grep -qE "不合格|ERROR" "$T/act.log" && grep -q 合格 "$T/act.log" || stop
+godot4 --headless --path godot --script res://tools/check_held.gd > "$T/held.log" 2>&1 && ! grep -q ERROR "$T/held.log" || { grep -E '不合格|ERROR' "$T/held.log"; stop; }      # 抱起来、洗脏小猫、吃鸡肉：由游戏控制的那条路
 tools/curve/fill.sh || stop          # 细的时间差空跑：有没有哪一格身体没上色
 # 身形跟定版量着比（sit_down 我还没点头，先不量，说可以后用 shape.py learn 存标准）：坐着的动作用 sit，会变形的用各自的标准。新动作要在这里加一行
 shape() { case $1 in sit|doze|poke|meow) m=sit;; stand_up|idle|stretch|walk) m="like stretch";;
@@ -39,7 +40,7 @@ wait "${J[@]}"
 for a in sit doze poke meow stand_up sit_down idle stretch walk run walk_tired sleep_curl sleep_paws sleep_flat sleep_side sleep_belly eat_hungry eat all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
 # CAT_PROPS=0：只录猫自己（草丛会盖住身体和眼睛，量不到）；有草丛的样子要自己看
 # 另外四只：同样的动作，用各自的基准（stand_<身形>.json）量；shape.py 还没有它们的标准，等我点头才存
-for b in thin fat kitten old; do export CAT_BODY=$b CAT_PROPS=0; J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$b/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$b/$a" > "$T/$b/$a.txt" 2>&1 || touch "$T/fail"; echo "== $b $a"; grep -v '^合格' "$T/$b/$a.txt") & J+=($!); sleep .4; done < <([ $b != kitten ] || printf 'eat 34\neat_hungry 16\nsniff 6\nsniff_shy 6\nhide 22\nback_off 5\nshake_off 5\nwash 11\nlitter 22\n'; cat <<'L'
+for b in thin fat kitten old; do export CAT_BODY=$b CAT_PROPS=0; J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$b/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$b/$a" > "$T/$b/$a.txt" 2>&1 || touch "$T/fail"; echo "== $b $a"; grep -v '^合格' "$T/$b/$a.txt") & J+=($!); sleep .4; done < <([ $b != kitten ] || printf 'eat 34\neat_hungry 16\nsniff 6\nsniff_shy 6\nhide 22\nback_off 5\nshake_off 5\nwash 11\nlitter 22\nsnack 9\nfollow 9\n'; [ $b = old ] || printf 'held 7\nheld_stand 7\n'; cat <<'L'
 sit 4
 doze 20
 poke 20 - 13.5

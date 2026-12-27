@@ -42,7 +42,7 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	stopping = not walk
 	super(o, t, d)
 	still = still + real if not walk and amp < 0.35 else 0.0 if walk else still
-	_g = move_toward(_g, 1.0 if not walk and still > 0.0 else 0.0, real / 0.22)
+	_g = move_toward(_g, 1.0 if not walk and not _end and still > 0.0 else 0.0, real / 0.22)
 	if _g <= 0.0:
 		return
 	var g := ss(0.0, 1.0, _g)
@@ -51,16 +51,16 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	var eyes := ss(1.42, 1.52, u) * (1.0 - ss(4.1, 4.3, u))           # 眼睛先溜走
 	var head := ss(1.50, 1.85, u) * (1.0 - ss(4.1, 4.5, u))           # 头再跟过去
 	var sly := ss(2.75, 2.83, u) * (1.0 - ss(3.22, 3.30, u))          # 偷瞄：只有眼睛
-	o.look = o.look.lerp(Vector2(-6, -5) * you + Vector2(17, -5) * (eyes - sly) + Vector2(-9, -2) * sly, g)
-	o.head_rot += (-0.055 * you + 0.060 * head) * g
-	o.head_off += (Vector2(-5, -5) * you + Vector2(12, -9) * head) * g
+	o.look = o.look.lerp(Vector2(-9, -4) * you + Vector2(21, -10) * (eyes - sly) + Vector2(-16, 1) * sly, g)
+	o.head_rot += (-0.075 * you + 0.085 * head) * g
+	o.head_off += (Vector2(-7, -5) * you + Vector2(13, -9) * head) * g
 	o.ears += (-0.04 * you + 0.05 * hump(2.70, 3.0, u)) * g
 	o.bob += 5.0 * hump(0.0, 0.34, still) * g                         # 停下来，身体沉一下
 	o.wag += (0.10 * sin(u * 5.0) * head) * g
 	o.sleepy = maxf(o.sleepy, g)
 	var blink := ss(0.86, 0.95, u) * (1.0 - ss(0.99, 1.13, u))
 	blink = maxf(blink, ss(3.62, 3.71, u) * (1.0 - ss(3.75, 3.89, u)))
-	o.face.open = lerpf(o.face.open, (1.0 + 0.16 * you) * (1.0 - blink), g)
-	o.face.puff = 0.35 * head * g
-	o.face.at = Vector2(5, -2) * head * g
+	o.face.open = lerpf(o.face.open, (1.0 + 0.26 * you - 0.16 * head) * (1.0 - blink), g)
+	o.face.puff = 0.6 * head * g
+	o.face.at = (Vector2(15, -7) * head + Vector2(-8, 0) * you) * g
 	o.smile *= 1.0 - g

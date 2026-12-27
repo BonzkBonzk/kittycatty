@@ -78,9 +78,9 @@ func _init(c: CurveCat) -> void:
 
 ## an action that needs to know something first (how hungry, how full the bowl is) is made outside and handed over
 var _made := {}
-func play_made(name: String, a: CatAction) -> void:
+func play_made(name: String, a: CatAction, at_once := false) -> void:
 	_made[name] = a
-	play(name)
+	play(name, at_once)
 
 func play(name: String, at_once := false) -> void:
 	if at_once:

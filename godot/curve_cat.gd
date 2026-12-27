@@ -42,7 +42,7 @@ var mine := {
 	"belly_low": Vector2(0.35, 0.85),   # when, on the way down, its belly becomes the one of the stretch (a leg may have hidden part of the line)
 	"gap": preload("res://art/curve/p_back_gap.png"),   # tools/curve/back_gap.py: the back line where the raised tail grows out; null = its line has no gap
 	"lift_at": Vector2(250, 432),      # sitting: the back of the neck, where the body hangs from when it is picked up
-	"hands": [Vector2(100, 905), Vector2(530, 640), 1.25],      # held up in two hands: where the one under its rump and the one under its chest are, how big
+	"hands": [Vector2(80, 872), Vector2(530, 640), 1.25],      # held up in two hands: where the one under its rump and the one under its chest are, how big
 	"held_soft": 0.0,                  # how much rounder it gets in the hands (a small body curls up and would look thin)
 	"sink": 1.0,                       # how far the shoulders sink when it dozes off (a small body: less)
 	"chest_in": 0.0,                   # > 0: sitting, the chest runs into the far front leg without an edge (a round chest)
@@ -186,7 +186,7 @@ func carry(off: Vector2, turn: float) -> void:
 		transform = transform * carried.affine_inverse() * c
 		carried = c
 
-const HANG_TURN := Vector2(-0.05, -0.30)      # a big body, a small one that curls up
+const HANG_TURN := Vector2(-0.03, -0.30)      # a big body, a small one that curls up
 ## a point of the sitting body, when it is held up in two hands
 func _hung(q: Vector2) -> Vector2:
 	var p: Vector2 = mine.lift_at
@@ -806,8 +806,8 @@ const LEAF := Color(0.63, 0.73, 0.46)
 const LEAF_INK := Color(0.44, 0.52, 0.32)
 func _leaf() -> void:
 	var gone := 1.0 - leaf
-	draw_set_transform_matrix(_head_xf() * Transform2D(-0.50 - 1.3 * gone, LEAF_AT + Vector2(-150.0 * gone, -60.0 * sin(PI * minf(gone * 1.6, 1.0)) + 240.0 * gone * gone)))
-	var a := smoothstep(0.0, 0.3, leaf)
+	draw_set_transform_matrix(_head_xf() * Transform2D(-0.50 - 1.3 * gone, LEAF_AT + Vector2(-330.0 * gone, -70.0 * sin(PI * minf(gone * 1.6, 1.0)) + 90.0 * gone * gone)))
+	var a := smoothstep(0.25, 0.7, leaf)
 	var p := PackedVector2Array()
 	for i in 24:
 		var g := PI * i / 23.0
