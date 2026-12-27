@@ -15,6 +15,7 @@ const LOOK := {
 	"night": {"tint": Color(0.56, 0.57, 0.77), "cat": 0.62, "mist": 0.0, "cast": 0.0, "warm": Color(0.42, 0.36, 1.0, 0.12), "wash": Color(0.035, 0.03, 0.12), "dark": 1.0, "shop": 1.0, "rays": 0.0, "moon": 1.0},
 	"late": {"tint": Color(0.45, 0.49, 0.68), "cat": 0.7, "mist": 0.0, "cast": 0.0, "warm": Color(0.1, 0.25, 0.8, 0.10), "wash": Color(0.0, 0.015, 0.09), "dark": 1.0, "shop": 0.9, "rays": 0.0, "moon": 1.0}}
 const LAMP := Color(1.0, 0.6, 0.16)          # 要比看起来的更橘：加在蓝色上面会变白
+const RING := [Vector2(-76, -99), Vector2(-57, -97), Vector2(-38, -99), Vector2(-19, -97), Vector2(0, -99), Vector2(19, -97), Vector2(38, -99), Vector2(57, -97), Vector2(76, -99), Vector2(84, -84), Vector2(84, -67), Vector2(-84, -84), Vector2(-84, -67), Vector2(-76, -41), Vector2(-57, -41), Vector2(-38, -41), Vector2(-19, -41), Vector2(0, -41), Vector2(19, -41), Vector2(38, -41), Vector2(57, -41), Vector2(76, -41)]          # 小店那圈灯泡在哪（shop_art.py 的 RING 乘 K）
 const FLY := Color(0.85, 1.0, 0.25)
 const FLIES := 14                # 整个庭院几只萤火虫，一个画面大约看到两三只
 
@@ -114,9 +115,9 @@ func _put() -> void:
 	_clear(yard.cat, now.cat)
 	_clear(yard.food, now.cat)
 	_clear(yard.litter, now.cat * 0.75)
-	if is_instance_valid(yard.shop.bulb):
-		_clear(yard.shop.bulb, now.dark)
-		yard.shop.bulb.modulate.a = smoothstep(0.05, 0.6, now.shop)
+	if is_instance_valid(yard.shop.lights):
+		_clear(yard.shop.lights, now.dark)
+		yard.shop.lights.modulate.a = smoothstep(0.05, 0.6, now.shop)
 	for id: String in YardGoods.LIT:                 # 亮着的灯自己不会变暗
 		var it: Dictionary = yard.goods.placed.get(id, {})
 		if not it.is_empty():
@@ -254,11 +255,11 @@ func _draw_shine() -> void:
 	if now.dark < 0.02:
 		return
 	var flick := 1.0 + 0.04 * sin(_clock * 2.1)
-	var shop := YardShop.SPOT                     # 小店：灯泡亮着，光从那里散开，照到柜台和前面的草地
-	var bulb := shop + Vector2(0, -93)
-	_blob(_shine, bulb, Vector2(74, 74), Color(LAMP, 0.55 * now.shop * flick))
-	_blob(_shine, bulb + Vector2(0, 16), Vector2(280, 210), Color(LAMP, 0.42 * now.shop * flick))
-	_blob(_shine, shop + Vector2(0, 40), Vector2(420, 170), Color(LAMP, 0.26 * now.shop))
+	var shop := YardShop.SPOT                     # 小店：一圈小灯泡，每颗只有一点点光，轮流轻轻亮暗
+	for i in RING.size():
+		_blob(_shine, shop + RING[i], Vector2(30, 30), Color(LAMP, (0.13 + 0.04 * sin(_clock * 1.3 + i * 2.1)) * now.shop))
+	_blob(_shine, shop + Vector2(0, -70), Vector2(260, 170), Color(LAMP, 0.2 * now.shop * flick))
+	_blob(_shine, shop + Vector2(0, 40), Vector2(420, 170), Color(LAMP, 0.15 * now.shop))
 	for id: String in YardGoods.LIT:              # 买了的灯：跟着它自己的开关
 		var it: Dictionary = yard.goods.placed.get(id, {})
 		if it.is_empty():
