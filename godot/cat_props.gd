@@ -323,6 +323,7 @@ func _cloth(c: Vector2, turn: float) -> void:
 const BOX := Color("f3c5a9")
 const BOX_LOW := Color("e6ac8c")
 const BOX_LIP := Color("f9d8c3")
+const BOX_IN := Color("dca184")
 const SAND := Color("f3dfc0")
 const SAND_LOW := Color("e2c79f")
 const POO := Color("a9805f")
@@ -344,11 +345,31 @@ func _between(on: Node2D, a: PackedVector2Array, b: PackedVector2Array, col: Col
 			if absf((t[1] - t[0]).cross(t[2] - t[0])) > 0.01:
 				on.draw_primitive(PackedVector2Array(t), PackedColorArray([col, col, col]), PackedVector2Array())
 
+## 猫耳盆：后面高起来，两边尖尖的是耳朵；左右和前面照旧矮矮的，猫才走得进去
+func _box_wall(c: Vector2, r: Vector2, up: float, ear: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 97:
+		var g := PI + PI * i / 96.0
+		var tip := pow(maxf(0.0, 1.0 - absf(absf(cos(g)) - 0.62) / 0.17), 0.85)
+		out.append(c + Vector2(cos(g), sin(g)) * r - Vector2(0, up * smoothstep(0.05, 0.6, -sin(g)) + ear * tip))
+	return out
+
 func _box_back(q: Array) -> void:
 	var c := Vector2(q[0], BOX_Y)
 	var rim := _oval(c, BOX_R)
+	var inr := BOX_R - Vector2(26, 13)
+	var wall := _box_wall(c, BOX_R, 96.0, 58.0)
+	var hole := _box_wall(c + Vector2(0, 5), inr, 88.0, 0.0)
+	_between(_back, wall, _oval(c, BOX_R, PI, TAU, 96), BOX_LIP)
 	_back.draw_colored_polygon(rim, BOX_LIP)
-	_line(_back, rim, 5.0, true)
+	_between(_back, hole, _oval(c + Vector2(0, 5), inr, PI, TAU, 96), BOX_IN)
+	for i in 5:                          # 靠上面的墙深一点
+		_between(_back, hole, _box_wall(c + Vector2(0, 5), inr, 74.0 - 11.0 * i, 0.0), Color(BOX_LOW.darkened(0.2), 0.10))
+	for e in [-1.0, 1.0]:                # 耳朵里面粉粉的
+		var t: Vector2 = c + Vector2(e * 0.62 * BOX_R.x, -0.785 * BOX_R.y - 96.0 - 58.0)
+		_back.draw_colored_polygon(_smooth([t + Vector2(-e * 2, 22), t + Vector2(-e * 30, 60), t + Vector2(e * 16, 62)]), Color("f2b3ae"))
+	_line(_back, hole, 3.5, false, INK.lerp(SAND_LOW, 0.3))
+	_line(_back, wall, 5.0)
 	var sand := _oval(c + Vector2(0, 5), BOX_R - Vector2(26, 13))
 	_back.draw_colored_polygon(sand, SAND)
 	for i in 5:                          # 里面靠后的地方有一点影子

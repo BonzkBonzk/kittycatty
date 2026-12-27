@@ -96,7 +96,7 @@ func fits(name: String) -> bool:
 ## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up. The kitten can eat and be petted too
 func can(name: String) -> bool:
 	if name.begins_with("held"):          # 老猫不提
-		return cat.art != preload("res://curve_art_old.gd")
+		return not str(cat.art.resource_path if cat.art else "").contains("curve_art_old")          # 不 preload：庭院没有老猫，不用跟着打包
 	if name in KITTEN:
 		return cat.mine.bed == "curl_kitten"
 	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or name == "refuse")

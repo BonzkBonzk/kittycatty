@@ -441,6 +441,8 @@ static func _weight(id: String, k: Dictionary, t: int, a: Dictionary, p: String,
 	var love: Array = a.get("tier", [0, 4])
 	if not a.ready or not a.has("w") or a.id == k.act.id or tier(id) < love[0] or tier(id) > love[1]:
 		return 0.0
+	if k.act.at == "hide" and (a.at.is_empty() and a.id != "stroll" or "hide" in a.at):      # 躲完一轮要先走出来。接着原地打瞌睡、又躲一轮，你会找不到它好几分钟
+		return 0.0
 	var much := float(a.w.get(p, 0))
 	if a.id == "eat":                                                        # 饿了几点都去吃，困也会吃
 		if f.get("bowl") == false or _taken(id, "food") or tier(id) == 0 and t - k.touch < T.SHY_EAT:

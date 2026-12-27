@@ -3,8 +3,8 @@ extends Node2D
 ## 庭院里的猫砂盆和草坪上的便便，跟铲屎小游戏（scoop/scoop.gd）是同一套图：近景缩小放在庭院里，所以镜头拉近时两边对得上。
 ## 有几坨、是谁的、在盆里还是草坪，全部看 GameSave.d.poop.list；盆几级看 GameSave.d.own。没有盆（0 级）就什么盆都没有。
 
-const FEET := Vector2(215, 845)         # 近景里，盆底中间在哪
-const SIZE := {"box": 0.27, "lawn": 0.4}
+const FEET := Vector2(215, 812)         # 近景里，盆底中间在哪
+const SIZE := {"box": 0.31, "lawn": 0.4}
 static var lawn := Vector2(1078, 560)        # 草坪上的便便都在这附近（开场就看得到，离饭盆远，两个聊天框不会叠）
 var spot := {"box": Vector2.ZERO, "lawn": Vector2.ZERO}       # 近景的左上角在庭院的哪里
 var picked := {}                        # 点着的那一坨，跳一跳
@@ -51,7 +51,7 @@ func first(place: String) -> Vector2:
 	if not l.is_empty():
 		return at(l[0])
 	var s := GameSave.left(place)
-	return spot[place] + (Vector2(s[0][0], s[0][1]) if not s.is_empty() else ScoopLayer.AREA.get_center()) * float(SIZE[place])
+	return spot[place] + (ScoopLayer.inside_of(place, Vector2(s[0][0], s[0][1])) if not s.is_empty() else ScoopLayer.where({"u": 0.5, "v": 0.5, "where": place})) * float(SIZE[place])
 
 ## 手指点到哪一坨；没有就是 {}
 func hit(p: Vector2, room: float) -> Dictionary:
@@ -66,13 +66,13 @@ func hit(p: Vector2, room: float) -> Dictionary:
 
 ## 点在盆上
 func on_box(p: Vector2) -> bool:
-	return box() > 0 and Rect2(position + Vector2(-54, -106), Vector2(108, 110)).has_point(p)
+	return box() > 0 and Rect2(position + Vector2(-64, -122), Vector2(128, 126)).has_point(p)
 
 ## 猫不能踩的地方：盆，和有便便的那块草
 func blocks() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	if box() > 0:
-		out.append(Rect2(position.x - 54 - YardCat.HALF, position.y - 92, 108 + YardCat.HALF * 1.6, 97))
+		out.append(Rect2(position.x - 60 - YardCat.HALF, position.y - 92, 120 + YardCat.HALF * 1.6, 97))
 	var l := list("lawn")
 	if not l.is_empty():
 		var r := Rect2(at(l[0]), Vector2.ZERO)
@@ -85,15 +85,10 @@ func _put(ci: CanvasItem, n: String, place: String, from: Vector2) -> void:
 	ScoopKit.put(ci, n, spot[place] - from, Vector2.ONE * float(SIZE[place]))
 
 func _draw() -> void:
-	var b := box()
-	if b == 0:
+	if box() == 0:
 		return
-	var s: float = SIZE.box
 	var sand := int(GameSave.d.own.litter)
-	if b == 4:
-		for n in ["roof_b", "roof_f"]:
-			ScoopKit.put(self, n, spot.box - position + Vector2(215, 452) * s, Vector2.ONE * s * 1.75)
-	for n in ["sand%d" % sand, "box%d" % b]:
+	for n in ["sand%d" % sand, ScoopKit.box_pic()]:
 		_put(self, n, "box", position)
 	_poops(self, "box", position, "mound%d" % sand, 1.15)
 
@@ -107,7 +102,7 @@ func _draw_lawn() -> void:
 func _poops(ci: CanvasItem, place: String, from: Vector2, cover: String, k: float) -> void:
 	var s := Vector2.ONE * float(SIZE[place])
 	for q: Array in GameSave.left(place):
-		ScoopKit.put(ci, "stain%d" % int(GameSave.d.own.litter) if place == "box" else "stain_g", spot[place] + Vector2(q[0], q[1]) * s - from, s, 0.0, Color(1, 1, 1, lerpf(0.6, 1.0, q[2])))
+		ScoopKit.put(ci, "stain%d" % int(GameSave.d.own.litter) if place == "box" else "stain_g", spot[place] + ScoopLayer.inside_of(place, Vector2(q[0], q[1])) * s - from, s, 0.0, Color(1, 1, 1, lerpf(0.6, 1.0, q[2])))
 	for q: Dictionary in list(place):
 		var p := at(q) - from
 		var hop := absf(sin(clock * 5.0)) * 3.0 if is_same(q, picked) else 0.0
