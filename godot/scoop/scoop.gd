@@ -70,6 +70,7 @@ var _cat := CurveCat.new()
 var _player: CatPlayer
 var _watch := Watch.new()
 var _meow: MeowAction
+signal mew(n: String)
 var _said := 0                            # 叫到第几声
 var _snd := {}
 
@@ -103,14 +104,6 @@ func _ready() -> void:
 		a.max_polyphony = 3
 		add_child(a)
 		_snd[n] = a
-	# 猫叫还没有声音：把录音放成 art/scoop/snd/meow0（喵～）、meow1（喵！）、meow2（喵喵～的第二声），wav、mp3、ogg 都行，放了就会响
-	for n in ["meow0", "meow1", "meow2"]:
-		for e in ["wav", "mp3", "ogg"]:
-			var f := "res://art/scoop/snd/%s.%s" % [n, e]
-			if ResourceLoader.exists(f):
-				_snd[n] = AudioStreamPlayer.new()
-				_snd[n].stream = load(f)
-				add_child(_snd[n])
 	for n: CanvasItem in [_under, _over, _ui]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	visible = false
@@ -619,7 +612,7 @@ static func kind_of_meow() -> int:
 ## 嘴一张开就出声，手机静音也看得到泡泡
 func _talk() -> void:
 	if _said < _meow.mews.size() and _player.act == _meow and _player.t >= _meow.mews[_said].at:
-		play(_meow.mews[_said].snd)
+		mew.emit(_meow.mews[_said].snd)          # 庭院放（yard_sound.gd）
 		_said += 1
 		Input.vibrate_handheld(15)
 

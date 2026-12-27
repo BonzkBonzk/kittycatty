@@ -77,12 +77,23 @@ func live(d: float) -> void:
 		_turn(d)
 	else:
 		_think(d)
+	_mew()
 	_clue(d)
 	visible = yard.near > 0.0 or yard.sees(position.x, 130.0)
 	shade.visible = visible and not yard.goods.soft(position)          # 影子是草地的颜色，在垫子上不画
 	var on := player.shadow()
 	shade.position = position + Vector2(face * (on.x - 445.0) * SCALE, 0)
 	shade.scale.x = on.y / 430.0
+
+## 嘴一张开就出声。在画面外也听得到，小声一点
+var _mews := 0
+func _mew() -> void:
+	var a := player.act as MeowAction
+	if a == null or player.t < a.mews[0].at:
+		_mews = 0
+	elif _mews < a.mews.size() and player.t >= a.mews[_mews].at:
+		yard.talk.play(a.mews[_mews].snd, 1.0, 1.0 if yard.sees(position.x, 60.0) else 0.35)
+		_mews += 1
 
 ## 正在玩躲猫猫：从跑去躲，到被找到或自己走出来
 func playing() -> bool:

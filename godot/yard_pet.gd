@@ -71,6 +71,7 @@ func live(d: float) -> void:
 		queue_redraw()
 	if cat.yard.focus == "cat" and cat.yard.goal == 1.0 and fmod(_t, 1.0) < d:
 		CatRoutine.touch(id)                 # 陪着它的时候不会去睡
+	cat.yard.music.purr(down and part != "" and cat.petting() and cat.player.act is PetAction and cat.player.act.joy > 0.6)
 	if not cat.petting():
 		return
 	var p := cat.player

@@ -25,8 +25,8 @@ cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引�
 (cd "$T" && YARD_SAVE=kittycatty_test_pck timeout 60 godot4 --headless --main-pack "$T/web/index.pck" --quit-after 60 >"$T/pck.log" 2>&1) || true
 ! grep -q "SCRIPT ERROR" "$T/pck.log" || { grep -m2 "SCRIPT ERROR" "$T/pck.log"; echo '没有导出。打包漏了东西。'; exit 1; }
 cp "$T/web/index.pck" $D/index.pck
-cp godot/music/*.ogg godot/music/*License.md play/yard-test/          # 音乐不打包，庭院打开后才下载
-[ "$D" = play/yard-test ] || cp godot/music/*.ogg godot/music/*License.md $D/
+cp godot/music/*.ogg godot/music/*License.md godot/music/SOUND_CREDITS.txt play/yard-test/          # 音乐不打包，庭院打开后才下载
+[ "$D" = play/yard-test ] || cp godot/music/*.ogg godot/music/*License.md godot/music/SOUND_CREDITS.txt $D/
 if [ "$D" = play/yard-test ]; then                       # 测试版的页面是拿正式版那一页改的，这里只有游戏和 test.js
   sed -i -E "s/PCK_SIZE = [0-9]+/PCK_SIZE = $(stat -c %s $D/index.pck)/" $D/index.html; ls -la $D; exit
 fi
