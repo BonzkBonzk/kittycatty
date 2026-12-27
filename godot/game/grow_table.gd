@@ -40,9 +40,9 @@ const BOWL_DAY := 2                                             # 一天最多�
 ## 照这个顺序开放。不放进 LIST，小店才不会卖、签到也不会送。开了哪几块记在 GameSave.d.yard.land
 const LAND: Array[Dictionary] = [
 	{"id": "left1", "at": 7, "price": 60},                       # 池塘在这里，要赶在 8 级的金鱼和喂鱼之前
-	{"id": "right1", "at": 36, "price": 200},
-	{"id": "right2", "at": 50, "price": 300},
-	{"id": "left2", "at": 62, "price": 400},
+	{"id": "right1", "at": 22, "price": 150},
+	{"id": "right2", "at": 40, "price": 250},
+	{"id": "left2", "at": 56, "price": 350},
 ]
 
 # ---- 任务：想多玩一下的人，多赚一点金币。不给经验 ----
