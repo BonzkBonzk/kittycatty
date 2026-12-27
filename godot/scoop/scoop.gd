@@ -20,6 +20,7 @@ const POUR_IN := Vector2(62, 46)                   # 离脏的地方多近才倒
 const POUR_OUT := Vector2(80, 60)
 const PET_WAIT := 0.1                              # 手经过猫这么久才变，扫过去不算
 const PET_OUT := 110.0                             # 离开猫多远才变回铲子（猫图的像素）
+const BOOST := 1.4                                 # 音效多大声，跟 yard_sound.gd 一样（样片没有打包那个档）
 const PAIL := Vector2(356, 398)
 const MOUTH := Vector2(356, 324)
 const AREA := Rect2(86, 506, 258, 204)            # 草坪上便便的位置（u、v 0 到 1）落在这里；盆里的看 SAND
@@ -129,7 +130,7 @@ func play(n: String, pitch := 1.0) -> void:
 	if not _snd.has(n):
 		return
 	var v: Variant = GameSave.d.get("sfx", 1.0)          # 庭院的「音效大小」
-	_snd[n].volume_linear = clampf(v, 0.0, 1.0) if v is float or v is int else 1.0
+	_snd[n].volume_linear = BOOST * (clampf(v, 0.0, 1.0) if v is float or v is int else 1.0)
 	if _snd[n].volume_linear <= 0.0:
 		return
 	_snd[n].pitch_scale = pitch * randf_range(0.95, 1.06)

@@ -7,7 +7,7 @@ extends Node
 
 const SONGS := {"late": "bgm_midnight.ogg", "morning": "bgm_morning.ogg", "day": "bgm_day.ogg", "evening": "bgm_evening.ogg", "night": "bgm_night.ogg"}
 const SEEK := "bgm_tiptoe.ogg"   # 躲猫猫的时候【建议】；半夜照样放半夜那首，不吵
-const LOUD := 0.13               # 整首平均约 -33 dB；点击声约 -23 dB。半夜那首做的时候就很小声，不要另外放大
+const LOUD := 0.182              # 我说「全部都大声一点」（12-28），歌、音效、喵、呼噜一起乘 1.4。半夜那首做的时候就很小声，不要另外放大
 const FADE := 1.2                # 开、关时慢慢变大变小（秒）；循环的接口不变
 const CHANGE := 3.0              # 时间突然跳了（测试版的按钮）：旧的淡出、新的淡入，重叠着换过去。平常等这一遍播完才换
 ## 歌后面留白：播 pass 遍 → out 秒淡出（两小节）→ 安静 low 到 high 秒，只剩环境声 → 再来
@@ -19,12 +19,12 @@ const DUCK := {"bgm_midnight.ogg": 0.24, "bgm_tiptoe.ogg": 0.28}
 ## 环境声。bed = 一直循环的底层 → 多大声；one = 偶尔来一个：[开头的名字, 有几个, 最少隔几秒, 最多几秒, 多大声]
 ## 歌要盖过它（我说的「背景声都太大声了 bgm要打过背景声」，12-27）：比歌低 12 dB 以上，tools/yard/loud.py 会量，改数字后重跑
 const AIR := {
-	"morning": {"bed": {"wind_leaves": 0.4}, "one": [["bird_morning", 7, 2.0, 6.0, 0.22]]},
-	"day": {"bed": {"wind_leaves": 0.4}, "one": [["bird_day", 5, 6.0, 13.0, 0.22], ["bee", 2, 20.0, 30.0, 0.2]]},
-	"evening": {"bed": {"wind_leaves": 0.35, "insects_dusk": 0.6}, "one": [["bird_dusk", 2, 8.0, 14.0, 0.22]]},
-	"night": {"bed": {"wind_night": 0.24, "night_crickets": 0.32}, "one": [["frog", 3, 5.0, 11.0, 0.2], ["owl", 2, 22.0, 34.0, 0.16]]},
-	"late": {"bed": {"night_crickets": 0.3}, "one": []}}
-const PURR := 0.35
+	"morning": {"bed": {"wind_leaves": 0.28}, "one": [["bird_morning", 7, 2.0, 6.0, 0.154]]},
+	"day": {"bed": {"wind_leaves": 0.28}, "one": [["bird_day", 5, 6.0, 13.0, 0.154], ["bee", 2, 20.0, 30.0, 0.14]]},
+	"evening": {"bed": {"wind_leaves": 0.245, "insects_dusk": 0.42}, "one": [["bird_dusk", 2, 8.0, 14.0, 0.154]]},
+	"night": {"bed": {"wind_night": 0.168, "night_crickets": 0.224}, "one": [["frog", 3, 5.0, 11.0, 0.14], ["owl", 2, 22.0, 34.0, 0.112]]},
+	"late": {"bed": {"night_crickets": 0.42}, "one": []}}
+const PURR := 0.49
 ## 游戏里写不写制作名单。我说「测试版的制作名单 都不要写先」（12-27）；来源写在网页旁边的 CREDITS.txt。换正式版前改回 true，publish.sh 会挡
 const SHOW_CREDITS := false
 ## 制作名单。乐器音色和 CC BY 的录音是授权要求写的，不能拿掉；全文在 godot/music/，跟着网页一起放

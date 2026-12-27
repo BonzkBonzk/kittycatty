@@ -31,5 +31,25 @@ func _initialize() -> void:
 			c = Color(c.r * lerpf(1.0, 1.0 / k.tint.r, k.cat * q[1]), c.g * lerpf(1.0, 1.0 / k.tint.g, k.cat * q[1]), c.b * lerpf(1.0, 1.0 / k.tint.b, k.cat * q[1]))
 			least = minf(least, Vector3(c.r - lawn.r, c.g - lawn.g, c.b - lawn.b).length())
 		ok("%s：草地亮度 %.2f，猫、盆跟草地最少差 %.2f" % [id, lawn.get_luminance(), least], lawn.get_luminance() > 0.4 and least > 0.14)
+	_order.call_deferred()
+
+## 月亮、光晕、星星要被远处的树、围栏挡住
+func _order() -> void:
+	OS.set_environment("YARD_SAVE", "kittycatty_test_sky")
+	var yard: Node2D = load("res://yard.tscn").instantiate()
+	root.add_child(yard)
+	await process_frame
+	var trees := 0
+	var wrong := 0
+	for it: Dictionary in yard.items:
+		if it.kind.begins_with("back_") or it.kind == "fence":
+			trees += 1
+			var n: Node = it.nodes[-1]
+			wrong += int(n.get_parent() == yard.ground and n.get_index() < yard.sky._far.get_index())
+			if it.kind != "fence":
+				wrong += int(n.get_child(0).material != yard.sky._pale)
+	ok("月亮和星星在 %d 样远处的树、围栏后面" % trees, trees >= 12 and wrong == 0)
+	yard.queue_free()
+	await process_frame
 	print("全部合格" if bad == 0 else "%d 项不合格" % bad)
 	quit(int(bad > 0))
