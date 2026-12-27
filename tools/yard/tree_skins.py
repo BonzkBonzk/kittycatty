@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""大树的皮肤：樱花、枫叶、橘子、圣诞。拿 art.py 的大树换叶子的颜色、加果子和装饰；同一个随机种子，所以轮廓、树干、猫头跟原本的一模一样。
+"""大树的皮肤：樱花、枫叶、橘子、圣诞。拿 leaf_tree.py 的大树换叶子的形状和颜色、加花果和装饰，树干和猫头不变；圣诞把叶团排成松树。tree17_green = 平常的绿树。
    python3 -B tools/yard/tree_skins.py   → godot/art/items/tree17_<皮肤>.png（17–19 级，看得到树叶）、tree20_<皮肤>.png（20 级起，树叶在画面外）、drop_<皮肤>.png（飘下来的一片）
 不要跟 art.py、items.py 同时跑（共用 /tmp/yard_art）。"""
 import os,re,sys
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-import art
-from art import C,shape,line,stroke,poly,smooth,even,ell,soft,leaf,blossom,at,cloud,leafy,carve,trunk_,BL,wob,f
+import art,leaf_tree
+from art import C,shape,line,stroke,poly,smooth,even,ell,soft,leaf,blossom,at,carve,trunk_,f
 art.OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/art/items')
-CY,RX,RY=-272,140,84                      # 17 级树冠的中心和大小（art.py 的 TREE）
-LEAVES=dict(sakura=('#f7d0cb','#e9b0ad','#fde6df'),maple=('#eeaf7c','#d98a5a','#f7cb95'),orange=(None,None,None),xmas=('#afc79c','#8fae85','#c6d9b3'))
 RED='#df7f6c';GOLD='#f3c86f';WHITE='#fffaf2'
 spin=lambda x,y,a,k,s:f'<g transform="translate({x:.1f} {y:.1f}) rotate({a:.0f}) scale({k:.2f})">{s}</g>'
 def petal():return shape(smooth([(0,5),(-4.2,0),(-3.2,-5),(-.6,-3.8),(2.6,-5.4),(4.4,-.6)]),'#f9cfca','#eba9a6',(-1.2,-1.4),1,.8,.1)
@@ -29,14 +27,6 @@ def gift(w,h,c,d,r):
     s+=shape(poly([(-w*.17,-h),(w*.17,-h),(w*.17,0),(-w*.17,0)],.6),r,w=1.1,amp=.1)+shape(poly([(-w-2,-h-6),(w+2,-h-6),(w+2,-h+1),(-w-2,-h+1)],2),c,d,(-3,-1),1.5,1.5,.2)+shape(poly([(-w*.18,-h-6),(w*.18,-h-6),(w*.18,-h+1),(-w*.18,-h+1)],.6),r,w=1.1,amp=.1)
     for q in(-1,1):s+=shape(smooth([(0,-h-6),(q*4,-h-14),(q*11,-h-14),(q*10,-h-7)]),r,w=1.3,amp=.1)
     return s+shape(ell(0,-h-7.5,2.6,2.4),r,w=1.1,amp=.1)
-def spots(n,gap,edge=.86,low=.8):
-    """树冠里分散的点，彼此至少隔 gap"""
-    o=[]
-    for _ in range(4000):
-        a,b=art.R.uniform(-1,1,2)
-        if a*a+b*b<edge**2 and b<low and all(np.hypot((a-p)*RX,(b-q)*RY)>gap for p,q in o):o.append((a,b))
-        if len(o)==n:break
-    return [(a*RX,CY+b*RY) for a,b in o]
 def shed(w,n,make,k=(.8,1.05)):
     """落在树脚下的，左右各一堆，不挡树干中间"""
     s=''
@@ -54,27 +44,39 @@ def string(P,cols,every=26):
     for i,j in enumerate(L):s+=at(P[j][0],P[j][1]+7.4,bauble(*cols[i%len(cols)]))
     return s
 BALL=((RED,'#c4604f'),(GOLD,'#dda54c'),('#a9d0d2','#83b1b4'),(WHITE,'#e6d6c2'))
-def deco(k,P):
-    if k=='sakura':
-        s=''
-        for i,(x,y) in enumerate(spots(24,24,.9)):s+=blossom(x,y,(4.6,3.6,5.2)[i%3],('cream','pink')[i%4==1],False)
-        return s
-    if k=='maple':return ''.join(spin(x,y,art.R.uniform(-60,60),art.R.uniform(.8,1.05),mleaf(*MAPLE[i%3])) for i,(x,y) in enumerate(spots(17,30,.88)))
-    if k=='orange':return ''.join(blossom(x,y,3,'cream',False) if i%4==3 else at(x,y,fruit(10.5),art.R.uniform(.88,1.05)) for i,(x,y) in enumerate(spots(18,39,.9)))
-    art.n+=1;i=art.n;u=np.clip((CY-14-P[:,1])/34,0,1);Q=P+np.c_[np.zeros(len(P)),(15+4*np.sin(P[:,0]/8.5))*u*u*(3-2*u)]      # 雪：树冠减去往下移的自己，只留上缘；越往下越薄，收成尖
-    s=f'<clipPath id=c{i}><polygon points="{f(P)}"/></clipPath><mask id=m{i}><rect x=-300 y=-420 width=600 height=420 fill="#fff"/><polygon points="{f(Q)}" fill="#000"/></mask>'
-    s+=f'<g clip-path="url(#c{i})"><g mask="url(#m{i})"><polygon points="{f(P)}" fill="{WHITE}"/>'+soft(Q-[0,3],'#dfe6df',.9,2)+'</g></g>'
-    s+=string([(-126,-300),(-70,-272),(0,-276),(66,-292),(112,-318)],BALL)+string([(-128,-246),(-62,-214),(10,-214),(78,-232),(131,-268)],BALL[1:]+BALL[:1])
-    return s+at(0,-352,star(23))
+RAMP=dict(sakura=['#dc9a9d','#e9b3b3','#f2c8c5','#f8dad5','#fdeae4','#fff6f0'],maple=['#b8603f','#cf7a4c','#e2955b','#efb06c','#f6c985','#fbe0a4'],orange=['#6d9159','#86a968','#a0be79','#b8cf8b','#cddd98','#e1ebad'],xmas=['#557f68','#6a947a','#82a98c','#9cbea0','#b6d1b4','#cfe2c8'])
+U=lambda a,b:art.R.uniform(a,b)
+def sakura(i,x,y,rx,ry,d):
+    if d<-.3:return ''
+    s=''
+    for a in(-2.3,-1.3,-.4,.9)[:4 if rx>44 else 2]:                 # 一簇簇开在受光的上缘
+        a+=U(-.25,.25);k=U(.5,.82);cx=x+rx*k*np.cos(a);cy=y+ry*k*np.sin(a);t=U(0,6.3);r0=U(4.4,5.6)
+        for j in range(int(art.R.integers(1,5))):
+            r=r0 if j==0 else r0*U(.62,.88);q=0 if j==0 else (r0+r)*1.3;t+=U(1.1,1.9);s+=spin(cx+q*np.cos(t),cy+q*.8*np.sin(t),U(0,72),1,blossom(0,0,r,'pink' if j==1 else 'cream',False))
+    return s
+def orange(i,x,y,rx,ry,d):
+    if d<-.3:return ''
+    s=''
+    for a,b in((-.3,-.05),(.42,.3))[:2 if rx>44 else 1]:
+        px,py=x+rx*(a+U(-.15,.15)),y+ry*(b+U(-.2,.2));s+=soft(ell(px+1.5,py+4,10,9),RAMP['orange'][0],.7,2.5)+at(px,py,fruit(9.5),U(.9,1.1))
+        for q in(-2.5,-.7):s+=f'<polygon points="{f(leaf_tree.leafp(px+U(-2,2),py-8,q+U(-.3,.3),U(11,14),.5))}" fill="{RAMP["orange"][3]}" stroke="{RAMP["orange"][1]}" stroke-width=.8 />'      # 叶子压住果子的上缘，像长在里面
+    return s
+def maple(i,x,y,rx,ry,d):
+    """几片看得清楚的红叶、黄叶，免得整棵一个颜色"""
+    return '' if d<-.3 else ''.join(spin(x+rx*(a+U(-.15,.15)),y+ry*(b+U(-.15,.15)),U(-70,70),U(.8,1.05),mleaf(*MAPLE[(i+j)%3])) for j,(a,b) in enumerate(((-.45,-.1),(.2,-.45),(.45,.3))[:3 if rx>44 else 2]))
+PINE=[(0,-205,122,34,-.5),(0,-262,82,40,-.5),(0,-318,40,34,-.5)]+[(-108,-196,40,24,0),(108,-196,40,24,-.04),(-56,-190,44,25,.03),(58,-190,44,25,0),(0,-200,46,27,.03)]+[(-74,-246,40,25,.03),(74,-246,40,25,-.03),(-26,-242,42,26,.05),(32,-243,40,26,.02)]+[(-42,-294,34,24,.04),(42,-294,34,24,-.02),(0,-290,36,25,.06)]+[(0,-332,30,28,.06)]
+def snow(i,x,y,rx,ry,d):
+    if i not in(3,4,5,7,8,9,10,12,13,15):return ''
+    n=6;w=rx*.72;top=[(x-w+2*w*k/n,y-ry*(.42+.5*np.sin(np.pi*k/n))+U(-1,1)) for k in range(n+1)];low=[(x+w-2*w*(k+.5)/n,y-ry*(.2+.25*np.sin(np.pi*(k+.5)/n))+(4 if k%2 else -2.5)+U(-1,1)) for k in range(n)]
+    return shape(smooth(top+low),WHITE,'#d8e4e0',(-2,-4),1.1,2,.2)
+def garlands():
+    s=''
+    for y,w,b in((-306,42,7),(-256,86,12),(-206,124,17)):s+=string([(-w,y),(-w*.5,y+b),(0,y+b*1.35),(w*.5,y+b),(w,y)],BALL[(-y//50)%4:]+BALL[:(-y//50)%4],30)
+    return s+at(0,-366,star(21))
+SKIN=dict(sakura=dict(leaf=leaf_tree.roundp,vein=False,deco=sakura),maple=dict(leaf=leaf_tree.maplep,vein=False,L=15,deco=maple),orange=dict(deco=orange),xmas=dict(leaf=leaf_tree.needlep,droop=True,vein=False,clumps=PINE,deco=snow))
 def skin17(k):
-    art.seed('tree17');t=trunk_(41,230,22,.86);b,d,l=LEAVES[k];keep=[]
-    raw=art.tufted
-    def spy(P,*a):
-        o=raw(P,*a);keep.append(o);return o
-    art.tufted=spy;c=leafy(cloud(0,CY,RX,RY,9,.085,0,.35),0,CY,RX,RY,[(-.36,-.36,.42),(.34,-.12,.38),(-.4,.32,.28),(.12,.45,.26)],b,d,l);art.tufted=raw
-    for a,q in BL:blossom(0,0,2.9,'cream',False)      # 原本的小花不画，但随机数照用掉，后面的猫头才会一样
-    cv=carve(-2,-86,23);art.seed('skin_'+k)
-    return re.sub(r'<ellipse class=s[^>]*/>','',t)+c+deco(k,keep[-1])+cv+foot(k,41)
+    art.seed('leaf_green');s=leaf_tree.tree(RAMP[k],**SKIN[k]);art.seed('skin_'+k);return s+(garlands() if k=='xmas' else '')+foot(k,41)
+def green17():art.seed('leaf_green');return leaf_tree.tree()
 def skin20(k):
     art.seed('tree20');t=trunk_(50,300,24,.84);cv=carve(-2,-92,26);art.seed('skin20_'+k);s=re.sub(r'<ellipse class=s[^>]*/>','',t)
     if k=='xmas':
@@ -82,6 +84,7 @@ def skin20(k):
         s+=string([(-52,-54),(-20,-39),(16,-37),(51,-50)],BALL,30)
     return s+cv+foot(k,50)
 DROP=dict(sakura=petal,maple=mleaf,orange=lambda:leaf(-5,0,.3,1.1,'#9db97a',True),xmas=lambda:shape(ell(0,0,3.4,3.2),WHITE,'#dfe6e2',(-1,-1),1,.8,.1))
-art.S={f'tree{l}_{k}':(lambda k=k,g=g:g(k),None,dict(part=f'tree{l}')) for k in LEAVES for l,g in((17,skin17),(20,skin20))}
+art.S={f'tree{l}_{k}':(lambda k=k,g=g:g(k),None,dict(part=f'tree{l}')) for k in RAMP for l,g in((17,skin17),(20,skin20))}
 art.S.update({f'drop_{k}':(g,None,dict(part='tree')) for k,g in DROP.items()})
+art.S['tree17_green']=(green17,None,dict(part='tree17'))
 if __name__=='__main__':sys.argv[1:]=[a for a in sys.argv[1:] if a in art.S] or list(art.S);art.main()

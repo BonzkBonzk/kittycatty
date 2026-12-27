@@ -53,3 +53,4 @@
 | 池塘金鱼（缩小、在水里） | 「鱼再变小吧」「鱼应该融入进池塘里面吧」，改好后「好都可以」12-27（静态图） | `art/items/goldfish1.png` `goldfish2.png` | 还没接 |
 | 第二批物品图：石板路、木栅栏、猫草盆、纸球、长椅、庭院小灯、多肉小盆栽、向日葵 | 「好都可以」12-27（静态图） | `art/items/`、`tools/yard/items.py`、`paper_ball.py` | 还没接 |
 | 第三批物品图：小雨伞、小帐篷、猫爬架、新花色饭碗、新款逗猫棒、风铃、吊床、小拱桥、小木屋、小喷泉、星星灯串 | 「可以」12-27（静态图） | `art/items/`、`tools/yard/items.py`、`bowl_skin.py` | 还没接 |
+| 大树新样子（绿树，茂密的叶子） | 「好，暂定」12-27（静态图） | `art/items/tree17_green.png`、`tools/yard/leaf_tree.py` | 还没接 |
