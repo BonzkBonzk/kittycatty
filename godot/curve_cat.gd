@@ -186,11 +186,12 @@ func carry(off: Vector2, turn: float) -> void:
 		transform = transform * carried.affine_inverse() * c
 		carried = c
 
+const BELLY_IN_HANDS := 48.0
 const HANG_TURN := Vector2(-0.03, -0.30)      # a big body, a small one that curls up
 ## a point of the sitting body, when it is held up in two hands
 func _hung(q: Vector2) -> Vector2:
 	var p: Vector2 = mine.lift_at
-	return p + ((q - p) * lerpf(1.0, 1.0 + 0.09 * mine.held_soft, hang * smoothstep(0.0, 260.0, q.y - p.y))).rotated((lerpf(HANG_TURN.x, HANG_TURN.y, mine.held_soft) * hang + hang_wag) * smoothstep(0.0, 260.0, q.y - p.y))
+	return p + ((q - p) * lerpf(1.0, 1.0 + 0.105 * mine.held_soft, hang * smoothstep(0.0, 260.0, q.y - p.y))).rotated((lerpf(HANG_TURN.x, HANG_TURN.y, mine.held_soft) * hang + hang_wag) * smoothstep(0.0, 260.0, q.y - p.y))
 
 func refresh() -> void:
 	var h := _head_xf()
@@ -721,6 +722,8 @@ func _lines() -> Dictionary:
 			var l: PackedVector2Array = o[n]
 			for i in l.size():
 				l[i] = _hung(l[i])
+				if n == "belly":          # curled up, its belly is behind the paws: a bit of the belly line hanging out below looks like a smudge
+					l[i].y -= BELLY_IN_HANDS * hang * mine.held_soft * smoothstep(-0.7, 2.0, i) * (1.0 - smoothstep(2.5, 7.0, i))
 			o[n] = l
 	# the head may move by itself: back and chest line stay under it
 	if _nape.size() == 3:
@@ -939,12 +942,12 @@ func _draw() -> void:
 		for i in range(jaw.size() - 1, -1, -1):
 			under.append(jaw[i] - Vector2(0, 40))
 		_fill(under, fill)
-	if self_modulate != Color.WHITE and not mine.jaw.is_empty() and (bow <= 0.0 or muddy() > 0.0):      # wet fur is darker than the page: the soft edge must not let it through
+	if (self_modulate != Color.WHITE or self.hang > 0.0) and not mine.jaw.is_empty() and (bow <= 0.0 or muddy() > 0.0):      # wet fur is darker than the page: the soft edge must not let it through
 		var under := _smooth(PackedVector2Array([Vector2(700, 478)] + mine.jaw + [Vector2(888, 455), Vector2(914, 430)]))
 		for i in range(under.size() - 1, -1, -1):
 			under.append(under[i] - Vector2(0, 70))
 		_fill(under, fill)
-	if muddy() > 0.0:          # the same all round the head: a dull coat shows every see-through hair
+	if muddy() > 0.0 or self.hang * mine.held_soft > 0.0:          # the same all round the head: a dull coat, or the garden behind a lifted cat, shows every see-through hair
 		for q in Geometry2D.offset_polygon(_head_shape, -7.0):
 			_fill(q, fill)
 		if not mine.jaw.is_empty():      # and the corner between the back of its head and its back

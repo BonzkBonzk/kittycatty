@@ -102,6 +102,9 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	var beat := 0.0                                        # 嚼的节拍 0..1..0
 	var open := 0.0
 	var bite := 0.0
+	var agape := 0.0                                       # 凑下去时张大嘴（小猫）
+	var crumb := 0.0                                       # 咬着提起来的那一颗还露出多少（小猫）
+	var yum := 0.0                                         # 这一口特别好吃：嚼的时候笑着眯一下（小猫）
 	var peek := 0.0                                        # 停下来看你
 	var rise := 0.0                                        # 看你的时候头抬起来多少
 	var e := {"bowl": 1.0, "level": _full, "body": 0.0, "cat": 1.0, "low": 0.0, "sit": [Vector2.ZERO, 0.0], "tall": 1.0, "chin": 0.0, "deep": 0.0, "wag": 0.0, "squash": 0.0, "sniff": 0.0, "lick": [0.0, 0.0], "bits": []}
@@ -120,8 +123,11 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 		var hit := _touch(b.from)
 		var low := _touch(b.to) - 1.0
 		var small: float = 0.55 if b.chew < 0.4 else 1.0
-		var top := _touch(b.to) - HOVER * small
+		agape = ss(0.0, 0.5 * b.down, s) * (1.0 - ss(b.down + 0.02, b.down + 0.12, s))
+		var top: float = _touch(b.to) - _own.get("hover", HOVER) * small
 		var y := lerpf(before, hit, ss(0.0, b.down, s))
+		crumb = ss(b.down, bit, s) * (1.0 - ss(high + 0.04, high + 0.30, s))
+		yum = ss(high + 0.35, high + 0.45, s) * (1.0 - ss(end - 0.25, end - 0.12, s)) * float(i % 3 == 1 and b.peek == 0.0)
 		if s > b.down:
 			var m := clampf((s - b.down) / b.munch, 0.0, 1.0)
 			y = lerpf(hit, low, m) - 9.0 * absf(sin(PI * m * b.times))
@@ -213,6 +219,17 @@ func apply(o: Dictionary, t: float, _d: float) -> void:
 	if open > 0.0:
 		o.look = Vector2(-10, -6) * (1.0 - peek)
 		face.open *= 1.0 - clampf(2.5 * hump(0.45, 0.6 if _own.is_empty() else 0.85, fposmod(t, 1.7)), 0.0, 1.0) * peek      # 看你的时候眨一下眼
+	# 小猫：跟吃鸡肉一样，眼睛张着看猫粮，张大嘴咬，嘴一开一合地嚼。舔嘴时才眯起来笑
+	if not mid:
+		face.joy = yum if w < 0.0 else ss(0.80, 0.98, w) * (1.0 - ss(2.68, 2.76, w))
+		face.slack = 0.0
+		face.wide = maxf(agape, 0.62 * chew * (1.0 - beat))
+		face.puff = chew * (0.4 + 0.6 * beat)
+		face.at.y += 9.0 * k * (1.0 - peek)                # 低着头看猫粮
+		if crumb > 0.05 and w < 0.0:
+			e.bits.append(["bite", at + face.at + Vector2(4, 33), 0.95 * crumb, 0.3, 1.0])
+		if open <= 0.0 and w < 0.0:
+			o.look = Vector2(lerpf(13.0, 4.0, k), lerpf(14.0, 22.0, k)) * ss(0.05, 0.2, t)
 	o.ears = 0.05 * hump(0.05, 0.4, t) + 0.06 * peek * hump(0.0, 0.5, fposmod(t, 1.1)) + 0.035 * chew * sin(TAU * _chew * 0.5 * t)
 	o.droop = 0.03 * k
 	o.busy = 1.0 - (1.0 - ss(0.0, 0.3, t)) - ss(AFTER - 0.5, AFTER, w)          # 吃的时候不东张西望
