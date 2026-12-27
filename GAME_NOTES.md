@@ -5,12 +5,11 @@
 **开工前先看 [APPROVED.md](APPROVED.md)**（认可版本表：每样东西我认可哪一版、源文件、谁在用）。要改表上的共用东西，先通知协调者；我说了新的话就更新它。
 
 ## 现在的状态
-最后更新 2026-12-27 23:02（马来西亚）：**庭院、喂食、铲屎、摸猫、作息已合成一个游戏（中猫），在 play/yard/**，已换成加长、中央有大树的庭院。**新画风 + 新脸已接进网页，我说「先暂定」，不是定版。**
+最后更新 2026-12-27 23:32（马来西亚）：**庭院、喂食、铲屎、摸猫、作息已合成一个游戏（中猫），在 play/yard/**，已换成加长、中央有大树的庭院。**新画风 + 新脸已接进网页，我说「先暂定」，不是定版。**
 - https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作：走、跑、站、5 种睡姿、打瞌睡（`main.gd`）。
 - play/curve/ ：换猫、单独看动作。
-- https://bonzkbonzk.github.io/kittycatty/play/yard/ ：庭院（第②阶段主画面）。
+- play/yard/ ：庭院（第②阶段主画面）。
 - play/yard-test/ ：测试版，可调时间和状态，存档分开。**新东西只放这里（`publish.sh test`）**。「正式版都不要更新，待 故事线做完先」（我说的，12-27 17:16）：play/、play/yard/ 都不动。
-- play/scoop/ ：样片。
 
 - **所有网页只有一套动作**（我说的，12-25）：`cat_player.gd` 用名字播。睡姿 = `cat_actions/lie.gd` + `cat_sleep.gd`（放图） ；跑步 = `run.gd` + `cat_run.gd`。四只只有蜷着睡（BODY 的 `bed`），小猫还能吃饭、被摸头和故事动作（`KITTEN`，手、草丛、盆、鸡肉在 `cat_props.gd`）；先问 `player.can(名字)`。
 - 打瞌睡：**一直睡、冒 ZZZ，碰到才惊醒，冒「？」、左右看、再看你**（我说的，12-25）。没人碰睡 20 秒自己醒。**睡觉是另一回事**：累累地走过去（`walk_tired`，流口水），到了不伸懒腰、直接换成睡姿，一次只有一种睡姿（我说的，12-25）。
@@ -67,10 +66,11 @@
 - 不上线不扣钱，只扣好感度。存档读写要防错。猫砂盆样子和等级分开（`ScoopKit.box_pic()`），给皮肤留的。
 
 ## 做法备忘
-- Godot 用 4.7.2（跟 play/ 的引擎一样）。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（先 `--import`）。导出 play/：`--export-release Web`（不用的旧图在 export_presets.cfg 排除）。
+- Godot 用 4.7.2（跟 play/ 的引擎一样）。生成场景：`--headless --path godot --script res://tools/build_xxx.gd`（先 `--import`）。导出 play/：`--export-release Web`。
 - Canva：上传参考图 → generate-image（参考图 = 草图 + 定版走路猫 MAHdEIRH0rc）→ create-design → 导出 PNG 宽 3200。编号都记在 ART_IDS.md。
 
 ## 下一步
+- **换正式版前**：`yard_music.gd` 的 `SHOW_CREDITS` 改回 true（测试版先不写，我说的）；查 CC BY 几点几版。
 - 开头故事试玩版 1–19 幕等我试（接法看 NOTES_ARCHIVE 12-27）。
 - 跑步、吃饭四只还没有图。
 - **曲线猫标准：跟我的四格图完全一样**（godot/art/curve/src/ref_soft.png）——线条、身形弧度、毛边、光影。不准自己重画，不准凹凸不平。
