@@ -89,7 +89,7 @@
     fresh: () => { if (!sure) { sure = true; note('再按一次就清掉（正式的不会动）'); return; }
       shut = true; for (const k of [MINE, MINE + '_bak', MINE + '_bad', CLOCK]) try { del.call(localStorage, k); } catch (e) {} location.reload(); },
   };
-  for (const lv of [1, 10, 20, 50]) DO['lv' + lv] = () => edit(d => { d.grow.lv = lv; d.grow.xp = 0; if (lv === 1) d.own.box = d.own.litter = 0; });
+  for (const lv of [1, 5, 7, 10, 14, 17, 20, 50]) DO['lv' + lv] = () => edit(d => { d.grow.lv = lv; d.grow.xp = 0; if (lv === 1) d.own.box = d.own.litter = 0; });
   let sure = false;
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
@@ -98,7 +98,7 @@
     '猫': [['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
-    '等级': [['lv1', '1 级'], ['lv10', '10 级'], ['lv20', '20 级'], ['lv50', '50 级']],
+    '等级': [1, 5, 7, 10, 14, 17, 20, 50].map(n => ['lv' + n, n + ' 级']),
     '重来': [['fresh', '清掉测试进度']],
   };
   let line, said = '', noteTill = 0;
