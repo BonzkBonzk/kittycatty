@@ -25,6 +25,7 @@ func _from_page(a: Array) -> void:
 				GameSave.save()
 		"load": _load(str(a[1]))
 		"hide": _hide(str(a[1]))
+		"moon": YardSky.pretend = (YardSky.phase() + 1) % 8
 		"where":
 			var p: Vector2 = yard.screen(yard.cat.middle())
 			var k: float = DisplayServer.screen_get_scale()

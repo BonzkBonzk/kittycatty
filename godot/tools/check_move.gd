@@ -158,12 +158,20 @@ func _go() -> void:
 		cat.live(1.0 / 30.0)
 		yard.food.live(1.0 / 30.0, cat)
 		t += 1.0 / 30.0
-	# 全部放回：要按两次
+	# 全部放回：跳提示框，按「放回」才算
 	await on_trowel()
-	yard.mover.reset()
-	ok("第一次按只是问", item("food").foot == all.food)
-	yard.mover.reset()
-	ok("第二次按才全部回原位", yard.items.filter(yard.mover.can).all(func(it: Dictionary) -> bool: return it.foot.distance_to(it.home) < 0.01) and GameSave.d.yard.moved.is_empty())
+	var spot: Vector2 = yard.talk._buttons().move_reset.get_center() * yard.talk.unit
+	for i in 4:
+		await tap(spot)
+	ok("连按四下「全部放回原位」：只跳出提示框，东西没动", yard.mover.ask and item("food").foot == all.food)
+	press(screen(item("food").foot + Vector2(0, -8)), true)
+	ok("提示框开着，拖不到后面的东西", yard.mover.held.is_empty())
+	press(Vector2(5, 5), false)
+	await tap(yard.talk._buttons().ask_no.get_center() * yard.talk.unit)
+	ok("按「不用了」：框收起来，东西没动", not yard.mover.ask and yard.mover.on and item("food").foot == all.food)
+	await tap(spot)
+	await tap(yard.talk._buttons().ask_yes.get_center() * yard.talk.unit)
+	ok("按「放回」才全部回原位", yard.items.filter(yard.mover.can).all(func(it: Dictionary) -> bool: return it.foot.distance_to(it.home) < 0.01) and GameSave.d.yard.moved.is_empty())
 	await on_trowel()
 	ok("再点一次铲子也能结束", not yard.mover.on)
 	# 坏掉的和旧的存档

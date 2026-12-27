@@ -1,5 +1,5 @@
 extends SceneTree
-## 摸猫的小手：只在摸到猫时出现、放开淡掉、指尖在手指上面、猫不喜欢时停住、爱心在小手旁边。
+## 摸猫的小手：只在摸到猫时出现、放开淡掉、指尖在手指上面、猫不喜欢时停住、摸的时候没有特效。
 ## godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30
 const KEY := "kittycatty_test_hand"
 var bad := 0
@@ -45,7 +45,7 @@ func _go() -> void:
 	ok("摸到头：小手出来了", pet.part == "head" and pet.hand.a == 1.0)
 	ok("指尖露在手指上面 %.0f 点" % ((pet.finger.y - pet.hand.position.y) / yard.talk.unit), pet.finger.y - pet.hand.position.y > 20.0 * yard.talk.unit)
 	await stroke(head, 80, 120)
-	ok("爱心从小手旁边冒出来", not pet._hearts.is_empty() and pet._hearts[-1][3].distance_to(pet._at()) < 400.0)
+	ok("摸的时候没有特效", pet._hearts.is_empty())
 	pet.move(Vector2(20, 60))
 	for i in 30:
 		await process_frame

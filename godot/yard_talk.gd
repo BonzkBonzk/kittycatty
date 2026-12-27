@@ -103,6 +103,10 @@ func _buttons() -> Dictionary:
 	var out := {}
 	if yard.scoop.state != "":
 		return out
+	if yard.mover.ask:                        # 提示框开着，别的都按不到
+		out.ask_no = Rect2(wide / 2.0 - 126, tall * 0.42 + 62, 120, 46)
+		out.ask_yes = Rect2(wide / 2.0 + 6, tall * 0.42 + 62, 120, 46)
+		return out
 	if yard.mover.on:
 		if yard.mover.held.is_empty():
 			out.move_reset = Rect2(wide / 2.0 - 150, tall - low - 52, 168, 44)
@@ -138,6 +142,8 @@ func press(p: Vector2) -> bool:
 	for id: String in b:
 		if b[id].grow(5).has_point(p / unit):
 			_down = id
+	if yard.mover.ask:                        # 点框外面不算，也拖不到后面的东西
+		return true
 	return _down != "" or (card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit))
 
 func release() -> void:
@@ -152,6 +158,8 @@ func tap(p: Vector2) -> bool:
 		_tap_sound(p / unit)
 		return true
 	var b := _buttons()
+	if yard.mover.ask and not b.has(_down):
+		return true
 	if _down == "" or not b.has(_down) or not b[_down].grow(12).has_point(p / unit):
 		return card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit)      # 点到牌子空白的地方：不要关掉
 	match _down:
@@ -171,7 +179,10 @@ func tap(p: Vector2) -> bool:
 			play("open")
 			credits = true
 		"move_done": yard.mover.stop()
-		"move_reset": yard.mover.reset()
+		"move_reset", "ask_yes": yard.mover.reset()
+		"ask_no":
+			yard.mover.ask = false
+			play("close")
 		"no", "back":
 			play("close")
 			yard.go_close("")
@@ -257,7 +268,7 @@ func _draw() -> void:
 	if yard.mover.on:
 		var b := _buttons()
 		if b.has("move_done"):
-			_button("chip", b.move_reset, "真的全部放回？" if yard.mover.sure > 0.0 else "全部放回原位", _down == "move_reset")
+			_button("chip", b.move_reset, "全部放回原位", _down == "move_reset")
 			_button("chip_on", b.move_done, "完成", _down == "move_done")
 	if card_a > 0.0 and card != "":
 		_draw_card()
@@ -270,6 +281,8 @@ func _draw() -> void:
 		var y := tall - low - 100.0
 		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
 		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+	if yard.mover.ask:
+		_draw_ask()
 	if sound_a > 0.0:
 		_draw_sound()
 	if credits_a > 0.0:
@@ -278,6 +291,20 @@ func _draw() -> void:
 ## 「制作名单」四个小字，在庭院最左边的角落，滑到那里才看得到
 func _credits_rect() -> Rect2:
 	return Rect2(yard.screen(Vector2(yard.rest, 0)).x / unit + 76.0, tall - low - 34.0, 76, 28)
+
+## 「全部放回原位」先问一次。后面变暗一点，两个按钮在画面中间，离刚才按的地方很远
+func _draw_ask() -> void:
+	draw_rect(Rect2(0, 0, wide, tall), Color(0.35, 0.22, 0.16, 0.3))
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("fffaf0")
+	box.border_color = Color("cf9d78")
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(22)
+	draw_style_box(box, Rect2(wide / 2.0 - 146, tall * 0.42 - 34, 292, 160))
+	ScoopKit.text(self, "全部放回原位？", Vector2(wide / 2.0, tall * 0.42 - 2), 20, ScoopKit.INK, true)
+	ScoopKit.text(self, "你搬过的东西都会回到原本的地方", Vector2(wide / 2.0, tall * 0.42 + 30), 15, ScoopKit.SOFT, true)
+	_button("chip", _buttons().ask_no, "不用了", _down == "ask_no")
+	_button("chip_on", _buttons().ask_yes, "放回", _down == "ask_yes")
 
 ## 小音符点开的牌子：音乐开、关；音效关、小、大。点牌子外面就收起来
 func _sound_box() -> Rect2:
