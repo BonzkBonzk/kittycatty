@@ -144,7 +144,7 @@ func show_eat(s: Dictionary) -> void:
 		_face.open = f.open * cat.mine.lid
 		_face.look = cat.look
 		_face.sniff = s.sniff
-		for k in ["slack", "gape", "oh", "blush", "joy", "puff"]:
+		for k in ["slack", "gape", "oh", "blush", "joy", "puff", "wide"]:
 			_face.set(k, f.get(k, 0.0))
 	var lv: float = clampf(s.level, 0.0, LEVELS - 1.0)
 	for i in LEVELS:

@@ -22,9 +22,9 @@
   };
   const setOff = ms => { off = ms; write(CLOCK, String(ms)); };
 
-  // 歌都放在测试版自己的文件夹（新歌先只在这里）
+  // 歌和环境声都放在测试版自己的文件夹（新歌先只在这里）
   const ask = window.fetch.bind(window);
-  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/^(bgm_\w+\.ogg)$/, '../yard-test/$1') : u, o);
+  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/^((?:bgm_|amb_|purr)\w*\.ogg)$/, '../yard-test/$1') : u, o);
 
   const sec = () => Math.floor(Date.now() / 1000);
   const load = () => { try { return JSON.parse(read(MINE)); } catch (e) { return null; } };
@@ -86,6 +86,8 @@
       d.poop.left = {}; d.poop.last = t; }),
     clean: () => edit(d => { d.poop.list = []; d.poop.left = {}; d.poop.last = d.poop.clean = sec(); }),
     coins: () => edit(d => { d.coins += 500; }),
+    midnight: () => { if (!window.catMusic || !catMusic.touched) return note('先点一下画面，声音才放得出来'); note(catMusic.listen('bgm_midnight.ogg') ? '半夜那首，播一遍就停；再按一次马上停。本来就很小声' : '停了'); },
+    skip: () => note(window.catMusic && catMusic.skip() ? '跳到最后 8 秒：等一下会淡出、安静 20 到 40 秒，只剩环境声' : '现在没有歌可以跳'),
     fresh: () => { if (!sure) { sure = true; note('再按一次就清掉（正式的不会动）'); return; }
       shut = true; for (const k of [MINE, MINE + '_bak', MINE + '_bad', CLOCK]) try { del.call(localStorage, k); } catch (e) {} location.reload(); },
   };
@@ -99,6 +101,7 @@
     '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
     '等级': [1, 5, 7, 10, 14, 17, 20, 50].map(n => ['lv' + n, n + ' 级']),
+    '声音': [['midnight', '试听半夜那首歌'], ['skip', '跳到歌快播完']],
     '重来': [['fresh', '清掉测试进度']],
   };
   let line, said = '', noteTill = 0;
@@ -107,8 +110,10 @@
     const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
     const part = h < 6 ? '半夜' : h < 10 ? '早上' : h < 17 ? '白天' : h < 19.5 ? '傍晚' : '晚上';
     const s = window.catMusic ? catMusic.state() : '', save = load();
-    const song = save && save.music === false ? '音乐关掉了' : d.getHours() < 6 ? '半夜没有音乐' : !window.catMusic || !catMusic.touched ? '点一下画面才有音乐' :
-      (['morning 早上', 'day 白天', 'evening 傍晚', 'night 晚上'].map(x => x.split(' ')).filter(x => s.includes('_' + x[0])).map(x => '♪ ' + x[1] + '那首')[0]) || (catMusic.bad ? '♪ 这个时段那首' : '音乐下载中');
+    const names = { morning: '早上那首', day: '白天那首', evening: '傍晚那首', night: '晚上那首', midnight: '试听半夜那首', tiptoe: '躲猫猫那首' };
+    const now = Object.keys(names).find(k => s.includes('bgm_' + k + '.'));
+    const song = save && save.music === false ? '音乐关掉了' : !window.catMusic || !catMusic.touched ? '点一下画面才有声音' :
+      now ? '♪ ' + names[now] : part === '半夜' ? '半夜只有蟋蟀' : catMusic.bad ? '♪ 这个时段那首' : s.includes('rest') ? '歌播完了，留白一下' : '音乐下载中';
     if (realNow() < noteTill) { line.textContent = said; return; }
     sure = false;
     line.textContent = (off ? '假装现在 ' : '真实时间 ') + part + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '　' + song;

@@ -49,7 +49,7 @@ func can(it: Dictionary) -> bool:
 ## 底部占多大一块；平的东西（垫子、小花、石头）可以叠，回传空的
 static func base(it: Dictionary, foot: Vector2) -> Rect2:
 	if it.kind == "litter":
-		return Rect2(foot.x - 54, foot.y - 88, 108, 92)
+		return Rect2(foot.x - 60, foot.y - 88, 120, 92)
 	if not it.data.has("block"):
 		return Rect2(foot, Vector2.ZERO)
 	var b: Array = it.data.block

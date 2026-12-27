@@ -121,12 +121,14 @@ func _ready() -> void:
 	add_child(sky)
 	add_child(scoop)
 	scoop.done.connect(_scooped)
+	scoop.mew.connect(func(n: String) -> void: talk.play(n))
 	add_child(hud)
 	talk = YardTalk.new()
 	talk.yard = self
 	hud.add_child(talk)
 	hud.add_child(shop)
 	shop.bought.connect(_bought)
+	music.cat = cat
 	add_child(music)
 	sky.setup(self)
 	if TestPanel.wanted():                  # 只有 play/yard-test/

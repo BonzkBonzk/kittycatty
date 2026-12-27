@@ -14,8 +14,9 @@ signal done
 
 const PAIL := Vector2(356, 398)
 const MOUTH := Vector2(356, 324)
-const AREA := Rect2(86, 506, 258, 204)            # 便便的位置（u、v 0 到 1）落在这里
-const SAND_EDGE: Array[Vector2] = [Vector2(74, 470), Vector2(356, 470), Vector2(382, 738), Vector2(48, 738)]
+const AREA := Rect2(86, 506, 258, 204)            # 草坪上便便的位置（u、v 0 到 1）落在这里；盆里的看 SAND
+const SAND: Array[Vector2] = [Vector2(92, 572), Vector2(246, 0), Vector2(20, 132)]      # 盆里的便便：左后角、后面多宽、左边往前（前面窄一点，盆边是斜的）
+const SAND_EDGE: Array[Vector2] = [Vector2(56, 562), Vector2(108, 532), Vector2(322, 532), Vector2(374, 562), Vector2(386, 660), Vector2(342, 738), Vector2(88, 738), Vector2(44, 660)]
 const GRAIN := [Color("f4ecdd"), Color("e2d2b8"), Color("e3e8bf"), Color("f3cfc4"), Color("e6f1f3")]
 const GROOVE := [Color("cbbda8"), Color("c4ab86"), Color("b7c188"), Color("e0ab9e"), Color("a9c8cd")]
 
@@ -65,11 +66,11 @@ var stats := {"scoop": 0.0, "clean": 0.0}
 var _under := Node2D.new()
 var _over := Node2D.new()
 var _ui := Node2D.new()
-var _door := Polygon2D.new()             # 猫厕所的门洞：猫坐在里面，门外的部分裁掉
 var _cat := CurveCat.new()
 var _player: CatPlayer
 var _watch := Watch.new()
 var _meow: MeowAction
+signal mew(n: String)
 var _said := 0                            # 叫到第几声
 var _snd := {}
 
@@ -88,9 +89,8 @@ class Watch extends CatAction:
 		o.ears = -0.05 * perk
 
 func _ready() -> void:
-	for n: Node2D in [_under, _door, _over, _ui]:
+	for n: Node2D in [_under, _cat, _over, _ui]:
 		add_child(n)
-	_door.add_child(_cat)
 	_ui.top_level = true
 	_ui.z_index = 10
 	_under.draw.connect(_draw_under)
@@ -104,14 +104,6 @@ func _ready() -> void:
 		a.max_polyphony = 3
 		add_child(a)
 		_snd[n] = a
-	# 猫叫还没有声音：把录音放成 art/scoop/snd/meow0（喵～）、meow1（喵！）、meow2（喵喵～的第二声），wav、mp3、ogg 都行，放了就会响
-	for n in ["meow0", "meow1", "meow2"]:
-		for e in ["wav", "mp3", "ogg"]:
-			var f := "res://art/scoop/snd/%s.%s" % [n, e]
-			if ResourceLoader.exists(f):
-				_snd[n] = AudioStreamPlayer.new()
-				_snd[n].stream = load(f)
-				add_child(_snd[n])
 	for n: CanvasItem in [_under, _over, _ui]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	visible = false
@@ -150,17 +142,9 @@ func open(at: Vector2, k: float, place := "") -> void:
 	for e: Dictionary in GameSave.d.poop.list.filter(func(q: Dictionary) -> bool: return q.where == place):
 		poops.append({"p": where(e), "kind": int(e.kind), "dug": 0.0, "st": "ground", "t": 0.0, "d": e, "from": Vector2.ZERO, "to": Vector2.ZERO, "wob": 0.0})
 	for q: Array in GameSave.left(place):                   # 上次没洗完的
-		stains.append({"p": Vector2(q[0], q[1]), "a": float(q[2]), "was": 1.0})
-	var s := 0.30 if box != 4 else 0.238
-	_cat.scale = Vector2(s, s)
-	if box == 4:
-		_door.polygon = PackedVector2Array([Vector2(62, 420), Vector2(62, 346), Vector2(74, 312), Vector2(94, 286), Vector2(122, 270), Vector2(150, 266), Vector2(178, 270), Vector2(206, 286), Vector2(226, 312), Vector2(238, 346), Vector2(238, 420)])
-		_door.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-		_cat.position = Vector2(148, 356) - Vector2(334, 330) * s
-	else:
-		_door.polygon = PackedVector2Array()
-		_door.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
-		_cat.position = Vector2(138, 410 if box == 0 else 452) - Vector2(75, 885) * s
+		stains.append({"p": inside_of(place, Vector2(q[0], q[1])), "a": float(q[2]), "was": 1.0})
+	_cat.scale = Vector2(0.3, 0.3)
+	_cat.position = Vector2(138, 410 if box == 0 else 452) - Vector2(75, 885) * 0.3
 	visible = true
 	set_process(true)
 	tool = Vector2(330, 980)
@@ -175,7 +159,16 @@ static func pic(e: Dictionary) -> String:
 	return "clump%d" % int(GameSave.d.own.litter) if e.what == "pee" else "poop%d" % int(e.kind)
 
 static func where(e: Dictionary) -> Vector2:
-	return AREA.position + Vector2(e.u, e.v) * AREA.size
+	if e.get("where", "") != "box":
+		return AREA.position + Vector2(e.u, e.v) * AREA.size
+	return SAND[0] + SAND[1] * lerpf(e.u, lerpf(SAND[2].x, SAND[1].x - SAND[2].x, e.u) / SAND[1].x, e.v) + Vector2(0, SAND[2].y * e.v)
+
+## 便便和脏印不能超出这一块。旧存档的脏印照旧盆记的，换了盆要收进新的沙里
+static func inside_of(place: String, p: Vector2) -> Vector2:
+	if place != "box":
+		return p
+	var v := clampf((p.y - SAND[0].y) / SAND[2].y, 0.0, 1.0)
+	return Vector2(clampf(p.x, SAND[0].x + SAND[2].x * v, SAND[0].x + SAND[1].x - SAND[2].x * v), SAND[0].y + SAND[2].y * v)
 
 func _go(s: String) -> void:
 	state = s
@@ -219,7 +212,7 @@ func _input(e: InputEvent) -> void:
 
 ## 旁边空的地方：不是要清的那一块、不是桶、不是猫
 func _beside(p: Vector2) -> bool:
-	var work := AREA.grow(24.0) if box == 0 else Rect2(30, 440, 370, 330)
+	var work := AREA.grow(24.0) if box == 0 else Rect2(4, 520, 422, 300)
 	return not work.has_point(p) and not Rect2(PAIL + Vector2(-52, -112), Vector2(104, 124)).has_point(p) and not _cat.hit(_cat.transform.affine_inverse() * p, 40.0)
 
 ## 洗完的那一刻不能退，会漏算「清干净」
@@ -279,6 +272,7 @@ func _flick() -> void:
 			q.t = 0.0
 			q.from = q.p
 			q.to = (tool + v.limit_length(1100.0) * 0.17 + Vector2(i * 22 - 10, i * 9)).clamp(AREA.position, AREA.end)
+			q.to = inside_of(place_, q.to)
 		held.clear()
 
 ## 甩向桶。稍微歪的先撞到桶边，弹一下再掉进去
@@ -594,7 +588,7 @@ func _pour() -> float:
 	return 0.45 + 0.6 * float(ShopItems.LITTER[litter].mess)
 
 func _bag() -> Vector2:
-	return Vector2(lerpf(96, 350, smoothstep(0.08, 0.95, since / _pour())), 520 - 30 * sin(since * 7.0))
+	return Vector2(lerpf(96, 350, smoothstep(0.08, 0.95, since / _pour())), 560 - 30 * sin(since * 7.0))
 
 func _finish() -> void:
 	GameSave.leave(place_, [])
@@ -618,7 +612,7 @@ static func kind_of_meow() -> int:
 ## 嘴一张开就出声，手机静音也看得到泡泡
 func _talk() -> void:
 	if _said < _meow.mews.size() and _player.act == _meow and _player.t >= _meow.mews[_said].at:
-		play(_meow.mews[_said].snd)
+		mew.emit(_meow.mews[_said].snd)          # 庭院放（yard_sound.gd）
 		_said += 1
 		Input.vibrate_handheld(15)
 
@@ -675,8 +669,6 @@ func _hint(dt: float) -> void:
 # ---------------------------------------------------------------- 画
 func _draw_under() -> void:
 	ScoopKit.put(_under, "bg", Vector2.ZERO)
-	if box == 4:
-		ScoopKit.put(_under, "roof_b", Vector2(150, 412), Vector2(1.26, 1.26))
 	if box == 0:
 		shadow(_under, Vector2(128, 408), Vector2(118, 17))
 
@@ -688,12 +680,10 @@ static func shadow(ci: CanvasItem, p: Vector2, r: Vector2, a := 0.55) -> void:
 
 func _draw_over() -> void:
 	var ci := _over
-	if box == 4:
-		ScoopKit.put(ci, "roof_f", Vector2(150, 412), Vector2(1.26, 1.26))
 	if box > 0:
 		ScoopKit.put(ci, "shade", Vector2.ZERO)
 		ScoopKit.put(ci, "sand%d" % litter, Vector2.ZERO)
-		ScoopKit.put(ci, "box%d" % box, Vector2.ZERO)
+		ScoopKit.put(ci, ScoopKit.box_pic(), Vector2.ZERO)
 	else:
 		var dirty := 1.0 if stains.is_empty() or state in ["in", "scoop", "turn"] else 0.0
 		if state == "clean" or state == "out" and not GameSave.left("lawn").is_empty():

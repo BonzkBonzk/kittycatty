@@ -17,7 +17,7 @@
 | 跑步 | 小样：「可以不错」12-24。之后细修的尾巴、后腿、表情：没有认可。并进同一套时：「其他不错」12-25；**起步、停下：没有认可** | `cat_actions/run.gd`、`cat_run.gd`、`run_face.gd` | play/、play/curve/ |
 | 坐下 | **没有认可**（第一版） | `cat_actions/sit_down.gd` | play/yard/ |
 | 摸头、奶凶 | 「可以吧 暂定」12-25 | `cat_actions/pet.gd` `refuse.gd`，庭院由 `yard_pet.gd` 接 | play/yard/（只有中猫） |
-| 清理完「喵」 | 动作没有单独说过；声音「猫叫 所有都太难听了 给我网站 我自己去找」「声音过后才加」12-25，现在没有叫声 | `cat_actions/meow.gd` | 铲屎、play/yard/ |
+| 清理完「喵」 | 动作没有单独说过；声音「猫叫 所有都太难听了 给我网站 我自己去找」「声音过后才加」12-25；12-27 Duet 的猫叫先接在测试版，等我听 | `cat_actions/meow.gd` | 铲屎、play/yard/ |
 | 低头吃、舔嘴 | 盆：保留第 3 版图的盆，「盆不懂动食物就可以了」12-25。猫粮：没有认可，「猫粮很假 融入不了猫盆」，要有满／中／空（这句说的是旧版，之后重画成一颗颗的；新版在这里没有存到原话）。动作和速度：GAME_NOTES.md 记着我说可以，这里没有存到原话 | `cat_actions/eat.gd` `eat_hungry.gd`、`cat_eat.gd`、`art/eat/` | play/curve/、play/yard/（只有中猫） |
 
 ## 猫的样子
@@ -45,6 +45,7 @@
 |---|---|---|---|
 | 庭院画面 | 加长庭院 + 中央大树的静态图：「可以」「都暂定吧，先让游戏跑起来」12-27（接进游戏后还没说） | `yard.gd`、`yard_tree.gd`、`yard_layout.json`、`art/yard/` | play/yard/（共用） |
 | 庭院的饭碗、猫砂盆 | 没有单独说过 | 饭碗 `yard_food.gd` + `art/eat/`，猫砂盆 `yard_litter.gd` + `art/scoop/`（旧的 `art/yard/food.png` `litter.png` 不再显示） | play/yard/ |
+| 猫砂盆的形状：B 猫耳盆（后面高、前面低、两只小耳朵） | 我从 A、B 两张静态图选了「B 猫耳盆」12-27（接进游戏后还没说） | `tools/scoop/art.py` 的 `box()`、`art/scoop/box1–4`、`cat_props.gd` 的 `_box_back` `_box_front` | 庭院、铲屎、小猫上猫砂盆（先放测试版） |
 | 铲屎玩法和画面 | 「好先暂定」12-25；试过网页「可以不错」12-26 | `scoop/scoop.gd`、`art/scoop/` | play/yard/（`yard_litter.gd` 接），play/scoop/ 样片 |
 | 小店画面（棚子、柜台、面板） | v3「可以了」12-27（静态图） | `yard_shop.gd`、`tools/yard/shop_art.py`、`art/shop/` | play/yard/ |
 | 小店接进庭院：买东西、21 样的位置、猫怎么用 | 「我觉得很好，只是桥太奇怪了」12-27（静态图；桥拿掉了） | `yard_goods.gd`、`yard_shop.gd` | play/yard/ |
@@ -53,7 +54,7 @@
 | 池塘金鱼（缩小、在水里） | 「鱼再变小吧」「鱼应该融入进池塘里面吧」，改好后「好都可以」12-27（静态图） | `art/items/goldfish1.png` `goldfish2.png` | 还没接 |
 | 第二批物品图：石板路、木栅栏、猫草盆、纸球、长椅、庭院小灯、多肉小盆栽、向日葵 | 「好都可以」12-27（静态图） | `art/items/`、`tools/yard/items.py`、`paper_ball.py` | 还没接 |
 | 第三批物品图：小雨伞、小帐篷、猫爬架、新花色饭碗、新款逗猫棒、风铃、吊床、小拱桥、小木屋、小喷泉、星星灯串 | 「可以」12-27（静态图） | `art/items/`、`tools/yard/items.py`、`bowl_skin.py` | 还没接 |
-| 双手抱起来、吃地上的鸡肉、跟着停下看你、脏小猫 | 没有认可（12-27 做好，我还没看）；脏小猫的样子暂定 | `cat_actions/held.gd` `held_stand.gd` `snack.gd` `follow.gd`、`curve_cat.gd` 的 `MUD`、`art/mud/` | play/curve/；开头故事要用 |
+| 双手抱起来、吃地上的鸡肉、跟着停下看你、脏小猫 | 「动作不错」12-27（动作不再改，只换手的图） | `cat_actions/held.gd` `held_stand.gd` `snack.gd` `follow.gd`、`curve_cat.gd` 的 `MUD`、`art/mud/` | play/curve/；开头故事要用 |
 | 大树新样子（绿树，茂密的叶子） | 「好，暂定」12-27（静态图） | `art/yard/tree5–17`、`tools/yard/leaf_tree.py` | 还没放上网页（先放测试版） |
 | 大树四种皮肤：樱花、枫叶、橘子、圣诞 | 「好，暂定」12-27（静态图） | `art/items/tree<等级>_<皮肤>`、`tools/yard/tree_skins.py` | 还没接 |
-| 抱猫的手：圆圆的手；手套皮肤以后做 | 「先是手吧，过后可以加手套的皮肤」12-27（静态图；之后扶胸那只移到前胸下面、拿掉大拇指，我还没看） | `cat_props.gd` 的 `_mitt` | play/curve/；故事、庭院共用 |
+| 玩家的手：毛衣袖的手（抱猫、洗澡、闻手同一双）；手套皮肤以后做 | 三种静态图里选「1 毛衣袖的手」12-27；放进动作后我还没看 | `art/hand/`、`tools/art/hand.py`、`cat_props.gd` 的 `_paint_hand` | play/curve/；故事、庭院共用 |

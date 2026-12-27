@@ -93,7 +93,7 @@ func _initialize() -> void:
 
 ## 脚真的踩在盆里、便便上（从盆后面走过、被盆挡住一点不算）
 func _on_litter(l: YardLitter, p: Vector2) -> bool:
-	if l.box() > 0 and absf(p.x - l.position.x) < 54.0 + YardCat.HALF * 0.5 and p.y > l.position.y - 46.0 and p.y < l.position.y + 3.0:
+	if l.box() > 0 and absf(p.x - l.position.x) < 60.0 + YardCat.HALF * 0.5 and p.y > l.position.y - 46.0 and p.y < l.position.y + 3.0:
 		return true
 	return l.list("lawn").any(func(q: Dictionary) -> bool: return absf(p.x - l.at(q).x) < 14.0 and absf(p.y - l.at(q).y) < 10.0)
 
