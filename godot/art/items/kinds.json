@@ -731,5 +731,325 @@
    -230.0,
    -544.4
   ]
+ },
+ "tree1_sakura": {
+  "layer": "stand",
+  "part": "tree1",
+  "at": [
+   -33.6,
+   -93.6
+  ]
+ },
+ "tree3_sakura": {
+  "layer": "stand",
+  "part": "tree3",
+  "at": [
+   -43.2,
+   -133.2
+  ]
+ },
+ "tree5_sakura": {
+  "layer": "stand",
+  "part": "tree5",
+  "at": [
+   -96.0,
+   -205.2
+  ]
+ },
+ "tree7_sakura": {
+  "layer": "stand",
+  "part": "tree7",
+  "at": [
+   -96.0,
+   -268.8
+  ]
+ },
+ "tree10_sakura": {
+  "layer": "stand",
+  "part": "tree10",
+  "at": [
+   -146.4,
+   -344.8
+  ]
+ },
+ "tree14_sakura": {
+  "layer": "stand",
+  "part": "tree14",
+  "at": [
+   -193.2,
+   -441.2
+  ]
+ },
+ "tree30_sakura": {
+  "layer": "stand",
+  "part": "tree30",
+  "at": [
+   -176.8,
+   -447.2
+  ]
+ },
+ "tree40_sakura": {
+  "layer": "stand",
+  "part": "tree40",
+  "at": [
+   -192.8,
+   -446.4
+  ]
+ },
+ "tree50_sakura": {
+  "layer": "stand",
+  "part": "tree50",
+  "at": [
+   -208.0,
+   -447.2
+  ]
+ },
+ "tree100_sakura": {
+  "layer": "stand",
+  "part": "tree100",
+  "at": [
+   -202.0,
+   -447.2
+  ]
+ },
+ "tree1_maple": {
+  "layer": "stand",
+  "part": "tree1",
+  "at": [
+   -33.6,
+   -93.6
+  ]
+ },
+ "tree3_maple": {
+  "layer": "stand",
+  "part": "tree3",
+  "at": [
+   -43.2,
+   -133.2
+  ]
+ },
+ "tree5_maple": {
+  "layer": "stand",
+  "part": "tree5",
+  "at": [
+   -100.4,
+   -210.4
+  ]
+ },
+ "tree7_maple": {
+  "layer": "stand",
+  "part": "tree7",
+  "at": [
+   -100.4,
+   -270.4
+  ]
+ },
+ "tree10_maple": {
+  "layer": "stand",
+  "part": "tree10",
+  "at": [
+   -148.8,
+   -347.2
+  ]
+ },
+ "tree14_maple": {
+  "layer": "stand",
+  "part": "tree14",
+  "at": [
+   -191.2,
+   -442.8
+  ]
+ },
+ "tree30_maple": {
+  "layer": "stand",
+  "part": "tree30",
+  "at": [
+   -162.8,
+   -447.2
+  ]
+ },
+ "tree40_maple": {
+  "layer": "stand",
+  "part": "tree40",
+  "at": [
+   -190.8,
+   -446.4
+  ]
+ },
+ "tree50_maple": {
+  "layer": "stand",
+  "part": "tree50",
+  "at": [
+   -195.2,
+   -447.2
+  ]
+ },
+ "tree100_maple": {
+  "layer": "stand",
+  "part": "tree100",
+  "at": [
+   -187.6,
+   -447.2
+  ]
+ },
+ "tree1_orange": {
+  "layer": "stand",
+  "part": "tree1",
+  "at": [
+   -33.6,
+   -93.6
+  ]
+ },
+ "tree3_orange": {
+  "layer": "stand",
+  "part": "tree3",
+  "at": [
+   -43.2,
+   -133.2
+  ]
+ },
+ "tree5_orange": {
+  "layer": "stand",
+  "part": "tree5",
+  "at": [
+   -96.0,
+   -206.4
+  ]
+ },
+ "tree7_orange": {
+  "layer": "stand",
+  "part": "tree7",
+  "at": [
+   -96.0,
+   -269.2
+  ]
+ },
+ "tree10_orange": {
+  "layer": "stand",
+  "part": "tree10",
+  "at": [
+   -144.4,
+   -345.6
+  ]
+ },
+ "tree14_orange": {
+  "layer": "stand",
+  "part": "tree14",
+  "at": [
+   -187.6,
+   -442.8
+  ]
+ },
+ "tree30_orange": {
+  "layer": "stand",
+  "part": "tree30",
+  "at": [
+   -168.8,
+   -447.2
+  ]
+ },
+ "tree40_orange": {
+  "layer": "stand",
+  "part": "tree40",
+  "at": [
+   -192.8,
+   -446.4
+  ]
+ },
+ "tree50_orange": {
+  "layer": "stand",
+  "part": "tree50",
+  "at": [
+   -202.4,
+   -447.2
+  ]
+ },
+ "tree100_orange": {
+  "layer": "stand",
+  "part": "tree100",
+  "at": [
+   -202.4,
+   -447.2
+  ]
+ },
+ "tree1_xmas": {
+  "layer": "stand",
+  "part": "tree1",
+  "at": [
+   -33.6,
+   -93.6
+  ]
+ },
+ "tree3_xmas": {
+  "layer": "stand",
+  "part": "tree3",
+  "at": [
+   -43.2,
+   -133.2
+  ]
+ },
+ "tree5_xmas": {
+  "layer": "stand",
+  "part": "tree5",
+  "at": [
+   -98.0,
+   -213.6
+  ]
+ },
+ "tree7_xmas": {
+  "layer": "stand",
+  "part": "tree7",
+  "at": [
+   -101.2,
+   -276.8
+  ]
+ },
+ "tree10_xmas": {
+  "layer": "stand",
+  "part": "tree10",
+  "at": [
+   -138.4,
+   -342.0
+  ]
+ },
+ "tree14_xmas": {
+  "layer": "stand",
+  "part": "tree14",
+  "at": [
+   -181.6,
+   -438.0
+  ]
+ },
+ "tree30_xmas": {
+  "layer": "stand",
+  "part": "tree30",
+  "at": [
+   -176.0,
+   -447.2
+  ]
+ },
+ "tree40_xmas": {
+  "layer": "stand",
+  "part": "tree40",
+  "at": [
+   -200.4,
+   -446.4
+  ]
+ },
+ "tree50_xmas": {
+  "layer": "stand",
+  "part": "tree50",
+  "at": [
+   -209.6,
+   -447.2
+  ]
+ },
+ "tree100_xmas": {
+  "layer": "stand",
+  "part": "tree100",
+  "at": [
+   -210.0,
+   -447.2
+  ]
  }
 }
