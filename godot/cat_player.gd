@@ -342,6 +342,7 @@ func _run(r: Dictionary) -> void:
 			return
 		_runner = CatRun.new()
 		_runner.art = cat.art
+		_runner.close_up = cat.close_up
 		cat.add_sibling(_runner)
 	_runner.visible = not r.is_empty()
 	_runner.transform = cat.transform

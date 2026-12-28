@@ -287,3 +287,6 @@
 - 醒着趴 + 搁爪睡 MAHe9vAAh3U → `lie.png`、`sleep_paws.png`。Drive：soft_kitten_lie_paws_v1.png 1aGnl9MUtn77LZ8NFk-FXAaM86fNkzcpW。
 - 趴平 + 侧躺 MAHe9kJ6lAc → `sleep_flat.png`、`sleep_side.png`。Drive：soft_kitten_flat_side_v1.png 1_eWt4sJfBIv0brfa5AwJ5bIHQjDnYLuL。
 - 肚子朝天 MAHe9i0TMxU → `sleep_belly.png`。Drive：soft_kitten_belly_v1.png 1qwEw7XkLo2y12bFtMMHjPNGxNZIH4F6Z。
+
+## 木头猫小游戏（试玩 2026-12-29）
+没有新画的图。`art/statue/` 的 bg、tree、cover（遮眼的手）从旧网页试玩页拆出来；捧猫的手用 `art/hand/`。
