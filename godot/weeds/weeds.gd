@@ -12,17 +12,20 @@ const DIR := "res://art/weeds/"
 const MID := [1050.0, 1890.0]    # 一开始开放的中间
 ## 每块从哪里到哪里，要先开哪一块，铲完送什么，藏着什么惊喜。等级和价钱在 COST，接进庭院时改看 GrowTable.LAND
 const BLOCKS := {
-	"left1": {"x": [372.0, 1050.0], "after": "", "gift": [858, 826], "find": "frog"},
-	"right1": {"x": [1890.0, 2450.0], "after": "", "gift": [1990, 560], "find": "yarn"},
-	"right2": {"x": [2450.0, 2870.0], "after": "right1", "gift": [2620, 800], "find": "bell"},
-	"left2": {"x": [66.0, 372.0], "after": "left1", "gift": [180, 800], "find": "fish"}}
-static var COST := {"left1": [7, 60], "right1": [22, 150], "right2": [40, 250], "left2": [56, 350]}
+	"left1": {"x": [356.0, 1050.0], "after": "", "gift": [858, 826], "find": "frog"},
+	"left2": {"x": [66.0, 356.0], "after": "left1", "gift": [180, 800], "find": "fish"},
+	"right1": {"x": [1890.0, 2330.0], "after": "", "gift": [1990, 560], "find": "yarn"},
+	"right2": {"x": [2330.0, 2870.0], "after": "right1", "gift": [2560, 800], "find": "bell"}}
+## 第一块便宜（大半是池塘），之后一块比一块大，价钱跟着大小往上
+static var COST := {"left1": [7, 60], "left2": [22, 160], "right1": [38, 280], "right2": [54, 400]}
 const PEEK := 270.0              # 没开的地方，镜头多露这么多
 const UP := 58.0                 # 铲子浮在手指上面多高（点），跟庭院移东西一样
 const REACH := Vector2(30, 24)   # 铲尖离草根多近算碰到
 const PULL := 30.0               # 拉多远就起来（庭院点）
 const TOUGH := 74.0              # 顽固的一丛第一次拉多远会滑掉
 const EASY := 0.32               # 手指停着不动，等这么久也会自己起来
+const DEEP := 620.0              # 退后时草地往下铺多少
+const ROPE := [340.0, 908.0]     # 绳子围到哪里（y）
 const EDGE := 56.0
 const SLIDE := 420.0
 const SHORT := 450
@@ -59,6 +62,14 @@ var _gifts := {}
 var _over := Node2D.new()        # 铲子、飞着的草：在庭院最上面
 var _ui := Node2D.new()          # 篮子、牌子：画面的坐标
 var _button := false
+var _wide := 0.0                 # 问要不要铲的时候镜头退后多少：0 平常，1 整块地看得到两边
+var _wide_id := ""
+var up := 0.0                    # 退后时画面最上面在庭院哪里；没退后是 0
+var _more := Node2D.new()        # 退后多看到的天和草，也要染到当时的天色
+var _rope := ""                  # 绳子围着哪一块
+var _rope_a := 0.0               # 木桩冒出来多少
+var _mark := Node2D.new()        # 后面的绳子和淡淡的光：画在草下面
+var _mark_front := Node2D.new()  # 前面那一排绳子
 var _tex := {}
 
 # ---------------------------------------------------------------- 存档
@@ -108,13 +119,29 @@ func ends(whole: float, rest: float) -> Vector2:
 func setup(y: Node2D) -> void:
 	yard = y
 	kinds = JSON.parse_string(FileAccess.get_file_as_string(DIR + "kinds.json"))
+	yard.ground.add_child(_mark)
+	yard.world.add_child(_mark_front)
 	yard.world.add_child(_over)
+	_mark.draw.connect(_draw_rope.bind(false))
+	_mark_front.draw.connect(_draw_rope.bind(true))
+	_more_lawn()
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_more.material = add
+	yard.sky.add_child(_more)
+	_more.draw.connect(_draw_more)
 	yard.hud.add_child(_ui)
 	for n: CanvasItem in [_over, _ui]:
 		n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_over.draw.connect(_draw_over)
 	_ui.draw.connect(_draw_ui)
 	refresh()
+
+## 镜头退后时草地要铺得更下面：同一张草地图倒过来接
+func _more_lawn() -> void:
+	for lawn: Node in yard.ground.get_children():
+		if lawn is Sprite2D and lawn.region_enabled and lawn.position.y >= yard.size.y:
+			lawn.region_rect = Rect2(0, yard.size.y - DEEP, lawn.region_rect.size.x, DEEP)
 
 ## 照存档重新长草（测试换存档也用这个）
 func refresh() -> void:
@@ -300,11 +327,8 @@ func tap(p: Vector2) -> bool:
 		start(id)
 	elif not has(BLOCKS[id].after):
 		yard.talk.say("先铲开前面那一块吧")
-	elif YardGrow.level() < int(COST[id][0]):
-		yard.talk.play("no")
-		yard.talk.say("庭院 %d 级，就能铲这里" % COST[id][0])
 	else:
-		ask = id
+		ask = id                       # 等级不够也看得到多大、多少钱，只是还按不下去
 		yard.speed = 0.0
 		yard.talk.play("open")
 	return true
@@ -312,6 +336,10 @@ func tap(p: Vector2) -> bool:
 func _buy() -> void:
 	var id := ask
 	var price := int(COST[id][1])
+	if YardGrow.level() < int(COST[id][0]):
+		yard.talk.play("no")
+		yard.talk.say("庭院 %d 级，就能铲这里" % COST[id][0])
+		return
 	if int(GameSave.d.coins) < price:
 		yard.talk.play("no")
 		yard.talk.say("还差 %d 金币" % (price - int(GameSave.d.coins)))
@@ -485,6 +513,7 @@ func live(d: float) -> void:
 				b.v = Vector2(b.v.x * 0.4, 0)
 	_bits = _bits.filter(func(b: Dictionary) -> bool: return b.t < (3.2 if b.fluff else 0.9))
 	_move_pals(d)
+	_live_rope(d)
 	_over.queue_redraw()
 	_ui.queue_redraw()
 
@@ -618,6 +647,113 @@ func _move_pals(d: float) -> void:
 				q.node.queue_free()
 	_pals = _pals.filter(func(q: Dictionary) -> bool: return q.kind == "frog" or q.t <= 3.8)
 
+# ---------------------------------------------------------------- 这笔钱开多大：绳子围起来，镜头退后到看得到两边
+func _live_rope(d: float) -> void:
+	var want := ask if ask != "" else on if ending < 0.9 else ""
+	if want != "" and want != _rope and _rope_a <= 0.0:
+		_rope = want
+	_rope_a = move_toward(_rope_a, 1.0 if want != "" and want == _rope else 0.0, d * (1.8 if want != "" else 3.0))
+	if _rope_a > 0.0 or _mark.visible:
+		var dark: Color = yard.world.modulate          # 晚上绳子亮一点，才看得清楚
+		_mark.modulate = Color.WHITE.lerp(Color(1.0 / dark.r, 1.0 / dark.g, 1.0 / dark.b), 0.55)
+		_mark_front.modulate = _mark.modulate
+		_mark.visible = _rope_a > 0.0
+		_mark_front.visible = _mark.visible
+		_mark.queue_redraw()
+		_mark_front.queue_redraw()
+	if ask != "":
+		_wide_id = ask
+	var was := _wide
+	_wide = move_toward(_wide, 1.0 if ask != "" else 0.0, d / 0.55)
+	if _wide <= 0.0 and was <= 0.0:
+		return
+	up = 0.0
+	yard._frame()
+	if _wide > 0.0:
+		_step_back(smoothstep(0.0, 1.0, _wide))
+	yard.sky.transform = yard.world.transform
+	_more.queue_redraw()
+
+func _step_back(k: float) -> void:
+	var vs: Vector2 = yard.get_viewport_rect().size
+	var x: Array = BLOCKS[_wide_id].x
+	var z: float = minf(yard.zoom, vs.x / (x[1] - x[0] + 76.0))
+	var half := vs.x / z / 2.0
+	var side: float = minf(yard.rest, maxf(0.0, yard.size.x / 2.0 - half))
+	side = maxf(0.0, minf(side, minf(x[0], yard.size.x - x[1]) - 30.0))
+	var mid: float = clampf((x[0] + x[1]) / 2.0, side + half, yard.size.x - side - half)
+	var extra: float = vs.y / z - yard.size.y
+	var top: float = lerpf(yard.top(), -minf(extra * 0.42, 290.0), smoothstep(1.0, 0.8, z / yard.zoom))
+	var to := Transform2D(0.0, Vector2(z, z), 0.0, -Vector2(mid - half, top) * z)
+	var from: Transform2D = yard.world.transform
+	var s := lerpf(from.get_scale().x, z, k)
+	yard.world.scale = Vector2(s, s)
+	yard.world.position = from.origin.lerp(to.origin, k)
+	_was_top = yard.top()
+	up = -yard.world.position.y / s
+
+var _was_top := 0.0
+## 有月亮的时候天空照旧（星星的位置跟着画面最上面算，会跳），多出来的那条自己补
+func night() -> bool:
+	return yard.sky.now.moon > 0.02
+
+func _draw_more() -> void:
+	if up >= _was_top or _wide <= 0.0:
+		return
+	var now: Dictionary = yard.sky.now
+	if night():
+		_more.draw_rect(Rect2(0, up, yard.size.x, _was_top - up), now.warm)
+	_more.draw_rect(Rect2(0, yard.size.y + yard.MORE, yard.size.x, DEEP - yard.MORE), now.wash)
+
+## 木桩和绳子。先画后面和两边，前面那排另外画在草上面
+func _draw_rope(front: bool) -> void:
+	if _rope == "" or _rope_a <= 0.0:
+		return
+	var ci := _mark_front if front else _mark
+	var box: Array = BLOCKS[_rope].x
+	var a := Vector2(box[0] + 8.0, ROPE[0])
+	var b := Vector2(box[1] - 8.0, ROPE[1])
+	if not front:
+		var glow := (0.2 + 0.05 * sin(clock * 2.4)) * smoothstep(0.3, 1.0, _rope_a) * (1.0 if on == "" else 0.35)
+		for i in 3:                                   # 边上软一点
+			ci.draw_rect(Rect2(a, b - a).grow(-7.0 * i), Color(1.0, 0.98, 0.78, glow / (1.0 if i == 2 else 2.4)))
+		_line(ci, a, b * Vector2(1, 0) + Vector2(0, a.y))
+		_line(ci, a, Vector2(a.x, b.y))
+		_line(ci, Vector2(b.x, a.y), b)
+	else:
+		_line(ci, Vector2(a.x, b.y), b)
+
+func _line(ci: Node2D, a: Vector2, b: Vector2) -> void:
+	var n := maxi(2, roundi(a.distance_to(b) / 132.0))
+	var tops: Array[Vector2] = []
+	var up: Array[float] = []
+	for i in n + 1:
+		var k := clampf(_rope_a * 1.7 - 0.7 * i / n, 0.0, 1.0)
+		k = k * (1.0 + 0.35 * sin(k * PI))             # 冒出来弹一下
+		up.append(k)
+		tops.append(a.lerp(b, float(i) / n) + Vector2(0, -27.0 * k))
+	for i in n:
+		var ok := minf(up[i], up[i + 1])
+		if ok < 0.6:
+			continue
+		var line := PackedVector2Array()
+		for j in 13:
+			var t := j / 12.0
+			line.append(tops[i].lerp(tops[i + 1], t) + Vector2(0, 4.0 * t * (1.0 - t) * 11.0))
+		ci.draw_polyline(line, Color("c8936a"), 5.6, true)
+		ci.draw_polyline(line, Color("f8e6c2"), 3.0, true)
+	for i in n + 1:
+		if up[i] <= 0.05:
+			continue
+		var foot := tops[i] + Vector2(0, 27.0 * up[i])
+		var h := 36.0 * up[i]
+		ci.draw_circle(foot + Vector2(4, 0), 7.0, Color(0.55, 0.6, 0.35, 0.16), true, -1, true)
+		for w: Array in [[10.5, "c8936a", 0.0], [7.5, "e9c39b", 1.5]]:
+			var r: float = w[0] / 2.0
+			ci.draw_line(foot + Vector2(0, -r + w[2]), foot + Vector2(0, -h + r), Color(w[1]), w[0] - (0.0 if w[2] == 0.0 else 0.4), true)
+			ci.draw_circle(foot + Vector2(0, -h + r), r, Color(w[1]), true, -1, true)
+			ci.draw_circle(foot + Vector2(0, -r - w[2]), r, Color(w[1]), true, -1, true)
+
 # ---------------------------------------------------------------- 画
 func _basket() -> Vector2:
 	var vs: Vector2 = yard.get_viewport_rect().size
@@ -684,14 +820,12 @@ func _draw_basket(unit: float) -> void:
 		_put(_ui, "weed%d" % [2, 4, 1, 1, 4, 2, 4, 1, 2][i], p + Vector2(x, -23.0 - 2.6 * (i / 3)), Vector2.ONE * 0.8, x * 0.02, a)
 	_put(_ui, "basket", p, size, 0.0, a)
 	if rest > 0:
-		ScoopKit.text(_ui, "还有 %d 丛" % rest, p + Vector2(0, 20), 16, Color(ScoopKit.INK, a), true)
+		ScoopKit.text(_ui, "还有 %d 丛" % rest, p + Vector2(0, 20), 16, Color(Color("fff6e2") if night() else ScoopKit.INK, a), true)
 
 func _card_at() -> Vector2:
 	var x: Array = BLOCKS[ask].x
-	var wide: float = yard.talk.wide
-	var edge: float = x[1] - 120.0 if x[0] < MID[0] else x[0] + 120.0
-	var p: float = yard.screen(Vector2(edge, 0)).x / yard.talk.unit
-	return Vector2(clampf(p - 118.0, 12.0, wide - 248.0), yard.screen(Vector2(0, 470)).y / yard.talk.unit)
+	var p: Vector2 = yard.screen(Vector2((x[0] + x[1]) / 2.0, ROPE[0] - 34.0)) / yard.talk.unit
+	return Vector2(clampf(p.x - 118.0, 12.0, yard.talk.wide - 248.0), maxf(p.y - 132.0, yard.talk.top + 56.0))
 
 func _rect() -> Rect2:
 	var u: float = yard.talk.unit
@@ -701,12 +835,15 @@ func _draw_card(_unit: float) -> void:
 	var c := _card_at()
 	var price := int(COST[ask][1])
 	ScoopKit.put(_ui, "card", c)
-	ScoopKit.text(_ui, "这里长满了杂草", c + Vector2(118, 34), 20, ScoopKit.INK, true)
+	ScoopKit.text(_ui, "付一次，绳子里整块都开", c + Vector2(118, 34), 17, ScoopKit.INK, true)
 	var r := Rect2(c + Vector2(15, 58), Vector2(206, 44))
 	var k := 0.95 if _button else 1.0
 	ScoopKit.put(_ui, "go", r.get_center() - r.size * k / 2.0, Vector2.ONE * k)
-	var w := ScoopKit.text_w("铲开", 20)
+	var early := YardGrow.level() < int(COST[ask][0])
+	var ink := Color(ScoopKit.INK, 0.5 if early else 1.0)
+	var word := "%d 级才能铲" % COST[ask][0] if early else "铲开"
+	var w := ScoopKit.text_w(word, 20)
 	var x := r.get_center().x - (w + 40.0 + ScoopKit.text_w(str(price), 20)) / 2.0
-	ScoopKit.text(_ui, "铲开", Vector2(x, r.get_center().y), 20)
+	ScoopKit.text(_ui, word, Vector2(x, r.get_center().y), 20, ink)
 	ScoopKit.put(_ui, "coin", Vector2(x + w + 22.0, r.get_center().y), Vector2.ONE * 0.72)
-	ScoopKit.text(_ui, str(price), Vector2(x + w + 38.0, r.get_center().y), 20)
+	ScoopKit.text(_ui, str(price), Vector2(x + w + 38.0, r.get_center().y), 20, ink)

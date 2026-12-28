@@ -2,6 +2,7 @@ extends SceneTree
 ## 铲杂草的检查：真的送手指事件，从点杂草、付钱、拖着铲、中途离开再回来，到庭院变大。
 ##   godot4 --headless --path godot --fixed-fps 60 --script res://tools/check_weeds.gd
 ## WEED_SHOTS=资料夹（要 xvfb-run、opengl3）就顺便截图：不能加 --headless
+var KEY := "kittycatty_test_weeds%d" % OS.get_process_id()          # 同时跑几个也不会抢同一份存档
 var yard: Node2D
 var weeds: YardWeeds
 var bad := 0
@@ -10,10 +11,11 @@ var frames := 0
 var at := Vector2.ZERO
 
 func _initialize() -> void:
-	OS.set_environment("YARD_SAVE", "kittycatty_test_weeds")
+	OS.set_environment("YARD_SAVE", KEY)
 	OS.set_environment("YARD_SEED", "3")
 	for k in ["", "_bak", "_bad"]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://kittycatty_test_weeds%s.json" % k))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://%s%s.json" % [KEY, k]))
+	RenderingServer.render_loop_enabled = false
 	_go.call_deferred()
 
 func ok(yes: bool, what: String) -> void:
@@ -29,14 +31,26 @@ func open() -> void:
 	await process_frame
 	weeds = yard.weeds
 
+## 付钱前两边的绳子、牌子都要在画面里，字和价钱看得到
+func sides(id: String) -> void:
+	var x: Array = YardWeeds.BLOCKS[id].x
+	var v: Vector2 = yard.get_viewport_rect().size
+	var l: float = yard.screen(Vector2(x[0], 0)).x
+	var r: float = yard.screen(Vector2(x[1], 0)).x
+	ok(l >= -4.0 and r <= v.x + 4.0 and weeds._rect().position.x > 0.0 and weeds._rect().end.x < v.x, "%s 两边都看得到（%.0f 到 %.0f，画面宽 %.0f）" % [id, l, r, v.x])
+	ok(yard.screen(Vector2(0, yard.size.y + YardWeeds.DEEP)).y >= v.y and yard.screen(Vector2(0, -300)).y <= 0.0, "%s 退后没有看到草地外面" % id)
+
 func wait(n: int) -> void:
 	for i in n:
 		await process_frame
 
 func shot(n: String) -> void:
 	if dir != "":
-		await RenderingServer.frame_post_draw
+		RenderingServer.render_loop_enabled = true          # 平常不画，截图前才画（要配 --fixed-fps）
+		for i in 3:
+			await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s.png" % [dir, n])
+		RenderingServer.render_loop_enabled = false
 
 func touch(p: Vector2, yes: bool) -> void:
 	var e := InputEventMouseButton.new()
@@ -58,7 +72,7 @@ func move(p: Vector2) -> void:
 
 func tap(p: Vector2) -> void:
 	touch(p, true)
-	await wait(3)
+	await wait(1)
 	touch(p, false)
 	await wait(3)
 
@@ -75,7 +89,7 @@ func dig(id: String, most: int, name_ := "") -> int:
 		if best.is_empty():
 			break
 		var before := weeds.left_in(id)
-		while best.state != "gone" and t < 60 * 90:
+		while best.state != "gone" and t < 60 * 90 and n + before - weeds.left_in(id) < most:
 			var u: float = yard.talk.unit
 			var s: Vector2 = yard.screen(best.at + Vector2(22, -26) * (1.0 if best.state == "in" else 2.2) * (1.0 if fmod(t, 50) < 25 else -1.0)) + Vector2(0, YardWeeds.UP * u)
 			var v: Vector2 = yard.get_viewport_rect().size
@@ -83,8 +97,8 @@ func dig(id: String, most: int, name_ := "") -> int:
 			move(at + (s - at).limit_length(15.0 * u))
 			t += 1
 			await process_frame
-			if name_ != "" and t % 6 == 0:
-				await shot("%s_%03d" % [name_, t / 6])
+			if name_ != "" and t % 12 == 0:
+				await shot("%s_%03d" % [name_, t / 12])
 		n += before - weeds.left_in(id)
 	frames += t
 	return n
@@ -108,11 +122,16 @@ func _go() -> void:
 	var spot: Vector2 = yard.screen(Vector2(960, 480))
 	await tap(spot)
 	ok(weeds.ask == "left1", "点杂草开牌子")
+	await wait(50)
+	sides("left1")
 	await shot("b_card")
-	await tap(yard.screen(Vector2(1000, 860)))
+	await tap(yard.screen(Vector2(700, 860)))
+	await wait(50)
+	ok(absf(yard.world.scale.x - yard.zoom) < 0.001, "镜头回到原来的远近")
 	ok(weeds.ask == "" and weeds.on == "" and int(GameSave.d.coins) == coins, "点旁边关掉，不扣钱")
 	GameSave.d.coins = 10
 	await tap(spot)
+	await wait(50)
 	await tap(weeds._rect().get_center())
 	ok(weeds.on == "" and int(GameSave.d.coins) == 10, "钱不够不扣、不开始")
 	await shot("c_poor")
@@ -158,29 +177,38 @@ func _go() -> void:
 		if dir != "" and i % 2 == 0:
 			await shot("g_end%d" % i)
 	ok(weeds.on == "" and YardWeeds.has("left1") and not YardWeeds.started().has("left1"), "开放了")
-	ok(YardWeeds.left() == 372.0 and YardCat.ROOM.position.x < 460.0, "庭院变大，猫也走得过去")
+	ok(YardWeeds.left() == 356.0 and YardCat.ROOM.position.x < 460.0, "庭院变大，猫也走得过去")
 	yard._look(-999.0)
-	ok(absf(yard.look_x - half - 102.0) < 1.0, "镜头看得更左 %.0f" % (yard.look_x - half))
+	ok(absf(yard.look_x - half - 86.0) < 1.0, "镜头看得更左 %.0f" % (yard.look_x - half))
 	yard.cat._go(Vector2(860, 640))
 	ok(not yard.cat.way.is_empty(), "猫找得到路去池塘边")
+	yard.cat.way = []
 	print("等级不够、坏掉的存档")
+	coins = 9999
+	GameSave.d.coins = coins
 	await tap(yard.screen(Vector2(200, 420)))
-	ok(weeds.on == "" and weeds.ask == "", "等级不够打不开")
+	await wait(50)
+	ok(weeds.ask == "left2", "等级不够也看得到多大、多少钱")
+	await shot("g_z_early")
+	await tap(weeds._rect().get_center())
+	ok(weeds.on == "" and int(GameSave.d.coins) == coins, "等级不够打不开，不扣钱")
 	GameSave.d.yard = {"land": "坏掉", "weeds": [1, 2]}
 	GameSave.save()
 	await open()
 	await wait(5)
 	ok(YardWeeds.left() == 1050.0, "资料坏掉当作还没开，不会卡死")
-	for land: Array in [["left1"], ["left1", "right1"], ["left1", "right1", "right2"]]:
+	for land: Array in [["left1"], ["left1", "left2"], ["left1", "left2", "right1"]]:
 		yard._fresh(land)
 		await open()
 		await wait(5)
-		var id: String = ["right1", "right2", "left2"][land.size() - 1]
+		var id: String = ["left2", "right1", "right2"][land.size() - 1]
 		var box: Array = YardWeeds.BLOCKS[id].x
 		yard._look((box[0] + box[1]) / 2.0)
 		await wait(5)
 		await tap(yard.screen(Vector2(box[0] + 90.0 if box[0] > 1470.0 else box[1] - 90.0, 420)))
 		ok(weeds.ask == id, "%s 开牌子" % id)
+		await wait(50)
+		sides(id)
 		await shot("h_%s_card" % id)
 		await tap(weeds._rect().get_center())
 		await wait(60)
@@ -207,4 +235,6 @@ func _go() -> void:
 	half = yard.get_viewport_rect().size.x / yard.zoom / 2.0
 	ok(weeds.clumps.is_empty() and absf(yard.look_x - (yard.size.x - yard.rest - half)) < 1.0, "全部开放跟以前一样长（到 %.0f，画面 %s，近 %.2f）" % [yard.look_x + half, yard.get_viewport_rect().size, yard.zoom])
 	print("全部合格" if bad == 0 else "%d 样不合格" % bad)
+	for k in ["", "_bak", "_bad"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://%s%s.json" % [KEY, k]))
 	quit(bad)

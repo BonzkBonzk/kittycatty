@@ -35,6 +35,9 @@
   - 名牌、栅栏门：图 `tools/yard/gate.js`（跟故事同一个画法），位置在 `yard_layout.json`。名字太长会自动写小。点名牌只会摇，还不会叫猫。
   - 字幕教 `yard_teach.gd`，教过的存在存档 `teach`。
   - 检查：`check_yard.gd` 单数种子小猫、双数中猫；`check_hide.gd` 两种都跑；新的 `check_teach.gd`。
+- 2026-12-28 下午：**铲杂草：付钱前看得到范围**（只有 play/weed-test/）。我说「铲杂草 不错 但是要有算是标记吧 让玩家知道这个价钱是开拓 多大的范围， 顺吧。如果是一次过开拓一个范围应该贵一点 还是怎么样」。
+  - `weeds.gd`：`_live_rope`（木桩拉绳）、`_step_back`（镜头退后）。先后和边界改成左1、左2、右1、右2，越来越大；价钱 60／160／280／400，等级 7／22／38／54。
+  - 接庭院时多一样：`top()` 也要照 `weed_demo.gd` 改，不然傍晚、早上天空上面有接缝。
 - 2026-12-28 早上：**铲杂草能玩了**，独立试玩页 play/weed-test/（存档 `kittycatty_weed_test`，不碰别的进度）。庭院的档案一行没改。
   - `godot/weeds/weeds.gd`（YardWeeds）= 全部玩法；`weed_demo.gd` 继承 `yard.gd`，override 的就是接进庭院要加的：`_ends`（镜头边）、`_cat_room`（猫只走开放的地方）、`_unhandled_input` 和 `_tap`（先问 weeds）、`_process`（`live(d)`）、`opened`（重算猫的格子）。测试按钮不用搬。
   - 接的时候还要做：价钱等级改看 `GrowTable.LAND`；没开的地方不准放东西（`YardWeeds.closed(x)`）；猫不躲去没开的地方；**旧存档先 `open_all()`**，不然已经摆的东西会关在草里；`art/weeds/*` 和 kinds.json 加进导出清单。
