@@ -341,7 +341,7 @@ func _draw() -> void:
 		_fill(Geometry2D.convex_hull(PackedVector2Array([back[16], back[17], back[18], bel[0], bel[1]])).slice(1), fill)
 	_strip(bel, art.BELLY, art.BELLY_U, art.BELLY_IN)
 	_ease(bel, bel[0].x, -90.0)
-	_strip(chest, art.CHEST, art.CHEST_U, art.CHEST_IN, 0.0, 0.15 if art == CurveArt else 0.4)
+	_strip(chest, art.CHEST, art.CHEST_U, art.CHEST_IN, 0.0, 0.15 if art == CurveArt or close_up else 0.4)
 	_fill(_smooth(back), fill)
 	# 原图在尾巴根那里没有线：借旁边一段毛边补上，两头淡出
 	_strip(back.slice(3, 7), art.BACK, [0.20, 0.13, 0.07, 0.01] as Array[float], 16.0, 0.3, 0.3, 0.8)
@@ -351,6 +351,15 @@ func _draw() -> void:
 	_ease(bel, meet[0], 130.0)
 	_limb_draw(fn, "FN", false)
 	draw_set_transform_matrix(_hx)
+	if close_up and not mine.jaw.is_empty():          # 下巴的软边后面垫一层毛色，草地才不会透出来
+		var under := _smooth(PackedVector2Array([Vector2(700, 478)] + mine.jaw + [Vector2(888, 455), Vector2(914, 430)]))
+		for i in range(under.size() - 1, -1, -1):
+			under.append(under[i] - Vector2(0, 70))
+			under[i].y -= _chin_in(under[i].x)
+		_fill(under, fill)
+		for q in Geometry2D.intersect_polygons(PackedVector2Array(art.HEAD_POLY), PackedVector2Array([Vector2(0, 190), Vector2(1400, 190), Vector2(1400, 900), Vector2(0, 900)])):
+			for r in Geometry2D.offset_polygon(q, -7.0):
+				_fill(r, fill)
 	_head()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 

@@ -63,6 +63,8 @@ var mine := {
 	"bed_scene": null,
 	"face": {}}                        # what cat_face.gd draws differently
 var garden := false      # 后面是庭院、不是奶油色的纸：头的软边后面先垫一层毛色，不然会透出草地（尤其晚上）
+var close_up := false    # 镜头贴得很近（木头猫小游戏）：下巴底、胸口跟远侧前脚交接的小角补干净。平常的大小看不到，所以预设不开，画法跟以前一样
+const FAR_SHADE := Color("e6c5a7")
 var arch := Vector2.ZERO  # a hand on its back: [where (x), how far] the back comes up to meet it. The length of the back stays
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
@@ -431,6 +433,11 @@ func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: floa
 	c.append(p[n - 1])
 	u.append(us[n - 1])
 	var m := c.size()
+	var low := INF
+	if close_up:             # 线在脚尖转得很急时，里面那边会翻到脚底下，露一小块白角
+		low = -INF
+		for q in c:
+			low = maxf(low, q.y)
 	var pts := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
@@ -450,6 +457,8 @@ func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: floa
 			a *= smoothstep(0.0, fade1, 1.0 - t)
 		var q := Color(1, 1, 1, a * alpha)
 		col.append(q)
+		if pts[-1].y > low:
+			q.a = 0.0
 		col.append(q)
 		if i < m - 1:
 			var k := i * 2
@@ -858,6 +867,7 @@ const MUD: Array[Dictionary] = [
 const MUD_COLOR := Color(0.49, 0.42, 0.34)
 const DULL := Color(0.885, 0.865, 0.845)
 const LEAF_AT := Vector2(806, 142)
+var leaf_at := LEAF_AT          # 叶子放在头上哪里
 static var MUD_TEX: Array[Texture2D] = []
 
 func muddy() -> float:
@@ -907,7 +917,7 @@ const LEAF := Color(0.63, 0.73, 0.46)
 const LEAF_INK := Color(0.44, 0.52, 0.32)
 func _leaf() -> void:
 	var gone := 1.0 - leaf
-	draw_set_transform_matrix(_head_xf() * Transform2D(-0.50 - 1.3 * gone, LEAF_AT + Vector2(-330.0 * gone, -70.0 * sin(PI * minf(gone * 1.6, 1.0)) + 90.0 * gone * gone)))
+	draw_set_transform_matrix(_head_xf() * Transform2D(-0.50 - 1.3 * gone, leaf_at + Vector2(-330.0 * gone, -70.0 * sin(PI * minf(gone * 1.6, 1.0)) + 90.0 * gone * gone)))
 	var a := smoothstep(0.25, 0.7, leaf)
 	var p := PackedVector2Array()
 	for i in 24:
@@ -981,6 +991,8 @@ func _draw() -> void:
 
 	# ---- far legs ----
 	_leg(ln.HF, "HF", true)
+	if close_up and bow > 0.5 and not arms.has("FF"):          # 伸懒腰时下巴、两只前脚中间的小三角
+		_fill(Geometry2D.convex_hull(PackedVector2Array([ln.FF[0], ln.FF[2], ln.FF[11], ln.FF[9], ln.FN[1], ln.FN[2]])).slice(1), FAR_SHADE)
 	if swat <= 0.5 and not arms.has("FF"):
 		_leg(ln.FF, "FF", true)
 		_wear("FF", ln.FF, _smooth(ln.FF))
@@ -992,8 +1004,9 @@ func _draw() -> void:
 	var trunk := _smooth(back.slice(0, 10))
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
+	var floor_: float = mine.foot - (24.0 if close_up and _w_sit() > 0.5 else 12.0)
 	if garden:                  # 坐着时肚子的底比脚低一点点，奶油色的纸上看不出来，草地上会露出一小块白
-		for q in Geometry2D.intersect_polygons(trunk, PackedVector2Array([Vector2(-600, -600), Vector2(2000, -600), Vector2(2000, mine.foot - 12.0), Vector2(-600, mine.foot - 12.0)])):
+		for q in Geometry2D.intersect_polygons(trunk, PackedVector2Array([Vector2(-600, -600), Vector2(2000, -600), Vector2(2000, floor_), Vector2(-600, floor_)])):
 			_fill(q, fill)
 	else:
 		_fill(trunk, fill)
@@ -1015,8 +1028,10 @@ func _draw() -> void:
 					cols.append(w.lerp(none, clampf((v.y - edge) / low.y, 0.0, 1.0)))
 				if not Geometry2D.triangulate_polygon(q).is_empty():
 					draw_polygon(q, cols)
-	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in if art == CurveArt else maxf(mine.belly_in, 0.1 * _w_low()))
+	_pose_strip(bel, [art.BELLY, art.BELLY_U, art.BELLY_IN], [art.BELLY_SIT, art.BELLY_SIT_U, art.BELLY_SIT_IN], [art.BELLY_BOW, art.BELLY_BOW_U, art.BELLY_BOW_IN], _w_sit_fn(), smoothstep(mine.belly_low.x, mine.belly_low.y, bow), mine.belly_in if art == CurveArt else maxf(maxf(mine.belly_in, 0.1 * _w_low()), 0.5 * _w_sit_fn() * float(close_up)))
 	_pose_strip(chest, [art.CHEST, art.CHEST_U, art.CHEST_IN], [art.CHEST_SIT, art.CHEST_SIT_U, art.CHEST_SIT_IN], [art.CHEST_BOW, art.CHEST_BOW_U, art.CHEST_BOW_IN], _w_sit(), _w_low() if art == CurveArt else smoothstep(0.97, 1.0, bow), mine.chest_in * _w_sit(), 0.15 if art == CurveArt or bow <= 0.0 else 0.03)
+	if close_up and rise <= 0.0 and not arms.has("FF"):          # 远侧前脚靠外的那条线，从胸口接下来
+		_strip(ln.FF.slice(8), art.FF_SIT, art.FF_SIT_U.slice(8), art.FF_SIT_IN, 0.25, 0.12)
 	if (_tucked() > 0.04 or arms.has("FN")) and _w_sit() > 0.0:
 		_under_chest(bl, cc, ln.FF, ln.FN)
 	_fill(bc, fill)
@@ -1051,6 +1066,8 @@ func _draw() -> void:
 		var under := _smooth(PackedVector2Array([Vector2(700, 478)] + mine.jaw + [Vector2(888, 455), Vector2(914, 430)]))
 		for i in range(under.size() - 1, -1, -1):
 			under.append(under[i] - Vector2(0, 70))
+			if close_up:
+				under[i].y -= _chin_in(under[i].x)
 		_fill(under, fill)
 	if muddy() > 0.0 or self.hang * mine.held_soft > 0.0 or garden:          # the same all round the head: a dull coat, or the garden behind a lifted cat, shows every see-through hair
 		for q in Geometry2D.offset_polygon(_head_shape, -7.0):
@@ -1075,6 +1092,10 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if leaf > 0.0:
 		_leaf()
+
+## 下巴底下垫的颜色往里收多少，才不会从胸口前面凸出一个小角
+static func _chin_in(x: float) -> float:
+	return lerpf(17.0, 2.0, smoothstep(790.0, 868.0, x))
 
 ## the part of the jaw line that is not in front of the body, in the head's own places. Empty while the chest reaches the drawn line
 const JAW_STEP := 8.0

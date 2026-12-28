@@ -105,7 +105,7 @@ func _go() -> void:
 	ok(mail.state == "fall", "还在飘")
 	await shot("1_fall")
 	await wait(6.6)
-	ok(mail.state == "in" and "点一下信箱" in yard.talk.toast, "飘进信箱，才有叹号；第一次有一句字幕")
+	ok(mail.state == "in" and "点一下信箱" in mail._words.words, "飘进信箱，才有叹号；第一次有一句字幕")
 	await shot("2_in")
 	await box()
 	ok(mail.on and coins() == 105 and int(saved().coins) == 105, "点信箱马上打开，5 金币当场存好")
