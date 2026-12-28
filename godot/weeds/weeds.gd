@@ -2,22 +2,27 @@ class_name YardWeeds
 extends Node2D
 ## 铲杂草、开大庭院：还没开的地方长着一丛一丛杂草，付金币以后用园艺小铲子拖着拔。
 ## 拖的手感：铲子浮在手指上方；碰到一丛 → 草被拉长 → 拉够了「啵」一声连根起来，飞进篮子，留下的土坑慢慢长回草地。
-## 存档（GameSave.d.yard）：land = 开好的地 ["left1"…]；weeds = 付了钱还没铲完的 {"left1": [已经拔掉第几丛…]}。
+## 存档（GameSave.d.yard）：land = 开好的地 ["left1a"…]；weeds = 付了钱还没铲完的 {"left1a": [已经拔掉第几丛…]}。
 ## 旧存档没有 land：由庭院决定当作全部铲开（open_all），不然玩家的东西会关在草里。
-## 庭院要问的：left()、right() 开放到哪里；ends() 镜头可以看到哪里；closed(x) 这里还不能放东西。
+## 庭院要问的：left()、right() 开放到哪里；ends() 镜头可以看到哪里；closed(p) 这里还不能放东西。
 
 signal opened(id: String)        # 一块铲完了，庭院变大
 
 const DIR := "res://art/weeds/"
 const MID := [1050.0, 1890.0]    # 一开始开放的中间
-## 每块从哪里到哪里，要先开哪一块，铲完送什么，藏着什么惊喜。等级和价钱在 COST，接进庭院时改看 GrowTable.LAND
+## 左右各两块，每块再分上半（a）和下半（b），一半一半开。x、y 从哪里到哪里；after 要先开哪一半；gift 整块铲完送的（第一半就先送）；find 藏着什么惊喜。
+## 池塘不能切开，所以左 1 切得比较下面。等级和价钱在 COST，接进庭院时改看 GrowTable.LAND
 const BLOCKS := {
-	"left1": {"x": [356.0, 1050.0], "after": "", "gift": [858, 826], "find": "frog"},
-	"left2": {"x": [66.0, 356.0], "after": "left1", "gift": [180, 800], "find": "fish"},
-	"right1": {"x": [1890.0, 2330.0], "after": "", "gift": [1990, 560], "find": "yarn"},
-	"right2": {"x": [2330.0, 2870.0], "after": "right1", "gift": [2560, 800], "find": "bell"}}
-## 第一块便宜（大半是池塘），之后一块比一块大，价钱跟着大小往上
-static var COST := {"left1": [7, 100], "left2": [35, 400], "right1": [52, 800], "right2": [63, 1200]}
+	"left1a": {"x": [356.0, 1050.0], "y": [340.0, 738.0], "after": "", "gift": [960, 690], "find": "frog"},
+	"left1b": {"x": [356.0, 1050.0], "y": [738.0, 908.0], "after": "left1a", "gift": [], "find": "yarn"},
+	"left2a": {"x": [66.0, 356.0], "y": [340.0, 624.0], "after": "left1a", "gift": [], "find": "fish"},
+	"left2b": {"x": [66.0, 356.0], "y": [624.0, 908.0], "after": "left2a", "gift": [200, 810], "find": "bell"},
+	"right1a": {"x": [1890.0, 2330.0], "y": [340.0, 624.0], "after": "", "gift": [], "find": "sock"},
+	"right1b": {"x": [1890.0, 2330.0], "y": [624.0, 908.0], "after": "right1a", "gift": [2200, 800], "find": "yarn"},
+	"right2a": {"x": [2330.0, 2870.0], "y": [340.0, 624.0], "after": "right1a", "gift": [], "find": "fish"},
+	"right2b": {"x": [2330.0, 2870.0], "y": [624.0, 908.0], "after": "right2a", "gift": [2560, 800], "find": "bell"}}
+static var COST := {"left1a": [7, 100], "left1b": [18, 200], "left2a": [27, 300], "left2b": [36, 400],
+	"right1a": [45, 500], "right1b": [54, 600], "right2a": [63, 700], "right2b": [72, 800]}
 const PEEK := 270.0              # 没开的地方，镜头多露这么多
 const UP := 58.0                 # 铲子浮在手指上面多高（点），跟庭院移东西一样
 const REACH := Vector2(30, 24)   # 铲尖离草根多近算碰到
@@ -25,7 +30,6 @@ const PULL := 30.0               # 拉多远就起来（庭院点）
 const TOUGH := 74.0              # 顽固的一丛第一次拉多远会滑掉
 const EASY := 0.32               # 手指停着不动，等这么久也会自己起来
 const DEEP := 620.0              # 退后时草地往下铺多少
-const ROPE := [340.0, 908.0]     # 绳子围到哪里（y）
 const EDGE := 56.0
 const SLIDE := 420.0
 const SHORT := 450
@@ -97,14 +101,22 @@ static func open_all() -> void:
 	_yard().land = BLOCKS.keys()
 	_yard().weeds = {}
 
+## 上半开了，镜头和猫就去得到那里（猫照样走得进杂草）
 static func left() -> float:
-	return 0.0 if has("left2") and has("left1") else BLOCKS.left1.x[0] if has("left1") else MID[0]
+	return 0.0 if has("left2a") else BLOCKS.left1a.x[0] if has("left1a") else MID[0]
 
 static func right(whole := 2940.0) -> float:
-	return whole if has("right2") and has("right1") else BLOCKS.right1.x[1] if has("right1") else MID[1]
+	return whole if has("right2a") else BLOCKS.right1a.x[1] if has("right1a") else MID[1]
 
-static func closed(x: float) -> bool:
-	return x < left() or x > right()
+## 这里还长着草，不能放东西
+static func closed(p: Vector2) -> bool:
+	if p.x < left() or p.x > right():
+		return true
+	for id: String in BLOCKS:
+		var b: Dictionary = BLOCKS[id]
+		if not has(id) and p.x >= b.x[0] and p.x <= b.x[1] and p.y >= b.y[0] and p.y <= b.y[1]:
+			return true
+	return false
 
 ## 镜头可以看到的左右边；正在铲的那块整块都看得到
 func ends(whole: float, rest: float) -> Vector2:
@@ -178,7 +190,7 @@ func _grow(id: String) -> void:
 			var pic: String = ["weed1", "weed4", "weed2", "weed1", "weed4", "weed3"][rng.randi() % 6]
 			var size := rng.randf_range(0.9, 1.1)
 			var flip := rng.randf() < 0.5
-			if _room(p):
+			if y >= BLOCKS[id].y[0] and y < BLOCKS[id].y[1] - 20.0 and _room(p):
 				list.append({"at": p, "pic": pic, "size": size, "flip": flip, "tough": false, "find": "", "state": "in", "pull": Vector2.ZERO, "t": 0.0, "bend": 0.0, "slip": 0.0})
 			x += 118.0
 		y += 70.0
@@ -190,13 +202,13 @@ func _grow(id: String) -> void:
 		var t: int = order[i]
 		order[i] = order[j]
 		order[j] = t
-	var good := order.filter(func(i: int) -> bool: return list[i].at.y > 560.0 and list[i].at.y < 850.0)
+	var good := order.filter(func(i: int) -> bool: return list[i].at.y > BLOCKS[id].y[0] + 60.0 and list[i].at.y < 850.0)
 	if good.size() > 1:
 		list[good[0]].find = BLOCKS[id].find
 		list[good[1]].find = "coin"
 	var many := 0
 	for i: int in order:
-		if list[i].find == "" and list[i].pic != "weed3" and many < 2:
+		if list[i].find == "" and list[i].pic != "weed3" and many < (2 if list.size() > 14 else 1):
 			list[i].tough = true
 			many += 1
 	for i in list.size():
@@ -251,6 +263,8 @@ func _pic(n: String, at: Vector2, to: Node) -> Node2D:
 	return o
 
 func _gift(id: String, fresh: bool) -> void:
+	if BLOCKS[id].gift.is_empty():
+		return
 	var p := Vector2(BLOCKS[id].gift[0], BLOCKS[id].gift[1])
 	var n := _pic("flowers", p, yard.stand)          # 其他三块的礼物还没画，先都送小花
 	_gifts[id] = n
@@ -272,7 +286,7 @@ func block_at(p: Vector2) -> String:
 	if p.y < 300.0:
 		return ""
 	for id: String in BLOCKS:
-		if not has(id) and p.x >= BLOCKS[id].x[0] and p.x <= BLOCKS[id].x[1]:
+		if not has(id) and p.x >= BLOCKS[id].x[0] and p.x <= BLOCKS[id].x[1] and p.y < BLOCKS[id].y[1] + 24.0:
 			return id
 	return ""
 
@@ -323,10 +337,10 @@ func tap(p: Vector2) -> bool:
 	var id := block_at(_to(p))
 	if id == "" or on != "":
 		return false
+	while not has(BLOCKS[id].after):
+		id = BLOCKS[id].after              # 还没轮到这一半：给他看先要开的那一半
 	if started().has(id):
 		start(id)
-	elif not has(BLOCKS[id].after):
-		yard.talk.say("先铲开前面那一块吧")
 	else:
 		ask = id                       # 等级不够也看得到多大、多少钱，只是还按不下去
 		yard.speed = 0.0
@@ -370,7 +384,7 @@ func start(id: String) -> void:
 		if w.state == "in" and absf(w.at.x - mid) < absf(from.x - mid):
 			from = w.at
 	_pan = from.x + (-110.0 if from.x < mid else 110.0)
-	tool = Vector2(from.x + (70.0 if from.x < mid else -70.0), 640.0)
+	tool = Vector2(from.x + (70.0 if from.x < mid else -70.0), (BLOCKS[id].y[0] + BLOCKS[id].y[1]) / 2.0)
 
 ## 短短点一下：点到草就帮忙拔那一丛，点旁边就离开（铲到哪里都留着）
 func _tap(p: Vector2) -> void:
@@ -458,7 +472,7 @@ func _found(w: Dictionary) -> void:
 	yard.stand.add_child(n)
 	_pals.append({"node": n, "kind": w.find, "t": 0.0, "at": w.at, "to": w.at, "hop": 0})
 	yard.talk.play("star")
-	yard.talk.pop({"yarn": "毛线球！", "bell": "叮铃！", "fish": "小鱼玩具！"}[w.find], w.at + Vector2(0, -58))
+	yard.talk.pop({"yarn": "毛线球！", "bell": "叮铃！", "fish": "小鱼玩具！", "sock": "小袜子！"}[w.find], w.at + Vector2(0, -58))
 
 # ---------------------------------------------------------------- 每一格
 func live(d: float) -> void:
@@ -470,7 +484,7 @@ func live(d: float) -> void:
 	if on != "":
 		_dig(d, unit)
 	for id: String in clumps:
-		var few := id == on and left_in(id) <= 4
+		var few := id == on and left_in(id) <= mini(4, clumps[id].size() / 3)
 		for w: Dictionary in clumps[id]:
 			if w.state == "gone":
 				continue
@@ -584,7 +598,7 @@ func _finish(d: float) -> void:
 	var id := on
 	var mid := clampf((BLOCKS[id].x[0] + BLOCKS[id].x[1]) / 2.0, 0.0, yard.size.x)
 	if ending > 0.5:
-		yard._look(lerpf(yard.look_x, mid if id != "left1" else 760.0, 1.0 - exp(-3.2 * d)))
+		yard._look(lerpf(yard.look_x, 760.0 if id.begins_with("left1") else mid, 1.0 - exp(-3.2 * d)))
 	if was < 0.9 and ending >= 0.9:
 		for q in _holes:
 			q.t = maxf(q.t, GREEN * 0.45)
@@ -595,8 +609,11 @@ func _finish(d: float) -> void:
 		GameSave.save()
 		_gift(id, true)
 		yard.talk.play("jingle_level")
+		var from := Vector2(clampf(yard.look_x, BLOCKS[id].x[0] + 60.0, BLOCKS[id].x[1] - 60.0), (BLOCKS[id].y[0] + BLOCKS[id].y[1]) / 2.0)
+		if not BLOCKS[id].gift.is_empty():
+			from = Vector2(BLOCKS[id].gift[0], BLOCKS[id].gift[1] - 20.0)
 		for i in 16:
-			_bits.append({"at": Vector2(BLOCKS[id].gift[0] + randf_range(-20, 20), BLOCKS[id].gift[1] - 20.0), "v": Vector2(randf_range(-46, 46), randf_range(-70, -30)), "r": 1.0, "floor": INF, "t": randf_range(-0.3, 0.0), "fluff": true})
+			_bits.append({"at": from + Vector2(randf_range(-20, 20), 0), "v": Vector2(randf_range(-46, 46), randf_range(-70, -30)), "r": 1.0, "floor": INF, "t": randf_range(-0.3, 0.0), "fluff": true})
 	if was < 1.6 and ending >= 1.6:
 		yard.talk.say("庭院变大了！这里可以放东西了")
 	if ending >= 2.4:
@@ -711,8 +728,8 @@ func _draw_rope(front: bool) -> void:
 		return
 	var ci := _mark_front if front else _mark
 	var box: Array = BLOCKS[_rope].x
-	var a := Vector2(box[0] + 8.0, ROPE[0])
-	var b := Vector2(box[1] - 8.0, ROPE[1])
+	var a := Vector2(box[0] + 8.0, BLOCKS[_rope].y[0])
+	var b := Vector2(box[1] - 8.0, BLOCKS[_rope].y[1])
 	if not front:
 		var glow := (0.2 + 0.05 * sin(clock * 2.4)) * smoothstep(0.3, 1.0, _rope_a) * (1.0 if on == "" else 0.35)
 		for i in 3:                                   # 边上软一点
@@ -824,7 +841,7 @@ func _draw_basket(unit: float) -> void:
 
 func _card_at() -> Vector2:
 	var x: Array = BLOCKS[ask].x
-	var p: Vector2 = yard.screen(Vector2((x[0] + x[1]) / 2.0, ROPE[0] - 34.0)) / yard.talk.unit
+	var p: Vector2 = yard.screen(Vector2((x[0] + x[1]) / 2.0, BLOCKS[ask].y[0] - 34.0)) / yard.talk.unit
 	return Vector2(clampf(p.x - 118.0, 12.0, yard.talk.wide - 248.0), maxf(p.y - 132.0, yard.talk.top + 56.0))
 
 func _rect() -> Rect2:

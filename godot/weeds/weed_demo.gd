@@ -10,7 +10,7 @@ func _ready() -> void:
 	var k := OS.get_environment("YARD_SAVE")
 	GameSave.key = k if k != "" else "kittycatty_weed_test"
 	GameSave.load_all()
-	if str(GameSave.d.get("weed_test", 0)) not in ["3", "3.0"]:          # 换了价钱就重来，不然旧的测试金币不够
+	if str(GameSave.d.get("weed_test", 0)) not in ["4", "4.0"]:          # 换了价钱就重来，不然旧的测试金币不够
 		_fresh([])
 	super()
 	add_child(weeds)
@@ -23,9 +23,9 @@ func _ready() -> void:
 ## 新的测试存档；land = 已经开好的
 func _fresh(land: Array) -> void:
 	GameSave.d = GameSave.fresh()
-	GameSave.d.weed_test = 3
+	GameSave.d.weed_test = 4
 	YardWeeds._yard().land = land
-	var next: String = ["left1", "left2", "right1", "right2"][mini(land.size(), 3)]
+	var next: String = ORDER[mini(land.size(), 7)]
 	GameSave.d.coins = int(YardWeeds.COST[next][1]) + 40
 	YardGrow._open().lv = int(YardWeeds.COST[next][0])
 	GameSave.d.own.box = 1
@@ -103,18 +103,19 @@ func _pressed_button(e: InputEventMouseButton) -> bool:
 	if hit:
 		var land: Array = [] if at == 0 else YardWeeds.land().duplicate()
 		if at == 1:
-			var order := ["left1", "left2", "right1", "right2"]
-			land = order.slice(0, (land.size() + 1) % 4)
+			var order := ORDER
+			land = order.slice(0, (land.size() + 1) % 8)
 		_fresh(land)
 		get_tree().reload_current_scene()
 	return mine
 
 ## 每天来、做 3 个任务，大约第几天开得到（grow_sim.gd 算的）
-const DAY := {"left1": 11, "left2": 110, "right1": 175, "right2": 220}
+const DAY := {"left1a": 11, "left1b": 39, "left2a": 77, "left2b": 111, "right1a": 147, "right1b": 183, "right2a": 219, "right2b": 255}
+const ORDER := ["left1a", "left1b", "left2a", "left2b", "right1a", "right1b", "right2a", "right2b"]
 
 func _draw_buttons() -> void:
 	if weeds.on == "" and near == 0.0 and not mover.on:
-		for id: String in ["left1", "left2", "right1", "right2"]:
+		for id: String in ORDER:
 			if not YardWeeds.has(id):
 				_buttons.scale = Vector2.ONE * talk.unit
 				_note("测试用。真的玩要 %d 级，约第 %d 天" % [YardWeeds.COST[id][0], DAY[id]])
