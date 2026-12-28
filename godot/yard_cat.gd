@@ -779,7 +779,7 @@ func _walk(go: float) -> void:
 	var gap := way[0] - position
 	var ends := way.size() == 1 or signf(way[1].x - way[0].x) != face       # stand still here, or turn round
 	if gap.x * face > 0.0:
-		position.y += clampf(gap.y * minf(go / absf(gap.x), 1.0), -0.75 * go, 0.75 * go)
+		position.y += clampf(gap.y * minf(go / absf(gap.x), 1.0), -1.07 * steep() * go, 1.07 * steep() * go)
 	position.x += face * go
 	var left := (way[0].x - position.x) * face
 	var stops: bool = player.act.stopping or not player.queue.is_empty()
@@ -806,6 +806,10 @@ func _turn(d: float) -> void:
 		face = -face
 		scale = Vector2(face, 1)
 		turning = 0.0
+
+## 赶着来吃：可以走斜一点，少绕一段
+func steep() -> float:
+	return 0.82 if eager else STEEP
 
 ## how many times the way changes between left and right
 func _turns() -> int:
@@ -903,13 +907,13 @@ func _first(from: Vector2) -> int:
 		var far := gap.length()
 		if far < best and not _straight(from, _grid.get_point_position(id)):          # 不要跨过饭盆去接最近的格子
 			far += 400.0
-		if far < best and absf(gap.y) <= STEEP * absf(gap.x) and not _grid.is_point_disabled(id):
+		if far < best and absf(gap.y) <= steep() * absf(gap.x) and not _grid.is_point_disabled(id):
 			best = far
 			found = id
 	return found
 
 func _straight(a: Vector2, b: Vector2) -> bool:
-	if absf(b.y - a.y) > STEEP * absf(b.x - a.x):
+	if absf(b.y - a.y) > steep() * absf(b.x - a.x):
 		return false
 	var n := int(ceilf(absf(b.x - a.x) / 10.0))
 	for i in range(1, n):
