@@ -156,12 +156,18 @@ func press(p: Vector2) -> bool:
 	for id: String in b:
 		if b[id].grow(5).has_point(p / unit):
 			_down = id
+	if _down.begins_with("bubble ") and not b[_down].grow(-12).has_point(p / unit) and yard.cat.hit((p - yard.world.position) / yard.world.scale.x):
+		_down = ""                            # 框的边边碰到猫：算点猫
 	if yard.mover.ask:                        # 点框外面不算，也拖不到后面的东西
 		return true
 	return _down != "" or (card != "" and card_a > 0.0 and Rect2(_card_at(), CARD).has_point(p / unit))
 
 func release() -> void:
 	_down = ""
+
+## 按着的地方可以拿来滑庭院：平常的画面，不是音量牌子、提示框、搬东西
+func loose() -> bool:
+	return yard.near == 0.0 and yard.goal == 0.0 and yard.scoop.state == "" and not (credits or sound or yard.mover.ask or yard.mover.on)
 
 func tap(p: Vector2) -> bool:
 	if credits:
@@ -453,7 +459,7 @@ func _button(pic: String, r: Rect2, s: String, held: bool, a := 1.0) -> void:
 
 ## 小聊天框由哪几张图叠成：[[图, 图的左上角和大小（尾巴尖是原点，点）]]，第一张是框，后面是图示。check_talk.gd 照这个量图示有没有碰到框线
 const BUBBLE_SIZE := 0.6                          # 画出来多大；手指能点的范围（TAP）不跟着变小
-const TAP := Vector2(118, 80)
+const TAP := Vector2(80, 60)                       # 比看得到的框大一点点；太大会吃掉旁边的滑动和猫
 const BUBBLE_MID := Vector2(62.0, -46.8)           # 框里空白的正中
 static func bubble_parts(b: String, flipped: bool) -> Array:
 	var side := -1.0 if flipped else 1.0

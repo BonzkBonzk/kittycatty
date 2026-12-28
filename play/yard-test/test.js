@@ -118,9 +118,26 @@
     if (window.catBusy) return note('先退出铲屎再按');
     const d = load();
     if (!d || !d.cats || !Object.keys(d.cats).length) return note('这个浏览器不让网页存东西，按钮没有用');
-    f(d, Object.values(d.cats)[0]);
+    const c = Object.values(d.cats)[0];
+    f(d, c);
+    if (c.age === 'kitten' && c.care) c.care.came = NEVER;
     write(MINE, JSON.stringify(d));
     catYard('load', cat);
+    return true;
+  }
+  // 游戏里小猫第 7 天会长成中猫。测试版的时间一直往前跳，很快就超过 7 天，换成小猫马上又变回去；所以这里不让它长大，要中猫就按「换成中猫」
+  const NEVER = '9999-12-31';
+  const age = () => { const d = load(), c = d && d.cats && Object.values(d.cats)[0]; return c && c.age === 'kitten' ? 'kitten' : 'adult'; };
+  const stay = () => { const d = load(), c = d && d.cats && Object.values(d.cats)[0]; if (c && c.age === 'kitten' && !(c.care && c.care.came === NEVER)) edit(() => {}); };
+  // 猫在画面外的话，按了也看不到，要讲一声
+  const away = () => { catYard('where'); const [x] = String(window.catAt).split(',').map(Number); return x < 20 || x > innerWidth - 20 ? '。它在画面外，往' + (x < 20 ? '左' : '右') + '边找它' : ''; };
+  function become(to) {
+    const name = to === 'kitten' ? '小猫' : '中猫', had = age();
+    if (!edit((d, c) => { c.age = to; })) return;
+    setTimeout(() => {                                  // 等画面换好，看存档是不是真的换了才说
+      catYard('save');
+      note(age() !== to ? '没换成，请截图告诉我' : (had === to ? '现在已经是' : '换好了，现在是') + name + away());
+    }, 400);
   }
   const real = () => edit(d => { const by = -Math.round(off / 1000); setOff(0); shift(d, by, day()); });
   // 半夜 2 点半，还可以醒 up 秒
@@ -150,23 +167,37 @@
       if (window.catYard) { catYard('save'); if (window.catBusy) return note('先退出铲屎再按'); }
       const now = hasCat() ? read(MINE) : ''; write(MINE, s); if (now) write(BEFORE, now); else drop(BEFORE); drop(STORY); shut = true; location.reload(); },
     hideTree: () => hide('tree'), hideBush: () => hide('bush'),
-    m: () => forward(8), a: () => forward(14), e: () => forward(18), n: () => forward(21), z: () => forward(2.5), real,
+    m: () => { stay(); forward(8); }, a: () => { stay(); forward(14); }, e: () => { stay(); forward(18); }, n: () => { stay(); forward(21); }, z: () => { stay(); forward(2.5); }, real,
     moon: () => { if (!window.catYard) return note('等庭院打开了再按'); catYard('moon'); const h = new Date().getHours(); note(h >= 20 || h < 6 ? '换好了，看围栏上面和池塘' : '换好了，先按「晚上 9 点」才看得到'); },
-    kitten: () => edit((d, c) => { c.age = 'kitten'; }), adult: () => edit((d, c) => { c.age = 'adult'; }),
-    sleep: () => night(0), tired: () => night(40),
+    kitten: () => become('kitten'), adult: () => become('adult'),
+    sleep: () => { if (night(0)) setTimeout(() => note('它睡着了' + away()), 400); }, tired: () => { if (night(40)) setTimeout(() => note('大约 40 秒后它就想睡了' + away()), 400); },
     hungry: () => edit((d, c) => { if (c.care) { c.care.full = 0; c.care.at = sec(); }
-      Object.assign(d.grow, { bowl: sec() - 30 * 86400, meals: 0, meal_day: '' }); if (d.coins < 50) d.coins = 50; }),
+      Object.assign(d.grow, { bowl: sec() - 30 * 86400, meals: 0, meal_day: '' }); if (d.coins < 50) d.coins = 50; }) && note('它饿了，饭盆空了，点饭盆加猫粮'),
     poop: () => edit((d, c) => { const id = Object.keys(d.cats)[0], t = sec(), box = d.own.box > 0;
       const one = (u, v, where, what, kind) => ({ cat: id, at: t - 1800, u, v, kind, hide: '', what, where });
       d.poop.list = [one(.3, .4, 'lawn', 'poop', 0)].concat(box ? [one(.3, .35, 'box', 'poop', 1), one(.7, .6, 'box', 'pee', 0)] : [one(.7, .6, 'lawn', 'poop', 2)]);
       d.poop.left = {}; d.poop.last = t; }),
     clean: () => edit(d => { d.poop.list = []; d.poop.left = {}; d.poop.last = d.poop.clean = sec(); }),
     coins: () => edit(d => { d.coins += 500; }),
+    // 杂草：八块照这个先后开（等级、价钱跟 godot/game/grow_table.gd 的 LAND 一样）
+    weedAll: () => weeds([], '两边长满杂草了，中间留着。往左滑，点杂草就能铲'),
+    weedNext: () => { const d = load(), have = d && d.yard && d.yard.land; if (!Array.isArray(have) || have.length >= 8) return note('整个庭院都开了，先按「长满杂草」'); weeds(LAND.slice(0, have.length + 1).map(x => x[0]), '帮你开好一块了'); },
+    weedNone: () => weeds(LAND.map(x => x[0]), '整个庭院都开了'),
     skip: () => note(window.catMusic && catMusic.skip() ? '跳到最后 8 秒：等一下会淡出，只剩环境声 20 到 40 秒（半夜 40 到 60 秒）' : '现在没有歌可以跳'),
     fresh: () => { if (!sure) { sure = true; note('再按一次就清掉（正式的不会动）'); return; }
       shut = true; for (const k of [MINE, MINE + '_bak', MINE + '_bad', CLOCK, STORY, BEFORE]) try { del.call(localStorage, k); } catch (e) {} location.reload(); },
   };
   for (const lv of [1, 5, 7, 10, 14, 17, 20, 50]) DO['lv' + lv] = () => edit(d => { d.grow.lv = lv; d.grow.xp = 0; if (lv === 1) d.own.box = d.own.litter = 0; });
+  const LAND = [['left1a', 7, 100], ['left1b', 18, 200], ['left2a', 27, 300], ['left2b', 36, 400], ['right1a', 45, 500], ['right1b', 54, 600], ['right2a', 63, 700], ['right2b', 72, 800]];
+  // 开好 land 这几块；下一块要的等级和金币也给够，按了就能铲
+  function weeds(land, say) {
+    if (!edit(d => {
+      d.yard = d.yard || {}; d.yard.land = land; d.yard.weeds = {};
+      const next = LAND.find(x => !land.includes(x[0]));
+      if (next) { if (!(d.grow.lv >= next[1])) { d.grow.lv = next[1]; d.grow.xp = 0; } if (d.coins < next[2]) d.coins = next[2]; say += `。下一块要 ${next[1]} 级、${next[2]} 金币，都给你了`; }
+    })) return;
+    note(say);
+  }
   let sure = false;
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
@@ -177,6 +208,7 @@
     '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
+    '杂草': [['weedAll', '长满杂草'], ['weedNext', '帮我开一块'], ['weedNone', '全部铲开']],
     '等级': [1, 5, 7, 10, 14, 17, 20, 50].map(n => ['lv' + n, n + ' 级']),
     '声音': [['skip', '跳到歌快播完']],
     '重来': [['fresh', '清掉测试进度']],

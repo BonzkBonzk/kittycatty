@@ -76,7 +76,16 @@ func dress(big: bool) -> void:
 
 func _play_on(b: CurveCat) -> void:
 	player = CatPlayer.new(b)
+	player.without = later(kitten)
 	player.eat = CatEat.beside(b)
+	player.eat.stays = true
+
+## 小猫第三批（奶凶、四种躺着睡）我还没说可以，庭院先不用，照旧退后几步、蜷着睡；说可以就把这里清空
+static func later(small: bool) -> Array[String]:
+	var out: Array[String] = []
+	if small:
+		out.assign(["refuse", "sleep_paws", "sleep_flat", "sleep_side", "sleep_belly"])
+	return out
 
 static func art(big: bool) -> GDScript:
 	return CurveArt if big else load("res://curve_art_kitten.gd")
@@ -96,8 +105,9 @@ func sit_step() -> float:
 	return SIT_STEP * body.mine.size * CatAction.rest("sit", body.mine).paws.FN.off.x / CatAction.rest("sit").paws.FN.off.x
 
 func live(d: float) -> void:
-	player.step(d * (TEMPO if player.walking() else 1.0))
-	var go := player.speed * body.scale.x * (TEMPO if player.walking() else 1.0) * d
+	var fast := pace()
+	player.step(d * fast)
+	var go := player.speed * body.scale.x * fast * d
 	if player.walking() and not way.is_empty() and not arrived:
 		_walk(go)
 	else:
@@ -107,7 +117,7 @@ func live(d: float) -> void:
 		if player.queue.is_empty():
 			player.play("idle")
 	if nudge != Vector2.ZERO:                       # 坐下的头两秒脚本来就在挪，几点的差看不出来
-		var part := nudge * minf(1.0, d / maxf(d, 2.0 - player.t)) if player.now == "sit_down" else nudge
+		var part := nudge * minf(1.0, d * fast / maxf(d * fast, 2.0 - player.t)) if player.now == "sit_down" else nudge
 		position += part
 		nudge -= part
 	if turning > 0.0:
@@ -121,6 +131,12 @@ func live(d: float) -> void:
 	var on := player.shadow()
 	shade.position = position + Vector2(face * (off(Vector2(on.x, 0)).x + 25.0 * SCALE), 0)
 	shade.scale.x = on.y * body.mine.size / 430.0
+
+## 动作放快几倍：走路本来就快一点；玩家刚倒了猫粮，赶着来吃，起身、走、坐下都快
+func pace() -> float:
+	if player.walking():
+		return (3.1 if position.distance_to(yard.food.spot) > 200.0 else 2.6) if eager and bed == "" else TEMPO          # 远的时候小跑，快到了就慢下来
+	return 1.8 if eager and player.now in ["stand_up", "sit_down"] else 1.0
 
 ## 嘴一张开就出声。在画面外也听得到，小声一点
 var _mews := 0
@@ -250,7 +266,7 @@ func _think(d: float) -> void:
 			way = []
 		"eat_go": _to_bowl()
 		"eat_sit":
-			if face != EAT_FACE:
+			if face != eat_face:
 				turning = 0.001
 				plan.push_front("eat_sit")
 			elif position.distance_to(_bowl_stop()) > 30.0:        # 没走到
@@ -262,12 +278,14 @@ func _think(d: float) -> void:
 			var lv: Vector2 = yard.food.portion()
 			if lv.y > lv.x:
 				position = _bowl_seat()
+				eager = false
+				player.eat.turn_dish(eat_face != EAT_FACE)
 				player.play_made("eat", EatAction.new(hunger, lv.x, lv.y))
 				yard.food.eating = true
 		"eat_done":
 			yard.food.eaten()
 		"eat_off":                             # 站起来以后离盆太近，先往外走，不踩过盆
-			way = [position + Vector2(70.0 * -EAT_FACE, 0)]
+			way = [position + Vector2(70.0 * -eat_face, 0)]
 		"pet_out": _come_out()
 		"pet_sit":
 			if player.now != "sit":
@@ -278,6 +296,7 @@ func _think(d: float) -> void:
 
 func _new_plan() -> void:
 	called = false
+	eager = false
 	if hold:
 		plan.assign(["wait 1"] if player.now == "sit" else ["seat", "wait 1"])
 		return
@@ -319,7 +338,9 @@ func _new_plan() -> void:
 
 # --- eating ---------------------------------------------------------------------
 
-const EAT_FACE := -1.0           # 从盆的右边吃，面向左：左边是猫砂盆
+const EAT_FACE := -1.0           # 盆照从右边吃、面向左的样子摆
+var eat_face := EAT_FACE         # 这一次从哪边吃：它在哪边就从哪边，不绕过盆（_side）
+var eager := false               # 玩家刚倒了猫粮：赶着来
 const SIT_STEP := 250.0 * SCALE  # 坐下时往前走多少（sit_down.gd 的 TUCK）
 const EAT: Array[String] = ["eat_go", "eat_sit", "eat_now", "eat_done", "wait 1.5", "stand", "eat_off", "wait 1", "stroll", "wait 1", "sit"]
 var hunger := 0.0
@@ -482,6 +503,7 @@ func feed(how: float) -> void:
 	if busy_eating():
 		return
 	hunger = how
+	eager = true
 	finding = false
 	CatRoutine.touch(id)                 # 睡着的被叫起来吃，晚点会补觉
 	called = true
@@ -581,28 +603,55 @@ func busy_eating() -> bool:
 	return plan.has("eat_done") or player.now == "eat"
 
 ## 吃的时候坐在哪里：吃饭动作画的盆，要刚好叠在庭院的盆上
-func _bowl_seat() -> Vector2:
-	return yard.food.spot - off(body.mine.eat.get("bowl", CatBowlView.MIDDLE)) * Vector2(EAT_FACE, 1)
+func _bowl_seat(dir := eat_face) -> Vector2:
+	return yard.food.spot - off(body.mine.eat.get("bowl", CatBowlView.MIDDLE)) * Vector2(dir, 1)
 
-func _bowl_stop() -> Vector2:
-	return _bowl_seat() - Vector2(sit_step() * EAT_FACE, 0)
+func _bowl_stop(dir := eat_face) -> Vector2:
+	return _bowl_seat(dir) - Vector2(sit_step() * dir, 0)
+
+## 从哪边吃：走过去再转好身，哪边快就哪边；被东西挡住的那边不算
+func side() -> float:
+	var best := EAT_FACE
+	var least := INF
+	var was := [way, eager]
+	eager = true
+	for dir: float in [EAT_FACE, -EAT_FACE]:
+		var at := _bowl_stop(dir)
+		if not ROOM.has_point(at) or not _free(at) or _covered(at):
+			continue
+		_go(at)
+		if way.is_empty() and position.distance_to(at) > 4.0:
+			continue
+		var cost := _cost(way)
+		if signf(at.x - (way[-2].x if way.size() > 1 else position.x)) == -dir:
+			cost += 55.0          # 走到了还要转身
+		if cost < least:
+			least = cost
+			best = dir
+	way = was[0]
+	eager = was[1]
+	return best
 
 func _to_bowl() -> void:
 	if player.now != "idle":                 # 坐着：先站起来
 		plan = (["stand", "eat_go"] as Array[String]) + plan
 		return
+	if _tries == 0 and not (yard.focus == "food" and yard.goal == 1.0):          # 镜头推近时已经选好了边（yard.gd open_bowl）
+		eat_face = side()
+	elif _tries == 2:                        # 这边走不到，换一边
+		eat_face = -eat_face
 	_tries += 1
 	if _tries > 4:                           # 找不到路：算了，等一下再来，不要一直试
 		called = false
 		plan = []
 		return
 	var to := _bowl_stop()
-	if position.distance_to(to) > 330.0 and not yard.on_screen(position, 90.0):
-		for i in 60:                         # 画面看不到它，就从画面外近一点的地方走进来，不用等它走完整个庭院
-			var p := to + Vector2(rng.randf_range(170, 330), rng.randf_range(-90, 0))
-			if _free(p) and not yard.on_screen(p, 80.0) and _straight(p, to):
+	if position.distance_to(to) > 150.0 and not yard.on_screen(position, 90.0):
+		for i in 60:                         # 画面看不到它，就从画面外近一点的地方走进来，不用等它走完整个庭院；先找最近的
+			var p := to + Vector2(-eat_face * (100.0 + 4.0 * i), rng.randf_range(-70, 0))
+			if ROOM.has_point(p) and _free(p) and not yard.on_screen(p, 80.0) and _straight(p, to):
 				position = p
-				face = -1.0
+				face = eat_face
 				scale = Vector2(face, 1)
 				break
 	if position.distance_to(to) > 4.0:
@@ -638,11 +687,12 @@ func _go_on(at: Vector2, ahead: float) -> bool:
 	return false
 
 ## 躲到附近的东西后面。kind = 只躲名字这样开头的，多远都去，先找最近的
+var careful := false             # 找路时整片都找一遍，不靠运气
 func _hide(kind := "") -> void:
 	var bend := 2 if kind == "" else 5          # 平常转来转去才走得到的就不去
 	var near: Array[Dictionary] = []
 	for it in yard.items:
-		if it.data.has("hide") and not it.data.get("no_hide", false) and it.kind.begins_with(kind) and (kind != "" or absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0)) and _free(_hole(it)):
+		if it.data.has("hide") and not it.data.get("no_hide", false) and it.kind.begins_with(kind) and not YardWeeds.closed(it.foot) and (kind != "" or absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0)) and _free(_hole(it)):
 			near.append(it)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a.foot.x - position.x) < absf(b.foot.x - position.x) if kind != "" else a.kind == "tree" and b.kind != "tree")
 	while not near.is_empty():
@@ -652,7 +702,9 @@ func _hide(kind := "") -> void:
 				return
 			continue
 		var at := _hole(it)
+		careful = true
 		_go(at)
+		careful = false
 		if way.is_empty() or _turns() > bend:
 			way = []
 			continue
@@ -730,7 +782,7 @@ func _walk(go: float) -> void:
 	var gap := way[0] - position
 	var ends := way.size() == 1 or signf(way[1].x - way[0].x) != face       # stand still here, or turn round
 	if gap.x * face > 0.0:
-		position.y += clampf(gap.y * minf(go / absf(gap.x), 1.0), -0.75 * go, 0.75 * go)
+		position.y += clampf(gap.y * minf(go / absf(gap.x), 1.0), -1.07 * steep() * go, 1.07 * steep() * go)
 	position.x += face * go
 	var left := (way[0].x - position.x) * face
 	var stops: bool = player.act.stopping or not player.queue.is_empty()
@@ -758,6 +810,10 @@ func _turn(d: float) -> void:
 		scale = Vector2(face, 1)
 		turning = 0.0
 
+## 赶着来吃：可以走斜一点，少绕一段
+func steep() -> float:
+	return 0.82 if eager else STEEP
+
 ## how many times the way changes between left and right
 func _turns() -> int:
 	var n := 0
@@ -775,32 +831,47 @@ func _go(to: Vector2) -> void:
 	way = []
 	if to == position:
 		return
-	var side: Vector2 = position - yard.food.spot
-	if side.x > 0.0 and side.x < 70.0 and absf(side.y) < 20.0 and not _free(position):      # 就在盆边：先往外走，不跨过盆
+	var gap: Vector2 = position - yard.food.spot
+	if gap.x != 0.0 and absf(gap.x) < 70.0 and absf(gap.y) < 20.0 and not _free(position):      # 就在盆边：先往外走，不跨过盆
 		var here := position
-		position.x += 70.0
+		var out := Vector2(70.0 * signf(gap.x), 0)
+		position += out
 		_go(to)
 		position = here
 		if not way.is_empty():
-			way.insert(0, here + Vector2(70, 0))
+			way.insert(0, here + out)
 		return
 	if _straight(position, to):
 		way = [to]
 		return
 	# one corner is nicest: try some, keep the one with the fewest turns, then the shortest
 	var best := INF
-	for i in 150:
-		var c := Vector2(rng.randf_range(maxf(minf(position.x, to.x) - 260.0, ROOM.position.x), minf(maxf(position.x, to.x) + 260.0, ROOM.end.x)), rng.randf_range(ROOM.position.y, ROOM.end.y))
+	var turn := 55.0 if eager else 150.0 if careful else 400.0          # 平常宁可走远一点也少转身
+	var left := maxf(minf(position.x, to.x) - 260.0, ROOM.position.x)
+	var right := minf(maxf(position.x, to.x) + 260.0, ROOM.end.x)
+	for i in 750 if eager or careful else 150:
+		var c := Vector2(rng.randf_range(left, right), rng.randf_range(ROOM.position.y, ROOM.end.y))
+		if eager or careful:                 # 赶着来吃、要去躲：整片一格一格找，找到的一定是最短的那条
+			c = Vector2(lerpf(left, right, (i % 30) / 29.0), lerpf(ROOM.position.y, ROOM.end.y, (i / 30) / 24.0))
 		var cost := position.distance_to(c) + c.distance_to(to)
 		if (c.x - position.x) * face < 0.0:
-			cost += 400.0
+			cost += turn
 		if (to.x - c.x) * (c.x - position.x) < 0.0:
-			cost += 400.0
+			cost += turn
 		if cost < best and absf(c.x - position.x) > 60.0 and absf(c.x - to.x) > 60.0 and _free(c) and _straight(position, c) and _straight(c, to):
 			best = cost
 			way = [c, to]
-	if best < INF:
+	if best < INF and not eager:
 		return
+	if careful or eager:
+		var two := _two_corners(to, left, right, best)
+		if not two.is_empty():
+			way = two
+			best = _cost(two)
+			if not eager:
+				return
+	var one := way                          # 赶着来：绕一个弯的和一格一格找的，比哪条短
+	way = []
 	for id in _grid.get_point_ids():
 		_grid.set_point_disabled(id, not _free(_grid.get_point_position(id)))
 	var from := position
@@ -808,6 +879,7 @@ func _go(to: Vector2) -> void:
 		from.y -= STEP.y * 0.7
 	var p := _grid.get_point_path(_first(from), _grid.get_closest_point(to))
 	if p.is_empty():
+		way = one
 		return
 	p[p.size() - 1] = to
 	# straighten: from each point go to the farthest one that can be reached in one line
@@ -820,6 +892,46 @@ func _go(to: Vector2) -> void:
 		at = p[j]
 		way.append(at)
 		i = j + 1
+	if best < INF and _cost(way) >= best:
+		way = one
+
+## 转两次弯的路，从最短的开始试，要比 under 短。[] = 没有
+func _two_corners(to: Vector2, left: float, right: float, under: float) -> PackedVector2Array:
+	var a: Array[Vector2] = []           # 从这里直直走得到的
+	var b: Array[Vector2] = []           # 从那里直直走得到目的地的
+	for i in 28 * 16:
+		var c := Vector2(lerpf(left, right, (i % 28) / 27.0), lerpf(ROOM.position.y, ROOM.end.y, (i / 28) / 15.0))
+		if not _free(c):
+			continue
+		if absf(c.x - position.x) > 60.0 and _straight(position, c):
+			a.append(c)
+		if absf(c.x - to.x) > 60.0 and _straight(c, to):
+			b.append(c)
+	var all := []
+	for p in a:
+		for q in b:
+			if absf(p.x - q.x) > 60.0 and absf(p.y - q.y) <= steep() * absf(p.x - q.x):
+				var c := _cost([p, q, to])
+				if c < under:
+					all.append([c, p, q])
+	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	for one: Array in all:
+		if _straight(one[1], one[2]):
+			return [one[1], one[2], to]
+	return []
+
+## 照这条路走要多久：多长，加上转身
+func _cost(path: PackedVector2Array) -> float:
+	var at := position
+	var look := face
+	var sum := 0.0
+	for p in path:
+		sum += at.distance_to(p)
+		if signf(p.x - at.x) == -look:
+			look = -look
+			sum += 55.0 if eager else 150.0 if careful else 400.0
+		at = p
+	return sum
 
 ## nearest free grid point that is not straight above or below the cat
 func _first(from: Vector2) -> int:
@@ -830,13 +942,13 @@ func _first(from: Vector2) -> int:
 		var far := gap.length()
 		if far < best and not _straight(from, _grid.get_point_position(id)):          # 不要跨过饭盆去接最近的格子
 			far += 400.0
-		if far < best and absf(gap.y) <= STEEP * absf(gap.x) and not _grid.is_point_disabled(id):
+		if far < best and absf(gap.y) <= steep() * absf(gap.x) and not _grid.is_point_disabled(id):
 			best = far
 			found = id
 	return found
 
 func _straight(a: Vector2, b: Vector2) -> bool:
-	if absf(b.y - a.y) > STEEP * absf(b.x - a.x):
+	if absf(b.y - a.y) > steep() * absf(b.x - a.x):
 		return false
 	var n := int(ceilf(absf(b.x - a.x) / 10.0))
 	for i in range(1, n):
@@ -874,8 +986,9 @@ func _patch(it: Dictionary) -> Rect2:
 	var down: float = b[2] if b.size() > 2 else 0.0
 	var wide: float = b[0] + (HALF if b[0] > 40.0 else HALF * 0.6)      # it may brush past small things
 	var r := Rect2(it.foot.x - wide, it.foot.y - b[1] + 0.1, 2.0 * wide, b[1] + down + 5.0)
-	if it.kind == "food":                # 吃饭要站到盆的右边
-		r.size.x = _bowl_stop().x - 6.0 - r.position.x
+	if it.kind == "food":                # 吃饭要站到盆的左边或右边
+		var left := _bowl_stop(1.0).x + 6.0
+		r = Rect2(left, r.position.y, _bowl_stop(-1.0).x - 6.0 - left, r.size.y)
 	return r
 
 ## 新摆的东西从现在起挡路。猫站在那里、正要走过去、或在躲着，就先不算（false = 等一下再问）

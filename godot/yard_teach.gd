@@ -5,7 +5,7 @@ extends Node
 ## 教过哪些存在 GameSave.d.teach。没看过故事的存档（以前就在玩的）不教。
 
 const WAIT := 2.5
-const ORDER: Array[String] = ["slide", "scoop", "cat"]          # 在庭院里照这个顺序；"pet" 是点了猫、镜头推近以后才教
+const ORDER: Array[String] = ["slide", "scoop", "cat"]          # 在庭院里照这个顺序，草坪还干净就先跳过铲屎，等有了再教；"pet" 是点了猫、镜头推近以后才教
 var yard: Node2D
 var now := ""                    # 正在教哪一句
 var _t := 0.0
@@ -41,13 +41,15 @@ func learned(id: String) -> void:
 		GameSave.save()
 
 func _want() -> String:
-	if not GameSave.d.has("story") or yard.mover.on or yard.shop.on or yard.talk.card != "" or yard.scoop.state != "":
+	if not GameSave.d.has("story") or yard.mover.on or yard.shop.on or yard.talk.card != "" or yard.scoop.state != "" or yard.cat.playing() or yard.weeds.on != "" or yard.weeds.ask != "":          # 躲猫猫的时候不教，也不能照亮它躲在哪里
 		return ""
 	if yard.near > 0.0:
 		return "pet" if yard.focus == "cat" and yard.goal == 1.0 and yard.near > 0.9 and not done().has("pet") and yard.pet.petting() else ""
 	for id: String in ORDER:
 		if not done().has(id):
-			return "" if id == "scoop" and yard.litter.list("lawn").is_empty() else id          # 草坪干净：等有了再教
+			if id == "scoop" and yard.litter.list("lawn").is_empty():
+				continue
+			return id
 	return ""
 
 func _says() -> String:

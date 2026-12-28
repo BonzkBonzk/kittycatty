@@ -48,7 +48,7 @@ func _lawn() -> Rect2:
 
 # ---------------------------------------------------------------- 什么能搬
 func can(it: Dictionary) -> bool:
-	return it.has("name") and not it.kind in STAY and not it.data.get("fixed", false) and it.data.layer != "back" and (it.kind != "litter" or yard.litter.box() > 0)
+	return it.has("name") and not YardWeeds.closed(it.foot) and not it.kind in STAY and not it.data.get("fixed", false) and it.data.layer != "back" and (it.kind != "litter" or yard.litter.box() > 0)
 
 ## 底部占多大一块；平的东西（垫子、小花、石头）可以叠，回传空的
 static func base(it: Dictionary, foot: Vector2) -> Rect2:
@@ -65,6 +65,8 @@ func fits(it: Dictionary, foot: Vector2, only_place := false) -> bool:
 		return false
 	var mine := base(it, foot)
 	var flat := mine.size == Vector2.ZERO
+	if YardWeeds.covers(mine):
+		return false                               # 还长着草
 	if mine.position.x < 10.0 or mine.end.x > yard.size.x - 10.0:
 		return false
 	var tree: Vector2 = yard.tree.position
@@ -136,17 +138,30 @@ static func _near(cat: YardCat, p: Vector2) -> int:
 			got = id
 	return got
 
-## 刚买的东西：平常的位置被占了，就找最近放得下的地方
-func room_for(it: Dictionary) -> void:
+## 刚买的东西：平常的位置被占了、还长着草，就找最近放得下的地方。整个庭院都放不下 = false
+func room_for(it: Dictionary) -> bool:
 	if fits(it, it.foot, true):
-		return
-	for far in range(40, 900, 40):
-		for k in 16:
-			var p: Vector2 = it.foot + Vector2(far, 0).rotated(TAU * k / 16.0) * Vector2(1.0, 0.6)
+		return true
+	var from: Vector2 = it.foot
+	from.x = clampf(from.x, YardWeeds.left() + 60.0, YardWeeds.right(yard.size.x) - 60.0)
+	for far in range(0, 1100, 40):
+		for k in 16 if far > 0 else 1:
+			var p: Vector2 = from + Vector2(far, 0).rotated(TAU * k / 16.0) * Vector2(1.0, 0.6)
 			if fits(it, p):
 				shift(it, p - it.foot)
 				_saved()[it.name] = [p.x, p.y]
-				return
+				return true
+	return false
+
+## 摆在杂草里的东西搬去开着的地方（全部放回原位、换存档以后）。庭院原本就长在那里的不算
+func out_of_weeds() -> void:
+	for it: Dictionary in yard.items:
+		if it.has("name") and not it.kind in STAY and YardWeeds.closed(it.foot):
+			if not YardWeeds.closed(it.home):
+				shift(it, it.home - it.foot)
+				_saved().erase(it.name)
+			elif yard.goods.placed.has(it.name):
+				room_for(it)
 
 func shift(it: Dictionary, by: Vector2) -> void:
 	it.foot += by
@@ -207,6 +222,7 @@ func reset() -> void:
 	for it: Dictionary in yard.items:
 		if can(it):
 			shift(it, it.home - it.foot)
+	out_of_weeds()
 	_settle()
 	yard.talk.play("put_grass")
 	yard.talk.say("全部放回原位了")

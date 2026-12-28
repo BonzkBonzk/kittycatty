@@ -60,4 +60,6 @@
 | 大树四种皮肤：樱花、枫叶、橘子、圣诞 | 「好，暂定」12-27（静态图） | `art/items/tree<等级>_<皮肤>`、`tools/yard/tree_skins.py` | 还没接 |
 | 猫砂盆皮肤 6 种：南瓜、小木屋、鱼、草莓、小船、蘑菇 | 「6种可以吧」12-28（静态图） | `art/scoop/skins/`、`tools/scoop/skins.py` | 还没接 |
 | 玩家的手：毛衣袖的手（抱猫、洗澡、闻手同一双）；手套皮肤以后做 | 三种静态图里选「1 毛衣袖的手」12-27；放进动作后我还没看 | `art/hand/`、`tools/art/hand.py`、`cat_props.gd` 的 `_paint_hand` | play/curve/；故事、庭院共用 |
-| 铲杂草：4 种草、小铲子、篮子、小青蛙、三步的样子 | 「好」12-28（静态图；同一句要求调低价格）；能玩的我还没试 | `art/weeds/`、`tools/yard/weeds.py`、`godot/weeds/` | play/weed-test/ |
+| 铲杂草：4 种草、小铲子、篮子、小青蛙、三步的样子 | 「好」12-28（静态图；同一句要求调低价格）；能玩的「铲杂草 不错」「顺吧」12-28；分上下八半、价钱「好，先暂定」12-28 | `art/weeds/`、`tools/yard/weeds.py`、`godot/weeds/` | play/weed-test/ |
+| 手套皮肤特别版 4 款：毛线、猫掌、草莓、夜空 | 「手套皮肤可以」12-28（静态图） | `art/glove/` 的 stripe2、paw2、berry2、sky，`tools/art/glove.py`；第一版 stripe、paw、berry、star 不用，留着 | 还没接（接法在 NOTES_ARCHIVE 12-28） |
+| 每天的信（信纸、邮票、第 7 格的皇冠）、普通信箱、信箱皮肤 6 种（吐司机、贪吃鱼、蘑菇、月亮、牛奶盒、热气球） | 「其他的还可以」12-28（静态图；同一句要求小纸条的背景换成树干）；能玩的我还没看 | `post_letter.gd`、`post/mail.gd`、`art/post/`、`tools/yard/post_art.py` | play/mail-test/；皮肤还没接 |

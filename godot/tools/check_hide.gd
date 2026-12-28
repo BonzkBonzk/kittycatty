@@ -47,7 +47,7 @@ func _go() -> void:
 	print("小猫" if cat.kitten else "中猫")
 	cat.rng.seed = 7
 	seed(7)
-	var bushes: Array = yard.items.filter(func(it: Dictionary) -> bool: return it.kind.begins_with("bush") and it.data.has("hide") and not it.data.get("no_hide", false))
+	var bushes: Array = yard.items.filter(func(it: Dictionary) -> bool: return it.kind.begins_with("bush") and not YardWeeds.closed(it.foot) and it.data.has("hide") and not it.data.get("no_hide", false))
 	clock = GameSave.now() - posmod(GameSave.now() + 8 * 3600, 86400) + 9 * 3600          # 早上 9 点
 	GameSave.fake_now = int(clock)
 	for lv in [1, 5, 10, 20, 50]:

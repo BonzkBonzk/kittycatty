@@ -63,6 +63,7 @@ var mine := {
 	"bed_scene": null,
 	"face": {}}                        # what cat_face.gd draws differently
 var garden := false      # 后面是庭院、不是奶油色的纸：头的软边后面先垫一层毛色，不然会透出草地（尤其晚上）
+var arch := Vector2.ZERO  # a hand on its back: [where (x), how far] the back comes up to meet it. The length of the back stays
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
 var lid := 0.0
@@ -646,7 +647,8 @@ func _raised(id: String) -> void:
 			_pen.draw_polygon(Transform2D(0.0, Vector2(0.0, 4.0) * (i + 1)) * c, dark)
 	var cols := PackedColorArray()
 	for q in c:
-		cols.append(Color(tone, smoothstep(8.0, 52.0, (q - root).dot(dir))))
+		var far := (q - root).dot(dir)
+		cols.append(Color(fill.lerp(tone, smoothstep(45.0, 125.0, far)), smoothstep(8.0, 52.0, far)))          # 靠胸口那头跟身体同色，没有一块深的接缝
 	if Geometry2D.triangulate_polygon(c).is_empty():
 		_ladder(c, cols)
 	else:
@@ -657,6 +659,13 @@ func _raised(id: String) -> void:
 	if k > 0.1:
 		var near := lerpf(0.16, 0.03, smoothstep(0.5, 1.0, k))       # stretched out, both its sides show almost down to the shoulder
 		_strip(p, art.FN, art.FN_U, art.FN_IN, near, near, minf(1.0, 2.6 * k - 0.26))
+		if mine.size < 0.8 and not arms.has("FN"):          # 单举一只：上面那边的线也要往肩膀走一段，才不会跟胸口糊在一起
+			var wrist: Vector2 = p[1] if p[1].y < p[10].y else p[10]
+			var out := wrist - (root + dir * (wrist - root).dot(dir))
+			var line := PackedVector2Array()
+			for i in 5:
+				line.append(root + dir * (wrist - root).dot(dir) * (1.04 - 0.14 * i) + out * (1.0 + 0.05 * i))
+			_strip(line, art.BELLY, [0.35, 0.39, 0.43, 0.47, 0.51] as Array[float], 14.0, 0.12, 0.85, 0.85 * smoothstep(0.3, 0.8, k))
 
 ## sitting with the far front paw pulled back behind the near one (eat.gd): the leg that closed the chest is gone, so the chest closes itself: round (mine.eat.round, see _lines), with the furry line of a belly, down to the near leg
 func _under_chest(edge: PackedVector2Array, up: PackedVector2Array, far: PackedVector2Array, near: PackedVector2Array) -> void:
@@ -707,6 +716,9 @@ func _lines() -> Dictionary:
 		back[i].y += (bob + lerpf(hip_y, chest_y, front)) * k
 		var up := clampf(1.0 - absf(i - 2.5) / 4.0, 0.0, 1.0)
 		back[i].y -= (br + 34.0 * (body_fat - 1.0)) * up
+	if arch.y != 0.0:
+		for i in 9:
+			back[i].y -= arch.y * exp(-pow((back[i].x - arch.x) / 95.0, 2.0)) * (1.0 - BACK_PAW[i]) * smoothstep(0.0, 1.0, i)
 	for i in range(15, 20):
 		back[i].y += (bob + hip_y) * (1.0 - BACK_PAW[i])
 	for i in bel.size():

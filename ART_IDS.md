@@ -257,5 +257,33 @@
 - MAHe6YiSoe8（浅蓝底，两只手掌朝上，毛衣袖），设计 DAHepiE2Dys 第 12 页。Drive「KittyCatty 素材」：hand_sweater_v1.png 1D1TlOaLlu9ZGjvIpJkbMX0e6b9eIeafj。游戏用的 `godot/art/hand/` 由 `tools/art/hand.py` 做。
 - 粉红手套的样子（以后的皮肤，程式画的）：hold_hands_glove_ref.png 1lg4J2sWjaejEI7ttR7TGHf9KksBvgLGt。
 
+## 剪指甲小游戏（2026-12-28，草稿，等我看）
+- **能玩的版本用的图**（`godot/art/nails/`）：由下面两张正面原图拆成零件，`python3 tools/nails/art.py <坐着.png> <前脚放手上.png>`；指甲剪 `tools/nails/clip.py`、声音 `sounds.py` 是程式做的；指甲、嘴、眼皮在 `nails.gd` 里画。
+- 抽回手的前脚：MAHfBBk7B9g（设计 DAHepiE2Dys，页 id PB15Yf3ZHGc1W2Dp，Drive nail_front_back_v1.png 1Pp4PY0crKQSlWXdtQfskrYPKFykvu-2a）。盲看说像香肠，没用，改成把伸出来那只前脚抬起来。
+- **现在用正面版（第 4 版）**，两张都在设计 DAHepiE2Dys：正面坐着举前脚 MAHe9vYguOw（页 id PBS5f0xCpKZy1rK4，Drive nail_front_kitten_v1.png 131kydEUIsflmHkVYKp8sEJh40sKIoPP-）；前脚放在毛衣袖的手上 MAHe9tjAbv4（页 id PBKBtB6PhZsRsp2Z，Drive nail_front_paw_v1.png 1d0flYAtHWXFz1ZrsFnnjEbQVaaWaGiPN）。指甲、指甲剪、嘴、闭眼是程式画的。草稿图和脚本：nail_game_draft_v4_2026-12-28.tgz 1Bl-Zf9tNKy9k2MBE3Nsv5WetHx06AeEi。
+- 下面几条是侧面的旧版，不用了，留底。
+- 举起来的爪子 + 毛衣袖的手：Canva MAHe9PNgcuw（参考图 = 毛衣袖的手 MAHe6YiSoe8 + 小猫坐姿 MAHevA_rMvQ），设计 DAHepiE2Dys 第 13 页。Drive「KittyCatty 素材」：nail_paw_v1.png 1kuOWN-sKHRrU6RUMgStNY7IVc046MPU0。
+- 现在用的前臂和爪子（没有手）：Canva MAHe9DHGkc0，设计 DAHepiE2Dys 第 15 页（页 id PBJ4hX0VMpm50Zv9；这个设计几条 thread 共用，放图要认页 id）。Drive：nail_arm_v1.png 1dXwDf1-ynA-yBkJ-jx9f7Hi6WBhWe3z4。上面 MAHe9PNgcuw 那张不用了，留底。
+- 玩家的手是现有的毛衣袖的手（godot/art/hand/），指甲、指甲剪是程式画的，猫是现有的坐姿图、骨架和脸。草稿图和拼图脚本第 3 版：nail_game_draft_v3_2026-12-28.tgz 1P0qUj2xryRXRne0vtdo3RlUPLgSmgEm0。
+
+## 手套皮肤（2026-12-28，用第二版，「手套皮肤可以」，没接进游戏）
+- 参考图都是 MAHe6YiSoe8（玩家的手）。条纹 MAHe9BdeK0s；猫掌 MAHe9LDPSOc（原图米黄色，游戏图换成灰白）；左手草莓＋右手星星同一张 MAHe9LOu-yg。导出用设计 DAHepiE2Dys（页名 hands，照图认页，不要认第几页）。
+- Drive「KittyCatty 素材」：glove_stripe_v1.png 1L8jeQi5uEvWZfBXck5YVhLuO54p4wg-L、glove_paw_v1.png 1TRTKLbvrGwExgYOXeICkAnpF6xjVdJlg、glove_strawberry_star_v1.png 1BSQ2SNfCHfBSCd5ypXgpVHYB6hnf2Rg2。
+- 游戏图 `godot/art/glove/<stripe|paw|berry|star>/` 的 hand、thumb、back 由 `tools/art/glove.py` 做：
+  - stripe：`stripe <图>`
+  - paw：`paw <图> plain fur=230,220,214`
+  - star：`star <图> mirror crease light=0.15,246,236,250`
+  - berry：`berry <图> crease seed light=0.35,255,216,210 leaf=164,188,130`
+- **第二版（手腕有立体装饰）**：左手草莓＋右手夜空 MAHe9URm-Cc（页 PBsf96b8QQ6wKygd），Drive glove_strawberry_sky_v2.png 11W4I3zu72JcwXwwPPEqUKV7YyV2tN1CG；左手毛线＋右手猫掌 MAHe9pk25vU（页 PB6C6W8V2fnX1ftJ），Drive glove_stripe_paw_v2.png 1745zHp1ucr7RHgpd2qgJf-18GCutAB5E。
+  - berry2：`berry2 <图> deco=1140 crease light=0.25,255,216,210`
+  - sky：`sky <图> mirror deco=1140 crease light=0.12,246,236,250`
+  - stripe2：`stripe2 <图> cut`；paw2：`paw2 <图> cut plain fur=230,220,214`（对齐和剪下来的外框在 `tools/art/glove_cut.json`）
+
 ## 猫砂盆皮肤 6 种（2026-12-28，「6种可以吧」）
 - 程式画的，没有 Canva 编号。Drive「KittyCatty 素材」：box_skins_2026-12-28.tgz 1H2nSJ_6lcJcPJDIawehGfnR7bmr8fxvU（图和脚本）。
+
+## 小猫趴着和四种睡姿（2026-12-28）
+- 参考图：小猫坐着 MAHe9p9xeDo、蜷着 MAHe9tmthjc，姿势照中猫（肚子朝天 MAHe9vEDvhQ）。设计 DAHepiE2Dys 第 22–24 页，导出宽 3200，`tools/curve/prep_pose.py` 去底，都没有脸。用在 `godot/art/curve_kitten/`。
+- 醒着趴 + 搁爪睡 MAHe9vAAh3U → `lie.png`、`sleep_paws.png`。Drive：soft_kitten_lie_paws_v1.png 1aGnl9MUtn77LZ8NFk-FXAaM86fNkzcpW。
+- 趴平 + 侧躺 MAHe9kJ6lAc → `sleep_flat.png`、`sleep_side.png`。Drive：soft_kitten_flat_side_v1.png 1_eWt4sJfBIv0brfa5AwJ5bIHQjDnYLuL。
+- 肚子朝天 MAHe9i0TMxU → `sleep_belly.png`。Drive：soft_kitten_belly_v1.png 1qwEw7XkLo2y12bFtMMHjPNGxNZIH4F6Z。

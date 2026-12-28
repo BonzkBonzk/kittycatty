@@ -47,6 +47,8 @@ var ground_shade: Node2D                # 盆在地上的影子，庭院晚上�
 var _food: Array[Sprite2D] = []
 var _top: Node2D
 var _tex := {}
+var _dish: Array[Sprite2D] = []
+var stays := false                      # 庭院：盆本来就摆在地上，吃之前、吃完都不长出来、不缩回去、不淡掉
 
 ## 放在猫的后面一个位置（画在猫上面）
 static func beside(c: CurveCat) -> CatEat:
@@ -99,7 +101,16 @@ func _sprite(id: String) -> Sprite2D:
 	s.position = _put * AT[id].position
 	s.scale = AT[id].size / s.texture.get_size() * _put.get_scale()
 	add_child(s)
+	_dish.append(s)
 	return s
+
+## 猫从另一边吃，整只连盆翻过来；盆和猫粮再翻回去，才跟地上那个一样
+func turn_dish(on: bool) -> void:
+	var mid := (_put * FOOT).x
+	for s in _dish:
+		if on != (s.scale.x < 0.0):
+			s.scale.x = -s.scale.x
+			s.position.x = 2.0 * mid - s.position.x
 
 ## s = 动作给的 o.eat：bowl 盆在不在 0..1（只有坐着时才可以小于 1）
 ##   level 吃到第几层（小数 = 正在换下一层）, body 趴着的身体有多浓, cat 坐着的猫有多浓, low 趴下去多少 0..1（0 = 外框跟坐着一样）, sit [交接时头的位置, 转多少], tall 拉高几倍, chin 下巴线多浓, deep 下巴埋进盆里多少, wag 尾巴（弧度）,
@@ -115,13 +126,16 @@ func show_eat(s: Dictionary) -> void:
 			cat.modulate.a = 1.0
 			for n: Node2D in [_body, _head, _face, _shade, _top]:
 				n.visible = false
-			modulate.a = move_toward(modulate.a, 0.0, d * 3.0)
+			modulate.a = 0.0 if stays else move_toward(modulate.a, 0.0, d * 3.0)
 			visible = modulate.a > 0.0
 		return
 	if not visible:
 		modulate.a = 0.0
 		for n: Node2D in [_head, _shade, _top]:
 			n.visible = true
+	if stays:
+		s.bowl = 1.0
+		modulate.a = 1.0
 	_s = s
 	visible = true
 	transform = cat.transform
@@ -390,21 +404,17 @@ static func lap(on: CanvasItem, f: Transform2D, out: float, far := 50.0) -> void
 	for i in 28:
 		hole.append(at + Vector2(0, 5) + Vector2.from_angle(TAU * i / 28.0) * Vector2(15.0, 12.0 * minf(1.0, out * 2.0) + 1.0))
 	on.draw_colored_polygon(hole, Color("9c5a4c"))
-	var long := far * out
+	var long := maxf(far * out, 8.0)
 	var p := PackedVector2Array()
-	for i in 15:                                            # 左边往下、尖端圆、右边往上
-		var u := i / 14.0
-		p.append(at + Vector2(-lerpf(10.0, 15.0, u) , u * long * 0.72))
-	for i in range(1, 16):
-		var a := PI - PI * i / 16.0
-		p.append(at + Vector2(cos(a) * 15.0, long * 0.72 + sin(a) * minf(long * 0.34, 15.0)))
-	for i in 15:
-		var u := 1.0 - i / 14.0
-		p.append(at + Vector2(lerpf(10.0, 15.0, u), u * long * 0.72))
-	if out > 0.12:
-		on.draw_colored_polygon(p, CatFace.TONGUE.lerp(Color("f29a93"), 0.45))
-		on.draw_polyline(p, Color("c98474"), 3.6, true)
-		on.draw_line(at + Vector2(0, 5), at + Vector2(0, long * 0.7), Color("d98579"), 3.0, true)
+	for i in 41:                                            # 上面窄、下面圆的一片，左边往下、右边往上；尖端微微往左弯
+		var a := PI * i / 40.0
+		var u := (1.0 - cos(a * 2.0)) / 2.0 if i <= 20 else (1.0 - cos((PI - a) * 2.0)) / 2.0
+		var side := -1.0 if i <= 20 else 1.0
+		var wide := lerpf(10.0, 19.0, smoothstep(0.0, 0.62, u)) * sqrt(maxf(0.0, 1.0 - pow(maxf(0.0, (u - 0.55) / 0.45), 2.0)))
+		p.append(at + Vector2(side * wide - 5.0 * u * u * out, u * long))
+	on.draw_colored_polygon(p, CatFace.TONGUE.lerp(Color("f29a93"), 0.45))
+	on.draw_polyline(p, Color("d08f80"), 3.0, true)
+	on.draw_line(at + Vector2(0, 6), at + Vector2(-1.5, long * 0.55), Color("e08f86"), 2.6, true)
 	on.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _draw_top() -> void:
@@ -412,7 +422,7 @@ func _draw_top() -> void:
 		_kibble(b[0], Transform2D(b[3], Vector2.ONE * b[2], 0.0, b[1]), b[4])
 	var f := _face_xf()
 	if _s.get("lap", 0.0) > 0.02:
-		lap(_top, f, _s.lap, 84.0)
+		lap(_top, f, _s.lap, 74.0)
 	if _s.lick[0] > 0.02:
 		tongue(_top, f, _s.lick[0], _s.lick[1])
 

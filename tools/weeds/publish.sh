@@ -16,7 +16,8 @@ y = s[a:b].replace('[preset.2', '[preset.0').replace('name="Yard"', 'name="Weed"
 more = ['res://weeds/weed_demo.tscn', 'res://weeds/weed_demo.gd', 'res://weeds/weeds.gd'] + ['res://art/weeds/' + os.path.basename(f) for f in sorted(glob.glob(g + '/art/weeds/*.png'))]
 # 动作档常常新加，庭院的清单可能还没跟上：全部带上
 more += ['res://cat_actions/' + os.path.basename(f) for f in sorted(glob.glob(g + '/cat_actions/*.gd')) if os.path.basename(f) not in y]
-y = y.replace('PackedStringArray(', 'PackedStringArray(' + ', '.join('"%s"' % f for f in more) + ', ', 1).replace('include_filter="', 'include_filter="art/weeds/kinds.json,', 1)
+more = [f for f in more if '"%s"' % f not in y]          # 庭院的清单已经有的不重复
+y = y.replace('PackedStringArray(', 'PackedStringArray(' + ', '.join('"%s"' % f for f in more) + ', ', 1)
 open(p, 'w', encoding='utf-8').write(y)
 p = g + '/project.godot'
 s = open(p, encoding='utf-8').read()

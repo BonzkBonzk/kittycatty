@@ -35,7 +35,7 @@
 {"kind": "bush5", "x": 40, "y": 900},
 {"kind": "bush5", "x": 905, "y": 904},
 {"kind": "bush4", "x": 2010, "y": 890},
-{"kind": "bush3", "x": 2760, "y": 420},
+{"kind": "bush3", "x": 1155, "y": 441},
 {"kind": "bush1", "x": 2900, "y": 640, "flip": true},
 {"kind": "bush4", "x": 2850, "y": 905, "flip": true},
 {"kind": "reeds", "x": 495, "y": 512},

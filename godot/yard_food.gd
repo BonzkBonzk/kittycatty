@@ -66,7 +66,12 @@ func live(d: float, cat: YardCat) -> void:
 	visible = not (e.visible and e.modulate.a >= 1.0)
 	if not eating:
 		level = move_toward(level, _want, d * 30.0)      # 倒猫粮：一层一层堆上来
-	elif not e.visible and cat.player.now != "eat" and not cat.player.queue.has("eat"):
+	elif e.visible:
+		_left = e._s.level
+	elif cat.player.now != "eat" and not cat.player.queue.has("eat"):          # 吃完，换回地上的盆：剩多少要接得上，不然会闪一下满盆
+		if _left >= 0.0:
+			level = _left
+			eaten()
 		eating = false
 	_show()
 
@@ -112,8 +117,12 @@ func hungry() -> float:
 	return _hunger
 
 var _hunger := 0.4
+var _left := -1.0                       # 正在吃：吃到第几层；-1 = 没在吃
 
 func eaten() -> void:
+	if _left < 0.0:                          # 这一次已经记过了，或没吃到
+		return
+	_left = -1.0
 	if not CatBowl.empty():
 		var b := _note()
 		b.n = mini(2, int(b.n) + 1)
