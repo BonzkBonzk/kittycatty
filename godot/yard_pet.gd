@@ -138,11 +138,7 @@ func live(d: float) -> void:
 		if part != "" and fine and p.now == "refuse":
 			play_pet()
 		elif part != "" and not fine and _hold > SLIP and p.now == "pet":
-			_hits = 0
-			if p.can("refuse"):
-				p.play("refuse")
-			else:
-				_back_off()
+			refuse()
 	if not p.queue.is_empty():
 		return
 	var a := p.act
@@ -159,6 +155,14 @@ func live(d: float) -> void:
 		if NEWS.has(part):
 			yard.talk.play("star")
 			yard.talk.say(NEWS[part] % GameSave.cat_name(id))
+
+## 不给碰：奶凶躲开；还没有那个动作的就走开几步
+func refuse() -> void:
+	_hits = 0
+	if _player().can("refuse"):
+		_player().play("refuse")
+	else:
+		_back_off()
 
 ## 小猫没有奶凶：站起来往后退几步，再坐下来看你【暂时用的】。铲屎的时候位子小，只坐好不理你
 func _back_off() -> void:

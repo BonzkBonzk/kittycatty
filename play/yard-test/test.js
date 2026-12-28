@@ -173,6 +173,10 @@
     sleep: () => { if (night(0)) setTimeout(() => note('它睡着了' + away()), 400); }, tired: () => { if (night(40)) setTimeout(() => note('大约 40 秒后它就想睡了' + away()), 400); },
     hungry: () => edit((d, c) => { if (c.care) { c.care.full = 0; c.care.at = sec(); }
       Object.assign(d.grow, { bowl: sec() - 30 * 86400, meals: 0, meal_day: '' }); if (d.coins < 50) d.coins = 50; }) && note('它饿了，饭盆空了，点饭盆加猫粮'),
+    // 剪指甲：熟到第 2 档（好感 50）才肯；没有 nail_log 那一格 = 该剪了
+    nailsNow: () => { if (nails(50)) catYard('nails'); },
+    nailsLong: () => { if (nails(50)) note('指甲长了，点它推近，旁边会冒出小指甲剪'); },
+    nailsNo: () => { if (nails(5)) note('指甲长了，可是还不熟：点小指甲剪，看它怎样'); },
     poop: () => edit((d, c) => { const id = Object.keys(d.cats)[0], t = sec(), box = d.own.box > 0;
       const one = (u, v, where, what, kind) => ({ cat: id, at: t - 1800, u, v, kind, hide: '', what, where });
       d.poop.list = [one(.3, .4, 'lawn', 'poop', 0)].concat(box ? [one(.3, .35, 'box', 'poop', 1), one(.7, .6, 'box', 'pee', 0)] : [one(.7, .6, 'lawn', 'poop', 2)]);
@@ -198,6 +202,10 @@
     })) return;
     note(say);
   }
+  function nails(love) {
+    if (age() !== 'kitten') return note('剪指甲只有小猫的图，先按「换成小猫」');
+    return edit((d, c) => { const id = Object.keys(d.cats)[0]; if (d.nail_log) delete d.nail_log[id]; c.love = love; if (c.care) c.care.tier = love > 40 ? 2 : 0; });
+  }
   let sure = false;
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
@@ -205,7 +213,7 @@
     '故事': [['story', '从故事开始'], ['ten', '第十天'], ['play', '直接开始玩'], ['back', '换回之前的进度']],
     '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间']],
     '镜头': [['far0', '以前的'], ['far1', '远一点'], ['far2', '再远一点']],
-    '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
+    '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['nailsNow', '马上剪指甲'], ['nailsLong', '指甲长了'], ['nailsNo', '指甲长了、还不熟'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
     '杂草': [['weedAll', '长满杂草'], ['weedNext', '帮我开一块'], ['weedNone', '全部铲开']],

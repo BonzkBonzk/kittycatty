@@ -142,6 +142,8 @@ func _buttons() -> Dictionary:
 			out.no = Rect2(c + Vector2(122, 62), Vector2(100, 40))
 	if yard.near >= 1.0 and yard.goal == 1.0 and yard.focus != "shop":
 		out.back = Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40)
+	if yard.nails.shown() > 0.6:
+		out["bubble nails"] = Rect2(_nails_at() + BUBBLE_MID * NAILS_SIZE - TAP / 2.0, TAP)
 	for b: String in _bubbles():
 		var at := _bubble_at(b)
 		out["bubble " + b] = Rect2(at + Vector2(-1.0 if _flipped(b) else 1.0, 1.0) * BUBBLE_MID * BUBBLE_SIZE - TAP / 2.0, TAP)
@@ -186,6 +188,7 @@ func tap(p: Vector2) -> bool:
 		"bubble food": yard.open_bowl()
 		"bubble box": yard.open_scoop("box")
 		"bubble lawn": yard.open_scoop("lawn")
+		"bubble nails": yard.nails.tap()
 		"clean": yard.open_scoop(picked.where)
 		"fill": _fill(false)
 		"sure": _fill(true)
@@ -253,6 +256,26 @@ func _bubble_at(b: String) -> Vector2:
 	var p := _bubble_spot(b)
 	return yard.screen(p) / unit + Vector2(0, 2.0 * sin(clock * 2.4 + p.x))
 
+## 指甲长了：推近看猫时，它右上方冒一个小框，里面是小指甲剪（YardNails 决定要不要）
+func _nails_at() -> Vector2:
+	return yard.screen(yard.cat.middle() + Vector2(30, -26)) / unit + Vector2(0, 2.0 * sin(clock * 2.4))
+
+func _draw_nails() -> void:
+	var a: float = yard.nails.shown()
+	if a <= 0.0:
+		return
+	var at := Transform2D(0.0, Vector2.ONE * NAILS_SIZE * (0.94 if _down == "bubble nails" else 1.0) * lerpf(0.8, 1.0, a), 0.0, _nails_at())
+	draw_set_transform_matrix(at * Transform2D(0.0, Vector2.ONE / ScoopKit.PX, 0.0, ScoopKit.at("say")))
+	draw_texture(ScoopKit.tex("say"), Vector2.ZERO, Color(1, 1, 1, a))
+	for n: String in ["clip_b", "clip_f"]:
+		draw_set_transform_matrix(at * Transform2D(1.2 + (0.13 if n == "clip_b" else -0.13), BUBBLE_MID) * Transform2D(0.0, Vector2(-1.0, -54.0) * 0.42))
+		draw_texture_rect(_clip(n), Rect2(Vector2(-50, -26) * 0.42, Vector2(100, 160) * 0.42), false, Color(1, 1, 1, a))
+
+static func _clip(n: String) -> Texture2D:          # 要留着，画完就放掉会变一块白
+	if not _pics.has(n):
+		_pics[n] = load(NailGame.DIR + n + ".png")
+	return _pics[n]
+
 ## 往左边冒：只有东西搬到庭院最右边时。看庭院里的位置，不看画面，滑动时才不会左右跳来跳去
 func _flipped(b: String) -> bool:
 	return _bubble_spot(b).x > yard.size.x - yard.rest - 110.0
@@ -288,6 +311,7 @@ func _draw() -> void:
 		for q: Array in bubble_parts(b, _flipped(b)):
 			draw_set_transform_matrix(at * q[1])
 			draw_texture(q[0], Vector2.ZERO, Color(1, 1, 1, a))
+	_draw_nails()
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if yard.mover.on:
 		var b := _buttons()
@@ -459,6 +483,7 @@ func _button(pic: String, r: Rect2, s: String, held: bool, a := 1.0) -> void:
 
 ## 小聊天框由哪几张图叠成：[[图, 图的左上角和大小（尾巴尖是原点，点）]]，第一张是框，后面是图示。check_talk.gd 照这个量图示有没有碰到框线
 const BUBBLE_SIZE := 0.6                          # 画出来多大；手指能点的范围（TAP）不跟着变小
+const NAILS_SIZE := 0.9                           # 推近时画面都大，框也大一点
 const TAP := Vector2(80, 60)                       # 比看得到的框大一点点；太大会吃掉旁边的滑动和猫
 const BUBBLE_MID := Vector2(62.0, -46.8)           # 框里空白的正中
 static func bubble_parts(b: String, flipped: bool) -> Array:

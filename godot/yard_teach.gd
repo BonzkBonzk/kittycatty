@@ -41,7 +41,7 @@ func learned(id: String) -> void:
 		GameSave.save()
 
 func _want() -> String:
-	if not GameSave.d.has("story") or yard.mover.on or yard.shop.on or yard.talk.card != "" or yard.scoop.state != "" or yard.cat.playing() or yard.weeds.on != "" or yard.weeds.ask != "":          # 躲猫猫的时候不教，也不能照亮它躲在哪里
+	if not GameSave.d.has("story") or yard.mover.on or yard.shop.on or yard.talk.card != "" or yard.scoop.state != "" or yard.cat.playing() or yard.weeds.on != "" or yard.weeds.ask != "" or yard.nails.on:          # 躲猫猫的时候不教，也不能照亮它躲在哪里
 		return ""
 	if yard.near > 0.0:
 		return "pet" if yard.focus == "cat" and yard.goal == 1.0 and yard.near > 0.9 and not done().has("pet") and yard.pet.petting() else ""
