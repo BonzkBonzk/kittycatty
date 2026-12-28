@@ -137,7 +137,7 @@ func _go() -> void:
 	await shot("c_poor")
 	GameSave.d.coins = coins
 	await tap(weeds._rect().get_center())
-	ok(weeds.on == "left1" and int(GameSave.d.coins) == coins - 60, "付 60 开始铲")
+	ok(weeds.on == "left1" and int(GameSave.d.coins) == coins - 100, "付 100 开始铲")
 	await wait(60)
 	await shot("d_start")
 	var all: int = weeds.clumps.left1.size()

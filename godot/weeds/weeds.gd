@@ -17,7 +17,7 @@ const BLOCKS := {
 	"right1": {"x": [1890.0, 2330.0], "after": "", "gift": [1990, 560], "find": "yarn"},
 	"right2": {"x": [2330.0, 2870.0], "after": "right1", "gift": [2560, 800], "find": "bell"}}
 ## 第一块便宜（大半是池塘），之后一块比一块大，价钱跟着大小往上
-static var COST := {"left1": [7, 60], "left2": [22, 160], "right1": [38, 280], "right2": [54, 400]}
+static var COST := {"left1": [7, 100], "left2": [35, 400], "right1": [52, 800], "right2": [63, 1200]}
 const PEEK := 270.0              # 没开的地方，镜头多露这么多
 const UP := 58.0                 # 铲子浮在手指上面多高（点），跟庭院移东西一样
 const REACH := Vector2(30, 24)   # 铲尖离草根多近算碰到
