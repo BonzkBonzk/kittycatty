@@ -21,7 +21,6 @@ func _leave() -> void:
 	away = true
 	game.set_process(false)
 	game.set_process_unhandled_input(false)
-	game._purr.stop()
 	game.hand.visible = false
 	card.queue_redraw()
 
@@ -40,13 +39,7 @@ func _draw_card() -> void:
 		return
 	card.scale = Vector2.ONE * game.unit
 	card.draw_rect(Rect2(0, 0, game.wide, game.tall), Color(0.35, 0.28, 0.2, 0.35))
-	var r := Rect2(game.wide / 2.0 - 120, game.tall / 2.0 - 56, 240, 112)
-	var b := StyleBoxFlat.new()
-	b.bg_color = Color("fffaf0")
-	b.border_color = Color("c98d62")
-	b.set_border_width_all(2)
-	b.set_corner_radius_all(24)
-	card.draw_style_box(b, r)
+	var mid := Vector2(game.wide / 2.0, game.tall - 84.0)                # 放在下面，不盖到猫的脸
 	var n := 4 - game.left()
-	ScoopKit.text(card, "离开了，剪好的 %d 根有记住" % (n % 4), r.get_center() - Vector2(0, 16), 16, ScoopKit.INK, true)
-	ScoopKit.text(card, "点一下继续", r.get_center() + Vector2(0, 18), 19, ScoopKit.INK, true)
+	Subtitle.put(card, "离开了，剪好的 %d 根有记住" % (n % 4), mid - Vector2(0, 40))
+	Subtitle.button(card, Rect2(mid - Vector2(70, 0), Vector2(140, 44)), "点一下继续")
