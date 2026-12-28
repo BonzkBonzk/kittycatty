@@ -164,7 +164,7 @@ func _soft(d: float, nice: bool) -> void:
 		return
 	_soft_t = randf_range(6.0, 10.0)
 	var small: bool = yard.cat.kitten
-	yard.talk.play("kit_soft" if small else "meow_soft")
+	yard.talk.play(YardSound.voice("meow_soft", small))
 	_player().act.soft(0.8 if small else 0.6)
 
 ## 不给碰：奶凶躲开；还没有那个动作的就走开几步
