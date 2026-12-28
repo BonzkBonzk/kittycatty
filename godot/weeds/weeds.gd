@@ -837,10 +837,7 @@ func _draw_ui() -> void:
 
 func _strip(s: String, a: float) -> void:
 	var wide: float = yard.talk.wide
-	var w := ScoopKit.text_w(s, 17) + 36.0
-	var y: float = yard.talk.top + 62.0
-	ScoopKit.put(_ui, "hintbar", Vector2((wide - w) / 2.0, y), Vector2(w / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
-	ScoopKit.text(_ui, s, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+	Subtitle.put(_ui, s, Vector2(wide / 2.0, yard.talk.top + 81.0), a, Subtitle.SIZE, wide - 24.0)
 
 func _draw_basket(unit: float) -> void:
 	var p := _basket() / unit

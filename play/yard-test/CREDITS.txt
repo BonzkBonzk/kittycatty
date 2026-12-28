@@ -24,10 +24,8 @@ CC BY = Creative Commons Attribution (https://creativecommons.org/licenses/by/),
   "FrogsFLP.wav" by daveincamas — https://freesound.org/people/daveincamas/sounds/71964/ — CC BY
 蜜蜂 Bee:
   "Bumble bee long.wav" by CGEffex — https://freesound.org/people/CGEffex/sounds/99955/ — CC BY
-呼噜 Purr:
-  "Cat Purring #3" by Joseph SARDIN — https://bigsoundbank.com
 其他 Also, from freesound.org (CC0): peridactyloptrix, philsapphire, tuberatanka, aminut, Oneirophile, urupin, keweldog, MentalSanityOff (footsteps in the opening story, https://freesound.org/s/218304/).
-字体 Font in the opening story: ZCOOL KuaiLe 站酷快乐体, SIL Open Font License.
+字体 Fonts: ZCOOL KuaiLe 站酷快乐体 (Copyright 2018 The ZCOOL KuaiLe Project Authors) and Fredoka (Copyright 2016 The Fredoka Project Authors). SIL Open Font License 1.1, https://openfontlicense.org
 
 ------------------------------------------------------------
 MuseScore_General SoundFont

@@ -41,6 +41,7 @@ var mover := YardMove.new()          # 小铲子：玩家自己搬东西
 var touch := YardTouch.new()       # small things that move when tapped
 var sky := YardSky.new()             # 早上、白天、傍晚、晚上的光
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
+var nails := YardNails.new()          # 剪指甲：盖在庭院上面，自己一个画面
 var beside := YardPet.new()      # petting the cat that sits beside the box while scooping: the same rules
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
@@ -144,6 +145,8 @@ func _ready() -> void:
 	talk.yard = self
 	hud.add_child(talk)
 	hud.add_child(shop)
+	add_child(nails)
+	nails.setup(self)
 	shop.bought.connect(_bought)
 	music.cat = cat
 	add_child(music)
@@ -450,6 +453,8 @@ func sees(x: float, wide: float) -> bool:
 	return absf(x - look_x) < get_viewport_rect().size.x / zoom / 2.0 + wide
 
 func _unhandled_input(e: InputEvent) -> void:
+	if nails.on:                          # 手指都归剪指甲
+		return
 	if weeds.input(e):
 		_drag = false
 		return
@@ -664,6 +669,8 @@ func _process(delta: float) -> void:
 	goods.live(delta)
 	sky.live(delta)
 	mover.live(delta)
+	if nails.on:
+		return
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
 		cat.modulate.a = 1.0 - smoothstep(0.0, 0.4, scoop.zoom)          # it sits beside the box in the close picture: never two cats

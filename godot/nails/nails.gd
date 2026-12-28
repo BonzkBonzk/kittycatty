@@ -23,7 +23,9 @@ const NEAR := 15.0               # 刀口离指甲左右多少算对到（点）
 const SAY := {"first": "它有点怕……先摸摸它", "calm": "它放松了\n把指甲剪拖过去，放手就剪", "deep": "有点太近了，等它一下",
 	"seen": "它睁着眼睛呢，等它闭上再剪", "look": "它睁开眼睛了，先别放手", "more": "还有一点长", "back": "它又把手给你了"}
 
-const EVERY := 10 * 86400          # 剪完多少秒以后又长长了【建议 10 天，他还没定】
+# 这两个数字都是【建议】，要改就改这里
+const EVERY := 10 * 86400          # 剪完多少秒以后又长长了：10 天
+const TIER := 2                    # 熟到第几档（CatCare.tier，0 到 4）才肯给剪
 
 var cat := ""                      # 哪只猫，add_child 之前给；每只猫的指甲分开记
 var once := false                  # 庭院用 true：剪完只有「好了」，不能马上再剪
@@ -48,6 +50,8 @@ var aim := -1                    # 刀口对到哪一根
 var aim_at := 0.0                # 对到离根多远
 var huff := 0.0
 var shock := 0.0
+var roof := 0.0                  # 画面最上面、最下面几点不要放字（刘海、底下那条），庭院给
+var floor_ := 0.0
 var unit := 1.0
 var wide := 390.0
 var tall := 844.0
@@ -82,6 +86,8 @@ var _talk := 0.0                 # 正在「喵」：嘴跟着声音张开，还
 var _talk_len := 0.5
 var _talk_big := 1.0
 var _twitch := 3.0
+var _far := Color.WHITE
+var _fog := Color(0, 0, 0, 0)
 var _bits: Array[Dictionary] = []
 var _say := ""
 var _say_t := 0.0
@@ -157,6 +163,13 @@ func keep() -> void:
 	GameSave.d.nail_log[cat] = {"at": GameSave.now() if left() == 0 else 0,
 		"claws": claws.map(func(c: Dictionary) -> Dictionary: return {"len": c.len, "quick": c.quick, "goal": c.goal, "done": c.done})}
 	GameSave.save()
+
+## 晚上：背景染成 far，猫、手、指甲剪染成 c（浅一点，才看得清），字和肉垫不染
+func tint(c: Color, far: Color, fog := Color(0, 0, 0, 0)) -> void:
+	self_modulate = c
+	behind.modulate = c
+	_fog = fog                                              # 背景上再盖一层夜色，草才不会灰灰的
+	_far = Color(far.r / c.r, far.g / c.g, far.b / c.b)
 
 ## 剪到多短才算好：越后面越要剪得准
 func _goal(c: Dictionary) -> float:
@@ -455,7 +468,7 @@ func _process(d: float) -> void:
 		_soft = 0.0 if pose == "end" else _soft - d
 		if _soft <= 0.0 and _talk <= 0.0:
 			_soft = randf_range(8.0, 12.0)
-			_play("res://art/sfx/kitten_soft.ogg", 0.84)
+			_play("res://art/sfx/kitten_soft.ogg", YardSound.SOFT.kit_soft)
 			_say_meow(0.8, 0.45)
 	_show_face(d)
 	queue_redraw()
@@ -654,7 +667,8 @@ func _flat(n: String, off: Vector2) -> void:
 func _draw_behind() -> void:
 	var s := maxf(wide / 390.0, tall / 844.0)
 	var big := Vector2(488, 898) * s * lerpf(1.0, 1.10, (zoom - 1.0) / (ZOOM - 1.0))
-	behind.draw_texture_rect(_tex.bg, Rect2(Vector2(wide / 2.0, tall * 0.42) - big * Vector2(0.5, 0.42), big), false)
+	behind.draw_texture_rect(_tex.bg, Rect2(Vector2(wide / 2.0, tall * 0.42) - big * Vector2(0.5, 0.42), big), false, _far)
+	behind.draw_rect(Rect2(0, 0, wide, tall), _fog)
 	behind.draw_set_transform_matrix(_cam)
 	for k in 5:
 		var p := PackedVector2Array()
@@ -815,13 +829,14 @@ func _tell(k: String, t: float, always := false) -> void:
 	_say_t = t
 
 func _again_rect() -> Rect2:
-	return Rect2(wide / 2.0 - 62.0, tall - 92.0, 124, 44)
+	return Rect2(wide / 2.0 - 62.0, tall - 92.0 - floor_, 124, 44)
 
 func _draw_over() -> void:
 	var seen := clampf(1.0 - (zoom - 1.0) * 14.0, 0.0, 1.0)          # 推近时收起来，不要盖着它的头
-	Subtitle.chip(over, Rect2(wide / 2.0 - 70.0, 53, 140, 40), seen)
+	var y := maxf(53.0, roof)
+	Subtitle.chip(over, Rect2(wide / 2.0 - 70.0, y, 140, 40), seen)
 	for i in 4:
-		var c := Vector2(wide / 2.0 - 45.0 + i * 30.0, 73)
+		var c := Vector2(wide / 2.0 - 45.0 + i * 30.0, y + 20.0)
 		var r: Vector2 = Vector2(8.5, 10.5) * (1.0 + 0.3 * claws[i].pop)
 		var p := PackedVector2Array()
 		for k in 28:
@@ -834,11 +849,11 @@ func _draw_over() -> void:
 		Subtitle.button(over, _again_rect(), "好了" if once else "再剪一次", a, _touch == "end" and _again_rect().has_point(finger))
 	elif _say_t > 0.0 and pose != "end" and (not held or _say == SAY.look):
 		var a := clampf(_say_t * 3.0, 0.0, 1.0)
-		Subtitle.put(over, _say, Vector2(wide / 2.0, tall - 50.0), a)
+		Subtitle.put(over, _say, Vector2(wide / 2.0, tall - 50.0 - floor_), a)
 
 # ---------------------------------------------------------------- 声音
 func _play(f: String, v: float, pitch := 1.0) -> void:
-	var l := YardSound.loud() * v
+	var l := YardSound.loud() * v * (1.0 if "/meow_" in f or "/kitten_" in f else YardSound.BOOST)          # 跟庭院的音效一样大声
 	if l <= 0.0:
 		return
 	if not _snd.has(f):

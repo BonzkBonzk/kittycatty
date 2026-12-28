@@ -92,8 +92,8 @@ func _go() -> void:
 	for q: Variant in ["x", null, -3, 9e9]:
 		GameSave.d.sfx = q
 		ok("坏掉的值 %s 不会出错" % str(q), YardSound.loud() >= 0.0 and YardSound.loud() <= 1.0)
-	# 环境声、呼噜、歌：不打包，放在 godot/music/
-	var need := ["purr.ogg", YardMusic.SEEK]
+	# 环境声、歌：不打包，放在 godot/music/
+	var need := [YardMusic.SEEK]
 	for part: String in YardMusic.AIR:
 		need.append(YardMusic.SONGS[part])
 		for n: String in YardMusic.AIR[part].bed:

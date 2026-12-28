@@ -1,13 +1,13 @@
 class_name YardMusic
 extends Node
-## 背景的声音：歌、环境声（风、虫、小鸟）、摸猫的呼噜。每个时间段一首（SONGS）、一层环境声（AIR），几点换看 YardSky.PARTS，跟画面的光一起换。换歌只改这里。
+## 背景的声音：歌、环境声（风、虫、小鸟）。每个时间段一首（SONGS）、一层环境声（AIR），几点换看 YardSky.PARTS，跟画面的光一起换。换歌只改这里。
 ## 都不打包进 pck，开机不会变慢：publish.sh 把 godot/music/ 的档案放到网页旁边，庭院打开后、用到才下载。下载不到就安静，游戏照玩。
 ## 网页用浏览器自己的声音（WebAudio）放：头尾接得上，画面卡一下声音也不断；浏览器读不懂 ogg（旧 iPhone）才由 Godot 放，那时只有歌，没有留白、虫和小鸟。
-## 手机规定玩家第一次点画面才可以出声，所以等那一下。开关记在存档的 music；环境声、呼噜也看「音效大小」。
+## 手机规定玩家第一次点画面才可以出声，所以等那一下。开关记在存档的 music；环境声也看「音效大小」。
 
 const SONGS := {"late": "bgm_midnight.ogg", "morning": "bgm_morning.ogg", "day": "bgm_day.ogg", "evening": "bgm_evening.ogg", "night": "bgm_night.ogg"}
 const SEEK := "bgm_tiptoe.ogg"   # 躲猫猫的时候【建议】；半夜照样放半夜那首，不吵
-const LOUD := 0.182              # 我说「全部都大声一点」（12-28），歌、音效、喵、呼噜一起乘 1.4。半夜那首做的时候就很小声，不要另外放大
+const LOUD := 0.182              # 我说「全部都大声一点」（12-28），歌、音效、喵一起乘 1.4。半夜那首做的时候就很小声，不要另外放大
 const FADE := 1.2                # 开、关时慢慢变大变小（秒）；循环的接口不变
 const CHANGE := 3.0              # 时间突然跳了（测试版的按钮）：旧的淡出、新的淡入，重叠着换过去。平常等这一遍播完才换
 ## 歌后面留白：播 pass 遍 → out 秒淡出（两小节）→ 安静 low 到 high 秒，只剩环境声 → 再来
@@ -24,7 +24,6 @@ const AIR := {
 	"evening": {"bed": {"wind_leaves": 0.245, "insects_dusk": 0.42}, "one": [["bird_dusk", 2, 8.0, 14.0, 0.154]]},
 	"night": {"bed": {"wind_night": 0.168, "night_crickets": 0.224}, "one": [["frog", 3, 5.0, 11.0, 0.14], ["owl", 2, 22.0, 34.0, 0.112]]},
 	"late": {"bed": {"night_crickets": 0.42}, "one": []}}
-const PURR := 0.49
 ## 游戏里写不写制作名单。我说「测试版的制作名单 都不要写先」（12-27）；来源写在网页旁边的 CREDITS.txt。换正式版前改回 true，publish.sh 会挡
 const SHOW_CREDITS := false
 ## 制作名单。乐器音色和 CC BY 的录音是授权要求写的，不能拿掉；全文在 godot/music/，跟着网页一起放
@@ -34,7 +33,7 @@ const CREDITS := [["音乐", "KittyCatty Day、KittyCatty Night 等"], ["创作"
 	["猫叫", "Cat.mp3 — telesik"], ["", "20100423.hungry.cats.02 — dobroide"], ["", "CAT MEOW — xtrgamr"], ["", "garage cat 01 — Kyster"],
 	["小鸟", "Port d'Aula-Oiseaux 2、3；BIRDS — Julien Nicolas"], ["", "Daintree Rainforrest Birds 1、2 — digifishmusic"], ["", "voice of birds recorded in the forest — moloch777"],
 	["青蛙", "tree frog — reinsamba；FrogsFLP — daveincamas"], ["蜜蜂", "Bumble bee long — CGEffex"],
-	["也谢谢", "peridactyloptrix、philsapphire、tuberatanka、"], ["", "aminut、Oneirophile、urupin、keweldog（CC0）"], ["呼噜", "Cat Purring #3 — Joseph SARDIN"], ["", "bigsoundbank.com"]]
+	["也谢谢", "peridactyloptrix、philsapphire、tuberatanka、"], ["", "aminut、Oneirophile、urupin、keweldog（CC0）"], ["", "bigsoundbank.com"]]
 
 const JS := """
 (() => {
@@ -142,7 +141,6 @@ const JS := """
 """
 
 var cat: YardCat                 # 看它是不是在玩躲猫猫
-var purring := false
 var _web := OS.has_feature("web")
 var _song := "-"                 # 现在叫它放的歌
 var _air := "-"
@@ -209,14 +207,6 @@ func _set_air() -> void:
 	_air = say
 	if _web and _own == null:
 		JavaScriptBridge.eval(say, true)
-
-## 摸得舒服就呼噜，停手慢慢停。每只猫、每一次都一样大声，听不出好感
-func purr(yes: bool) -> void:
-	if yes == purring:
-		return
-	purring = yes
-	if _web and _own == null:
-		JavaScriptBridge.eval("catMusic.loop('purr','purr.ogg',%f,%f)" % [PURR * YardSound.loud() if yes else 0.0, 0.7 if yes else 1.0], true)
 
 func _own_player() -> void:
 	_own = AudioStreamPlayer.new()

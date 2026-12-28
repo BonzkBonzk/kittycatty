@@ -124,7 +124,7 @@ func live(d: float) -> void:
 	if (scoop.petting if scoop != null else yard.focus == "cat" and yard.goal == 1.0) and fmod(_t, 1.0) < d:
 		CatRoutine.touch(id)                 # 陪着它的时候不会去睡
 	var p := _player()
-	yard.music.purr(down and part != "" and petting() and p.act is PetAction and p.act.joy > 0.6)
+	_soft(d, down and part != "" and petting() and p.act is PetAction and p.act.joy > 0.6)
 	if not petting():
 		return
 	var f := _at()
@@ -138,11 +138,7 @@ func live(d: float) -> void:
 		if part != "" and fine and p.now == "refuse":
 			play_pet()
 		elif part != "" and not fine and _hold > SLIP and p.now == "pet":
-			_hits = 0
-			if p.can("refuse"):
-				p.play("refuse")
-			else:
-				_back_off()
+			refuse()
 	if not p.queue.is_empty():
 		return
 	var a := p.act
@@ -159,6 +155,25 @@ func live(d: float) -> void:
 		if NEWS.has(part):
 			yard.talk.play("star")
 			yard.talk.say(NEWS[part] % GameSave.cat_name(id))
+
+## 摸得舒服满 1 秒软软喵一声，之后 6 到 10 秒一声，停手就不叫。每只猫都一样，听不出好感
+var _soft_t := 1.0
+func _soft(d: float, nice: bool) -> void:
+	_soft_t = _soft_t - d if nice else maxf(_soft_t, 1.0)
+	if _soft_t > 0.0:
+		return
+	_soft_t = randf_range(6.0, 10.0)
+	var small: bool = yard.cat.kitten
+	yard.talk.play(YardSound.voice("meow_soft", small))
+	_player().act.soft(0.8 if small else 0.6)
+
+## 不给碰：奶凶躲开；还没有那个动作的就走开几步
+func refuse() -> void:
+	_hits = 0
+	if _player().can("refuse"):
+		_player().play("refuse")
+	else:
+		_back_off()
 
 ## 小猫没有奶凶：站起来往后退几步，再坐下来看你【暂时用的】。铲屎的时候位子小，只坐好不理你
 func _back_off() -> void:

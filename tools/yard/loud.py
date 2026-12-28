@@ -74,15 +74,18 @@ for part, a in air.items():
         ok('%s %s：歌 %.1f，环境声 %.1f，歌高 %.1f dB%s' % (part, f, play[f], far + d, gap, '；单独一声低 %.1f dB' % one if a['one'] else ''), gap >= GAP and (not a['one'] or one >= SHOT))
     ok('%s 歌停的时候环境声不会比歌大声' % part, far <= play[songs[part]])
 meow = const('MEOW', sound)
-quiet = min(measure(decode('godot/art/sfx/%s.ogg' % f))[0] for l in meow.values() for f in l) + db(const('MEOW_LOUD', sound))
+soft = const('SOFT', sound)          # 软软那声自己有音量
+vol = lambda k: soft.get(k, const('MEOW_LOUD', sound))
+quiet = min(measure(decode('godot/art/sfx/%s.ogg' % f))[0] + db(vol(k)) for k, l in meow.items() for f in l)
 ok('最小声的喵 %.1f，比最大声的歌高 %.1f dB' % (quiet, quiet - max(play.values())), quiet - max(play.values()) >= MEOW)
 # 爆音：歌加任何一个音效，或铲屎时两个音效刚好同一刻，加起来不能超过 1
 boost = const('BOOST', sound)
 top = max(abs(decode('godot/music/' + f)).max() for f in play) * loud
 one = {f: decode(f) * boost for f in glob.glob('godot/art/sfx/*.ogg') + glob.glob('godot/art/scoop/snd/*.wav')}
 for f in one:
-    if 'meow' in f:
-        one[f] = one[f] * (const('MEOW_LOUD', sound) / boost)
+    v = [vol(k) for k, l in meow.items() if any(f.endswith('/%s.ogg' % n) for n in l)]
+    if v:
+        one[f] = one[f] * (max(v) / boost)
 
 
 def both(a, b):

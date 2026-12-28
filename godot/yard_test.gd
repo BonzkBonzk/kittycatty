@@ -5,6 +5,7 @@ extends Node
 ##   catYard("hide", "tree" 或 "bush") 猫马上去躲起来，睡着的会醒
 ##   catYard("where") 把猫在画面哪里写进 window.catAt（自动检查用）
 ##   catYard("far", 0 到 2) 平常的镜头：以前的、远一点、再远一点
+##   catYard("nails") 马上打开剪指甲（面板先把存档改成指甲长了）
 ##   catYard("tick") 时间跳了，马上重算，不等下一个 20 秒
 
 var yard: Node2D
@@ -26,6 +27,8 @@ func _far(i: int) -> void:
 	yard.open_at()
 
 func _from_page(a: Array) -> void:
+	if str(a[0]) == "hide":
+		yard.nails.shut()
 	match str(a[0]):
 		"save":
 			var busy: bool = yard.scoop.state != ""
@@ -40,15 +43,22 @@ func _from_page(a: Array) -> void:
 			var k: float = DisplayServer.screen_get_scale()
 			JavaScriptBridge.get_interface("window").catAt = "%d,%d,%s" % [p.x / k, p.y / k, yard.cat.hiding()]
 		"far": _far(int(str(a[1]).to_int()))
+		"nails":
+			if yard.shop.on:
+				yard.shop.close()
+			if yard.mover.on:
+				yard.mover.stop()
+			yard.nails.open()
 		"tick": yard._tick = 100.0
 
 func _load(cat: String) -> void:
+	GameSave.load_all()                               # 要最先读：镜头退回去时会存档，会把面板改的盖掉
+	yard.nails.shut()
 	if yard.near > 0.0 and not yard.shop.on:          # 开着小店就留着，加了金币马上能买
 		yard.go_close("")
 	yard.talk.pick({})
 	yard.talk.card = ""
 	yard.litter.picked = {}
-	GameSave.load_all()
 	YardWeeds.begin(false)
 	YardGrow.open()
 	CatCare.open_all()

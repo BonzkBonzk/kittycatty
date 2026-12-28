@@ -51,6 +51,8 @@ var _open := 1.0
 var _was_spot := ""
 var _eye := 0.0                        # 睁一只眼
 var _shutp := 0.0                      # 舒服到闭上眼（往下弯，不是笑眼）
+var _soft := 99.0                       # 软软喵了多久
+var _soft_len := 0.8
 var _squint := 0.0                     # 眯眼要一下子眯好，停在半闭会像瞪人
 
 func _init() -> void:
@@ -67,6 +69,11 @@ func start() -> void:
 func stop() -> void:
 	seen = false
 	_want_t = 99.0
+
+## 舒服时软软喵一声：嘴跟着小小张一下。secs = 声音多长
+func soft(secs: float) -> void:
+	_soft = 0.0
+	_soft_len = secs
 
 func at_rest() -> bool:
 	return maxf(maxf(_near, _fear), maxf(joy, _want)) < 0.01 and _off.length() < 0.5
@@ -196,9 +203,10 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	if on or _eye + _shutp + turned > 0.01:
 		var back_look := Vector2(-24, 10) * turned
 		o.look = o.look * (1.0 - turned) + back_look
+	_soft += d
 	var mew := hump(0.75, 1.35, _want_t)                # 「再摸一下嘛」
 	o.face = {"open": lerpf(1.0, 1.32, maxf(_fear, 0.35 * _want)) * (1.0 - maxf(_blink * (1.0 - _squint), jump)),
-		"joy": _squint, "worry": 0.65 * _fear, "slack": mew, "gape": 0.30 * mew, "oh": 0.0,
+		"joy": _squint, "worry": 0.65 * _fear, "slack": mew, "gape": 0.30 * mew, "oh": 0.0, "meow": 0.5 * ss(0.0, 0.1, _soft) * (1.0 - ss(_soft_len * 0.6, _soft_len, _soft)),
 		"blush": 0.55 + 0.4 * joy - 0.2 * _fear,
 		"at": Vector2(_to.x * 8.0, _to.y * 7.0) * look * (1.0 - _fear) + Vector2(_to.x * 5.0, lerpf(0.0, 4.0, low)) * joy + Vector2(-10, 8) * _fear + Vector2(2, -4) * _want}
 
