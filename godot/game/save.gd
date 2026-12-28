@@ -3,7 +3,7 @@ extends RefCounted
 ## 唯一的存档。每个功能只写自己的一格，不认识的格子原样保留，所以旧版本不会弄丢新版本的东西。
 ##   网页：localStorage[key]，另有 key + "_bak" 是上一次读得到的存档。电脑：user://<key>.json
 ##   {v, coins, frac, own:{litter 0-4, box 0-4}, cats:{id:{name, body, love, care: CatCare 写, nap: CatRoutine 写}},
-##    poop:{last 算到几时, clean 上次全部清完, turn 轮到哪只猫, list:[{cat, at, u, v, kind 样子 0-3, hide, what "poop"/"pee", where "box"/"lawn"}]},
+##    poop:{last 算到几时, first 看完故事后第一坨几时（拉了就没有这格）, clean 上次全部清完, turn 轮到哪只猫, list:[{cat, at, u, v, kind 样子 0-3, hide, what "poop"/"pee", where "box"/"lawn"}]},
 ##    day:{date, clean, pet, feed}, found:{}, yard:{…庭院自己写}, grow:{…YardGrow 写}}
 ## 一天几坨、放哪里、一坨几个金币、盆的价钱，全部看 grow.gd 和 grow_table.gd，这里不再写一份。
 ## 好感（love）只在程式里用，不能显示。
@@ -11,6 +11,7 @@ extends RefCounted
 const V := 1
 const PER_DAY := {"thin": 5, "mid": 6, "fat": 8}   # 体型差多少：胖的多、每坨少赚一点，一天的总数一样
 const LONG := 7 * 86400                            # 离开更久也只算前面这几天：盆和草坪早就满了
+const FIRST := 300                                 # 看完开头故事住进庭院，几秒以后有第一坨【建议 5 分钟】
 const FINDS: Array[String] = ["sock", "yarn", "fish", "bell"]
 
 static var key := "kittycatty_save"
@@ -84,6 +85,9 @@ static func settle() -> void:
 	if ids.is_empty() or int(d.poop.last) > t:       # 还没养猫；或手机时间被调回去
 		d.poop.last = t
 		return
+	if _num(d.poop.get("first")) and t >= int(d.poop.first):
+		add_poop(str(ids[0]), int(d.poop.first))
+		d.poop.erase("first")
 	var gap := int(86400.0 / YardGrow.poop_day())
 	var first: int = d.poop.last
 	var n: int = (t - first) / gap

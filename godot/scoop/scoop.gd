@@ -114,6 +114,7 @@ func _ready() -> void:
 	_over.draw.connect(_draw_over)
 	_ui.draw.connect(_draw_ui)
 	_player = CatPlayer.new(_cat)
+	_player.without = YardCat.later(_cat.garden)
 	_player.act = _watch
 	for n in ["dig0", "dig1", "dig2", "pop", "whoosh", "plop", "coin", "find", "done", "water0", "water1", "water2", "tap", "sprinkle"]:
 		var a := AudioStreamPlayer.new()
@@ -139,6 +140,7 @@ func dress(big: bool) -> void:
 		add_child(_cat)
 		move_child(_cat, _under.get_index() + 1)
 		_player = CatPlayer.new(_cat)
+		_player.without = YardCat.later(_cat.garden)
 		_player.act = _watch
 
 func play(n: String, pitch := 1.0) -> void:

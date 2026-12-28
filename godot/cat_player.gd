@@ -54,6 +54,7 @@ const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 
 var cat: CurveCat
 var eat: Node2D            # the bowl and the eating body (CatEat.beside(cat)); only stages with a bowl set it
 var props: CatProps        # things the action needs (a hand, …); only stages that show them set it
+var without: Array[String] = []          # 画好了、但我还没说可以的动作：这里先当作不会
 var bare := false          # for the automatic check: only the cat, nothing in front of it and not hiding
 var now := ""
 var act: CatAction
@@ -108,6 +109,8 @@ func fits(name: String) -> bool:
 
 ## running, eating and four of the sleeping poses are pictures of the middle cat only (cat_run.gd, cat_sleep.gd, cat_eat.gd); the other bodies sleep curled up. The kitten can eat and be petted too
 func can(name: String) -> bool:
+	if name in without:
+		return false
 	if name.begins_with("held"):          # 老猫不提
 		return not str(cat.art.resource_path if cat.art else "").contains("curve_art_old")          # 不 preload：庭院没有老猫，不用跟着打包
 	if name in KITTEN:

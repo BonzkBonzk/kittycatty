@@ -198,6 +198,8 @@ func _pets(yard: Node, bad: Dictionary) -> void:
 func _meals(yard: Node, bad: Dictionary) -> void:
 	var cat: YardCat = yard.cat
 	var slow := 0.0
+	var near := 0.0
+	var sides := {}
 	var while_ := {}
 	GameSave.fake_now = GameSave.now()
 	for n in 60:
@@ -211,10 +213,13 @@ func _meals(yard: Node, bad: Dictionary) -> void:
 		if not CatBowl.empty() or not yard.food.fill(CatBowl.price()).ok:
 			bad["盆空了却加不了"] = 1
 		while_[cat.player.now] = while_.get(cat.player.now, 0) + 1
+		var awake: bool = cat.player.now in ["sit", "idle", "walk"] and cat.bed == "" and cat.hide_in.is_empty() and cat.position.distance_to(yard.food.spot) < 300.0
+		var from := "%s %s" % [cat.player.now, cat.position.round()]
 		cat.feed(cat.rng.randf())
 		cat.feed(0.5)                                          # 连按
 		var t := 0.0
 		var ate := 0.0
+		var full := -1.0
 		var last := cat.position
 		while t < 200.0 and (ate == 0.0 or cat.player.now == "eat" or cat.busy_eating()):
 			cat.live(1.0 / 30.0)
@@ -223,15 +228,28 @@ func _meals(yard: Node, bad: Dictionary) -> void:
 			if cat.position.distance_to(last) > 3.0 and (yard.on_screen(last, 80.0) or yard.on_screen(cat.position, 80.0)):
 				bad["去吃饭时瞬移"] = bad.get("去吃饭时瞬移", 0) + 1
 			last = cat.position
+			if ate > 0.0:                                          # 猫粮只会越吃越少：换回地上的盆那一刻不会又满起来
+				var eat: CatEat = cat.player.eat
+				var left: float = eat._s.level if eat.visible else yard.food.level
+				if left < full - 0.01:
+					bad["吃完闪了一下满盆"] = 1
+				full = left
+				if eat.visible == yard.food.visible:
+					bad["盆不见了，或有两个"] = 1
 			if cat.player.now == "eat" and ate == 0.0:
 				ate = t
+				sides[cat.eat_face] = sides.get(cat.eat_face, 0) + 1
 				var at: Vector2 = cat.player.eat.get_global_transform() * (cat.player.eat._put * CatBowlView.MIDDLE)
 				var off: float = (at - yard.food.global_position).length() / yard.world.scale.x
-				if off > 0.05 or cat.face != YardCat.EAT_FACE:
+				if off > 0.05 or cat.face != cat.eat_face:
 					bad["盆对不上，差 %.2f 点" % off] = 1
 		slow = maxf(slow, ate)
+		if awake:
+			near = maxf(near, ate)
+			if ate > 18.0:
+				bad["就在附近，倒了猫粮还要等 %.0f 秒，那时在 %s" % [ate, from]] = 1
 		if ate == 0.0 or t >= 200.0:
 			bad["叫了没来吃，那时在 %s %s" % [cat.player.now, cat.position.round()]] = 1
 		elif not is_equal_approx(yard.food.level, CatBowlView.MEALS[1]):
 			bad["吃完盆里不对"] = 1
-	print("喂了 60 次，叫的时候在做：%s；最久等 %.0f 秒开始吃" % [while_, slow])
+	print("喂了 60 次，叫的时候在做：%s；最久等 %.0f 秒开始吃，醒着在附近的最久 %.0f 秒；从哪边吃 %s" % [while_, slow, near, sides])

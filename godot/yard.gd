@@ -187,6 +187,9 @@ func _open_save() -> void:
 	if GameSave.d.cats.is_empty():
 		GameSave.d.cats = {"c1": {"name": _story_name(), "age": "kitten", "body": "mid", "love": CatCare.START_LOVE}}
 		GameSave.d.poop.last = GameSave.now()
+		if GameSave.d.has("story"):          # 故事刚演完：草坪是干净的，过几分钟才有第一坨
+			GameSave.d.poop.list = []
+			GameSave.d.poop.first = GameSave.now() + GameSave.FIRST
 	if int(YardGrow._open().get("bowl", 0)) <= 0:         # new, or a save from before there was a bowl: it starts empty
 		YardGrow._open().bowl = GameSave.now() - (GrowTable.BOWL_HOURS + 1) * 3600
 	YardGrow.open()
@@ -431,7 +434,10 @@ func _unhandled_input(e: InputEvent) -> void:
 				_press = e.position
 				_pressed = Time.get_ticks_msec()
 				if talk.press(e.position):
-					pass
+					if talk.loose():                     # 从小聊天框、牌子上开始滑，也滑得动庭院
+						_drag = true
+						speed = 0.0
+						_trail = [Vector2(clock, e.position.x)]
 				elif focus == "cat":
 					pet.press(e.position)
 				elif mover.on and near == 0.0 and mover.grab(e.position):
@@ -458,6 +464,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			speed = clampf(speed + 380.0, -1900.0, 1900.0)
 	elif e is InputEventMouseMotion and _press != Vector2.INF and e.position.distance_to(_press) > 12.0 * talk.unit:
 		_press = Vector2.INF                       # a swipe, not a tap
+		if _drag:
+			talk.release()
 	if e is InputEventMouseMotion:
 		pet.move(e.position)
 		mover.move(e.position)
@@ -482,7 +490,8 @@ func _tap(p: Vector2) -> void:
 		if mover.on_trowel(at):
 			mover.stop()
 		return
-	if food_rect().has_point(p):
+	var on_cat := cat.hit(at) and not cat.hiding() and cat.position.y >= food.spot.y - 2.0          # 猫坐在盆旁边、挡在前面：点到的是猫
+	if food_rect().has_point(p) and not (on_cat and not _on_bowl(at)):
 		open_bowl()
 		return
 	if cat.hiding() and cat.hit(at):
@@ -534,10 +543,16 @@ func food_rect() -> Rect2:
 	var c := screen(food.spot)
 	return Rect2(c - Vector2(46, 48) * world.scale.x, Vector2(92, 62) * world.scale.x)
 
+## 真的点在盆的图上（不是旁边留宽的那一圈）
+func _on_bowl(at: Vector2) -> bool:
+	return Rect2(food.spot + Vector2(-27, -26), Vector2(54, 28)).has_point(at)
+
 func open_bowl() -> void:
 	talk.play("open")
 	talk.card = "" if cat.busy_eating() else "bowl"          # 正在来吃、正在吃：只推近看，不挡住它
-	go_close("food", food.spot + Vector2(50, -56), 2.0)
+	if not cat.busy_eating():
+		cat.eat_face = cat.side()
+	go_close("food", food.spot + Vector2(-50.0 * cat.eat_face, -56), 2.0)
 
 ## the scooping game at the box or on the lawn. One zoom only: it starts from the camera as it is now
 func open_scoop(place: String) -> void:

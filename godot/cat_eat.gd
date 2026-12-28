@@ -47,6 +47,8 @@ var ground_shade: Node2D                # 盆在地上的影子，庭院晚上�
 var _food: Array[Sprite2D] = []
 var _top: Node2D
 var _tex := {}
+var _dish: Array[Sprite2D] = []
+var stays := false                      # 庭院：盆本来就摆在地上，吃之前、吃完都不长出来、不缩回去、不淡掉
 
 ## 放在猫的后面一个位置（画在猫上面）
 static func beside(c: CurveCat) -> CatEat:
@@ -99,7 +101,16 @@ func _sprite(id: String) -> Sprite2D:
 	s.position = _put * AT[id].position
 	s.scale = AT[id].size / s.texture.get_size() * _put.get_scale()
 	add_child(s)
+	_dish.append(s)
 	return s
+
+## 猫从另一边吃，整只连盆翻过来；盆和猫粮再翻回去，才跟地上那个一样
+func turn_dish(on: bool) -> void:
+	var mid := (_put * FOOT).x
+	for s in _dish:
+		if on != (s.scale.x < 0.0):
+			s.scale.x = -s.scale.x
+			s.position.x = 2.0 * mid - s.position.x
 
 ## s = 动作给的 o.eat：bowl 盆在不在 0..1（只有坐着时才可以小于 1）
 ##   level 吃到第几层（小数 = 正在换下一层）, body 趴着的身体有多浓, cat 坐着的猫有多浓, low 趴下去多少 0..1（0 = 外框跟坐着一样）, sit [交接时头的位置, 转多少], tall 拉高几倍, chin 下巴线多浓, deep 下巴埋进盆里多少, wag 尾巴（弧度）,
@@ -115,13 +126,16 @@ func show_eat(s: Dictionary) -> void:
 			cat.modulate.a = 1.0
 			for n: Node2D in [_body, _head, _face, _shade, _top]:
 				n.visible = false
-			modulate.a = move_toward(modulate.a, 0.0, d * 3.0)
+			modulate.a = 0.0 if stays else move_toward(modulate.a, 0.0, d * 3.0)
 			visible = modulate.a > 0.0
 		return
 	if not visible:
 		modulate.a = 0.0
 		for n: Node2D in [_head, _shade, _top]:
 			n.visible = true
+	if stays:
+		s.bowl = 1.0
+		modulate.a = 1.0
 	_s = s
 	visible = true
 	transform = cat.transform
