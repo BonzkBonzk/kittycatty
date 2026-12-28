@@ -7,7 +7,7 @@ import art
 from art import *
 C=art.C;PAPER='#fffaf0';INK='#cf9d78'
 u=lambda *P:np.array(P,float)/K                       # 庭院点 -> 画图单位
-TALL=('sheet','pocket','flap','note_cream','note_pink','note_mint','label')          # 图纸下半边不够高，往上画 500 点，存好再搬回来
+TALL=('sheet','pocket','flap','warn_box','note_cream','note_pink','note_mint','label')          # 图纸下半边不够高，往上画 500 点，存好再搬回来
 UP=500
 def box(w,h,r,fill,shade,y0=0,lw=1.7,extra=''):
     a=w/2;P=poly(u((-a,y0),(a,y0),(a,y0+h),(-a,y0+h)),r/K);s=f'<polygon points="{f(P+[0,2.4])}" fill="#a0784f" opacity=.2 style="filter:blur(2.4px)"/>'
@@ -42,6 +42,18 @@ def flap():
     """信封后面那一片 398 x 136"""
     P=poly(u((-199,-UP),(199,-UP),(199,136-UP),(-199,136-UP)),12)
     return shape(P,'#efc3b2','#e3b09d',(-4,-5),2,4,.6)
+def warn():
+    """警告：红色圆角三角形，里面一个「！」"""
+    s=shape(poly([(0,-17),(18,14),(-18,14)],6),'#e8705c','#cf5444',(-2,-3),1.8,2,.4)
+    return s+f'<polygon points="{f(smooth([(-2.5,-7),(0,-8.4),(2.5,-7),(1.5,4),(0,4.8),(-1.5,4)]))}" fill="#fffaf0"/><ellipse cx=0 cy=8.6 rx=2.1 ry=2.1 fill="#fffaf0"/>'
+def warn_box():
+    """警告的牌子 326 x 226，红边"""
+    P=poly(u((-163,-UP),(163,-UP),(163,226-UP),(-163,226-UP)),16);old=C['line'];C['line']='#dc6552'
+    s=shape(P,'#fffaf0','#fbe0d6',(-3,-4),2.6,4,.6);C['line']=old
+    return s
+def red():
+    """红色按钮 92 x 40，跟 chip_on 一样大"""
+    return shape(ell(0,0,33,14.2),'#e8705c','#cf5444',(-2,-3),1.7,2,.6)
 def stamp(w,h,fill,shade):
     """齿边的邮票，原点正中间"""
     def side(a,b,m):
@@ -260,7 +272,7 @@ art.S={
  'stamp':(lambda:stamp(76,86,'#f6efdf','#eee2cb'),None,{}),'stamp_on':(lambda:stamp(76,86,'#fce3d6','#f5cdbb'),None,{}),
  'stamp_big':(lambda:stamp(158,86,'#f6efdf','#eee2cb'),None,{}),'mark':(mark,None,{}),
  'note_cream':(lambda:note('#fff6e2','#f6e2bf'),None,{}),'note_pink':(lambda:note('#fde6dc','#f6cdbd'),None,{}),'note_mint':(lambda:note('#eaf1dc','#d3e0b8'),None,{}),
- 'bark':(bark,None,{}),'label':(label,None,{}),'peg':(peg,None,{}),
+ 'warn':(warn,None,{}),'warn_box':(warn_box,None,{}),'red':(red,None,{}),'bark':(bark,None,{}),'label':(label,None,{}),'peg':(peg,None,{}),
  'bit1':(lambda:bit('#fff6e2','#f3dcb5',-7),None,{}),'bit2':(lambda:bit('#fbd9cb','#efb9a5',4),None,{}),'bit3':(lambda:bit('#e3edcf','#c6d8a4',9),None,{}),
  'i_leaves':(i_leaves,None,{}),'i_twigs':(i_twigs,None,{}),'i_lost_yarn':(i_yarn,None,{}),'i_pond':(i_pond,None,{}),'i_fence':(i_fence,None,{}),
  'leaf_a':(lambda:drop(0,0,0,1,*LEAF3[0]),None,{}),'leaf_b':(lambda:drop(0,0,0,1,*LEAF3[1]),None,{}),'leaf_c':(lambda:drop(0,0,0,1,*LEAF3[2]),None,{}),

@@ -13,7 +13,7 @@ p = g + '/export_presets.cfg'
 s = open(p, encoding='utf-8').read()
 a = s.index('name="Yard"'); a = s.rindex('[preset.', 0, a); b = s.index('[preset.3]')
 y = s[a:b].replace('[preset.2', '[preset.0').replace('name="Yard"', 'name="Mail"').replace('custom_features="yard"', 'custom_features=""')
-more = ['res://post/mail_demo.tscn', 'res://post/mail_demo.gd', 'res://post/mail.gd', 'res://post_art.gd', 'res://post_letter.gd'] + ['res://art/post/%s.png' % n for n in 'letter sheet pocket flap stamp stamp_on stamp_big mark crown mail_plain mail_plain_in'.split()] + [f for f in ['res://art/items/mailbox_s.png'] if f not in y]
+more = ['res://post/mail_demo.tscn', 'res://post/mail_demo.gd', 'res://post/mail.gd', 'res://post_art.gd', 'res://post_letter.gd'] + ['res://art/post/%s.png' % n for n in 'letter sheet pocket flap stamp stamp_on stamp_big mark crown warn warn_box red mail_plain mail_plain_in'.split()] + [f for f in ['res://art/items/mailbox_s.png'] if f not in y]
 # 动作档常常新加，庭院的清单可能还没跟上：全部带上
 more += ['res://cat_actions/' + os.path.basename(f) for f in sorted(glob.glob(g + '/cat_actions/*.gd')) if os.path.basename(f) not in y]
 y = y.replace('PackedStringArray(', 'PackedStringArray(' + ', '.join('"%s"' % f for f in more) + ', ', 1).replace('include_filter="', 'include_filter="art/post/kinds.json,', 1)

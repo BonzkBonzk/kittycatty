@@ -5,11 +5,12 @@ extends Node2D
 ##   day   今天盖第几格（cell、got），已经看过的也是这页
 ##   ask   断了，还补得回：补上 / 重新开始
 ##   full  集满：礼物和小总结
-##   swap  问要不要换一样礼物
+## warn = 换礼物的红色警告框，盖在 day 上面
 
 const WIDE := 430.0
 const LEFT := 32.0
 const TALL := 506.0                # 从信纸顶到信封底
+const WAIT := 0.45                 # 警告刚跳出来这么久以内，按什么都不算：手快连点两下才不会换掉
 const STAMP := 0.75                # 打开后多久盖下去
 
 var page := ""
@@ -21,6 +22,8 @@ var week := {}                     # 小总结：YardGrow.week() 再加 days（�
 var more := false                  # 集满后面还有今天的一格要看（补签补到满）
 var can_swap := false
 var who := ""
+var warn := false
+var warn_t := 0.0
 var down := ""                     # 手指按着哪个按钮
 var t := 0.0                       # 这一页开了多久
 var a := 0.0                       # 整封信出来多少
@@ -43,6 +46,7 @@ func fit(wide: float, tall: float, low: float) -> void:
 ## 换一页。again = 信已经开着，只换上面的字
 func turn(p: String, again := false) -> void:
 	page = p
+	warn = false
 	t = 0.2 if again else 0.0
 	down = ""
 
@@ -51,6 +55,7 @@ func stamping() -> bool:
 
 func live(d: float) -> void:
 	t += d
+	warn_t += d
 	queue_redraw()
 	_paper.queue_redraw()
 	_front.queue_redraw()
@@ -58,6 +63,8 @@ func live(d: float) -> void:
 func buttons() -> Dictionary:
 	if a < 0.9:
 		return {}
+	if warn:
+		return {"keep": Rect2(68, _box_y() + 166, 140, 44), "change": Rect2(222, _box_y() + 166, 140, 44)}
 	var out := {"x": Rect2(359, top - 15, 42, 42)}
 	var y := top + 303.0
 	match page:
@@ -70,17 +77,25 @@ func buttons() -> Dictionary:
 			out.again = Rect2(54, y, 154, 42) if ask.can else Rect2(138, y, 154, 42)
 		"full":
 			out.take = Rect2(292, y, 88, 42)
-		"swap":
-			out.keep = Rect2(54, y, 154, 42)
-			out.change = Rect2(222, y, 154, 42)
 	return out
 
 func hit(p: Vector2) -> String:
+	if warn and warn_t < WAIT:
+		return ""
 	var b := buttons()
 	for id: String in b:
 		if b[id].grow(4).has_point(p - Vector2(shift, 0)):
 			return id
 	return ""
+
+## 警告框放高一点：两个按钮都离「换一样」很远
+func _box_y() -> float:
+	return top + 22.0
+
+func ask_swap() -> void:
+	warn = true
+	warn_t = 0.0
+	down = ""
 
 ## 信纸或信封上：点了不会关
 func on_paper(p: Vector2) -> bool:
@@ -103,8 +118,6 @@ func words() -> Array[String]:
 			return [s, "补上就集满了，马上送你" if ask.now else _anew()]
 		"full":
 			return ["集满了！这个星期送你：" + _gift(), ""]
-		"swap":
-			return ["换一样礼物？今天可以换一次", "换了要从第 1 天重新算"]
 	if got > 0:
 		return ["第 %d 天，送你 %d 金币" % [cell, got], ""]
 	return ["第 %d 天的信" % cell, "今天的已经收下了"]
@@ -127,6 +140,33 @@ func _draw_front() -> void:
 	PostArt.put(_front, "pocket", Vector2(215, top + 356 + under))
 	if a > 0.7:
 		PostArt.cross(_front, Vector2(380, top + 6))
+	if warn:
+		_draw_warn()
+
+const RED := Color("c94a3a")
+func _draw_warn() -> void:
+	var k := minf(warn_t / 0.16, 1.0)
+	_front.draw_rect(Rect2(-2000, -2000, 5000, 5000), Color(0.35, 0.16, 0.12, 0.42 * k))
+	var y := _box_y()
+	var pop := Transform2D(0.0, Vector2.ONE * (0.86 + 0.14 * k + 0.05 * sin(PI * k)), 0.0, Vector2.ZERO)
+	pop.origin = Vector2(215, y + 113) - pop * Vector2(215, y + 113)
+	PostArt.put(_front, "warn_box", Vector2(215, y), 1.0, 0.0, pop, Color(1, 1, 1, k))
+	PostArt.put(_front, "warn", Vector2(215, y + 34), 1.0, 0.09 * sin(warn_t * 34.0) * maxf(0.0, 1.0 - warn_t / 0.5), pop)
+	ScoopKit.text(_front, "真的要换礼物吗？", Vector2(215, y + 74), 23, PostArt.INK, true)
+	ScoopKit.text(_front, "会从第 1 天重新算", Vector2(215, y + 104), 19, RED, true)
+	ScoopKit.text(_front, "前面盖好的 %d 个邮戳会不见" % (cell - 1) if cell > 1 else "一天只能换一次", Vector2(215, y + 130), 16, RED if cell > 1 else PostArt.SOFT, true)
+	var b := buttons()
+	for q: Array in [["keep", "不换了"], ["change", "换"]]:
+		var r: Rect2 = b[q[0]]
+		var c := r.get_center()
+		var s := r.size / Vector2(92, 40) * (0.95 if down == q[0] else 1.0)
+		if q[0] == "keep":
+			ScoopKit.put(_front, "chip", c - Vector2(46, 20) * s, s)
+		else:
+			_front.draw_set_transform(c, 0.0, s)
+			_front.draw_texture_rect(PostArt.tex("red"), Rect2(PostArt.at("red"), PostArt.tex("red").get_size() / PostArt.PX), false)
+			_front.draw_set_transform(Vector2.ZERO)
+		ScoopKit.text(_front, q[1], c, 19, PostArt.INK if q[0] == "keep" else Color("fffaf0"), true)
 
 func _line(s: String, y: float, size: int, col := PostArt.INK, room := 330.0) -> void:
 	while size > 12 and ScoopKit.text_w(s, size) > room:
@@ -153,9 +193,6 @@ func _draw_paper() -> void:
 			_button(b.get("again", Rect2()), "chip", "重新开始", "again")
 			if b.has("mend"):
 				_button(b.mend, "chip_on", "补上", "mend")
-		"swap":
-			_button(b.get("keep", Rect2()), "chip", "不换了", "keep")
-			_button(b.get("change", Rect2()), "chip_on", "换一样", "change")
 		"full":
 			ScoopKit.text(_paper, "你来了 %d 天，和 %s 过了好多时光" % [week.days, who], Vector2(LEFT + 24, top + 296), 15, PostArt.INK)
 			ScoopKit.text(_paper, "这个星期一共赚了 %d 金币" % week.total, Vector2(LEFT + 24, top + 319), 15, PostArt.INK)

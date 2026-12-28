@@ -10,7 +10,7 @@ var dir := OS.get_environment("MAIL_SHOTS")
 
 func _initialize() -> void:
 	OS.set_environment("YARD_SAVE", KEY)
-	OS.set_environment("YARD_SEED", "3")
+	OS.set_environment("YARD_SEED", OS.get_environment("MAIL_SEED") if OS.has_environment("MAIL_SEED") else "3")
 	RenderingServer.render_loop_enabled = false
 	_go.call_deferred()
 
@@ -67,13 +67,16 @@ func press(b: String) -> void:
 	await tap((l.buttons()[b].get_center() + Vector2(l.shift, 0)) * yard.talk.unit)
 
 func box() -> void:
+	var had: bool = mail.on
 	await tap(yard.screen(YardMail.BOX + Vector2(0, -60)))
+	if not had and not mail.on:
+		ok(false, "点信箱没有打开：%s" % [[mail.state, yard.near, yard.focus, yard.look_x, yard.cat.position, yard.mover.on, yard.talk.card, mail.letter.a]])
 
 ## 过 n 天，信飘完
 func day(n: int) -> void:
 	yard._go_on(n)
 	await open()
-	await wait(6.6)
+	await wait(8.1)
 
 func coins() -> int:
 	return int(GameSave.d.coins)
@@ -95,7 +98,7 @@ func _go() -> void:
 	await wait(3.6)
 	ok(mail.state == "fall", "还在飘")
 	await shot("1_fall")
-	await wait(3.2)
+	await wait(4.6)
 	ok(mail.state == "in" and "点一下信箱" in yard.talk.toast, "飘进信箱，才有叹号；第一次有一句字幕")
 	await shot("2_in")
 	await box()
@@ -117,7 +120,7 @@ func _go() -> void:
 	await press("x")
 	await wait(1.0)
 	await open()
-	await wait(7.0)
+	await wait(8.4)
 	ok(mail.state == "" and coins() == 105, "重新打开：同一天不会再飘")
 
 	print("手快的时候")
@@ -146,13 +149,21 @@ func _go() -> void:
 	await wait(1.8)
 	ok(mail.letter.buttons().has("swap"), "有「换一样」")
 	await shot("5_day4")
-	await press("swap")
-	ok(mail.letter.page == "swap" and YardGrow.card().cell == 4, "先问，还没换")
-	await wait(0.3)
+	var spot: Vector2 = (mail.letter.buttons().swap.get_center() + Vector2(mail.letter.shift, 0)) * yard.talk.unit
+	for i in 6:
+		await tap(spot)
+	ok(mail.letter.warn and YardGrow.card().cell == 4, "同一个地方连点 6 下：只跳出红色警告，没有换")
+	await wait(0.6)
+	for i in 3:
+		await tap(spot)
+	ok(mail.letter.warn and YardGrow.card().cell == 4, "过一阵子再点原来的地方：也不会换")
+	await tap(Vector2(195, 20))
+	ok(mail.on and mail.letter.warn, "点警告框外面：不会关掉信")
 	await shot("6_swap")
 	await press("keep")
-	ok(YardGrow.card().cell == 4 and mail.letter.page == "day", "不换：什么都没变")
+	ok(YardGrow.card().cell == 4 and not mail.letter.warn, "不换：什么都没变")
 	await press("swap")
+	await wait(0.6)
 	var was: String = YardGrow.card().item.id
 	await press("change")
 	ok(YardGrow.card().item.id != was and YardGrow.card().cell == 1 and coins() == 150, "换了：礼物不同，从第 1 天算，没有多给金币")
@@ -248,13 +259,13 @@ func _go() -> void:
 	GameSave.d.mail_test -= 2
 	GameSave.save()
 	await open()
-	await wait(7.0)
+	await wait(8.4)
 	ok(mail.state == "", "时间调回去：没有多一封")
 
 	print("坏存档")
 	for raw: String in ['{"v":1,"mail_test":0,"coins":80,"cats":{"c1":{"name":"奶油"}}}', '{"v":1,"mail_test":0,"coins":50,"grow":{"login":{"date":"zzz","n":99,"prize":7,"mends":-4}}}', '{"v":1,"coins":7', '{"v":1,"mail_test":0,"teach":3,"grow":5}']:
 		await open(raw)
-		await wait(6.6)
+		await wait(8.1)
 		await box()
 		await wait(1.6)
 		ok(mail.on and mail.letter.page == "day" and mail.letter.cell == 1, "打得开、拿得到第 1 天：" + raw.left(46))
@@ -269,20 +280,22 @@ func _go() -> void:
 			root.size = v
 			await wait(0.2)
 			if mail.state == "fall":
-				await wait(6.5)
+				await wait(8.0)
 			yard._look(1470.0)
 			await box()
 			await wait(1.4)
 			var l := mail.letter
 			var all := mail.on
-			for p in ["day", "ask", "swap", "full"]:
-				l.page = p
+			for p in ["day", "ask", "warn", "full"]:
+				l.page = "day" if p == "warn" else p
+				l.warn = p == "warn"
 				l.can_swap = true
 				l.ask = {"missed": 2, "price": 200, "can": true, "now": false}
 				for r: Rect2 in l.buttons().values():
 					all = all and Rect2(0, 0, yard.talk.wide, yard.talk.tall).encloses(Rect2(r.position + Vector2(l.shift, 0), r.size)) and r.size.y * yard.talk.unit >= 26.0
 			ok(all and l.top + PostLetter.TALL <= yard.talk.tall, "%dx%d：信箱点得到，按钮都在画面里" % [v.x, v.y])
 			l.page = "day"
+			l.warn = false
 			await press("x")
 			await wait(1.0)
 	wipe()

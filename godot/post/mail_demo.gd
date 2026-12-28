@@ -18,6 +18,7 @@ func _ready() -> void:
 		_fresh()
 	_clock()
 	super()
+	_clock()
 	add_child(mail)
 	mail.setup(self)
 	hud.add_child(_buttons)
@@ -26,13 +27,15 @@ func _ready() -> void:
 
 ## 测试用的日子：真的时间再往后推几天
 func _clock() -> void:
-	GameSave.fake_now = int(Time.get_unix_time_from_system()) + int(GameSave.d.get("mail_test", 0)) * 86400
+	var real := OS.get_environment("YARD_NOW")          # 截图用：假装是几点
+	GameSave.fake_now = (int(real) if real != "" else int(Time.get_unix_time_from_system())) + int(GameSave.d.get("mail_test", 0)) * 86400
 
 func _fresh() -> void:
 	GameSave.fake_now = 0
 	GameSave.d = GameSave.fresh()
 	GameSave.d.mail_test = 0
 	GameSave.d.coins = 100
+	GameSave.d.yard = {"land": ["left1a"]}      # 池塘那块开了，才有金鱼可以换
 	GameSave.d.poop.list = []
 	YardGrow._open().lv = 12
 	YardGrow._open().bowl = GameSave.now()
@@ -54,7 +57,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	super(e)
 
 func _tap(p: Vector2) -> void:
-	if near == 0.0 and not mover.on and not cat.hit((p - world.position) / world.scale.x) and mail.tap(p):
+	if near == 0.0 and not mover.on and mail.tap(p):
 		return
 	super(p)
 
