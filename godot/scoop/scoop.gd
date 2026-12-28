@@ -955,8 +955,7 @@ func _draw_ui() -> void:
 		note(ci, tag.d, Vector2(306, top + 3.0 - 6.0 * (1.0 - a)), a)      # 固定在右上角，不挡住铲子和便便
 	if hint_a > 0.0:
 		var y := 868.0 + 10.0 * (1.0 - hint_a)
-		ScoopKit.put(ci, "hintbar", Vector2(215 - 105, y - 19), Vector2.ONE, 0.0, Color(1, 1, 1, hint_a))
-		ScoopKit.text(ci, hint, Vector2(215, y), 18, Color(ScoopKit.INK, hint_a), true)
+		Subtitle.put(ci, hint, Vector2(158, y), hint_a)          # 靠左一点，右边是铲子、浇水器
 
 ## 小牌子：头像、名字、几时。p = 牌子上缘中间
 static func note(ci: CanvasItem, d: Dictionary, p: Vector2, a: float) -> void:

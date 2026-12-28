@@ -47,7 +47,6 @@ func open() -> void:
 	_want = true
 	yard.talk.play("open")
 	yard.pet.release()
-	yard.music.purr(false)
 
 ## 马上关掉，不淡（测试面板换存档时）
 func shut() -> void:

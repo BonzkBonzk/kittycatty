@@ -11,9 +11,11 @@ const KINDS := {"bowl_fill": 2, "close": 1, "crate": 1, "heart": 1, "jingle_buy"
 	"put_clay": 1, "put_grass": 1, "put_wood": 1, "rope": 2, "shop_open": 1, "spade": 1, "star": 1, "stone": 2, "tab": 2, "toggle": 1, "water": 3, "yes": 1}
 ## 猫叫：照嘴张多久分（meow.gd 的 mews：0 长的、1 短的、2 两声里的第二声），所以声音停的时候嘴也刚好合上。小猫叫自己的（kit 开头，跟开头故事同一批录音）
 const MEOW := {"meow0": ["meow_adult1", "meow_adult2", "meow_adult7"], "meow1": ["meow_adult3", "meow_adult5", "meow_adult6"], "meow2": ["meow_adult4", "meow_adult7", "meow_ask1"],
-	"kit0": ["meow_kitten1", "meow_kitten2"], "kit1": ["kitten_short1", "kitten_short2"], "kit2": ["meow_kitten2", "kitten_short2"]}
+	"kit0": ["meow_kitten1", "meow_kitten2"], "kit1": ["kitten_short1", "kitten_short2"], "kit2": ["meow_kitten2", "kitten_short2"],
+	"kit_soft": ["kitten_soft"], "meow_soft": ["meow_ask1", "meow_adult5"]}          # 摸得舒服时软软一声（代替呼噜，我说的 12-29）
 const BOOST := 1.4               # 音效整体多大声（铲屎小游戏也一样）；再大，几个音效叠在一起会爆音
 const MEOW_LOUD := 0.84          # 录音本来比点击声响很多
+const SOFT := {"kit_soft": 3.3, "meow_soft": 0.68}          # 这两种多大声：照 loud.py，要比歌高 2 dB；小猫那声录得很小声，所以放大
 ## 点庭院的东西发什么声音：名字开头 → 哪一种。没写的 = leaves
 const OF := {"plate": "crate", "stone": "stone", "path": "stone", "chest": "crate", "crate": "crate", "bench": "crate", "cabin": "crate", "wood_fence": "crate", "scratcher": "crate", "tent": "crate",
 	"pond": "water", "goldfish": "water", "fountain": "water", "swing": "rope", "hammock": "rope", "succulent": "pot", "sunflower": "pot", "pot_": "pot",
@@ -45,7 +47,7 @@ static func put(kind: String) -> String:
 func choose(n: String) -> String:
 	var many: int = MEOW[n].size() if MEOW.has(n) else KINDS[n]
 	if many == 1:
-		return n
+		return MEOW[n][0] if MEOW.has(n) else n
 	var i := randi() % many
 	if _last.get(n, -1) == i:
 		i = (i + 1 + randi() % (many - 1)) % many
@@ -65,6 +67,6 @@ func play(n: String, pitch := 1.0, far := 1.0) -> void:
 		_all[f].stream = load(DIR + f + ".ogg")
 		_all[f].max_polyphony = 2
 		add_child(_all[f])
-	_all[f].volume_linear = v * (MEOW_LOUD if MEOW.has(n) else BOOST)
+	_all[f].volume_linear = v * (SOFT[n] if SOFT.has(n) else MEOW_LOUD if MEOW.has(n) else BOOST)
 	_all[f].pitch_scale = pitch * (1.0 if n.begins_with("jingle") else randf_range(1.0 - JITTER, 1.0 + JITTER))
 	_all[f].play()

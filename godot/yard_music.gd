@@ -24,7 +24,6 @@ const AIR := {
 	"evening": {"bed": {"wind_leaves": 0.245, "insects_dusk": 0.42}, "one": [["bird_dusk", 2, 8.0, 14.0, 0.154]]},
 	"night": {"bed": {"wind_night": 0.168, "night_crickets": 0.224}, "one": [["frog", 3, 5.0, 11.0, 0.14], ["owl", 2, 22.0, 34.0, 0.112]]},
 	"late": {"bed": {"night_crickets": 0.42}, "one": []}}
-const PURR := 0.49
 ## 游戏里写不写制作名单。我说「测试版的制作名单 都不要写先」（12-27）；来源写在网页旁边的 CREDITS.txt。换正式版前改回 true，publish.sh 会挡
 const SHOW_CREDITS := false
 ## 制作名单。乐器音色和 CC BY 的录音是授权要求写的，不能拿掉；全文在 godot/music/，跟着网页一起放
@@ -142,7 +141,6 @@ const JS := """
 """
 
 var cat: YardCat                 # 看它是不是在玩躲猫猫
-var purring := false
 var _web := OS.has_feature("web")
 var _song := "-"                 # 现在叫它放的歌
 var _air := "-"
@@ -209,14 +207,6 @@ func _set_air() -> void:
 	_air = say
 	if _web and _own == null:
 		JavaScriptBridge.eval(say, true)
-
-## 摸得舒服就呼噜，停手慢慢停。每只猫、每一次都一样大声，听不出好感
-func purr(yes: bool) -> void:
-	if yes == purring:
-		return
-	purring = yes
-	if _web and _own == null:
-		JavaScriptBridge.eval("catMusic.loop('purr','purr.ogg',%f,%f)" % [PURR * YardSound.loud() if yes else 0.0, 0.7 if yes else 1.0], true)
 
 func _own_player() -> void:
 	_own = AudioStreamPlayer.new()

@@ -83,10 +83,7 @@ func _draw_pops() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 func _line(s: String, a: float) -> void:
-	var tw := minf(ScoopKit.text_w(s, 17) + 36.0, wide - 16.0)
-	var y := tall - low - 100.0
-	ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
-	ScoopKit.text(self, s, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+	Subtitle.put(self, s, Vector2(wide / 2.0, tall - low - 86.0), a, Subtitle.SIZE, wide - 24.0)
 
 ## 画面下面一行小字，过一会儿自己不见
 func say(s: String) -> void:

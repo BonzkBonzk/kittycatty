@@ -468,7 +468,7 @@ func _process(d: float) -> void:
 		_soft = 0.0 if pose == "end" else _soft - d
 		if _soft <= 0.0 and _talk <= 0.0:
 			_soft = randf_range(8.0, 12.0)
-			_play("res://art/sfx/kitten_soft.ogg", 0.84)
+			_play("res://art/sfx/kitten_soft.ogg", YardSound.SOFT.kit_soft)
 			_say_meow(0.8, 0.45)
 	_show_face(d)
 	queue_redraw()
