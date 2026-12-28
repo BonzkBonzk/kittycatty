@@ -16,6 +16,9 @@ var card_a := 0.0
 var shown := 0.0                 # 金币数字，慢慢变
 var toast := ""
 var toast_t := 99.0
+var lesson := ""                 # 字幕教的那一句（YardTeach）：一直留着，做到了才不见；有别的小字时先让开
+var _lesson := ""
+var _lesson_a := 0.0
 var credits := false             # 制作名单开着
 var credits_a := 0.0
 var sound := false               # 点了小音符：音乐开关、音效大小
@@ -79,6 +82,12 @@ func _draw_pops() -> void:
 		ScoopKit.line(self, q[0], at, 24, Color(ScoopKit.INK, a))
 	draw_set_transform(Vector2.ZERO)
 
+func _line(s: String, a: float) -> void:
+	var tw := minf(ScoopKit.text_w(s, 17) + 36.0, wide - 16.0)
+	var y := tall - low - 100.0
+	ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
+	ScoopKit.text(self, s, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+
 ## 画面下面一行小字，过一会儿自己不见
 func say(s: String) -> void:
 	toast = s
@@ -87,6 +96,10 @@ func say(s: String) -> void:
 func _process(d: float) -> void:
 	clock += d
 	toast_t += d
+	var on := lesson != "" and _lesson == lesson and (toast_t > 4.0 or toast == "")
+	if _lesson_a == 0.0:
+		_lesson = lesson
+	_lesson_a = move_toward(_lesson_a, float(on), d / 0.25)
 	credits_a = move_toward(credits_a, float(credits), d / 0.16)
 	sound_a = move_toward(sound_a, float(sound), d / 0.16)
 	for q: Array in _pops:
@@ -281,11 +294,9 @@ func _draw() -> void:
 		var a := smoothstep(0.6, 1.0, yard.near)
 		_button("chip", Rect2(wide / 2.0 - 46, tall - low - 48, 92, 40), "返回", _down == "back", a)
 	if toast_t < 4.0 and toast != "":
-		var a := smoothstep(0.0, 0.2, toast_t) * (1.0 - smoothstep(3.6, 4.0, toast_t))
-		var tw := minf(ScoopKit.text_w(toast, 17) + 36.0, wide - 16.0)
-		var y := tall - low - 100.0
-		ScoopKit.put(self, "hintbar", Vector2((wide - tw) / 2.0, y), Vector2(tw / 210.0, 1.0), 0.0, Color(1, 1, 1, a))
-		ScoopKit.text(self, toast, Vector2(wide / 2.0, y + 19), 17, Color(ScoopKit.INK, a), true)
+		_line(toast, smoothstep(0.0, 0.2, toast_t) * (1.0 - smoothstep(3.6, 4.0, toast_t)))
+	elif _lesson_a > 0.0:
+		_line(_lesson, _lesson_a)
 	if yard.mover.ask:
 		_draw_ask()
 	if sound_a > 0.0:

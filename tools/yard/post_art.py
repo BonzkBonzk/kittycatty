@@ -58,12 +58,26 @@ def mark():
         P=ell(0,0,r/K,r/K);s+=line(wob(P,.35,20),1.7 if r==21 else 1.1,col=c)
     s+=paw(0,.6,1.12,c)
     return s+'</g>'
+NW,NH=382,186
 def note(fill,shade):
-    """大张的小纸条 346 x 118：右下角卷起来一点"""
-    a=173;h=118-UP
-    P=poly(u((-a,-UP),(a,-UP),(a,h-20),(a-24,h),(-a,h)),4)
-    s=f'<polygon points="{f(P+[0,2.6])}" fill="#7d6a45" opacity=.28 style="filter:blur(2.6px)"/>'+shape(P,fill,shade,(-3,-4),1.8,3,.7)
-    return s+shape(smooth(u((a,h-20),(a-14,h-17),(a-21,h-14),(a-24,h))),'#fffdf6',shade,(-1,-1),1.4,1,.15)
+    """大张的小纸条 382 x 186：右下角卷起来一点"""
+    a=NW/2;h=NH-UP
+    P=poly(u((-a,-UP),(a,-UP),(a,h-26),(a-30,h),(-a,h)),4)
+    s=f'<polygon points="{f(P+[1,4])}" fill="#6d4630" opacity=.42 style="filter:blur(4px)"/>'+shape(P,fill,shade,(-3,-4),1.9,3.4,.8)
+    return s+shape(smooth(u((a,h-26),(a-17,h-22),(a-26,h-18),(a-30,h))),'#fffdf6',shade,(-1,-1),1.4,1,.15)
+def bark():
+    """放大的树干，铺满整个画面：中间干净，纹路和树节只在两边，才不会抢纸条的字"""
+    L,T,r_,b_=-224,-396,224,112;s=f'<rect x={L} y={T} width={r_-L} height={b_-T} fill="#cf9f78"/>'
+    for x,w,c,o in((-60,70,'#dcb08a',.9),(70,60,'#d8aa83',.8),(-190,46,'#b27f59',.75),(196,50,'#aa7752',.8),(-128,16,'#bd8a64',.45),(134,18,'#bd8a64',.45)):s+=soft(ell(x,(T+b_)/2,w,320),c,o,18)
+    for x,k in((-205,1),(-184,.8),(-160,1),(-146,.6),(152,.7),(168,1),(190,.8),(208,1),(-112,.45),(112,.45),(-40,.3),(52,.3)):
+        y=T+R.uniform(0,60)
+        while y<b_:
+            l=R.uniform(70,170)*(1 if k>.5 else .55);d=R.uniform(-4,4)
+            s+=stroke([(x+R.uniform(-2,2),y),(x+d,y+l*.35),(x-d*.6,y+l*.7),(x+R.uniform(-2,2),y+l)],1.2+1.5*k,'#a8734f' if k>.5 else '#bf8d66')
+            y+=l+R.uniform(24,70)*(1 if k>.5 else 2)
+    for x,y in((-172,-330),(174,60)):                       # 树节
+        s+=shape(ell(x,y,13,22),'#b27f59','#94623f',(3,4),1.9,3,.5)+stroke([(x-6,y-9),(x+2,y),(x-3,y+11)],1.3,'#8c5a3c')
+    return s
 def label():return box(300,44,14,PAPER,C['cream2'],-UP)
 def peg():
     """木夹子 14 x 34，原点 = 夹住纸的地方"""
@@ -246,7 +260,7 @@ art.S={
  'stamp':(lambda:stamp(76,86,'#f6efdf','#eee2cb'),None,{}),'stamp_on':(lambda:stamp(76,86,'#fce3d6','#f5cdbb'),None,{}),
  'stamp_big':(lambda:stamp(158,86,'#f6efdf','#eee2cb'),None,{}),'mark':(mark,None,{}),
  'note_cream':(lambda:note('#fff6e2','#f6e2bf'),None,{}),'note_pink':(lambda:note('#fde6dc','#f6cdbd'),None,{}),'note_mint':(lambda:note('#eaf1dc','#d3e0b8'),None,{}),
- 'label':(label,None,{}),'peg':(peg,None,{}),
+ 'bark':(bark,None,{}),'label':(label,None,{}),'peg':(peg,None,{}),
  'bit1':(lambda:bit('#fff6e2','#f3dcb5',-7),None,{}),'bit2':(lambda:bit('#fbd9cb','#efb9a5',4),None,{}),'bit3':(lambda:bit('#e3edcf','#c6d8a4',9),None,{}),
  'i_leaves':(i_leaves,None,{}),'i_twigs':(i_twigs,None,{}),'i_lost_yarn':(i_yarn,None,{}),'i_pond':(i_pond,None,{}),'i_fence':(i_fence,None,{}),
  'leaf_a':(lambda:drop(0,0,0,1,*LEAF3[0]),None,{}),'leaf_b':(lambda:drop(0,0,0,1,*LEAF3[1]),None,{}),'leaf_c':(lambda:drop(0,0,0,1,*LEAF3[2]),None,{}),

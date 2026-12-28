@@ -1,7 +1,7 @@
 extends SceneTree
 ## 信和小纸条的静态图：开真的庭院，把新东西放上去截图。只给我们看样子用，不碰真的存档。
 ## POST_OUT=/tmp/post YARD_NOW=<白天的时间> xvfb-run godot4 --path godot --script res://tools/post_demo.gd --resolution 860x1864 --fixed-fps 60
-const BOX := Vector2(1301, 306)            # 猫耳信箱的脚：大树左后，靠围栏
+const BOX := Vector2(1660, 306)            # 信箱的脚：大树右后，靠围栏，在大树和小店中间。左边有栅栏门和名牌，放左边会盖住名牌
 var yard: Node2D
 var top: Node2D
 var things := []
@@ -63,12 +63,12 @@ func _shot(what: String, lv: int) -> void:
 			over.draw.connect(_falling.bind(over))
 		"2_letter_in":
 			over.draw.connect(func() -> void:
-				var p: Vector2 = yard.screen(BOX + Vector2(16, -118)) / yard.talk.unit
+				var p: Vector2 = yard.screen(BOX + Vector2(-16, -112)) / yard.talk.unit
 				var t := ScoopKit.tex("say")
-				over.draw_set_transform(p, 0.0, Vector2.ONE * 0.6)
+				over.draw_set_transform(p, 0.0, Vector2(-0.6, 0.6))
 				over.draw_texture_rect(t, Rect2(ScoopKit.at("say"), t.get_size() / ScoopKit.PX), false)
 				over.draw_set_transform(Vector2.ZERO)
-				ScoopKit.text(over, "！", p + YardTalk.BUBBLE_MID * 0.6 + Vector2(1, 0), 25, Color("e0826f"), true))
+				ScoopKit.text(over, "！", p + YardTalk.BUBBLE_MID * Vector2(-0.6, 0.6), 25, Color("e0826f"), true))
 		"3_letter_open":
 			yard.go_close("shop", BOX + Vector2(0, 78), 2.0)
 			yard.near = 1.0
@@ -82,7 +82,10 @@ func _shot(what: String, lv: int) -> void:
 			bits.visible = false
 			var p := PostNotes.new()
 			p.jobs = [{"id": "leaves", "name": "扫一扫落叶"}, {"id": "lost_yarn", "name": "找回猫弄丢的毛线球"}, {"id": "twigs", "name": "捡一捡小树枝"}]
+			p.wide = yard.talk.wide
+			p.tall = yard.talk.tall
 			_put(p, yard.talk)
+			p.show_behind_parent = true            # 金币和名字留在最上面
 		"9_box":
 			yard.go_close("shop", BOX + Vector2(0, -30), 1.75)
 			yard.near = 1.0

@@ -126,6 +126,21 @@ func _ready() -> void:
 	visible = false
 	set_process(false)
 
+## 盆边坐的是小猫还是中猫
+func dress(big: bool) -> void:
+	if _player != null:
+		_player.clear()
+		remove_child(_cat)
+		_cat.queue_free()
+		_cat = CurveCat.new()
+	_cat.art = YardCat.art(big)
+	_cat.garden = not big
+	if _player != null:
+		add_child(_cat)
+		move_child(_cat, _under.get_index() + 1)
+		_player = CatPlayer.new(_cat)
+		_player.act = _watch
+
 func play(n: String, pitch := 1.0) -> void:
 	if not _snd.has(n):
 		return
@@ -160,8 +175,7 @@ func open(at: Vector2, k: float, place := "") -> void:
 		poops.append({"p": where(e), "kind": int(e.kind), "dug": 0.0, "st": "ground", "t": 0.0, "d": e, "from": Vector2.ZERO, "to": Vector2.ZERO, "wob": 0.0})
 	for q: Array in GameSave.left(place):                   # 上次没洗完的
 		stains.append({"p": inside_of(place, Vector2(q[0], q[1])), "a": float(q[2]), "was": 1.0})
-	_cat.scale = Vector2(0.3, 0.3)
-	_cat.position = Vector2(138, 410 if box == 0 else 452) - Vector2(75, 885) * 0.3
+	YardCat.fit(_cat, 0.3, Vector2(138 if _cat.art == CurveArt else 48, 410 if box == 0 else 452) - Vector2(75, 885) * 0.3)          # 小猫坐着时身体比较靠前，往左挪回影子上
 	visible = true
 	set_process(true)
 	tool = Vector2(330, 980)
