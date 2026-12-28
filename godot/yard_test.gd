@@ -27,7 +27,7 @@ func _far(i: int) -> void:
 	yard.open_at()
 
 func _from_page(a: Array) -> void:
-	if str(a[0]) in ["load", "hide"]:
+	if str(a[0]) == "hide":
 		yard.nails.shut()
 	match str(a[0]):
 		"save":
@@ -52,12 +52,13 @@ func _from_page(a: Array) -> void:
 		"tick": yard._tick = 100.0
 
 func _load(cat: String) -> void:
+	GameSave.load_all()                               # 要最先读：镜头退回去时会存档，会把面板改的盖掉
+	yard.nails.shut()
 	if yard.near > 0.0 and not yard.shop.on:          # 开着小店就留着，加了金币马上能买
 		yard.go_close("")
 	yard.talk.pick({})
 	yard.talk.card = ""
 	yard.litter.picked = {}
-	GameSave.load_all()
 	YardWeeds.begin(false)
 	YardGrow.open()
 	CatCare.open_all()
