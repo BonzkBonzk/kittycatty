@@ -72,11 +72,17 @@ func box() -> void:
 	if not had and not mail.on:
 		ok(false, "点信箱没有打开：%s" % [[mail.state, yard.near, yard.focus, yard.look_x, yard.cat.position, yard.mover.on, yard.talk.card, mail.letter.a]])
 
+## 信直接飞到信箱口，不用每次等
+func skip() -> void:
+	mail._wait = 0.0
+	mail._t = maxf(mail._t, 0.93)
+
 ## 过 n 天，信飘完
 func day(n: int) -> void:
 	yard._go_on(n)
 	await open()
-	await wait(8.1)
+	skip()
+	await wait(1.6)
 
 func coins() -> int:
 	return int(GameSave.d.coins)
@@ -98,7 +104,7 @@ func _go() -> void:
 	await wait(3.6)
 	ok(mail.state == "fall", "还在飘")
 	await shot("1_fall")
-	await wait(4.6)
+	await wait(6.6)
 	ok(mail.state == "in" and "点一下信箱" in yard.talk.toast, "飘进信箱，才有叹号；第一次有一句字幕")
 	await shot("2_in")
 	await box()
@@ -120,7 +126,7 @@ func _go() -> void:
 	await press("x")
 	await wait(1.0)
 	await open()
-	await wait(8.4)
+	await wait(10.4)
 	ok(mail.state == "" and coins() == 105, "重新打开：同一天不会再飘")
 
 	print("手快的时候")
@@ -259,13 +265,14 @@ func _go() -> void:
 	GameSave.d.mail_test -= 2
 	GameSave.save()
 	await open()
-	await wait(8.4)
+	await wait(10.4)
 	ok(mail.state == "", "时间调回去：没有多一封")
 
 	print("坏存档")
 	for raw: String in ['{"v":1,"mail_test":0,"coins":80,"cats":{"c1":{"name":"奶油"}}}', '{"v":1,"mail_test":0,"coins":50,"grow":{"login":{"date":"zzz","n":99,"prize":7,"mends":-4}}}', '{"v":1,"coins":7', '{"v":1,"mail_test":0,"teach":3,"grow":5}']:
 		await open(raw)
-		await wait(8.1)
+		skip()
+		await wait(1.6)
 		await box()
 		await wait(1.6)
 		ok(mail.on and mail.letter.page == "day" and mail.letter.cell == 1, "打得开、拿得到第 1 天：" + raw.left(46))
@@ -280,7 +287,7 @@ func _go() -> void:
 			root.size = v
 			await wait(0.2)
 			if mail.state == "fall":
-				await wait(8.0)
+				await wait(10.0)
 			yard._look(1470.0)
 			await box()
 			await wait(1.4)
