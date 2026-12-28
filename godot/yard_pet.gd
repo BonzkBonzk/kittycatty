@@ -16,6 +16,7 @@ var yard: Node2D
 var body: CurveCat
 var id := ""
 var down := false
+var _easy := false
 var finger := Vector2.ZERO       # 萤幕上，真的手指
 var hand := YardHand.new()       # 半透明的小手；摸到哪里照它的指尖算
 var head := PetAction.HEAD       # 坐着时头的中间，照它的身形
@@ -76,6 +77,10 @@ func over(p: Vector2, room := 0.0) -> bool:
 	var f: Vector2 = body.get_global_transform().affine_inverse() * YardHand.tip(p, yard.talk.unit)
 	return part_at(f) != "" or room > 0.0 and body.hit(f, room)
 
+## 第一次学摸头（YardTeach）：手指偏一点也当作摸到头，不会一碰就躲开
+func learning() -> bool:
+	return scoop == null and yard.teach.now == "pet"
+
 func press(p: Vector2) -> void:
 	down = true
 	finger = p
@@ -124,6 +129,9 @@ func live(d: float) -> void:
 		return
 	var f := _at()
 	part = part_at(f) if down else ""
+	_easy = down and (_easy or learning())          # 学会的那一刻手指还按着：放开才照平常算
+	if part != "" and _easy:
+		part = "head"
 	var fine := part != "" and CatCare.can_pet(id, part) and not CatCare.sulking(id)
 	_hold = 0.0 if part == "" and not down or fine else _hold + d
 	if p.queue.is_empty():
