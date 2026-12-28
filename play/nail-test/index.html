@@ -4,7 +4,7 @@
 <title>KittyCatty 剪指甲（试玩）</title></head>
 <body style="margin:0;background:#e6e9c0"><script>
 // 剪指甲的试玩页：拿庭院（../yard/）那一页来用，换成这里自己的 index.pck（tools/nails/publish.sh 导出）。存档是另一份 kittycatty_nail_test，碰不到别的进度。
-const PCK_SIZE = 10941064;
+const PCK_SIZE = 10941304;
 fetch('../yard/index.html', {cache: 'no-cache'}).then(r => { if (!r.ok) throw r.status; return r.text(); }).then(t => {
   const out = t.replace('<head>', () => '<head><base href="../yard/"><script>{ const ask = window.fetch.bind(window); window.fetch = (u, o) => ask(typeof u === "string" ? u.replace(/^((?:bgm_|amb_|purr)\\w*\\.ogg)$/, "../yard-test/$1") : u, o); }<\/script>').replace('"mainPack":"index.pck"', '"mainPack":"../nail-test/index.pck"').replace(/"index\.pck":\d+/, '"../nail-test/index.pck":' + PCK_SIZE)
     .replace('庭院</title>', '剪指甲（试玩）</title>');

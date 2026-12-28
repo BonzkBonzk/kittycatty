@@ -258,6 +258,8 @@
 - 粉红手套的样子（以后的皮肤，程式画的）：hold_hands_glove_ref.png 1lg4J2sWjaejEI7ttR7TGHf9KksBvgLGt。
 
 ## 剪指甲小游戏（2026-12-28，草稿，等我看）
+- **能玩的版本用的图**（`godot/art/nails/`）：由下面两张正面原图拆成零件，`python3 tools/nails/art.py <坐着.png> <前脚放手上.png>`；指甲剪 `tools/nails/clip.py`、声音 `sounds.py` 是程式做的；指甲、嘴、眼皮在 `nails.gd` 里画。
+- 抽回手的前脚：MAHfBBk7B9g（设计 DAHepiE2Dys，页 id PB15Yf3ZHGc1W2Dp，Drive nail_front_back_v1.png 1Pp4PY0crKQSlWXdtQfskrYPKFykvu-2a）。盲看说像香肠，没用，改成把伸出来那只前脚抬起来。
 - **现在用正面版（第 4 版）**，两张都在设计 DAHepiE2Dys：正面坐着举前脚 MAHe9vYguOw（页 id PBS5f0xCpKZy1rK4，Drive nail_front_kitten_v1.png 131kydEUIsflmHkVYKp8sEJh40sKIoPP-）；前脚放在毛衣袖的手上 MAHe9tjAbv4（页 id PBKBtB6PhZsRsp2Z，Drive nail_front_paw_v1.png 1d0flYAtHWXFz1ZrsFnnjEbQVaaWaGiPN）。指甲、指甲剪、嘴、闭眼是程式画的。草稿图和脚本：nail_game_draft_v4_2026-12-28.tgz 1Bl-Zf9tNKy9k2MBE3Nsv5WetHx06AeEi。
 - 下面几条是侧面的旧版，不用了，留底。
 - 举起来的爪子 + 毛衣袖的手：Canva MAHe9PNgcuw（参考图 = 毛衣袖的手 MAHe6YiSoe8 + 小猫坐姿 MAHevA_rMvQ），设计 DAHepiE2Dys 第 13 页。Drive「KittyCatty 素材」：nail_paw_v1.png 1kuOWN-sKHRrU6RUMgStNY7IVc046MPU0。
