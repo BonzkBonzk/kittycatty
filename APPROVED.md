@@ -60,4 +60,4 @@
 | 大树四种皮肤：樱花、枫叶、橘子、圣诞 | 「好，暂定」12-27（静态图） | `art/items/tree<等级>_<皮肤>`、`tools/yard/tree_skins.py` | 还没接 |
 | 猫砂盆皮肤 6 种：南瓜、小木屋、鱼、草莓、小船、蘑菇 | 「6种可以吧」12-28（静态图） | `art/scoop/skins/`、`tools/scoop/skins.py` | 还没接 |
 | 玩家的手：毛衣袖的手（抱猫、洗澡、闻手同一双）；手套皮肤以后做 | 三种静态图里选「1 毛衣袖的手」12-27；放进动作后我还没看 | `art/hand/`、`tools/art/hand.py`、`cat_props.gd` 的 `_paint_hand` | play/curve/；故事、庭院共用 |
-| 铲杂草：4 种草、小铲子、篮子、小青蛙、三步的样子 | 「好」12-28（静态图；同一句要求调低价格）；能玩的我还没试 | `art/weeds/`、`tools/yard/weeds.py`、`godot/weeds/` | play/weed-test/ |
+| 铲杂草：4 种草、小铲子、篮子、小青蛙、三步的样子 | 「好」12-28（静态图；同一句要求调低价格）；能玩的「铲杂草 不错」「顺吧」12-28；范围的绳子、新价钱还没看 | `art/weeds/`、`tools/yard/weeds.py`、`godot/weeds/` | play/weed-test/ |

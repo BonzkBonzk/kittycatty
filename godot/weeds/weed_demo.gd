@@ -25,7 +25,7 @@ func _fresh(land: Array) -> void:
 	GameSave.d = GameSave.fresh()
 	GameSave.d.weed_test = true
 	YardWeeds._yard().land = land
-	var next: String = ["left1", "right1", "right2", "left2"][mini(land.size(), 3)]
+	var next: String = ["left1", "left2", "right1", "right2"][mini(land.size(), 3)]
 	GameSave.d.coins = int(YardWeeds.COST[next][1]) + 40
 	YardGrow._open().lv = int(YardWeeds.COST[next][0])
 	GameSave.d.own.box = 1
@@ -39,6 +39,10 @@ func _ends() -> Vector2:
 		return super()
 	var e := weeds.ends(size.x, rest)
 	return Vector2(e.x + half, maxf(e.x + half, e.y - half))
+
+## 镜头退后时天空要铺到更上面
+func top() -> float:
+	return super() if weeds.up >= 0.0 or weeds.night() else minf(super(), weeds.up)
 
 ## 猫只在开好的地方走
 func _measure(plan: Dictionary) -> void:
@@ -99,7 +103,7 @@ func _pressed_button(e: InputEventMouseButton) -> bool:
 	if hit:
 		var land: Array = [] if at == 0 else YardWeeds.land().duplicate()
 		if at == 1:
-			var order := ["left1", "right1", "right2", "left2"]
+			var order := ["left1", "left2", "right1", "right2"]
 			land = order.slice(0, (land.size() + 1) % 4)
 		_fresh(land)
 		get_tree().reload_current_scene()
