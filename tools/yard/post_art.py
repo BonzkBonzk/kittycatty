@@ -147,6 +147,46 @@ def broom():
     for x in(-15,-7,1,9,16):s+=stroke(u((x*.5,-36),(x*.8,-20),(x*1.1,-5)),1.1,'#cb9a5e')
     return s+shape(poly(u((-13,-50),(13,-50),(15,-39),(-15,-39)),2),'#ea9c8c','#d98273',(-1,-2),1.5,1,.2)
 
+# ---- 小纸条那五件事用的东西
+def rot(P,a,x=0,y=0):
+    t=np.radians(a);return np.array(P,float)@np.array([[np.cos(t),np.sin(t)],[-np.sin(t),np.cos(t)]])+[x,y]
+def twig(k):
+    """草地上的一根小树枝，原点正中间"""
+    s=''
+    for q in([(4,-1),(11,-9),(13.6,-7.4),(9,1)],[(-9,1),(-14,8),(-16,6.4),(-13,0)])[:k]:s+=shape(poly(q,1),'#cb9a74',w=1.2,amp=.1)
+    s+=shape(smooth([(-22,-1.6),(-6,-2.8),(9,-1.8),(22,-2.4),(22.6,1.4),(8,2.2),(-8,1.6),(-22,2.4)]),'#dcb08a','#c08d66',(-1,-1.6),1.5,1,.3)
+    return s+(leaf(13,-8,.6,.85,C['leaf'],True) if k==2 else stroke([(-12,0),(-3,-.6)],1,'#b98a66'))
+def ball():
+    """毛线球，原点 = 正中间"""
+    s=shape(ell(0,0,18,17.4),'#f2b3a8','#e2968a',(-3,-4),1.7,2,.3)
+    for q in([(-15,-6),(-2,1),(12,12)],[(-10,-13),(4,-6),(16,5)],[(-1,-17),(10,-11),(17,-4)],[(-16,5),(-2,-2),(8,-15)],[(-11,12),(4,5),(15,-9)]):s+=stroke([(x*.94,y*.94) for x,y in q],1.3,'#c97d70')
+    return s
+def cloth():
+    """叠起来的方抹布，粉红格子，原点 = 下面擦到东西的地方"""
+    s=shape(poly(rot([(-19,-24),(17,-22),(19,4),(-20,3)],-5),3),'#f3dcc3','#e3c3a0',(-2,-3),1.6,2,.3)
+    P=poly(rot([(-21,-15),(18,-14),(20,9),(-22,8)],-5),3.4);e=''
+    for x in(-13,1,15):e+=f'<polygon points="{f(rot([(x-2.4,-30),(x+2.4,-30),(x+2.4,30),(x-2.4,30)],-5))}" fill="#ee9f90" opacity=.55 />'
+    for y in(-8,4):e+=f'<polygon points="{f(rot([(-40,y-2),(40,y-2),(40,y+2),(-40,y+2)],-5))}" fill="#ee9f90" opacity=.55 />'
+    return s+shape(P,'#fffaf0','#efd2b6',(-2,-3),1.7,2,.4,e)
+def mud(k):
+    """石头上溅到的泥：扁扁一片，边上几滴，没有黑边"""
+    r=np.random.default_rng(30+k);n=11;t=np.linspace(0,2*np.pi,n,endpoint=False)+r.uniform(0,.5)
+    q=np.where(np.arange(n)%2,r.uniform(.55,.72,n),r.uniform(.95,1.25,n));P=smooth(np.c_[13*q*np.cos(t),7.4*q*np.sin(t)])
+    s=f'<polygon points="{f(P)}" fill="#b08d6c" stroke="#99765a" stroke-width=1 opacity=.92 />'
+    s+=soft(ell(-3,-1.6,5,2),'#c8a888',.8,1)
+    for i in range(4):
+        u=r.uniform(0,2*np.pi);s+=f'<ellipse cx={18*np.cos(u):.1f} cy={10*np.sin(u):.1f} rx={r.uniform(1.2,2.4):.1f} ry={r.uniform(.9,1.6):.1f} fill="#b08d6c"/>'
+    return s
+def hammer():
+    """小木槌，原点 = 敲下去碰到的那一点（左边），柄往右下"""
+    s=shape(poly(rot([(-2.6,0),(2.6,0),(2.8,44),(-2.8,44)],-52,13,3),1.8),C['wood'],C['wood2'],(-1.4,0),1.6,1,.3)
+    return s+shape(poly(rot([(-9,-13),(9,-13),(10,13),(-10,13)],38,11,2),3),'#ea9c8c','#d98273',(-2,-3),1.7,1.6,.3)
+def nail():
+    return shape(poly([(-1,0),(1,0),(.6,7),(-.6,7)],.4),'#c9b9a6',w=1,amp=.05)+shape(ell(0,0,3.6,2.8),'#b98a66','#8a5a3f',(-.6,-1),1.2,.6,.05)
+def spark():
+    """擦亮了"""
+    return shape(smooth([(0,-9),(1.8,-1.8),(9,0),(1.8,1.8),(0,9),(-1.8,1.8),(-9,0),(-1.8,-1.8)]),'#fffaf0',w=1,amp=.05)
+
 # ---- 信箱的三种新样子（选好一种就换掉 items.py 的 mailbox）。原点 = 脚底线正中间
 SLOT=lambda y,w=13:shape(poly([(-w,y-2.6),(w,y-2.6),(w,y+2.6),(-w,y+2.6)],2.6),'#a87458','#8a5a3f',(0,2),1.3,1,.1)
 def post_(h,c=None,d=None):return sh(2,1,15,4)+shape(poly([(-3.6,-h),(3.6,-h),(4,2),(-4,2)],2),c or C['wood'],d or C['wood2'],(-2,0),1.6,1.5,.35)
@@ -283,6 +323,8 @@ art.S={
  'leaf_a':(lambda:drop(0,0,0,1,*LEAF3[0]),None,{}),'leaf_b':(lambda:drop(0,0,0,1,*LEAF3[1]),None,{}),'leaf_c':(lambda:drop(0,0,0,1,*LEAF3[2]),None,{}),
  **{f'mail_{q}{x}':((lambda g=g,b=b:g(b)),None,{}) for q,g in(('plain',mail_plain),('a',mail_a),('b',mail_b),('c',mail_c)) for x,b in(('',False),('_in',True))},
  'broom':(broom,None,{}),
+ 'twig1':(lambda:twig(1),None,{}),'twig2':(lambda:twig(2),None,{}),'ball':(ball,None,{}),'cloth':(cloth,None,{}),'hammer':(hammer,None,{}),'nail':(nail,None,{}),'spark':(spark,None,{}),
+ 'mud1':(lambda:mud(0),None,{}),'mud2':(lambda:mud(1),None,{}),'mud3':(lambda:mud(2),None,{}),
 }
 art.OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/art/post')
 if __name__=='__main__':

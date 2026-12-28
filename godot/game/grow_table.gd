@@ -65,11 +65,11 @@ const LATE_COINS := 2                                           # 要比每天�
 ## 只放打理庭院的，不放任何要对猫做动作才算完成的（摸、喂、玩、找猫、看猫睡）；文字不能提到好感
 const JOBS: Array[Dictionary] = [
 	{"id": "hidden_poop", "name": "找到藏起来的便便", "job": true, "late": true, "cat": "无", "ready": false},
-	{"id": "leaves", "name": "扫一扫落叶", "job": true, "late": true, "cat": "无", "ready": false},
-	{"id": "fence", "name": "把歪掉的栅栏扶正", "job": true, "late": true, "cat": "无", "ready": false},
-	{"id": "lost_yarn", "name": "找回猫弄丢的毛线球", "job": true, "late": false, "cat": "无", "ready": false},
-	{"id": "twigs", "name": "捡一捡小树枝", "job": true, "late": false, "cat": "无", "ready": false},
-	{"id": "pond", "name": "把池塘边擦干净", "job": true, "late": false, "cat": "无", "ready": false},
+	{"id": "leaves", "name": "扫一扫落叶", "job": true, "late": true, "cat": "无", "ready": true},
+	{"id": "fence", "name": "把歪掉的栅栏扶正", "job": true, "late": true, "cat": "无", "ready": true},
+	{"id": "lost_yarn", "name": "找回猫弄丢的毛线球", "job": true, "late": false, "cat": "无", "ready": true},
+	{"id": "twigs", "name": "捡一捡小树枝", "job": true, "late": false, "cat": "无", "ready": true},
+	{"id": "pond", "name": "把池塘边擦干净", "job": true, "late": false, "cat": "无", "ready": true},
 	{"id": "wash_bowl", "name": "把饭碗洗一洗", "job": true, "late": false, "cat": "无", "ready": false},
 	{"id": "pat_cushion", "name": "把软坐垫拍干净", "job": true, "late": false, "needs": "cushion", "cat": "无", "ready": false},
 	{"id": "spin", "name": "让小风车转起来", "job": true, "late": false, "needs": "pinwheel", "cat": "现有", "ready": false},
