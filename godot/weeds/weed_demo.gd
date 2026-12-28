@@ -10,7 +10,7 @@ func _ready() -> void:
 	var k := OS.get_environment("YARD_SAVE")
 	GameSave.key = k if k != "" else "kittycatty_weed_test"
 	GameSave.load_all()
-	if not GameSave.d.get("weed_test", false):
+	if str(GameSave.d.get("weed_test", 0)) not in ["3", "3.0"]:          # 换了价钱就重来，不然旧的测试金币不够
 		_fresh([])
 	super()
 	add_child(weeds)
@@ -23,7 +23,7 @@ func _ready() -> void:
 ## 新的测试存档；land = 已经开好的
 func _fresh(land: Array) -> void:
 	GameSave.d = GameSave.fresh()
-	GameSave.d.weed_test = true
+	GameSave.d.weed_test = 3
 	YardWeeds._yard().land = land
 	var next: String = ["left1", "left2", "right1", "right2"][mini(land.size(), 3)]
 	GameSave.d.coins = int(YardWeeds.COST[next][1]) + 40
@@ -109,7 +109,16 @@ func _pressed_button(e: InputEventMouseButton) -> bool:
 		get_tree().reload_current_scene()
 	return mine
 
+## 每天来、做 3 个任务，大约第几天开得到（grow_sim.gd 算的）
+const DAY := {"left1": 11, "left2": 110, "right1": 175, "right2": 220}
+
 func _draw_buttons() -> void:
+	if weeds.on == "" and near == 0.0 and not mover.on:
+		for id: String in ["left1", "left2", "right1", "right2"]:
+			if not YardWeeds.has(id):
+				_buttons.scale = Vector2.ONE * talk.unit
+				_note("测试用。真的玩要 %d 级，约第 %d 天" % [YardWeeds.COST[id][0], DAY[id]])
+				break
 	if weeds.on != "" or weeds.ask != "" or near > 0.0 or mover.on:
 		return
 	_buttons.scale = Vector2.ONE * talk.unit
@@ -117,3 +126,9 @@ func _draw_buttons() -> void:
 		var r := _rects()[i]
 		ScoopKit.put(_buttons, "chip", r.position, r.size / Vector2(92, 40))
 		ScoopKit.text(_buttons, ["重来", "下一块"][i], r.get_center(), 16, ScoopKit.INK, true)
+
+func _note(s: String) -> void:
+	var w := ScoopKit.text_w(s, 16) + 34.0
+	var at := Vector2((talk.wide - w) / 2.0, talk.top + 50.0)
+	ScoopKit.put(_buttons, "hintbar", at, Vector2(w / 210.0, 0.86))
+	ScoopKit.text(_buttons, s, at + Vector2(w / 2.0, 16.5), 16, ScoopKit.INK, true)
