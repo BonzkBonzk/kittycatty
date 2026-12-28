@@ -10,8 +10,8 @@ python3 -I - "$T/godot" <<'P'
 import glob, os, re, sys
 g = sys.argv[1]
 # 只装剪指甲用到的档，不带庭院，手机开得快
-need = ['nails/nails.gd', 'nails/nail_demo.gd', 'nails/nail_demo.tscn', 'art/scoop/snd/done.wav', 'art/scoop/snd/whoosh.wav']
-need += [os.path.relpath(f, g) for f in glob.glob(g + '/art/nails/*') if f.endswith(('.png', '.wav', '.ogg'))]
+need = ['nails/nails.gd', 'nails/nail_demo.gd', 'nails/nail_demo.tscn', 'art/scoop/chip.png', 'art/scoop/snd/done.wav', 'art/scoop/snd/whoosh.wav']
+need += [os.path.relpath(f, g) for f in glob.glob(g + '/art/nails/*') if f.endswith(('.png', '.wav', '.ogg')) and not f.endswith('purr.ogg')]
 need += [os.path.relpath(f, g) for f in glob.glob(g + '/art/sfx/*.ogg')]
 src = {re.search(r'^class_name (\w+)', open(f, encoding='utf-8').read(), re.M).group(1): f for f in glob.glob(g + '/**/*.gd', recursive=True) if re.search(r'^class_name (\w+)', open(f, encoding='utf-8').read(), re.M)}
 seen, todo = set(), [f for f in need if f.endswith('.gd')]
@@ -30,7 +30,7 @@ s = open(p, encoding='utf-8').read()
 a = s.index('name="Yard"'); a = s.rindex('[preset.', 0, a); b = s.index('[preset.3]')
 y = s[a:b].replace('[preset.2', '[preset.0').replace('name="Yard"', 'name="Nail"').replace('custom_features="yard"', 'custom_features=""')
 y = re.sub(r'PackedStringArray\([^)]*\)', lambda m: 'PackedStringArray(' + ', '.join('"res://%s"' % f for f in need) + ')', y, count=1)
-y = re.sub(r'include_filter="[^"]*"', 'include_filter="art/nails/at.json"', y, count=1)
+y = re.sub(r'include_filter="[^"]*"', 'include_filter="art/nails/at.json, art/scoop/kinds.json"', y, count=1)
 open(p, 'w', encoding='utf-8').write(y)
 p = g + '/project.godot'
 s = open(p, encoding='utf-8').read()
@@ -43,5 +43,5 @@ cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引�
 # 打包好的那一份自己跑一下，漏了图看得出来
 (cd "$T" && NAIL_SAVE=kittycatty_test_nailpck timeout 60 godot4 --headless --main-pack "$T/web/index.pck" --quit-after 60 >"$T/pck.log" 2>&1) || true
 if grep -m3 -E "SCRIPT ERROR|Failed|No loader|Cannot open" "$T/pck.log"; then echo '没有导出。打包漏了东西。'; exit 1; fi
-cp "$T/web/index.pck" $D/index.pck
+cp "$T/web/index.pck" $D/index.pck; sed "/^呼噜 Purr/,+1d" godot/music/CREDITS.txt >$D/CREDITS.txt; cp godot/art/font/OFL.txt $D/FONT_LICENSE.txt      # 猫叫是 CC BY，来源要跟着网页
 sed -i -E "s/PCK_SIZE = [0-9]+/PCK_SIZE = $(stat -c %s $D/index.pck)/" $D/index.html; ls -la $D
