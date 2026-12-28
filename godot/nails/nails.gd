@@ -12,13 +12,12 @@ const DIR := "res://art/nails/"
 const TOES: Array[Vector2] = [Vector2(803, 2196), Vector2(905, 2232), Vector2(1029, 2232), Vector2(1130, 2196)]
 const LEAN: Array[float] = [0.14, 0.035, -0.05, -0.16]      # 每根指甲往外斜多少
 const UP_PAW := Vector2(40, -262)      # 抽回手时前脚抬到胸前多高
-const EYES: Array[Vector2] = [Vector2(992, 1301.4), Vector2(1428.8, 1301.4)]
-const MOUTH := Vector2(1206.5, 1398)
-const LINE := Color("9a6440")
-const FUR := Color("fdeedf")
+const FACE := Vector2(1208, 1304)       # 两眼中间
+const FACE_WIDE := 452.0                # 两眼距离，跟庭院小猫的头比照
 const UP := Vector2(-6, -60)     # 指甲剪的刀口浮在手指上面多少（点）
 const TURN := -0.62              # 拿着时指甲剪斜多少
 const CALM := 0.5                # 怕的程度在这个以下才肯闭上眼睛
+const BLINK := 0.24             # 眨一下多久
 const ZOOM := 1.2                # 拿着指甲剪时推近多少，两只眼睛都要还看得到
 const NEAR := 15.0               # 刀口离指甲左右多少算对到（点）
 const SAY := {"first": "它有点怕……先摸摸它", "calm": "它放松了，把指甲剪拖过去，放手就剪", "deep": "有点太近了，等它一下",
@@ -51,6 +50,8 @@ var tall := 844.0
 var zoom := 1.0
 var hand := YardHand.new()
 var over := Node2D.new()
+var behind := Node2D.new()       # 背景和身体；脸挂在它下面，所以手、指甲剪一定在脸前面
+var face := CatFace.new()        # 跟庭院、故事同一张脸（cat_face.gd）
 
 var _cam := Transform2D()
 var _tex := {}
@@ -71,7 +72,9 @@ var _arm := Vector2.ZERO
 var _rub := 0.0                  # 摸了多少，还没算进去的
 var _tuck := 0.0                 # 指甲缩进去多少
 var _hand_at := Vector2.ZERO
-var _blink := 2.0
+var _blink := 2.0                # 倒数到下一次眨眼；小过 0 就是正在眨
+var _joy := 0.0
+var _talk := 0.0                 # 正在「喵」：嘴跟着声音张开
 var _twitch := 3.0
 var _bits: Array[Dictionary] = []
 var _say := ""
@@ -84,10 +87,17 @@ var _end_t := 0.0
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_at = JSON.parse_string(FileAccess.get_file_as_string(DIR + "at.json"))
-	for n: String in ["bg", "body", "arm", "hand", "thumb", "eye_l", "eye_r", "clip_f", "clip_b"]:
+	for n: String in ["bg", "body", "arm", "hand", "thumb", "clip_f", "clip_b"]:
 		_tex[n] = load(DIR + n + ".png")
 	for n: String in ["body", "arm"]:
 		_grid[n] = _make_grid(_rect(n), 22 if n == "body" else 12, 30 if n == "body" else 14)
+	behind.show_behind_parent = true
+	behind.texture_filter = texture_filter
+	behind.draw.connect(_draw_behind)
+	add_child(behind)
+	face.turn = 0.0
+	face.roll = 0.0
+	behind.add_child(face)
 	add_child(over)
 	over.draw.connect(_draw_over)
 	add_child(hand)
@@ -203,8 +213,6 @@ func _bend(p: Vector2, arm := false) -> Vector2:
 			var near := smoothstep(920.0, 660.0, p.y) * smoothstep(100.0, 250.0, s * (p.x - 1230.0))
 			if near > 0.0:
 				q += (p - root).rotated(s * _ear[i] * near) - (p - root)
-	var g := exp(-(pow((p.x - 1206.0) / 330.0, 4.0) + pow((p.y - 1370.0) / 170.0, 4.0)))
-	q += _look * g
 	var h := smoothstep(1740.0, 1560.0, p.y)
 	if h > 0.0:
 		var pivot := Vector2(1206, 1680)
@@ -222,11 +230,29 @@ func _unhandled_input(e: InputEvent) -> void:
 		else:
 			_up(e.position / unit)
 	elif e is InputEventMouseMotion and _touch != "":
-		_drag(e.position / unit)
+		if e.button_mask & MOUSE_BUTTON_MASK_LEFT == 0:      # 在画面外放开的，收不到「放手」：放下，不要一直黏着，也不要剪
+			_let_go()
+		else:
+			_drag(e.position / unit)
+
+## 放下手上的东西，不剪
+func _let_go() -> void:
+	held = false
+	petting = false
+	_touch = ""
 
 func _on_cat(p: Vector2) -> bool:
 	var r := _cam.affine_inverse() * p
 	return Rect2(660, 600, 1100, 1060).has_point(r) or Rect2(740, 1600, 960, 740).has_point(r)
+
+## 拿不拿得到指甲剪：要真的点在它身上。点到猫一定是摸猫，就算指甲剪正好在上面
+func _on_clip(p: Vector2) -> bool:
+	var q := (p - (tool + Vector2(52, 0))).abs()
+	return q.x < 78.0 and q.y < 34.0 and not _on_cat(p)
+
+## 猫的脸和头
+func _on_face(p: Vector2) -> bool:
+	return Rect2(660, 600, 1100, 1000).has_point(_cam.affine_inverse() * p)
 
 func _down(p: Vector2) -> void:
 	finger = p
@@ -235,7 +261,7 @@ func _down(p: Vector2) -> void:
 	_moved = 0.0
 	if pose == "end":
 		_touch = "end"
-	elif (p - (tool + Vector2(45, 0))).abs() < Vector2(74, 40) or (p - tool).length() < 34.0:
+	elif _on_clip(p):
 		_touch = "tool"
 		held = knocked <= 0.0
 		if held:
@@ -252,6 +278,10 @@ func _drag(p: Vector2) -> void:
 	_moved += go
 	finger = p
 	if _touch == "side" and _on_cat(p) and _moved > 14.0:
+		_touch = "pet"
+		petting = true
+	if held and pose != "end" and _on_face(p):            # 拿着指甲剪去摸它的脸 → 指甲剪放下，变回摸摸的手
+		held = false
 		_touch = "pet"
 		petting = true
 	if petting and _on_cat(p):
@@ -409,7 +439,9 @@ func _process(d: float) -> void:
 		_purr.play()
 	elif _purr.volume_linear <= 0.0 and _purr.playing:
 		_purr.stop()
+	_show_face(d)
 	queue_redraw()
+	behind.queue_redraw()
 	over.queue_redraw()
 
 ## 它在想什么：什么时候放松、什么时候捣蛋
@@ -473,13 +505,14 @@ func start(what: String) -> void:
 	_twitch = 0.0
 	if held:                                             # 动手前先小声「喵」一声，第一次加一句字幕
 		_play("res://art/sfx/%s.ogg" % YardSound.MEOW.kit0.pick_random(), YardSound.MEOW_LOUD * 0.45, 1.12)
+		_talk = 0.5
 		_tell("look", 2.4)
 
 ## 每个捣蛋都先睁眼、抖耳朵 0.45 秒才动手，看得出来要停手
 func _cat_body(d: float) -> void:
 	var open := 1.0
 	var smile := -1.0
-	var ear := Vector2(0.34, 0.34) * clampf(fear * 1.3, 0.0, 1.0)
+	var ear := Vector2(0.22, 0.22) * clampf(fear * 1.3, 0.0, 1.0)
 	var look := Vector2(-34, 30)
 	var arm := Vector2.ZERO
 	var tuck := 0.0
@@ -537,11 +570,8 @@ func _cat_body(d: float) -> void:
 			look = Vector2.ZERO
 	# 眨眼、耳朵抖
 	_blink -= d
-	if _blink < 0.0:
-		_blink = randf_range(2.0, 4.5)
-	if _blink < 0.13 and open > 0.5 and shock <= 0.0 and huff <= 0.0:
-		open = 0.0
-		fast = 40.0
+	if _blink < -BLINK or _open < 0.8 or shock > 0.0 or act != "":
+		_blink = randf_range(2.2, 4.8)
 	_twitch -= d
 	if _twitch < -0.35:
 		_twitch = randf_range(2.5, 6.0)
@@ -590,29 +620,61 @@ func _move_tool(d: float) -> void:
 		tool_v -= n * (tool - a).dot(n) * 0.8
 
 # ---------------------------------------------------------------- 画
-func _mesh(n: String, arm := false, off := Vector2.ZERO, a := 1.0) -> void:
+func _mesh(n: String, arm: bool, on: Node2D) -> void:
 	var g: Dictionary = _grid[n]
 	var p := PackedVector2Array()
 	p.resize(g.p.size())
 	for i in g.p.size():
-		p[i] = _bend(g.p[i], arm) + off
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), g.ix, p, PackedColorArray([Color(1, 1, 1, a)]), g.uv, PackedInt32Array(), PackedFloat32Array(), _tex[n].get_rid())
+		p[i] = _bend(g.p[i], arm)
+	RenderingServer.canvas_item_add_triangle_array(on.get_canvas_item(), g.ix, p, PackedColorArray([Color.WHITE]), g.uv, PackedInt32Array(), PackedFloat32Array(), _tex[n].get_rid())
 
 func _flat(n: String, off: Vector2) -> void:
 	var r := _rect(n)
 	r.position += off
 	draw_texture_rect(_tex[n], r, false)
 
-func _draw() -> void:
+func _draw_behind() -> void:
 	var s := maxf(wide / 390.0, tall / 844.0)
 	var big := Vector2(488, 898) * s * lerpf(1.0, 1.10, (zoom - 1.0) / (ZOOM - 1.0))
-	draw_texture_rect(_tex.bg, Rect2(Vector2(wide / 2.0, tall * 0.42) - big * Vector2(0.5, 0.42), big), false)
+	behind.draw_texture_rect(_tex.bg, Rect2(Vector2(wide / 2.0, tall * 0.42) - big * Vector2(0.5, 0.42), big), false)
+	behind.draw_set_transform_matrix(_cam)
+	for k in 5:
+		var p := PackedVector2Array()
+		for i in 40:
+			p.append(Vector2(1210, 2345) + Vector2.from_angle(TAU * i / 40.0) * Vector2(520, 60) * (1.0 - 0.09 * k))
+		behind.draw_colored_polygon(p, Color(0.56, 0.63, 0.37, 0.10))
+	_mesh("body", false, behind)
+
+## 把现在的心情交给 CatFace。嘴只有在「喵」的时候张开，跟声音一起
+func _show_face(d: float) -> void:
+	_talk = maxf(0.0, _talk - d)
+	_joy = lerpf(_joy, 1.0 if pose == "end" or (petting and _smile > 0.4) else 0.0, 1.0 - exp(-d * 9.0))
+	var shut := 0.0
+	if _blink < 0.0:                                       # 眨眼：闭得快、停一下、开得慢一点
+		var t := -_blink / BLINK
+		shut = smoothstep(0.0, 0.32, t) * (1.0 - smoothstep(0.48, 1.0, t))
+	var mad := clampf(huff, 0.0, 1.0)
+	# 半闭是「累」的眼神，眨眼、睁眼时停在那里会像在瞪人：直接跳过去，只留闭着和快睁开
+	var seen := _open * (1.0 - shut)
+	seen = seen * 0.12 if seen < 0.45 else lerpf(0.86, 1.0, (seen - 0.45) / 0.55)
+	face.open = seen * (1.0 + 0.12 * clampf(shock * 2.0, 0.0, 1.0) + 0.05 * float(act != ""))
+	face.joy = _joy
+	face.look = _look * 0.28
+	face.worry = clampf(-_smile, 0.0, 1.0) * (1.0 - _joy)
+	var say := sin(PI * pow(clampf(_talk / 0.5, 0.0, 1.0), 0.7))
+	face.oh = say if act != "" else 0.0                    # 要捣蛋前小声一下：小圆嘴，张大了会像开心地叫
+	face.meow = say if act == "" else 0.0
+	face.brave = 0.7 * mad
+	face.puff = move_toward(face.puff, 0.9 * mad, d * 5.0)
+	face.blush = 0.6 + 0.4 * mad
+	var k := FACE_WIDE / CatFace.D
+	var mid := _bend(FACE)
+	face.transform = _cam * Transform2D(_head, Vector2.ONE * k, 0.0, mid + _look * 0.5) * Transform2D(0.0, Vector2(0, -CatFace.EYE_Y))
+
+func _draw() -> void:
 	draw_set_transform_matrix(_cam)
-	_oval(Vector2(1210, 2345), Vector2(520, 60), Color(0.56, 0.63, 0.37, 0.10), 5)
-	_mesh("body")
-	_face()
 	_flat("hand", _hand_at)
-	_mesh("arm", true)
+	_mesh("arm", true, self)
 	if held or snip > 0.0:
 		_clip("clip_b")
 		draw_set_transform_matrix(_cam)
@@ -726,87 +788,6 @@ func _clip(n: String) -> void:
 	draw_texture_rect(_tex[n], Rect2(-50, -26, 100, 160), false)
 	draw_set_transform_matrix(Transform2D())
 
-func _curve(a: Vector2, b: Vector2, c: Vector2, w: float, col := LINE) -> void:
-	var p := PackedVector2Array()
-	for i in 13:
-		var t := i / 12.0
-		p.append(a.lerp(b, t).lerp(b.lerp(c, t), t))
-	draw_polyline(p, col, w, true)
-	draw_circle(p[0], w * 0.48, col, true, -1.0, true)
-	draw_circle(p[12], w * 0.48, col, true, -1.0, true)
-
-func _face() -> void:
-	for i in 2:
-		_eye(i)
-	# 腮红：生气时鼓一点
-	if huff > 0.0 or shock > 0.0:
-		for e in EYES:
-			var s := signf(e.x - 1206.0)
-			_oval(_bend(e + Vector2(s * 58, 104)), Vector2(62, 36), Color(1, 0.66, 0.60, 0.13 * clampf(huff + shock, 0.0, 1.0)), 6)
-	var m := _bend(MOUTH)
-	var turn := _head
-	draw_set_transform_matrix(_cam * Transform2D(turn, m))
-	if huff > 0.0 and pose == "back" or pose == "pull" and pose_t > 0.06:      # 奶凶：小小的嘴、两颗小牙
-		var k := clampf(huff * 3.0, 0.55, 1.0)
-		var p := PackedVector2Array()                       # 圆圆的小嘴，下面宽一点
-		for i in 28:
-			var t := TAU * i / 28.0
-			p.append(Vector2(cos(t) * (22.0 + 5.0 * sin(t)), 5.0 + (22.0 + sin(t) * 20.0) * k))
-		draw_set_transform_matrix(_cam * Transform2D(turn, Vector2.ONE * 1.25, 0.0, m))
-		draw_line(Vector2(0, -14), Vector2(0, 7), LINE, 7.5, true)
-		draw_colored_polygon(p, Color("a8564c"))
-		for s: float in [-1.0, 1.0]:
-			draw_colored_polygon(PackedVector2Array([Vector2(s * 10 - 6, 5.0 + 6 * k), Vector2(s * 10 + 6, 5.0 + 6 * k), Vector2(s * 10, 5.0 + 19 * k)]), Color("fffdf6"))
-		p.append(p[0])
-		draw_polyline(p, LINE, 7.0, true)
-	elif shock > 0.0:
-		draw_line(Vector2(0, -14), Vector2(0, 6), LINE, 7.5, true)
-		_oval(Vector2(0, 22), Vector2(14, 17), LINE)
-		_oval(Vector2(0, 22), Vector2(8, 11), Color("a8564c"))
-	else:
-		draw_line(Vector2(0, -14), Vector2(0, 8), LINE, 7.5, true)
-		var up := _smile * 22.0
-		var far := 30.0 + 6.0 * maxf(_smile, 0.0)
-		for s: float in [-1.0, 1.0]:
-			_curve(Vector2(0, 8), Vector2(s * far * 0.55, 10.0 + up + 6.0 * (1.0 - absf(_smile))), Vector2(s * far, 10.0 - up * 0.3), 7.5)
-	draw_set_transform_matrix(_cam)
-
-func _eye(i: int) -> void:
-	var c := _bend(EYES[i])
-	draw_set_transform_matrix(_cam * Transform2D(_head, c))
-	var n := "eye_l" if i == 0 else "eye_r"
-	var size := _rect(n).size
-	var off := _rect(n).position - EYES[i]
-	var big := 1.0 + 0.09 * clampf(shock * 2.0, 0.0, 1.0) + 0.05 * clampf(fear, 0.0, 1.0) + 0.06 * float(act != "")
-	var o := clampf(_open, 0.0, 1.0)
-	if o > 0.93:
-		draw_texture_rect(_tex[n], Rect2(off * big, size * big), false)
-	elif o > 0.22:                                            # 眼皮往下盖：眼珠不压扁，眼皮的弧度一直往上拱，平的会像在瞪人
-		var mid := lerpf(8.0, -98.0, o)
-		var side := mid + lerpf(22.0, 44.0, o)
-		var w := 74.0 * sqrt(1.0 - pow(side / 97.0, 2.0)) + 3.0
-		var lid := PackedVector2Array()
-		var p := PackedVector2Array()
-		var uv := PackedVector2Array()
-		var ix := PackedInt32Array()
-		for k in 17:
-			var x := lerpf(-1.0, 1.0, k / 16.0)
-			var y := lerpf(mid, side, x * x)
-			var low := maxf(y, 98.0 * sqrt(1.0 - x * x * 0.98))
-			lid.append(Vector2(x * w, y) * big)
-			for q: Vector2 in [Vector2(x * w, y), Vector2(x * w, low)]:
-				p.append(q * big)
-				uv.append((q - off) / size)
-			if k < 16:
-				ix.append_array(PackedInt32Array([k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2]))
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), ix, p, PackedColorArray([Color.WHITE]), uv, PackedInt32Array(), PackedFloat32Array(), _tex[n].get_rid())
-		draw_polyline(lid, Color("6b4028"), 10.0, true)
-	elif pose == "end":                                      # 剪完，笑眼
-		_curve(Vector2(-50, 24), Vector2(0, -46), Vector2(50, 24), 10.0, Color("6b4028"))
-	else:
-		_curve(Vector2(-50, 0), Vector2(0, 52), Vector2(50, 0), 10.0, Color("6b4028"))
-	draw_set_transform_matrix(_cam)
-
 # ---------------------------------------------------------------- 上面的字和肉垫
 func _tell(k: String, t: float, always := false) -> void:
 	if _said.has(k) and not always:
@@ -864,3 +845,4 @@ func _play(f: String, v: float, pitch := 1.0) -> void:
 
 func _mew(k: String) -> void:
 	_play("res://art/sfx/%s.ogg" % YardSound.MEOW[k].pick_random(), YardSound.MEOW_LOUD, 1.06)
+	_talk = 0.5
