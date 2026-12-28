@@ -622,16 +622,9 @@ func side() -> float:
 		_go(at)
 		if way.is_empty() and position.distance_to(at) > 4.0:
 			continue
-		var from := position
-		var look := face
-		var cost := 0.0
-		for p in way:
-			cost += from.distance_to(p)
-			if signf(p.x - from.x) == -look:
-				look = -look
-				cost += 40.0          # 转身前要先站住
-			from = p
-		cost += 40.0 if look != dir else 0.0
+		var cost := _cost(way)
+		if signf(at.x - (way[-2].x if way.size() > 1 else position.x)) == -dir:
+			cost += 55.0          # 走到了还要转身
 		if cost < least:
 			least = cost
 			best = dir
@@ -846,9 +839,13 @@ func _go(to: Vector2) -> void:
 		return
 	# one corner is nicest: try some, keep the one with the fewest turns, then the shortest
 	var best := INF
-	var turn := 40.0 if eager else 400.0          # 平常宁可走远一点也少转身
-	for i in 500 if eager else 150:          # 赶着来吃：多找几条，绕得最少
-		var c := Vector2(rng.randf_range(maxf(minf(position.x, to.x) - 260.0, ROOM.position.x), minf(maxf(position.x, to.x) + 260.0, ROOM.end.x)), rng.randf_range(ROOM.position.y, ROOM.end.y))
+	var turn := 55.0 if eager else 400.0          # 平常宁可走远一点也少转身
+	var left := maxf(minf(position.x, to.x) - 260.0, ROOM.position.x)
+	var right := minf(maxf(position.x, to.x) + 260.0, ROOM.end.x)
+	for i in 750 if eager else 150:
+		var c := Vector2(rng.randf_range(left, right), rng.randf_range(ROOM.position.y, ROOM.end.y))
+		if eager:                            # 赶着来吃：整片一格一格找，找到的一定是最短的那条
+			c = Vector2(lerpf(left, right, (i % 30) / 29.0), lerpf(ROOM.position.y, ROOM.end.y, (i / 30) / 24.0))
 		var cost := position.distance_to(c) + c.distance_to(to)
 		if (c.x - position.x) * face < 0.0:
 			cost += turn
@@ -857,8 +854,10 @@ func _go(to: Vector2) -> void:
 		if cost < best and absf(c.x - position.x) > 60.0 and absf(c.x - to.x) > 60.0 and _free(c) and _straight(position, c) and _straight(c, to):
 			best = cost
 			way = [c, to]
-	if best < INF:
+	if best < INF and not eager:
 		return
+	var one := way                          # 赶着来：绕一个弯的和一格一格找的，比哪条短
+	way = []
 	for id in _grid.get_point_ids():
 		_grid.set_point_disabled(id, not _free(_grid.get_point_position(id)))
 	var from := position
@@ -866,6 +865,7 @@ func _go(to: Vector2) -> void:
 		from.y -= STEP.y * 0.7
 	var p := _grid.get_point_path(_first(from), _grid.get_closest_point(to))
 	if p.is_empty():
+		way = one
 		return
 	p[p.size() - 1] = to
 	# straighten: from each point go to the farthest one that can be reached in one line
@@ -878,6 +878,21 @@ func _go(to: Vector2) -> void:
 		at = p[j]
 		way.append(at)
 		i = j + 1
+	if best < INF and _cost(way) >= best:
+		way = one
+
+## 照这条路走要多久：多长，加上转身
+func _cost(path: PackedVector2Array) -> float:
+	var at := position
+	var look := face
+	var sum := 0.0
+	for p in path:
+		sum += at.distance_to(p)
+		if signf(p.x - at.x) == -look:
+			look = -look
+			sum += 55.0 if eager else 400.0
+		at = p
+	return sum
 
 ## nearest free grid point that is not straight above or below the cat
 func _first(from: Vector2) -> int:
