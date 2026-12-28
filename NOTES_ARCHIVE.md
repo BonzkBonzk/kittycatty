@@ -3,6 +3,11 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
+- 2026-12-28 晚：**剪指甲能玩了**（`godot/nails/nails.gd`，试玩页 `play/nail-test/`，导出 `tools/nails/publish.sh`，检查 `godot/tools/check_nails.gd`，存档 `kittycatty_nail_test`）。
+  - **接进庭院**：`add_child(NailGame.new())`；听 `closed`（点旁边离开，已存好）和 `finished`（四根剪完）。它自己收手指、自己存 `GameSave.d.nails`（四根的长短、剪好没有），全部剪完下次打开就是新的四根，多久长一次要由庭院决定。呼噜用 `art/nails/purr.ogg`（跟 `music/purr.ogg` 同一个），接的时候可以改用 `YardMusic`。
+  - 要加进 `export_presets.cfg`：`nails/`、`art/nails/` 的图和声音，还有 include 的 `art/nails/at.json`。画的是奶油色小猫，别的毛色、别的猫还没有；要换色先处理 `body`、`arm` 两张。
+  - 猫会动 = 把图切成小格子，每格各移一点（`_bend`），不是骨架，所以没有碰到小猫的动作。抬手的幅度不能大过格子的长度，不然会叠出一条切边。
+  - 难度（AI 定的，等我试）：机器人手稳约 14–21 秒、手很抖约 17–100 秒剪完四根。没有新的庭院动作要补；以后可以加「看到指甲剪就躲」。
 - 2026-12-28 21:30：修测试版故事（只动 `play/yard-test/story/`，正式版没动）。云端逐格看过，iPhone 没试过。
   - 洗完到甩水前一直是湿毛：新出 `gladw leafupw cupw cstandw` 四套，`cat.wet` 时 `act()` 自动换；`shake` 重出，一开始就是湿的。
   - 转身跟庭院同一种（最窄 78%、中间换边）；躺下前加 14 格慢慢累下来（`tire`）；接着玩时图载好才显示，「再想想」那几天第一眼就在门口。
