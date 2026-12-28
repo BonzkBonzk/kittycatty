@@ -15,6 +15,7 @@ var letter := PostLetter.new()
 var state := ""                    # "" 今天的看过了 / fall 正在飘 / in 在信箱里
 var on := false                    # 信开着
 var skin := "plain"                # 用哪个信箱
+var _words := PostWords.new()
 var _air := Node2D.new()           # 叹号
 var _fly := Node2D.new()           # 飘着的信：在庭院上面、夜色下面，雾和月光才照得到它
 var _pic: Sprite2D
@@ -42,6 +43,7 @@ func setup(y: Node2D) -> void:
 	_fly.draw.connect(_draw_fly)
 	yard.hud.add_child(letter)
 	letter.visible = false
+	_words.setup(yard)
 	_new_day()
 
 ## 今天还没拿信：再飘一封。漏了几天也只有一封
@@ -77,7 +79,7 @@ func live(d: float) -> void:
 				yard.talk.play("crate")
 				_dress()
 				if not YardTeach.done().has("mail"):
-					yard.talk.say("有一封信飘进来了，点一下信箱看看")
+					_words.say("有一封信飘进来了，点一下信箱看看")
 	if not on and state == "" and int(_clock) != int(_clock - d):
 		_new_day()                       # 开着过了半夜：新的一天有新的信
 	_live_letter(d)
@@ -115,6 +117,7 @@ func open() -> void:
 		YardTeach.done().append("mail")
 	yard.talk.pick({})
 	yard.talk.toast_t = 99.0
+	_words.t = 99.0
 	yard.talk.play("open")
 	yard.go_close("shop", BOX + Vector2(0, 78), 2.0)         # "shop" = 有自己的面板，不画「返回」
 	letter.who = GameSave.cat_name(yard.cat.id)

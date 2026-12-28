@@ -161,7 +161,7 @@ func _draw_warn() -> void:
 		var c := r.get_center()
 		var s := r.size / Vector2(92, 40) * (0.95 if down == q[0] else 1.0)
 		if q[0] == "keep":
-			ScoopKit.put(_front, "chip", c - Vector2(46, 20) * s, s)
+			Subtitle.chip(_front, Rect2(c - Vector2(46, 20) * s, Vector2(92, 40) * s))
 		else:
 			_front.draw_set_transform(c, 0.0, s)
 			_front.draw_texture_rect(PostArt.tex("red"), Rect2(PostArt.at("red"), PostArt.tex("red").get_size() / PostArt.PX), false)
@@ -188,7 +188,7 @@ func _draw_paper() -> void:
 		"day":
 			ScoopKit.text(_paper, "第 7 天送你：" + _gift(), Vector2(LEFT + 24, top + 326), 19 if can_swap else 20)
 			if b.has("swap"):
-				_button(b.swap, "chip", "换一样", "swap", 16)
+				_button(b.swap, "chip", "换一样", "swap")
 		"ask":
 			_button(b.get("again", Rect2()), "chip", "重新开始", "again")
 			if b.has("mend"):
@@ -203,13 +203,10 @@ func _draw_paper() -> void:
 			ScoopKit.text(_paper, "，".join(bits), Vector2(LEFT + 24, top + 340), 13, PostArt.SOFT)
 			_button(b.get("take", Rect2()), "chip_on", "收下", "take")
 
-func _button(r: Rect2, pic: String, s: String, id: String, size := 18) -> void:
+func _button(r: Rect2, pic: String, s: String, id: String) -> void:
 	if not r.has_area():
 		return
-	var k := 0.95 if down == id else 1.0
-	var c := r.get_center()
-	ScoopKit.put(_paper, pic, c - r.size * k / 2.0, r.size * k / Vector2(92, 40))
-	ScoopKit.text(_paper, s, c, size, PostArt.INK, true)
+	Subtitle.button(_paper, r, s, 1.0, down == id, pic)
 
 func _stamp(i: int) -> void:
 	var last := i == GrowTable.LOGIN.size() - 1

@@ -450,7 +450,7 @@ static func _gifts(g: Dictionary) -> Array:
 			return pool.map(func(it: Dictionary) -> String: return it.id)
 	return []
 
-## 池塘那块还长着草：先不送金鱼，收下了也看不到
+## 池塘那块还长着草：先不送金鱼，也不叫人去擦池塘边
 static func _pond_shut(id: Variant) -> bool:
 	var y: Variant = GameSave.d.get("yard")
 	return id == "goldfish" and y is Dictionary and y.get("land") is Array and not y.land.has("left1a")
@@ -568,7 +568,7 @@ static func _job(id: String) -> Dictionary:
 
 ## 这种事现在做不做得到
 static func _can_do(j: Dictionary, g: Dictionary) -> bool:
-	if j.is_empty() or not _ready(j):
+	if j.is_empty() or not _ready(j) or j.id == "pond" and _pond_shut("goldfish"):
 		return false
 	var it := item(j.get("needs", ""))
 	if it.is_empty():
