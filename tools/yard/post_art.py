@@ -169,13 +169,15 @@ def cloth():
     for y in(-8,4):e+=f'<polygon points="{f(rot([(-40,y-2),(40,y-2),(40,y+2),(-40,y+2)],-5))}" fill="#ee9f90" opacity=.55 />'
     return s+shape(P,'#fffaf0','#efd2b6',(-2,-3),1.7,2,.4,e)
 def mud(k):
-    """石头上溅到的泥：扁扁一片，边上几滴，没有黑边"""
-    r=np.random.default_rng(30+k);n=11;t=np.linspace(0,2*np.pi,n,endpoint=False)+r.uniform(0,.5)
-    q=np.where(np.arange(n)%2,r.uniform(.55,.72,n),r.uniform(.95,1.25,n));P=smooth(np.c_[13*q*np.cos(t),7.4*q*np.sin(t)])
-    s=f'<polygon points="{f(P)}" fill="#b08d6c" stroke="#99765a" stroke-width=1 opacity=.92 />'
-    s+=soft(ell(-3,-1.6,5,2),'#c8a888',.8,1)
-    for i in range(4):
-        u=r.uniform(0,2*np.pi);s+=f'<ellipse cx={18*np.cos(u):.1f} cy={10*np.sin(u):.1f} rx={r.uniform(1.2,2.4):.1f} ry={r.uniform(.9,1.6):.1f} fill="#b08d6c"/>'
+    """石头上踩到的泥脚印：没有黑边，边上几滴"""
+    r=np.random.default_rng(30+k);c='#a9866a';s=''
+    def blob(x,y,a,b):
+        t=np.linspace(0,2*np.pi,10,endpoint=False);q=r.uniform(.93,1.07,10);P=smooth(np.c_[x+a*q*np.cos(t),y+b*q*np.sin(t)])
+        return f'<polygon points="{f(P)}" fill="{c}" opacity=".9"/>'
+    s+=blob(0,4,9,6.4)
+    for x,y in ((-11.5,-3.5),(-4.4,-8.6),(4.4,-8.6),(11.5,-3.5)):s+=blob(x,y,3.7,3.9)
+    s+=soft(ell(-2,2.6,4,1.8),'#c4a283',.7,.8)
+    for i in range(2):s+=blob(r.uniform(14,18)*(-1)**i,r.uniform(6,10),1.7,1.3)
     return s
 def hammer():
     """小木槌，原点 = 敲下去碰到的那一点（左边），柄往右下"""

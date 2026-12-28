@@ -6,15 +6,16 @@ extends Node
 
 const UP := 58.0                   # 拿着的东西浮在手指上面多高（点）
 const SHORT := 260                 # 轻轻点一下 = 比这个短（毫秒）
-const LAWN := Vector2(1462, 662)   # 猫砂盆和饭盆中间那块空草地
+const LAWNS: Array[Vector2] = [Vector2(1462, 662), Vector2(1702, 566)]    # 空草地：猫砂盆和饭盆中间、小店前面。猫在哪一块，就用另一块
 const POND := Vector2(590, 600)
-const PICKET := 37                 # 第几片栅栏会歪：大树和信箱中间
+const PICKET := 24                 # 第几片栅栏会歪：小木门左边，前面没有东西挡
 const LEAN := -0.36
-const HELP := {"leaves": "拖着扫把，把落叶扫成一堆", "twigs": "把小树枝拖进篮子里", "lost_yarn": "拨一拨草丛，找找毛线球", "pond": "拖着抹布，把泥擦掉", "fence": "抓住歪掉的木板，把它扶正"}
+const HELP := {"leaves": "拖着扫把，把落叶扫成一堆", "twigs": "把小树枝拖进篮子里", "lost_yarn": "拨一拨草丛，找找毛线球", "pond": "拖着抹布，把泥脚印擦掉", "fence": "抓住歪掉的木板，把它扶正"}
 
 var yard: Node2D
 var notes := PostNotes.new()
 var open_ := false                 # 纸条开着
+var lawn := LAWNS[0]
 var job := ""                      # 正在做哪一件
 var things: Array[Dictionary] = [] # 落叶、树枝、草丛、泥
 var tool := Vector2.ZERO           # 扫把、抹布在庭院哪里
@@ -42,6 +43,10 @@ var _swing := 9.0                  # 木槌敲下去多久了
 var _sparks: Array[Dictionary] = []
 var _sound_t := 0.0
 var _said := false
+var _words := PostWords.new()
+var _from := []                    # 镜头从大树滑到做事的地方：[看哪里, 推多近]
+var _to_ := []
+var _slide := 1.0
 var _went := false                 # 镜头真的推过来了
 
 func setup(y: Node2D) -> void:
@@ -55,6 +60,7 @@ func setup(y: Node2D) -> void:
 	yard.talk.add_child(notes)
 	notes.show_behind_parent = true                # 金币和名字留在最上面
 	notes.visible = false
+	_words.setup(yard)
 
 func _to(p: Vector2) -> Vector2:
 	return (p - yard.world.position) / yard.world.scale.x
@@ -89,33 +95,33 @@ func start(id: String) -> void:
 	_step = 0
 	_held = -1
 	_said = false
-	_went = false
 	down = false
 	things.clear()
 	_sparks.clear()
 	yard.talk.play("tab")
 	yard.cat.stay()
-	var at := LAWN
+	lawn = LAWNS[int(_cat_in(LAWNS[0]) and not _cat_in(LAWNS[1]))]
+	var at := lawn
 	var big := 1.75
 	match id:
 		"leaves":
-			tool = LAWN + Vector2(66, 44)
+			tool = lawn + Vector2(66, 44)
 			for i in 15:
 				var a := TAU * (i + randf_range(-0.25, 0.25)) / 15.0
-				_thing("leaf_" + "abc"[i % 3], LAWN + Vector2(cos(a) * randf_range(52, 96), sin(a) * randf_range(36, 66)), 0.8, randf_range(0, TAU))
+				_thing("leaf_" + "abc"[i % 3], lawn + Vector2(cos(a) * randf_range(52, 96), sin(a) * randf_range(36, 66)), 0.8, randf_range(0, TAU))
 		"twigs":
-			_basket(LAWN + Vector2(0, 62))
+			_basket(lawn + Vector2(0, 62))
 			var spots := [Vector2(-88, -44), Vector2(-20, -58), Vector2(62, -50), Vector2(-60, 2), Vector2(24, -8), Vector2(92, 8)]
 			for i in spots.size():
-				_thing("twig%d" % (1 + i % 2), LAWN + spots[i] + Vector2(randf_range(-10, 10), randf_range(-8, 8)), 0.86, randf_range(-0.7, 0.7))
+				_thing("twig%d" % (1 + i % 2), lawn + spots[i] + Vector2(randf_range(-10, 10), randf_range(-8, 8)), 0.86, randf_range(-0.7, 0.7))
 		"lost_yarn":
 			_where = randi() % 3
 			for i in 3:
-				var p: Vector2 = LAWN + [Vector2(-74, -22), Vector2(8, -52), Vector2(78, -16)][i]
+				var p: Vector2 = lawn + [Vector2(-74, -22), Vector2(8, -52), Vector2(78, -16)][i]
 				things.append({"at": p, "node": _bush(["bush1", "bush2", "bush4"][i], p), "shake": 9.0, "seen": false})
 		"pond":
 			at = POND + Vector2(0, 6)
-			big = 1.32
+			big = 1.24
 			tool = POND + Vector2(0, 40)
 			var i := 0
 			for deg: float in [48.0, 80.0, 112.0, 138.0, 226.0, 262.0, 304.0]:
@@ -129,7 +135,18 @@ func start(id: String) -> void:
 			_hits = 0
 			_swing = 9.0
 			_loosen()
-	yard.go_close("chore", at, big)                  # 「返回」由 YardTalk 画
+	_from = [yard.aim, yard.close]
+	_to_ = [at, big]
+	_slide = 0.0
+	yard.go_close("chore", _from[0], _from[1])         # 「返回」由 YardTalk 画
+
+## 猫坐在那块草地上（或前面），会挡住要捡的东西
+func _cat_in(at: Vector2) -> bool:
+	return Rect2(at - Vector2(175, 90), Vector2(350, 270)).has_point(yard.cat.position)
+
+## 镜头到了，可以动手
+func _there() -> bool:
+	return yard.near >= 1.0 and yard.goal == 1.0 and _slide >= 1.0
 
 func _thing(pic: String, p: Vector2, k: float, turn: float) -> void:
 	var n := Node2D.new()
@@ -150,7 +167,7 @@ func _bush(kind: String, p: Vector2) -> Node2D:
 	if k.has("at_s"):
 		_extra.append(yard._sprite(kind + "_s", k.at_s, p, false, 0.0, yard.shadows))
 	var n: Node2D = yard._sprite(kind, k.at, p, false, 0.0, yard.stand)
-	n.scale = Vector2.ONE * 0.8
+	n.scale = Vector2.ONE * 0.5
 	_extra.append(n)
 	return n
 
@@ -167,6 +184,7 @@ func _clean() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_extra.clear()
+	yard.cat.hold = false
 	things.clear()
 	_sparks.clear()
 	_tighten()
@@ -188,7 +206,7 @@ func _finish() -> void:
 	yard.talk.refresh()
 	var got := int(GameSave.d.coins) - had
 	yard.talk.play("jingle_buy")
-	yard.talk.say("做好了，送你 %d 金币" % got if got > 0 else "做好了")
+	_words.say("做好了，送你 %d 金币" % got if got > 0 else "做好了")
 	for i in 7:
 		_spark(yard.aim + Vector2(randf_range(-70, 70), randf_range(-50, 40)), i * 0.09)
 
@@ -203,12 +221,18 @@ func live(d: float) -> void:
 	_bits.queue_redraw()
 	if job == "":
 		return
-	if yard.near > 0.5:
-		_went = true
 	if yard.goal == 0.0 or yard.focus != "chore":            # 按了「返回」，或别的东西把镜头拉走了
 		if yard.near <= 0.25 or yard.focus not in ["chore", ""]:
 			_clean()
 			return
+	if _slide < 1.0 and yard.goal == 1.0:
+		_slide = minf(1.0, _slide + d / 0.8)
+		var x := smoothstep(0.0, 1.0, _slide)
+		yard.aim = (_from[0] as Vector2).lerp(_to_[0], x)
+		yard.close = lerpf(_from[1], _to_[1], x)
+		yard._frame()
+		if _slide == 1.0:
+			yard._keep_seen()
 	_t += d
 	for q in _sparks:
 		q.t += d
@@ -217,10 +241,10 @@ func live(d: float) -> void:
 		ending += d
 		if ending > 1.9 and yard.goal == 1.0:
 			yard.go_close("")
-	elif yard.near >= 1.0:
+	elif _there():
 		if not _said:
 			_said = true
-			yard.talk.say(HELP[job])
+			_words.say(HELP[job], 5.0)
 		if down:
 			_work(d)
 	_settle(d)
@@ -259,7 +283,7 @@ func _work(d: float) -> void:
 		"lost_yarn":
 			if _step == 0:
 				for i in things.size():
-					if (things[i].at + Vector2(0, -20)).distance_to(_to(finger)) < 30.0:
+					if (things[i].at + Vector2(0, -20)).distance_to(_to(finger)) < 34.0:
 						_rustle(i)
 			elif _step == 2 and _held == 0:
 				_wind(to)
@@ -275,7 +299,7 @@ func _work(d: float) -> void:
 					_held = -1
 					_step = 1
 					yard.talk.play("put_wood")
-					yard.talk.say("点一点钉子，敲紧它")
+					_words.say("点一点钉子，敲紧它")
 
 func _settle(d: float) -> void:
 	match job:
@@ -298,7 +322,7 @@ func _settle(d: float) -> void:
 				_s = minf(1.0, _s + d / 1.1)
 				if _s >= 1.0:
 					_step = 2
-					yard.talk.say("拖着毛线球，把线卷回来")
+					_words.say("拖着毛线球，把线卷回来")
 		"fence":
 			_swing += d
 			if _held < 0 and _step == 0 and absf(_angle - LEAN) > 0.002 and not down:
@@ -307,10 +331,10 @@ func _settle(d: float) -> void:
 
 # ---- 扫落叶：扫把往哪边推，叶子就往哪边跑；到了中间就留在那一堆
 func _pile() -> Vector2:
-	return LAWN + Vector2(0, 6)
+	return lawn + Vector2(0, 6)
 
 func _sweep(to: Vector2) -> void:
-	var box := Rect2(LAWN - Vector2(118, 82), Vector2(236, 168))
+	var box := Rect2(lawn - Vector2(118, 82), Vector2(236, 168))
 	to = to.clamp(box.position, box.end)
 	var way := to - tool
 	var n := maxi(1, ceili(way.length() / 6.0))
@@ -323,7 +347,8 @@ func _sweep(to: Vector2) -> void:
 			var off: Vector2 = q.at - tool
 			var r := Vector2(off.x / 25.0, off.y / 17.0).length()
 			if r < 1.0 and way.length() > 0.5:
-				q.at += way / n * 1.08 + off.normalized() * (1.0 - r) * 1.4
+				var in_: bool = way.dot(_pile() - q.at) > 0.0             # 往外带的时候叶子只动一点点，不会越扫越散
+				q.at += (way / n * 1.08 + off.normalized() * (1.0 - r) * 1.4) * (1.0 if in_ else 0.15)
 				q.turn += way.x / n * 0.03
 				moved = true
 			q.at = (q.at as Vector2).clamp(box.position + Vector2(8, 8), box.end - Vector2(8, 8))
@@ -367,20 +392,20 @@ func _drop_twig() -> void:
 	var q := things[_held]
 	_held = -1
 	q.node.z_index = 0
-	var mid := LAWN + Vector2(0, 46)
+	var mid := lawn + Vector2(0, 46)
 	if Vector2(q.at.x - mid.x, (q.at.y - mid.y) * 0.9).length() < 52.0:
 		q.in = true
 		q.t = 0.0
 		q.from = q.at
 		var n := things.filter(func(x: Dictionary) -> bool: return x.in).size()
-		q.to = LAWN + Vector2((n - 3.5) * 6.0, 61.4)
-		q.node.get_child(0).position.y = -24.0 - (n % 2) * 4.0
-		q.node.get_child(0).rotation = -1.2 + 0.4 * n
+		q.to = lawn + Vector2((n - 3.5) * 5.0, 61.4)
+		q.node.get_child(0).position.y = -36.0 - (n % 2) * 4.0
+		q.node.get_child(0).rotation = -1.35 + 0.36 * (n - 1) + 0.9 * float(n > 3)
 		yard.talk.play("put_wood")
 		if n == things.size():
 			_finish()
 	else:
-		q.at = (q.at as Vector2).clamp(LAWN - Vector2(116, 84), LAWN + Vector2(116, 84))
+		q.at = (q.at as Vector2).clamp(lawn - Vector2(116, 84), lawn + Vector2(116, 84))
 		q.node.position = q.at
 		yard.talk.play("put_grass")
 
@@ -393,14 +418,14 @@ func _rustle(i: int) -> void:
 	yard.talk.play("leaves")
 	if i != _where:
 		if not q.seen:
-			yard.talk.say("不在这里，再找找看")
+			_words.say("不在这里，再找找看")
 		q.seen = true
 		return
 	_step = 1
 	_s = 0.0
-	_path = _string(q.at + Vector2(0, 6), LAWN + Vector2([84, 70, -84][i], 70))
+	_path = _string(q.at + Vector2(0, 6), lawn + Vector2([84, 70, -84][i], 70))
 	yard.talk.play("star")
-	yard.talk.say("找到了！")
+	_words.say("找到了！")
 
 func _string(a: Vector2, b: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -449,14 +474,14 @@ func _loosen() -> void:
 		if it.kind != "fence":
 			continue
 		var s: Sprite2D = it.nodes[-1].get_child(0)
-		var from: float = (foot.x - 15.4 - it.foot.x - float(it.data.at[0])) * PostArt.PX
-		var to: float = from + 30.8 * PostArt.PX
+		var from: float = (foot.x - 16.4 - it.foot.x - float(it.data.at[0])) * PostArt.PX
+		var to: float = from + 32.8 * PostArt.PX
 		if not s.region_enabled or from < s.region_rect.position.x or to > s.region_rect.end.x:
 			continue
 		_cut = {"node": s, "rect": s.region_rect}
 		var end := s.region_rect.end.x
 		var parts := [[Rect2(to, 0, end - to, s.region_rect.size.y), s.position + Vector2((to - s.region_rect.position.x) / PostArt.PX, 0), Vector2.ONE],
-			[Rect2(to + 5.0, 0, 24, s.region_rect.size.y), s.position + Vector2((from - s.region_rect.position.x) / PostArt.PX, 0), Vector2(30.8 * PostArt.PX / 24.0, 1)]]
+			[Rect2(to + 6.0, 0, 16, s.region_rect.size.y), s.position + Vector2((from - s.region_rect.position.x) / PostArt.PX, 0), Vector2(32.8 * PostArt.PX / 16.0, 1)]]
 		s.region_rect.size.x = from - s.region_rect.position.x
 		for q: Array in parts:
 			var c := Sprite2D.new()
@@ -474,9 +499,9 @@ func _loosen() -> void:
 		b.texture = s.texture
 		b.centered = false
 		b.region_enabled = true
-		b.region_rect = Rect2(from, 0, to - from, s.region_rect.size.y)
+		b.region_rect = Rect2(from + 1.6 * PostArt.PX, 0, 29.6 * PostArt.PX, s.region_rect.size.y)
 		b.scale = s.scale
-		b.position = Vector2(-15.4, s.position.y - p.position.y)
+		b.position = Vector2(-14.8, s.position.y - p.position.y)
 		p.add_child(b)
 		it.nodes[-1].add_child(p)
 		_extra.append(p)
@@ -525,7 +550,7 @@ func input(e: InputEvent) -> bool:
 			_press = p
 			_pressed = Time.get_ticks_msec()
 			finger = p
-			if yard.near >= 1.0 and yard.goal == 1.0 and ending < 0.0 and _t > 0.3:
+			if _there() and ending < 0.0:
 				down = true
 				_grab(_to(p))
 			return true
@@ -591,7 +616,7 @@ func _tap_in(p: Vector2) -> void:
 				_strike(p)
 				return
 	var spots: Array = things.map(func(q: Dictionary) -> Vector2: return q.at)
-	spots.append(tool if job in ["leaves", "pond"] else _foot() + Vector2(0, -60) if job == "fence" else LAWN)
+	spots.append(tool if job in ["leaves", "pond"] else _foot() + Vector2(0, -60) if job == "fence" else lawn)
 	if _clock - _drag_t < 0.7 or spots.any(func(s: Vector2) -> bool: return s.distance_to(p) < 70.0):
 		return                                               # 点在东西旁边、刚拖完碰到，不算要走
 	leave()
@@ -656,7 +681,7 @@ func _draw_flat() -> void:
 func _draw_over() -> void:
 	if job == "":
 		return
-	var a := smoothstep(0.55, 0.95, yard.near) * (1.0 if ending < 0.0 else 1.0 - smoothstep(0.1, 0.5, ending))
+	var a := smoothstep(0.55, 0.95, minf(yard.near, _slide)) * (1.0 if ending < 0.0 else 1.0 - smoothstep(0.1, 0.5, ending))
 	var col := Color(1, 1, 1, a)
 	match job:
 		"leaves":
