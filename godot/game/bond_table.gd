@@ -16,9 +16,9 @@ const TREAT_IS_PLAY := false                # 【问】喂零食算不算互动�
 static var UNLOCK: Array[Dictionary] = [
 	{"id": "page", "heart": 1, "ready": false, "say": "日记多一页「它的爱心」"},
 	{"id": "come_name", "heart": 2, "ready": false, "say": "叫名字会跑来"},
-	{"id": "know_treat", "heart": 2, "ready": false, "say": "日记写出它爱吃什么"},
 	{"id": "outing", "heart": 2, "ready": false, "say": "开始会外出"},
 	{"id": "know_toy", "heart": 3, "ready": false, "say": "日记写出它爱玩什么"},
+	{"id": "know_treat", "heart": 4, "ready": false, "say": "日记写出它爱吃什么"},          # 【定】第 4 颗，留时间给玩家自己试
 	{"id": "highfive", "heart": 4, "ready": false, "say": "开始学击掌（用户还没点头，先不做）"},
 	{"id": "know_pet", "heart": 5, "ready": false, "say": "日记写出它爱被摸哪里"},
 	{"id": "know_sleep", "heart": 6, "ready": false, "say": "日记写出它爱睡哪里"},
@@ -41,7 +41,7 @@ const WAY_ACTS := {
 }
 
 # ---- 零食【说好】4 种，每只猫最爱一种，玩家自己试出来 ----
-## price【问】：建议全部 3 金币（刚好一张小纸条），跟 5、8 的比较在 BOND_NOTES.md。四种同价：最爱是随机的，不同价等于有的猫比较贵
+## price【定】：全部 3 金币（刚好一张小纸条），跟 5、8 的比较在 BOND_NOTES.md。四种同价：最爱是随机的，不同价等于有的猫比较贵
 static var TREATS: Array[Dictionary] = [
 	{"id": "fish", "name": "小鱼干", "price": 3},
 	{"id": "chicken", "name": "鸡肉条", "price": 3},

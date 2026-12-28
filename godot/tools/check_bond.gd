@@ -321,8 +321,11 @@ func treats() -> void:
 	S.d.treats[fav] = BondTable.TREAT_BAG
 	ok("袋子满了：不扣钱", CatTreat.buy(fav, BondTable.TREATS[0].price) == "full" and S.d.coins == coins)
 	BondTable.all_ready = true
-	bond("c5").pts = 30
-	ok("2 颗爱心：没试过，日记也写得出最爱", CatTreat.diary("c5").fav == bond("c5").treat.fav)
+	ok("零食全部 3 金币", BondTable.TREATS.all(func(t: Dictionary) -> bool: return t.price == 3))
+	bond("c5").pts = 99
+	ok("3 颗爱心、没试过：日记还不写最爱", CatTreat.diary("c5").fav == "")
+	bond("c5").pts = 100
+	ok("  第 4 颗：日记写得出最爱", CatTreat.diary("c5").fav == bond("c5").treat.fav)
 	BondTable.all_ready = false
 	done += 1
 
