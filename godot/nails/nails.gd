@@ -20,7 +20,7 @@ const CALM := 0.5                # 怕的程度在这个以下才肯闭上眼睛
 const BLINK := 0.24             # 眨一下多久
 const ZOOM := 1.2                # 拿着指甲剪时推近多少，两只眼睛都要还看得到
 const NEAR := 15.0               # 刀口离指甲左右多少算对到（点）
-const SAY := {"first": "它有点怕……先摸摸它", "calm": "它放松了，把指甲剪拖过去，放手就剪", "deep": "有点太近了，等它一下",
+const SAY := {"first": "它有点怕……先摸摸它", "calm": "它放松了\n把指甲剪拖过去，放手就剪", "deep": "有点太近了，等它一下",
 	"seen": "它睁着眼睛呢，等它闭上再剪", "look": "它睁开眼睛了，先别放手", "more": "还有一点长", "back": "它又把手给你了"}
 
 # 这两个数字都是【建议】，要改就改这里
@@ -82,7 +82,9 @@ var _tuck := 0.0                 # 指甲缩进去多少
 var _hand_at := Vector2.ZERO
 var _blink := 2.0                # 倒数到下一次眨眼；小过 0 就是正在眨
 var _joy := 0.0
-var _talk := 0.0                 # 正在「喵」：嘴跟着声音张开
+var _talk := 0.0                 # 正在「喵」：嘴跟着声音张开，还剩几秒
+var _talk_len := 0.5
+var _talk_big := 1.0
 var _twitch := 3.0
 var _far := Color.WHITE
 var _fog := Color(0, 0, 0, 0)
@@ -91,7 +93,7 @@ var _say := ""
 var _say_t := 0.0
 var _said := {}
 var _snd := {}
-var _purr: AudioStreamPlayer
+var _soft := 0.6                 # 放松时再过几秒软软喵一声
 var _end_t := 0.0
 
 func _ready() -> void:
@@ -111,12 +113,6 @@ func _ready() -> void:
 	add_child(over)
 	over.draw.connect(_draw_over)
 	add_child(hand)
-	_purr = AudioStreamPlayer.new()
-	var s: AudioStreamOggVorbis = load("res://art/nails/purr.ogg").duplicate()
-	s.loop = true
-	_purr.stream = s
-	_purr.volume_linear = 0.0
-	add_child(_purr)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	tool = _rest()
@@ -467,13 +463,13 @@ func _process(d: float) -> void:
 		_end_t += d
 	var touch := petting and _on_cat(finger)
 	hand.live(d, finger - Vector2(0, YardHand.UP * 0.4), touch, huff > 0.0, 1.0)
-	var loud := YardSound.loud()
-	var purring := (touch and fear < 0.62 and huff <= 0.0) or pose == "end"
-	_purr.volume_linear = move_toward(_purr.volume_linear, 0.5 * loud if purring else 0.0, d * 0.7)
-	if _purr.volume_linear > 0.0 and not _purr.playing:
-		_purr.play()
-	elif _purr.volume_linear <= 0.0 and _purr.playing:
-		_purr.stop()
+	# 舒服时软软地喵一声，隔很久才再一声；要捣蛋、抽手时不叫，免得跟「先别放手」的喵搞混
+	if (touch and fear < 0.62 and huff <= 0.0 and act == "" and pose == "hold") or (pose == "end" and _end_t > 0.6 and _end_t - d <= 0.6):
+		_soft = 0.0 if pose == "end" else _soft - d
+		if _soft <= 0.0 and _talk <= 0.0:
+			_soft = randf_range(8.0, 12.0)
+			_play("res://art/sfx/kitten_soft.ogg", 0.84)
+			_say_meow(0.8, 0.45)
 	_show_face(d)
 	queue_redraw()
 	behind.queue_redraw()
@@ -540,7 +536,7 @@ func start(what: String) -> void:
 	_twitch = 0.0
 	if held:                                             # 动手前先小声「喵」一声，第一次加一句字幕
 		_play("res://art/sfx/%s.ogg" % YardSound.MEOW.kit0.pick_random(), YardSound.MEOW_LOUD * 0.45, 1.12)
-		_talk = 0.5
+		_say_meow(0.5)
 		_tell("look", 2.4)
 
 ## 每个捣蛋都先睁眼、抖耳朵 0.45 秒才动手，看得出来要停手
@@ -697,7 +693,7 @@ func _show_face(d: float) -> void:
 	face.joy = _joy
 	face.look = _look * 0.28
 	face.worry = clampf(-_smile, 0.0, 1.0) * (1.0 - _joy)
-	var say := sin(PI * pow(clampf(_talk / 0.5, 0.0, 1.0), 0.7))
+	var say := _talk_big * sin(PI * pow(clampf(_talk / _talk_len, 0.0, 1.0), 0.7))
 	face.oh = say if act != "" else 0.0                    # 要捣蛋前小声一下：小圆嘴，张大了会像开心地叫
 	face.meow = say if act == "" else 0.0
 	face.brave = 0.7 * mad
@@ -832,24 +828,15 @@ func _tell(k: String, t: float, always := false) -> void:
 	_say = SAY[k]
 	_say_t = t
 
-func _pill(r: Rect2, a := 1.0) -> void:
-	var b := StyleBoxFlat.new()
-	b.bg_color = Color(1, 0.98, 0.94, a)
-	b.border_color = Color(0.78, 0.55, 0.38, a)
-	b.set_border_width_all(2)
-	b.set_corner_radius_all(int(r.size.y / 2.0))
-	b.corner_detail = 12
-	over.draw_style_box(b, r)
-
 func _again_rect() -> Rect2:
 	return Rect2(wide / 2.0 - 62.0, tall - 92.0 - floor_, 124, 44)
 
 func _draw_over() -> void:
 	var seen := clampf(1.0 - (zoom - 1.0) * 14.0, 0.0, 1.0)          # 推近时收起来，不要盖着它的头
-	var y := maxf(54.0, roof)
-	_pill(Rect2(wide / 2.0 - 66.0, y, 132, 38), 0.94 * seen)
+	var y := maxf(53.0, roof)
+	Subtitle.chip(over, Rect2(wide / 2.0 - 70.0, y, 140, 40), seen)
 	for i in 4:
-		var c := Vector2(wide / 2.0 - 45.0 + i * 30.0, y + 19.0)
+		var c := Vector2(wide / 2.0 - 45.0 + i * 30.0, y + 20.0)
 		var r: Vector2 = Vector2(8.5, 10.5) * (1.0 + 0.3 * claws[i].pop)
 		var p := PackedVector2Array()
 		for k in 28:
@@ -859,13 +846,10 @@ func _draw_over() -> void:
 		over.draw_polyline(p, Color(Color("c98a58"), seen), 1.7, true)
 	if pose == "end" and _end_t > 0.9:
 		var a := clampf((_end_t - 0.9) * 3.0, 0.0, 1.0)
-		_pill(_again_rect(), a)
-		ScoopKit.text(over, "好了" if once else "再剪一次", _again_rect().get_center(), 18, Color(ScoopKit.INK, a), true)
+		Subtitle.button(over, _again_rect(), "好了" if once else "再剪一次", a, _touch == "end" and _again_rect().has_point(finger))
 	elif _say_t > 0.0 and pose != "end" and (not held or _say == SAY.look):
 		var a := clampf(_say_t * 3.0, 0.0, 1.0)
-		var w := ScoopKit.text_w(_say, 16) + 38.0
-		_pill(Rect2(wide / 2.0 - w / 2.0, tall - 62.0 - floor_, w, 36), a * 0.95)
-		ScoopKit.text(over, _say, Vector2(wide / 2.0, tall - 44.0 - floor_), 16, Color(ScoopKit.INK, a), true)
+		Subtitle.put(over, _say, Vector2(wide / 2.0, tall - 50.0 - floor_), a)
 
 # ---------------------------------------------------------------- 声音
 func _play(f: String, v: float, pitch := 1.0) -> void:
@@ -882,4 +866,9 @@ func _play(f: String, v: float, pitch := 1.0) -> void:
 
 func _mew(k: String) -> void:
 	_play("res://art/sfx/%s.ogg" % YardSound.MEOW[k].pick_random(), YardSound.MEOW_LOUD, 1.06)
-	_talk = 0.5
+	_say_meow(0.5)
+
+func _say_meow(secs: float, big := 1.0) -> void:
+	_talk = secs
+	_talk_len = secs
+	_talk_big = big

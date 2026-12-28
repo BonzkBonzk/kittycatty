@@ -279,6 +279,7 @@ func _go() -> void:
 	touch(at, false)
 	await wait(3)
 	ok(g.left() == 4 and g.pose == "hold", "再剪一次")
+	ok(g._snd.has("res://art/sfx/kitten_soft.ogg"), "舒服时有软软喵一声")
 	# 庭院用的 once：剪完点「好了」就离开，不会马上再剪
 	var y := NailGame.new()
 	y.once = true

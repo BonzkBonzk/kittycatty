@@ -1,0 +1,123 @@
+KittyCatty 声音来源 / Sound credits
+
+音乐 Music: KittyCatty Day, KittyCatty Night and the other songs, by BonzkBonzk.
+乐器音色 Instruments: MuseScore_General SoundFont, © S. Christian Collins, Frank Wen, Michael Cowgill. MIT License, full text at the end of this file.
+音效 Sound effects: made for KittyCatty, except the recordings below.
+
+录音 Recordings. All were cut and had their volume or speed changed (modified).
+CC BY = Creative Commons Attribution (https://creativecommons.org/licenses/by/), version as shown on each page. 版本还没逐页核对，换正式版前要查。
+
+猫叫 Cats:
+  "Cat.mp3" by telesik — https://freesound.org/people/telesik/sounds/172639/ — CC BY
+  "20100423.hungry.cats.02.wav" by dobroide — https://freesound.org/people/dobroide/sounds/95695/ — CC BY
+  "CAT MEOW.wav" by xtrgamr — https://freesound.org/people/xtrgamr/sounds/259169/ — CC BY
+  "garage cat 01.wav" by Kyster — https://freesound.org/people/Kyster/sounds/82274/ — CC BY
+小鸟 Birds:
+  "Port d'Aula-Oiseaux - 2" by Julien Nicolas — https://freesound.org/people/Julien%20Nicolas/sounds/243449/ — CC BY
+  "Port d'Aula-Oiseaux - 3" by Julien Nicolas — https://freesound.org/people/Julien%20Nicolas/sounds/243450/ — CC BY
+  "BIRDS" by Julien Nicolas — https://freesound.org/people/Julien%20Nicolas/sounds/243459/ — CC BY
+  "Daintree Rainforrest Birds 1.wav" by digifishmusic — https://freesound.org/people/digifishmusic/sounds/38559/ — CC BY
+  "Daintree Rainforrest Birds 2.wav" by digifishmusic — https://freesound.org/people/digifishmusic/sounds/38560/ — CC BY
+  "voice of birds recorded in the forest" by moloch777 — https://freesound.org/people/moloch777/sounds/242491/ — CC BY
+青蛙 Frogs:
+  "tree frog.wav" by reinsamba — https://freesound.org/people/reinsamba/sounds/15689/ — CC BY
+  "FrogsFLP.wav" by daveincamas — https://freesound.org/people/daveincamas/sounds/71964/ — CC BY
+蜜蜂 Bee:
+  "Bumble bee long.wav" by CGEffex — https://freesound.org/people/CGEffex/sounds/99955/ — CC BY
+其他 Also, from freesound.org (CC0): peridactyloptrix, philsapphire, tuberatanka, aminut, Oneirophile, urupin, keweldog, MentalSanityOff (footsteps in the opening story, https://freesound.org/s/218304/).
+字体 Fonts: ZCOOL KuaiLe 站酷快乐体 (Copyright 2018 The ZCOOL KuaiLe Project Authors) and Fredoka (Copyright 2016 The Fredoka Project Authors). SIL Open Font License 1.1, https://openfontlicense.org
+
+------------------------------------------------------------
+MuseScore_General SoundFont
+
+# MuseScore_General.sf2
+---
+
+Current version: 0.2.1  28th September 2021
+
+This is a scaled-down version of **MuseScore_General-HQ.sf2** that replaces some of the larger instruments to save memory and CPU on older PCs. This SoundFont is currently a work-in-progress. Detailed information on presets and sample sources used can be found in "MuseScore_General_Sample_Sources.csv". All instruments without attribution are still using samples from FluidR3Mono.
+
+FluidR3 (original version) by Frank Wen Copyright (c) 2000-02
+
+Mono conversion (FluidR3Mono) by Michael Cowgill Copyright (c) 2014-17
+
+Adaptation for MuseScore_General.sf2 by S. Christian Collins Copyright (c) 2018-19
+
+Temple Blocks instrument provided by Ethan Winer Copyright (c) 2002
+
+Drumline Cymbals provided by Michael Schorsch Copyright (c) 2016
+
+MuseScore_General.sf2 is shared under the MIT license as described in COPYING, as was FluidR3Mono and FluidR3 before it.
+
+The COPYING and README files from the original FluidR3GM file are now displayed here for reference.
+
+The acknowledgements and copyright notices above must be included in any derivative work.
+
+
+README
+---
+
+Fluid (R3) SoundFont
+
+Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
+
+I hereby release Fluid under the MIT license, as described in COPYING.
+
+
+Thanks to Toby Smithe for helping to get Fluid included in Ubuntu.
+
+This package, of course, is the original Release 3 of Fluid.
+
+
+Fluid was constructed in part from samples found in the public domain that I
+edited/cleaned/remixed/programmed and largely from recordings of my own and
+in conjunction with the people below who helped along the way:
+
+Suren M. Seron
+Scott Hanan
+Steve Aupperle
+Chris Gillman
+Alex Taubr
+Chris Prola
+Andrew Klenk
+Winfried Hubbe
+Dylan
+Tim
+Gort
+Uros Katic
+Ethan Winer (http://www.ethanwiner.com)
+
+
+It's obviously been a few years since the project, but its nice to see that
+people are still enjoying my work and getting good use out of it.  As always,
+I'd like to hear some work done with Fluid so email me, or just email me to
+say hello and tell me what is going on in the computer musician world.
+Who knows, maybe I'll kick start this project again? ;)
+
+
+COPYING
+---
+
+Mono version:  Copyright (c) 2014-16 Michael Cowgill
+Copyright (c) 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.

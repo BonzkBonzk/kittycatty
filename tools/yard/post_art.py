@@ -27,6 +27,11 @@ def letter():
     s+=stroke(u((-23,16),(-5,1)),1.1,'#dcb492')+stroke(u((23,16),(5,1)),1.1,'#dcb492')
     s+=shape(poly(u((-23.6,-16),(23.6,-16),(1.5,5),(-1.5,5)),2.4),'#fdeedd','#f0d6ba',(-1,-2),1.4,1.2,.2)
     return s+seal(0,1.2,5.4)
+def letter_back():
+    """信的背面：贴着一张小邮票，两行地址"""
+    s=shape(poly(u((-24,-16),(24,-16),(24,17),(-24,17)),2.4),'#fff8ee',C['cream2'],(-2,-3),1.6,1.6,.25)
+    s+=shape(poly(u((10,-11),(19.5,-11),(19.5,0),(10,0)),1.2),'#f6cfc0','#efb9a5',(-1,-1),1,.8,.1)+paw(10.5,-3.4,.42,'#d98273')
+    return s+stroke(u((-17,-1),(-2,-.6)),1.2,'#dcb492')+stroke(u((-17,6),(5,6.4)),1.2,'#dcb492')
 def sheet():
     """信纸 366 x 452，两道折痕"""
     e=''
@@ -268,7 +273,7 @@ def skin_balloon(letter=True):
 art.S={
  'crown':(crown,None,{}),
  **{'mail_'+q+'_in':(g,None,{}) for q,g in(('toast',skin_toast),('fish',skin_fish),('mushroom',skin_mushroom),('moon',skin_moon),('milk',skin_milk),('balloon',skin_balloon))},
- 'letter':(letter,None,{}),'sheet':(sheet,None,{}),'pocket':(pocket,None,{}),'flap':(flap,None,{}),
+ 'letter':(letter,None,{}),'letter_back':(letter_back,None,{}),'sheet':(sheet,None,{}),'pocket':(pocket,None,{}),'flap':(flap,None,{}),
  'stamp':(lambda:stamp(76,86,'#f6efdf','#eee2cb'),None,{}),'stamp_on':(lambda:stamp(76,86,'#fce3d6','#f5cdbb'),None,{}),
  'stamp_big':(lambda:stamp(158,86,'#f6efdf','#eee2cb'),None,{}),'mark':(mark,None,{}),
  'note_cream':(lambda:note('#fff6e2','#f6e2bf'),None,{}),'note_pink':(lambda:note('#fde6dc','#f6cdbd'),None,{}),'note_mint':(lambda:note('#eaf1dc','#d3e0b8'),None,{}),
