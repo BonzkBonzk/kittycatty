@@ -387,6 +387,7 @@ func _buy() -> void:
 	start(id)
 
 func start(id: String) -> void:
+	yard.stroke.stop()
 	on = id
 	ending = -1.0
 	held = {}
@@ -422,6 +423,10 @@ func _tap(p: Vector2) -> void:
 	if clock - _drag_t < 0.7 or Rect2(tool + Vector2(-46, -110), Vector2(120, 190)).has_point(at) or _basket().distance_to(p) < 90.0 * yard.talk.unit:
 		return                                  # 刚拖完碰到、点到铲子或篮子，不算要走
 	leave()
+
+## 手指按在铲子、篮子上，或草还拿着
+func tool_at(p: Vector2) -> bool:
+	return not held.is_empty() or Rect2(tool + Vector2(-46, -110), Vector2(120, 190)).has_point(_to(p)) or _basket().distance_to(p) < 90.0 * yard.talk.unit
 
 func leave() -> void:
 	on = ""

@@ -41,6 +41,7 @@ var mover := YardMove.new()          # 小铲子：玩家自己搬东西
 var touch := YardTouch.new()       # small things that move when tapped
 var sky := YardSky.new()             # 早上、白天、傍晚、晚上的光
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
+var stroke := YardStroke.new()       # 不推近也能摸猫
 var nails := YardNails.new()          # 剪指甲：盖在庭院上面，自己一个画面
 var beside := YardPet.new()      # petting the cat that sits beside the box while scooping: the same rules
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
@@ -147,6 +148,8 @@ func _ready() -> void:
 	hud.add_child(shop)
 	add_child(nails)
 	nails.setup(self)
+	add_child(stroke)
+	stroke.setup(self)
 	shop.bought.connect(_bought)
 	music.cat = cat
 	add_child(music)
@@ -415,6 +418,7 @@ func _frame() -> void:
 
 ## the camera goes close to a thing; "" = back to the whole yard
 func go_close(what: String, at := Vector2.ZERO, bigger := 2.0) -> void:
+	stroke.stop(what == "cat")
 	if focus == "cat" and what != "cat":
 		pet.release()
 		cat.end_pet()
@@ -455,6 +459,10 @@ func sees(x: float, wide: float) -> bool:
 func _unhandled_input(e: InputEvent) -> void:
 	if nails.on:                          # 手指都归剪指甲
 		return
+	if stroke.input(e):
+		return
+	if weeds.on != "" and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and not weeds.tool_at(e.position) and stroke.press(e.position):
+		return
 	if weeds.input(e):
 		_drag = false
 		return
@@ -472,6 +480,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					pet.press(e.position)
 				elif mover.on and near == 0.0 and mover.grab(e.position):
 					_press = Vector2.INF
+				elif stroke.press(e.position):
+					pass
 				elif near == 0.0:
 					_drag = true
 					speed = 0.0
@@ -588,6 +598,7 @@ func open_bowl() -> void:
 func open_scoop(place: String) -> void:
 	if scoop.state != "" or near > 0.0 or litter.list(place).is_empty() and GameSave.left(place).is_empty():
 		return
+	stroke.stop()
 	talk.play("open")
 	talk.pick({})
 	litter.picked = {}
@@ -677,6 +688,7 @@ func _process(delta: float) -> void:
 		if scoop.state in ["clean", "end"] and scoop.box == 0:
 			litter.green = 1.0
 		return
+	stroke.live(minf(delta, 0.05))
 	cat.live(minf(delta, 0.05))
 	pet.live(minf(delta, 0.05))
 	food.live(delta, cat)

@@ -182,6 +182,7 @@ func start() -> void:
 	if yard.cat.busy_eating():
 		yard.talk.say("让它先吃完吧")
 		return
+	yard.stroke.stop()
 	on = true
 	ask = false
 	yard.talk.pick({})
