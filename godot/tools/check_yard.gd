@@ -13,6 +13,10 @@ func _initialize() -> void:
 	cat.rng.seed = maxi(1, OS.get_environment("YARD_SEED").to_int())
 	seed(cat.rng.seed)
 	cat.by_clock = false
+	if cat.rng.seed % 2 == 0:                                              # 单数小猫，双数中猫
+		GameSave.d.cats.c1.age = "adult"
+		yard.dress()
+	print("小猫" if cat.kitten else "中猫")
 	YardGrow._open().lv = [1, 10, 20, 50, 5][(cat.rng.seed - 1) % 5]          # 大树每个大小都走一遍
 	yard.tree.refresh()
 	yard.keep_off()
@@ -221,7 +225,7 @@ func _meals(yard: Node, bad: Dictionary) -> void:
 			last = cat.position
 			if cat.player.now == "eat" and ate == 0.0:
 				ate = t
-				var at: Vector2 = cat.player.eat.get_global_transform() * CatBowlView.MIDDLE
+				var at: Vector2 = cat.player.eat.get_global_transform() * (cat.player.eat._put * CatBowlView.MIDDLE)
 				var off: float = (at - yard.food.global_position).length() / yard.world.scale.x
 				if off > 0.05 or cat.face != YardCat.EAT_FACE:
 					bad["盆对不上，差 %.2f 点" % off] = 1

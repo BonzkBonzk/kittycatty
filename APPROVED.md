@@ -58,4 +58,7 @@
 | 开头故事（19 幕试玩版：剧情、字幕、画面、声音） | 「故事开头暂定吧」12-28 | 规则和字幕在 `GAME_STORY_AND_RULES.md`；试玩版在仓库外 | 还没接进游戏，下一步接测试版 |
 | 大树新样子（绿树，茂密的叶子） | 「好，暂定」12-27（静态图） | `art/yard/tree5–17`、`tools/yard/leaf_tree.py` | 还没放上网页（先放测试版） |
 | 大树四种皮肤：樱花、枫叶、橘子、圣诞 | 「好，暂定」12-27（静态图） | `art/items/tree<等级>_<皮肤>`、`tools/yard/tree_skins.py` | 还没接 |
+| 猫砂盆皮肤 6 种：南瓜、小木屋、鱼、草莓、小船、蘑菇 | 「6种可以吧」12-28（静态图） | `art/scoop/skins/`、`tools/scoop/skins.py` | 还没接 |
 | 玩家的手：毛衣袖的手（抱猫、洗澡、闻手同一双）；手套皮肤以后做 | 三种静态图里选「1 毛衣袖的手」12-27；放进动作后我还没看 | `art/hand/`、`tools/art/hand.py`、`cat_props.gd` 的 `_paint_hand` | play/curve/；故事、庭院共用 |
+| 铲杂草：4 种草、小铲子、篮子、小青蛙、三步的样子 | 「好」12-28（静态图；同一句要求调低价格）；能玩的「铲杂草 不错」「顺吧」12-28；范围的绳子、新价钱还没看 | `art/weeds/`、`tools/yard/weeds.py`、`godot/weeds/` | play/weed-test/ |
+| 手套皮肤特别版 4 款：毛线、猫掌、草莓、夜空 | 「手套皮肤可以」12-28（静态图） | `art/glove/` 的 stripe2、paw2、berry2、sky，`tools/art/glove.py`；第一版 stripe、paw、berry、star 不用，留着 | 还没接（接法在 NOTES_ARCHIVE 12-28） |

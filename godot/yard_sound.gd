@@ -9,12 +9,13 @@ const SIZES: Array[float] = [0.0, 0.4, 1.0]          # 关、小、大
 ## 名字 → 有几个声音
 const KINDS := {"bowl_fill": 2, "close": 1, "crate": 1, "heart": 1, "jingle_buy": 1, "jingle_level": 1, "leaves": 3, "no": 1, "open": 1, "pick_up": 1, "pot": 2,
 	"put_clay": 1, "put_grass": 1, "put_wood": 1, "rope": 2, "shop_open": 1, "spade": 1, "star": 1, "stone": 2, "tab": 2, "toggle": 1, "water": 3, "yes": 1}
-## 猫叫：照嘴张多久分（meow.gd 的 mews：0 长的、1 短的、2 两声里的第二声），所以声音停的时候嘴也刚好合上。只有大猫的，小猫进庭院时再加
-const MEOW := {"meow0": ["meow_adult1", "meow_adult2", "meow_adult7"], "meow1": ["meow_adult3", "meow_adult5", "meow_adult6"], "meow2": ["meow_adult4", "meow_adult7", "meow_ask1"]}
+## 猫叫：照嘴张多久分（meow.gd 的 mews：0 长的、1 短的、2 两声里的第二声），所以声音停的时候嘴也刚好合上。小猫叫自己的（kit 开头，跟开头故事同一批录音）
+const MEOW := {"meow0": ["meow_adult1", "meow_adult2", "meow_adult7"], "meow1": ["meow_adult3", "meow_adult5", "meow_adult6"], "meow2": ["meow_adult4", "meow_adult7", "meow_ask1"],
+	"kit0": ["meow_kitten1", "meow_kitten2"], "kit1": ["kitten_short1", "kitten_short2"], "kit2": ["meow_kitten2", "kitten_short2"]}
 const BOOST := 1.4               # 音效整体多大声（铲屎小游戏也一样）；再大，几个音效叠在一起会爆音
 const MEOW_LOUD := 0.84          # 录音本来比点击声响很多
 ## 点庭院的东西发什么声音：名字开头 → 哪一种。没写的 = leaves
-const OF := {"stone": "stone", "path": "stone", "chest": "crate", "crate": "crate", "bench": "crate", "cabin": "crate", "wood_fence": "crate", "scratcher": "crate", "tent": "crate",
+const OF := {"plate": "crate", "stone": "stone", "path": "stone", "chest": "crate", "crate": "crate", "bench": "crate", "cabin": "crate", "wood_fence": "crate", "scratcher": "crate", "tent": "crate",
 	"pond": "water", "goldfish": "water", "fountain": "water", "swing": "rope", "hammock": "rope", "succulent": "pot", "sunflower": "pot", "pot_": "pot",
 	"lamp": "toggle", "star_lights": "toggle", "chime": "star"}
 ## 小铲子把东西放下来：硬的木头、陶的、软的
@@ -22,6 +23,10 @@ const PUT := {"crate": "put_wood", "pot": "put_clay", "stone": "put_clay", "togg
 
 var _all := {}                   # 名字 → 播放器
 var _last := {}                  # 每一种上次是第几个
+
+## 动作说的猫叫（meow0…），这只猫该用哪一种
+static func voice(n: String, kitten: bool) -> String:
+	return n.replace("meow", "kit") if kitten else n
 
 static func loud() -> float:
 	var v: Variant = GameSave.d.get("sfx", 1.0)

@@ -33,6 +33,7 @@ var food := CatBowlView.new()
 var litter := YardLitter.new()
 var tree := YardTree.new()          # 中央的大树，跟着等级长
 var pet := YardPet.new()
+var teach := YardTeach.new()         # 第一次玩：一句字幕教
 var shop := YardShop.new()           # 围栏外的小店：棚子和面板
 var goods := YardGoods.new()         # 小店买回来的东西
 var mover := YardMove.new()          # 小铲子：玩家自己搬东西
@@ -109,6 +110,8 @@ func _ready() -> void:
 				tree.setup(Vector2(it.x, it.y), kinds, shadows)
 				stand.add_child(tree)
 				items.append(tree.item)
+			elif it.kind == "plate":
+				_write(_place(it).nodes[0], GameSave.cat_name(food.id))
 			else:
 				_place(it)
 	touch.yard = self
@@ -119,20 +122,22 @@ func _ready() -> void:
 			break
 	goods.setup(self)
 	cat = YardCat.new()
+	cat.id = food.id
 	cat.setup(self)
 	stand.add_child(cat)
+	_bowl_fits()
 	if food.waiting():                               # 上次加了还没吃完就关掉
 		cat.plan = ["wait 1.5"]
-	cat.id = food.id
 	_tell()
 	pet.setup(cat, food.id)
 	keep_off()
 	cat.appear()
 	add_child(sky)
+	scoop.dress(cat.grown())
 	add_child(scoop)
 	scoop.done.connect(_scooped)
 	beside.setup_scoop(self, scoop, food.id)
-	scoop.mew.connect(func(n: String) -> void: talk.play(n))
+	scoop.mew.connect(func(n: String) -> void: talk.play(YardSound.voice(n, cat.kitten)))
 	add_child(hud)
 	talk = YardTalk.new()
 	talk.yard = self
@@ -142,6 +147,8 @@ func _ready() -> void:
 	music.cat = cat
 	add_child(music)
 	sky.setup(self)
+	teach.setup(self)
+	add_child(teach)
 	if TestPanel.wanted():                  # 只有 play/yard-test/
 		var t := TestPanel.new()
 		t.yard = self
@@ -170,7 +177,7 @@ func _json(path: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return d if d is Dictionary else {}
 
-## the only save. A new player starts with one grown cat (the story that brings the first kitten comes later) and an empty bowl
+## the only save. A new player starts with the kitten of the story and an empty bowl. A cat without an age (older saves) is grown
 func _open_save() -> void:
 	if OS.get_environment("YARD_SAVE") != "":          # checks and recordings must not touch the real one
 		GameSave.key = OS.get_environment("YARD_SAVE")
@@ -178,7 +185,7 @@ func _open_save() -> void:
 		GameSave.fake_now = OS.get_environment("YARD_NOW").to_int()
 	GameSave.load_all()
 	if GameSave.d.cats.is_empty():
-		GameSave.d.cats = {"c1": {"name": _story_name(), "body": "mid", "love": CatCare.START_LOVE}}
+		GameSave.d.cats = {"c1": {"name": _story_name(), "age": "kitten", "body": "mid", "love": CatCare.START_LOVE}}
 		GameSave.d.poop.last = GameSave.now()
 	if int(YardGrow._open().get("bowl", 0)) <= 0:         # new, or a save from before there was a bowl: it starts empty
 		YardGrow._open().bowl = GameSave.now() - (GrowTable.BOWL_HOURS + 1) * 3600
@@ -196,12 +203,52 @@ func _story_name() -> String:
 	var n := str(s.get("name", "")).strip_edges() if s is Dictionary else ""
 	return n.left(6) if n != "" else "奶油"
 
+## 存档里的猫换了年纪：庭院、铲屎近景、饭盆一起换
+func dress() -> void:
+	if cat.kitten != cat.grown():
+		return
+	pet.leave()
+	beside.leave()
+	var bowl: Dictionary = items.filter(func(it: Dictionary) -> bool: return it.kind == "food")[0]
+	cat.blocks.erase(cat._patch(bowl))
+	cat.dress(cat.grown())
+	cat.blocks.append(cat._patch(bowl))          # 吃饭坐的地方跟大小有关
+	scoop.dress(cat.grown())
+	pet.wear(cat.body)
+	beside.wear(scoop._cat)
+	_bowl_fits()
+
+func _bowl_fits() -> void:
+	food.fit(cat.body.mine.size * cat.body.mine.eat.get("bowl_size", 1.0))
+	for it: Dictionary in items:
+		if it.kind == "food":
+			it.size = food.scale
+
 var _saved := true
 
 func _place_bowl(it: Dictionary) -> void:
 	food.setup(Vector2(it.x, it.y), YardCat.EAT_FACE)
 	stand.add_child(food)
 	items.append({"kind": "food", "foot": food.spot, "flip": false, "data": kinds.food, "nodes": [food] as Array[Node2D], "size": food.scale, "name": "food", "home": it.home})
+
+## 名牌上写猫的名字：先写大再缩小，推近看才不会糊；名字太长就写小一点。挂在牌子上，跟着一起摇
+func _write(n: Node2D, s: String) -> void:
+	var l := Label.new()
+	l.add_theme_font_override("font", ScoopKit.font())
+	var px := 76
+	var w := ScoopKit.font().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if w > 232.0:
+		px = int(px * 232.0 / w)
+	l.add_theme_font_size_override("font_size", px)
+	l.add_theme_color_override("font_color", Color("7a4f35"))
+	l.text = s
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.scale = Vector2.ONE / 4.0
+	l.size = Vector2(272, 120)
+	l.position = Vector2(-34, 12)
+	n.add_child(l)
 
 ## one thing: shadow on the ground, back part, front part (the cat fits between the two)
 func _place(it: Dictionary, k := {}, dir := "res://art/yard/") -> Dictionary:

@@ -6,7 +6,6 @@ extends Node2D
 const SCALE := 0.125             # cat drawing -> yard points: a sitting cat is about 130 points wide
 const MID := 470.0               # in the cat drawing: middle of the standing cat, and the floor
 const FLOOR := 872.0
-const SIT_BACK := 120.0 * SCALE  # a cat that sits down ends up this far behind the spot it stopped at
 const TEMPO := 1.6               # walking only
 static var ROOM := Rect2(100, 335, 1760, 460)     # where it strolls; the front strip (y 755-795) is always free
 static var HOME := Rect2(800, 610, 150, 100)   # 刚打开时猫在这一段（开场的画面中间），由摆放表给
@@ -20,6 +19,7 @@ const HALF := 56.0               # the cat needs this much floor to each side
 var yard: Node2D
 var body := CurveCat.new()
 var player: CatPlayer
+var kitten := false              # 小猫：同一套动作、自己的图。只有中猫才有的动作（跑、另外四种睡姿、奶凶）换成它会的，看 beds()、YardPet
 var shade := Node2D.new()
 var face := 1.0                  # 1 = looks right
 var way: PackedVector2Array = []
@@ -47,20 +47,57 @@ func setup(y: Node2D) -> void:
 	if s != "":
 		rng.seed = s.to_int()
 	position = HOME.get_center()
-	body.scale = Vector2(SCALE, SCALE)
-	body.position = -Vector2(MID, FLOOR) * SCALE
-	add_child(body)
+	dress(grown())
 	yard.shadows.add_child(shade)
 	shade.draw.connect(_draw_shade)
-	_make_grid()
 
 func _ready() -> void:
-	player = CatPlayer.new(body)
-	player.eat = CatEat.beside(body)
+	_play_on(body)
+	_make_grid()                         # 身体放好了才知道吃饭坐哪里、盆边哪里不能走
+
+## 存档里它长大了没有
+func grown() -> bool:
+	var c: Variant = GameSave.d.cats.get(id)
+	return not c is Dictionary or c.get("age", "adult") != "kitten"
+
+## 换成小猫或中猫的样子，从坐着开始
+func dress(big: bool) -> void:
+	if player != null:
+		player.clear()
+		body.queue_free()
+		body = CurveCat.new()
+	kitten = not big
+	body.art = art(big)
+	body.garden = kitten
+	body.ready.connect(func() -> void: fit(body, SCALE, Vector2(-MID, -FLOOR) * SCALE))
+	add_child(body)
+	if player != null:
+		_play_on(body)
+
+func _play_on(b: CurveCat) -> void:
+	player = CatPlayer.new(b)
+	player.eat = CatEat.beside(b)
+
+static func art(big: bool) -> GDScript:
+	return CurveArt if big else load("res://curve_art_kitten.gd")
+
+## 中猫的图上 (0, 0) 放在 at、放大 k 的地方，这只猫该怎样放：照它自己的大小，脚踩同一条线，站着时中间也一样（curve_test.gd 也是这样放）
+static func fit(b: CurveCat, k: float, at: Vector2) -> void:
+	var s: float = b.mine.size
+	b.scale = Vector2.ONE * k * s
+	b.position = at + Vector2(500.0 * (1.0 - s), 888.6 - b.mine.foot * s) * k
+
+## 它自己图上的点 → 离脚底点多远（庭院的点，面向右）
+func off(p: Vector2) -> Vector2:
+	return body.position + p * body.scale
+
+## 坐下时往前走多少：矮的猫后脚踩得比较浅（跟 sit_down.gd 一样算）
+func sit_step() -> float:
+	return SIT_STEP * body.mine.size * CatAction.rest("sit", body.mine).paws.FN.off.x / CatAction.rest("sit").paws.FN.off.x
 
 func live(d: float) -> void:
 	player.step(d * (TEMPO if player.walking() else 1.0))
-	var go := player.speed * SCALE * (TEMPO if player.walking() else 1.0) * d
+	var go := player.speed * body.scale.x * (TEMPO if player.walking() else 1.0) * d
 	if player.walking() and not way.is_empty() and not arrived:
 		_walk(go)
 	else:
@@ -82,8 +119,8 @@ func live(d: float) -> void:
 	visible = yard.near > 0.0 or yard.sees(position.x, 130.0)
 	shade.visible = visible and not yard.goods.soft(position)          # 影子是草地的颜色，在垫子上不画
 	var on := player.shadow()
-	shade.position = position + Vector2(face * (on.x - 445.0) * SCALE, 0)
-	shade.scale.x = on.y / 430.0
+	shade.position = position + Vector2(face * (off(Vector2(on.x, 0)).x + 25.0 * SCALE), 0)
+	shade.scale.x = on.y * body.mine.size / 430.0
 
 ## 嘴一张开就出声。在画面外也听得到，小声一点
 var _mews := 0
@@ -92,7 +129,7 @@ func _mew() -> void:
 	if a == null or player.t < a.mews[0].at:
 		_mews = 0
 	elif _mews < a.mews.size() and player.t >= a.mews[_mews].at:
-		yard.talk.play(a.mews[_mews].snd, 1.0, 1.0 if yard.sees(position.x, 60.0) else 0.35)
+		yard.talk.play(YardSound.voice(a.mews[_mews].snd, kitten), 1.0, 1.0 if yard.sees(position.x, 60.0) else 0.35)
 		_mews += 1
 
 ## 正在玩躲猫猫：从跑去躲，到被找到或自己走出来
@@ -197,7 +234,7 @@ func _think(d: float) -> void:
 			if x < ROOM.position.x - 40.0 and face < 0.0 or x > ROOM.end.x + 40.0 and face > 0.0:
 				turning = 0.001                      # not into the edge of the yard: first turn round
 				plan.push_front("sit")
-			elif hide_in.is_empty() and _free(position) and not _free(position + Vector2(SIT_STEP * face, 0)) and _free(position - Vector2(SIT_STEP * face, 0)):
+			elif hide_in.is_empty() and _free(position) and not _free(position + Vector2(sit_step() * face, 0)) and _free(position - Vector2(sit_step() * face, 0)):
 				turning = 0.001                      # 坐下会往前一点：前面是盆就先转身
 				plan.push_front("sit")
 			else:
@@ -275,7 +312,7 @@ func _new_plan() -> void:
 	for i in rng.randi_range(1, 3):
 		plan.append_array(["stroll", "wait %.1f" % rng.randf_range(0.6, 2.5)] as Array[String])
 	if player.can("sleep_curl") and rng.randf() < 0.4:
-		plan.append_array(["bed sleep_" + BEDS[rng.randi() % BEDS.size()], "wait 1.5"] as Array[String])
+		plan.append_array(["bed sleep_" + beds()[rng.randi() % beds().size()], "wait 1.5"] as Array[String])
 	if rng.randf() < 0.4:
 		plan.append("hide")
 	plan.append("sit")
@@ -286,6 +323,21 @@ const EAT_FACE := -1.0           # 从盆的右边吃，面向左：左边是猫
 const SIT_STEP := 250.0 * SCALE  # 坐下时往前走多少（sit_down.gd 的 TUCK）
 const EAT: Array[String] = ["eat_go", "eat_sit", "eat_now", "eat_done", "wait 1.5", "stand", "eat_off", "wait 1", "stroll", "wait 1", "sit"]
 var hunger := 0.0
+
+## 小猫吃完会喵一声（我说的：「吃完猫粮 也喵一声」）
+func _meal() -> Array[String]:
+	var out := EAT.duplicate()
+	if kitten:
+		out.insert(out.find("eat_done") + 1, "meow")
+	return out
+
+## 这只猫会的睡姿
+func beds() -> Array:
+	return BEDS.filter(func(b: String) -> bool: return player.can("sleep_" + b))
+
+## 作息说的睡姿它不会，就蜷着睡
+func _bed(n: String) -> String:
+	return n if player.can(n) else "sleep_curl"
 
 # --- 照时间过日子 -----------------------------------------------------------------
 
@@ -309,7 +361,7 @@ func appear() -> void:
 			break
 	plan = ["wait 4"]
 	if r.asleep:
-		player.play(r.do[0], true)
+		player.play(_bed(r.do[0]), true)
 		player.t = 8.0                          # 早就睡着了
 
 func _routine(d: float) -> void:
@@ -347,7 +399,7 @@ func _steps(r: Dictionary) -> Array[String]:
 	if what in ["eat", "eat_hungry"]:
 		hunger = yard.food.hungry()
 		_tries = 0
-		return EAT.duplicate()
+		return _meal()
 	if r.act == "wind":                       # 累了：先坐着撑一下，再打哈欠、点头
 		if not yard.sees(position.x, -30.0):  # 你滑到别处了：先走过来
 			out.assign(["up", "go near"])
@@ -366,7 +418,7 @@ func _steps(r: Dictionary) -> Array[String]:
 			"sit": out.append("seat")
 			"doze": out.append_array(["seat", "nap"])
 			"meow": out.append_array(["seat", "meow"])
-			_: out.append_array(["up", "bed " + a])
+			_: out.append_array(["up", "bed " + _bed(a)])
 	return out
 
 ## 放下手上的事，好去做下一件。睡着的慢慢醒，走着的停下来
@@ -435,7 +487,7 @@ func feed(how: float) -> void:
 	called = true
 	_tries = 0
 	wait = 0.0
-	plan = EAT.duplicate()
+	plan = _meal()
 	if player.act is LieAction or bed != "":
 		pass                                # 走去睡的路上：到了躺一下就起来
 	elif player.walking():
@@ -483,6 +535,8 @@ func end_pet() -> void:
 		way = []
 	plan = ["wait 2"]
 	CatRoutine.done(id)
+	while "pet" in player.queue:                # 正退后躲开就走了：坐下就好
+		player.queue.erase("pet")
 	if petting() and not player.queue.has("sit"):
 		player.queue.clear()
 		player.play("sit")
@@ -519,17 +573,19 @@ func hit(p: Vector2) -> bool:
 
 ## 镜头看着它的哪里
 func middle() -> Vector2:
-	return position + Vector2(face * (player.view().x - 60.0 - MID) * SCALE, -46)
+	if kitten:                           # 它小，坐、站、躺都差不多在脚底点中间
+		return position + Vector2(0, -46.0 * body.mine.size)
+	return position + Vector2(face * off(Vector2(player.view().x - 60.0, 0)).x, -46.0 * body.mine.size)
 
 func busy_eating() -> bool:
 	return plan.has("eat_done") or player.now == "eat"
 
 ## 吃的时候坐在哪里：吃饭动作画的盆，要刚好叠在庭院的盆上
 func _bowl_seat() -> Vector2:
-	return yard.food.spot - Vector2((CatBowlView.MIDDLE.x - MID) * EAT_FACE, CatBowlView.MIDDLE.y - FLOOR) * SCALE
+	return yard.food.spot - off(body.mine.eat.get("bowl", CatBowlView.MIDDLE)) * Vector2(EAT_FACE, 1)
 
 func _bowl_stop() -> Vector2:
-	return _bowl_seat() - Vector2(SIT_STEP * EAT_FACE, 0)
+	return _bowl_seat() - Vector2(sit_step() * EAT_FACE, 0)
 
 func _to_bowl() -> void:
 	if player.now != "idle":                 # 坐着：先站起来
@@ -603,7 +659,7 @@ func _hide(kind := "") -> void:
 		hide_in = it
 		# it sits down a little behind where it stops, so walk on by that much
 		var from := position if way.size() == 1 else way[way.size() - 2]
-		way[way.size() - 1].x += SIT_BACK * signf(at.x - from.x)
+		way[way.size() - 1].x += 120.0 * body.scale.x * signf(at.x - from.x)
 		return
 	if kind == "tree":                          # 站在树正前面、左右都有盆，要转太多次：先往旁边走开一点，挑全程最短的
 		var here := position
@@ -631,7 +687,10 @@ func _hide(kind := "") -> void:
 
 ## 躲大树要坐得准，不然不是整只不见就是整只露出来：坐下前要停在哪里
 func _tree_stop(dir: float) -> Vector2:
-	return yard.tree.hole(dir, _peek) - Vector2(SIT_STEP * dir, 0)
+	var at: Vector2 = yard.tree.hole(dir, _peek)
+	if kitten and yard.tree.level >= 14 and not _peek:          # 小猫短，尾巴才露得出来
+		at.x -= 66.0 * dir
+	return at - Vector2(sit_step() * dir, 0)
 var _peek := false
 
 func _hide_tree(it: Dictionary, bend: int) -> bool:
@@ -663,7 +722,7 @@ func _hide_tree(it: Dictionary, bend: int) -> bool:
 func _hole(it: Dictionary) -> Vector2:
 	if it.kind == "tree":
 		return _tree_stop(1.0 if position.x < it.foot.x else -1.0)
-	return it.foot + Vector2(it.data.hide.x * (-1 if it.flip else 1), it.data.hide.y)
+	return it.foot + Vector2(it.data.hide.x * (-1 if it.flip else 1), it.data.hide.y - (50.0 if kitten else 0.0))          # 小猫矮，坐后面一点，耳朵才露得出来
 
 # --- walking --------------------------------------------------------------------
 
@@ -855,7 +914,7 @@ func _free(p: Vector2) -> bool:
 ## would something tall hide it here? (only wanted when it really hides)
 ## 选地方时用：离被挡住的边再远一点。走路会提早几点停，刚好选在边上就会停进去
 func _hidden(p: Vector2) -> bool:
-	return _covered(p) or _covered(p + Vector2(8, 0)) or _covered(p - Vector2(8, 0))
+	return _covered(p) or _covered(p + Vector2(8, 0)) or _covered(p - Vector2(8, 0)) or _covered(p + Vector2(0, 6))          # 停下来会差几点，留一点空
 
 func _covered(p: Vector2) -> bool:
 	if yard.tree.covers(p):

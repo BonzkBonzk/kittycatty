@@ -44,6 +44,7 @@ var worry := 0.0                       # 怕生：小嘴抿住，嘴角往下一
 var hiss := 0.0                        # 奶凶奶凶地哈气：嘴小小一个，露两颗小小的尖牙。不皱鼻、不压眼睛（我说太凶，12-24）
 var wide := 0.0                        # 张大嘴咬东西、嚼东西：跟喵同一个嘴形，再大一点
 var puff := 0.0                        # 脸颊鼓起来
+var wink := 0.0                        # 只有一只眼睛挤紧：正 = 画面右边那只，负 = 左边那只（脚擦过那边的脸）
 var brave := 0.0                       # 逞强：眼睛还是圆的，只有靠鼻子那边的上缘低一点点（超过 1 就变凶）
 var grin := 0.0                        # 嘴比较宽（老猫）
 var calm := 0.0                        # 老猫：打哈欠不张大嘴，闭着眼、嘴宽宽地松下来
@@ -87,6 +88,10 @@ func _lids() -> Array:
 
 ## out = 外眼角在哪边（-1 左、1 右）
 func _eye(face: Transform2D, c: Vector2, out: float, squeeze: float) -> void:
+	var was := [open, joy]
+	var tight := clampf(wink * out, 0.0, 1.0)
+	open = lerpf(open, 0.0, tight)
+	joy = lerpf(joy, 1.0, tight)
 	var l := _lids()
 	draw_set_transform_matrix(face * Transform2D(Vector2(out, 0), Vector2(0, 1), c) * Transform2D(-deg_to_rad(l[8]), Vector2.ZERO))
 	var top: float = l[0] * D
@@ -131,6 +136,8 @@ func _eye(face: Transform2D, c: Vector2, out: float, squeeze: float) -> void:
 		_inside(shape, Vector2(-out * 0.30 * ball + out * look.x * 0.3, lerpf(maxf(top, seen) + tall * 0.52, (-0.06 + 0.03 * brave) * D, awake)), Vector2(lerpf(0.013, 0.027, awake), lerpf(0.012, 0.031, awake)) * D, Color(1, 0.96, 0.90, lerpf(0.6 * smoothstep(0.15, 0.4, open), 0.95, awake)))
 		_stroke(under, INK, 3.0, 0.55)
 	_stroke(lid, INK, l[7], 1.0, 2.8)
+	open = was[0]
+	joy = was[1]
 
 func _blush(c: Vector2, r: Vector2) -> void:
 	for i in 14:

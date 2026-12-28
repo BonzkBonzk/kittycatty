@@ -62,6 +62,8 @@ var mine := {
 	"bed": "",                         # its own picture for sleeping curled up (cat_sleep.gd POSES) and its scene (tools/build_sleep.gd)
 	"bed_scene": null,
 	"face": {}}                        # what cat_face.gd draws differently
+var garden := false      # 后面是庭院、不是奶油色的纸：头的软边后面先垫一层毛色，不然会透出草地（尤其晚上）
+var arch := Vector2.ZERO  # a hand on its back: [where (x), how far] the back comes up to meet it. The length of the back stays
 var body_fat := 1.0     # belly / back thickness (variant test)
 var fill := Color("fdf0e0")
 var lid := 0.0
@@ -143,6 +145,8 @@ var _face: Node2D
 var _new: CatFace
 var fx := []             # little effects of the action (cat_fx.gd)
 var _fx: CatFx
+var _paws: Node2D
+var _pen: CanvasItem = self      # what _strip and _raised draw on
 const CROWN := Vector2(778, 118)        # top of the head, between the ears
 
 func _ready() -> void:
@@ -157,6 +161,14 @@ func _ready() -> void:
 	for k in mine.face:
 		_new.set(k, mine.face[k])
 	add_child(_new)
+	_paws = Node2D.new()          # a raised paw lies over the eyes and the mouth
+	add_child(_paws)
+	_paws.draw.connect(func() -> void:
+		_pen = _paws
+		for id in ["FF", "FN"]:
+			if arms.has(id):
+				_raised(id)
+		_pen = self)
 	_fx = CatFx.new()
 	add_child(_fx)
 	for id in ["HN", "HF", "FN", "FF"]:
@@ -175,7 +187,7 @@ func sink(v: float) -> void:
 		_cut.set_shader_parameter("floor_y", (get_global_transform() * Vector2(0, mine.foot + 14.0 - 90.0 * smoothstep(60.0, 200.0, v) - v)).y)
 	if (v > 0.0) != (material != null):
 		material = _cut if v > 0.0 else null
-		for n: CanvasItem in [_face, _new, _fx]:
+		for n: CanvasItem in [_face, _new, _paws, _fx]:
 			n.use_parent_material = v > 0.0
 	sunk = v
 
@@ -221,6 +233,7 @@ func refresh() -> void:
 		_new.hiss = new_face.get("hiss", 0.0)
 		_new.puff = new_face.get("puff", 0.0)
 		_new.brave = new_face.get("brave", 0.0)
+		_new.wink = new_face.get("wink", 0.0)
 		_new.worry = new_face.get("worry", 0.0)
 		_new.sniff = new_face.get("sniff", 0.0)
 		_new.gape = new_face.gape
@@ -236,6 +249,7 @@ func refresh() -> void:
 		_new.look = look
 	_fx.show_fx(fx, h * NOSE, h * CROWN, breath, h.get_rotation() - art.HEAD_SIT_ROT * 0.5)
 	queue_redraw()
+	_paws.queue_redraw()
 
 ## is this point (in the cat's own coordinates) on the cat? With some room around it for a finger.
 func hit(p: Vector2, room := 40.0) -> bool:
@@ -397,7 +411,7 @@ func _ladder(p: PackedVector2Array, cols: PackedColorArray) -> void:
 			idx.append_array([a + 1, b - 1, b])
 		a += 1
 		b -= 1
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, p, cols)
+	RenderingServer.canvas_item_add_triangle_array(_pen.get_canvas_item(), idx, p, cols)
 
 ## one strip of the user's own drawing (hairs, line, light and shadow next to it), laid along a line of the skeleton.
 ## p = the control points (same number as in the drawing), us = where each of them is on the strip.
@@ -440,7 +454,7 @@ func _strip(p: PackedVector2Array, tex: Texture2D, us: Array[float], depth: floa
 		if i < m - 1:
 			var k := i * 2
 			idx.append_array([k, k + 1, k + 2, k + 1, k + 3, k + 2])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
+	RenderingServer.canvas_item_add_triangle_array(_pen.get_canvas_item(), idx, pts, col, uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 ## the drawing of the pose the cat is in; on the way between two poses one line turns into the other (they lie on the same curve)
 func _pose_strip(p: PackedVector2Array, st: Array, sit: Array, low: Array, w_sit: float, w_low: float, fade0 := 0.0, fade1 := 0.0) -> void:
@@ -598,7 +612,7 @@ func _arm_line(id: String) -> PackedVector2Array:
 	var a: Dictionary = arms[id]
 	var root := arm_root(id)
 	var way: Vector2 = a.at - root
-	var long := clampf(way.length(), 40.0, ARM_LONG)
+	var long := clampf(way.length(), 40.0, a.get("long", ARM_LONG))
 	var dir := way.normalized()
 	var side := dir.orthogonal()
 	var o := PackedVector2Array()
@@ -629,20 +643,29 @@ func _raised(id: String) -> void:
 		for i in 6:
 			var dark := PackedColorArray()
 			for q in c:
-				dark.append(Color(0.74, 0.50, 0.36, 0.075 * k * smoothstep(20.0, 90.0, (q - root).dot(dir))))
-			draw_polygon(Transform2D(0.0, Vector2(-1.5, 4.0) * (i + 1)) * c, dark)
+				dark.append(Color(0.74, 0.50, 0.36, 0.075 * k * smoothstep(60.0, 130.0, (q - root).dot(dir))))
+			_pen.draw_polygon(Transform2D(0.0, Vector2(0.0, 4.0) * (i + 1)) * c, dark)
 	var cols := PackedColorArray()
 	for q in c:
-		cols.append(Color(tone, smoothstep(8.0, 52.0, (q - root).dot(dir))))
+		var far := (q - root).dot(dir)
+		cols.append(Color(fill.lerp(tone, smoothstep(45.0, 125.0, far)), smoothstep(8.0, 52.0, far)))          # 靠胸口那头跟身体同色，没有一块深的接缝
 	if Geometry2D.triangulate_polygon(c).is_empty():
 		_ladder(c, cols)
 	else:
-		draw_polygon(c, cols)
+		_pen.draw_polygon(c, cols)
 	var sit: Array = [art.FN_SIT, art.FN_SIT_U, art.FN_SIT_IN] if id == "FN" else [art.FF_SIT, art.FF_SIT_U, art.FF_SIT_IN]
 	if k < 0.7:
 		_strip(p, sit[0], sit[1], sit[2], 0.14, 0.14, minf(1.0, 2.0 - 2.6 * k))
 	if k > 0.1:
-		_strip(p, art.FN_BOW, art.FN_BOW_U, art.FN_BOW_IN, 0.16, 0.16, minf(1.0, 2.6 * k - 0.26))
+		var near := lerpf(0.16, 0.03, smoothstep(0.5, 1.0, k))       # stretched out, both its sides show almost down to the shoulder
+		_strip(p, art.FN, art.FN_U, art.FN_IN, near, near, minf(1.0, 2.6 * k - 0.26))
+		if mine.size < 0.8 and not arms.has("FN"):          # 单举一只：上面那边的线也要往肩膀走一段，才不会跟胸口糊在一起
+			var wrist: Vector2 = p[1] if p[1].y < p[10].y else p[10]
+			var out := wrist - (root + dir * (wrist - root).dot(dir))
+			var line := PackedVector2Array()
+			for i in 5:
+				line.append(root + dir * (wrist - root).dot(dir) * (1.04 - 0.14 * i) + out * (1.0 + 0.05 * i))
+			_strip(line, art.BELLY, [0.35, 0.39, 0.43, 0.47, 0.51] as Array[float], 14.0, 0.12, 0.85, 0.85 * smoothstep(0.3, 0.8, k))
 
 ## sitting with the far front paw pulled back behind the near one (eat.gd): the leg that closed the chest is gone, so the chest closes itself: round (mine.eat.round, see _lines), with the furry line of a belly, down to the near leg
 func _under_chest(edge: PackedVector2Array, up: PackedVector2Array, far: PackedVector2Array, near: PackedVector2Array) -> void:
@@ -693,6 +716,9 @@ func _lines() -> Dictionary:
 		back[i].y += (bob + lerpf(hip_y, chest_y, front)) * k
 		var up := clampf(1.0 - absf(i - 2.5) / 4.0, 0.0, 1.0)
 		back[i].y -= (br + 34.0 * (body_fat - 1.0)) * up
+	if arch.y != 0.0:
+		for i in 9:
+			back[i].y -= arch.y * exp(-pow((back[i].x - arch.x) / 95.0, 2.0)) * (1.0 - BACK_PAW[i]) * smoothstep(0.0, 1.0, i)
 	for i in range(15, 20):
 		back[i].y += (bob + hip_y) * (1.0 - BACK_PAW[i])
 	for i in bel.size():
@@ -966,7 +992,11 @@ func _draw() -> void:
 	var trunk := _smooth(back.slice(0, 10))
 	trunk.append_array(bl)
 	trunk.append_array(cc.slice(1))
-	_fill(trunk, fill)
+	if garden:                  # 坐着时肚子的底比脚低一点点，奶油色的纸上看不出来，草地上会露出一小块白
+		for q in Geometry2D.intersect_polygons(trunk, PackedVector2Array([Vector2(-600, -600), Vector2(2000, -600), Vector2(2000, mine.foot - 12.0), Vector2(-600, mine.foot - 12.0)])):
+			_fill(q, fill)
+	else:
+		_fill(trunk, fill)
 	if mine.chest_in > 0.0 and _w_sit() > 0.0 and not arms.has("FF"):      # sitting, a round chest runs into the far front leg: its colour fades out over the leg, no edge
 		var inner := Geometry2D.offset_polygon(_smooth(ln.FF), -9.0)      # not over its line
 		var leg: PackedVector2Array = inner[0] if inner.size() else PackedVector2Array()
@@ -1017,14 +1047,18 @@ func _draw() -> void:
 		for i in range(jaw.size() - 1, -1, -1):
 			under.append(jaw[i] - Vector2(0, 40))
 		_fill(under, fill)
-	if (self_modulate != Color.WHITE or self.hang > 0.0) and not mine.jaw.is_empty() and (bow <= 0.0 or muddy() > 0.0):      # wet fur is darker than the page: the soft edge must not let it through
+	if (self_modulate != Color.WHITE or self.hang > 0.0 or garden) and not mine.jaw.is_empty() and (bow <= 0.0 or muddy() > 0.0 or garden):      # wet fur is darker than the page: the soft edge must not let it through
 		var under := _smooth(PackedVector2Array([Vector2(700, 478)] + mine.jaw + [Vector2(888, 455), Vector2(914, 430)]))
 		for i in range(under.size() - 1, -1, -1):
 			under.append(under[i] - Vector2(0, 70))
 		_fill(under, fill)
-	if muddy() > 0.0 or self.hang * mine.held_soft > 0.0:          # the same all round the head: a dull coat, or the garden behind a lifted cat, shows every see-through hair
+	if muddy() > 0.0 or self.hang * mine.held_soft > 0.0 or garden:          # the same all round the head: a dull coat, or the garden behind a lifted cat, shows every see-through hair
 		for q in Geometry2D.offset_polygon(_head_shape, -7.0):
-			_fill(q, fill)
+			if garden and self.hang <= 0.0:          # 只垫脸，不垫耳朵：耳朵正在动，会从旁边露出来
+				for r in Geometry2D.intersect_polygons(q, PackedVector2Array([Vector2(0, 190), Vector2(1400, 190), Vector2(1400, 900), Vector2(0, 900)])):
+					_fill(r, fill)
+			else:
+				_fill(q, fill)
 		if not mine.jaw.is_empty():      # and the corner between the back of its head and its back
 			_fill(PackedVector2Array([Vector2(477, 338), Vector2(484, 372), Vector2(499, 402), Vector2(524, 428), Vector2(560, 446), Vector2(600, 400), Vector2(520, 320)]), fill)
 	_head()
@@ -1041,9 +1075,6 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if leaf > 0.0:
 		_leaf()
-	for id in ["FF", "FN"]:
-		if arms.has(id):
-			_raised(id)
 
 ## the part of the jaw line that is not in front of the body, in the head's own places. Empty while the chest reaches the drawn line
 const JAW_STEP := 8.0

@@ -840,5 +840,21 @@
    -17.6,
    -10.4
   ]
+ },
+ "gate": {
+  "layer": "ground",
+  "fixed": true,
+  "at": [
+   -66.0,
+   -115.0
+  ]
+ },
+ "plate": {
+  "layer": "ground",
+  "fixed": true,
+  "at": [
+   -40.0,
+   -6.0
+  ]
  }
 }
