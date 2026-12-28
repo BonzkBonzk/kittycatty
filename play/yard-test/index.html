@@ -7,7 +7,7 @@
 // 正式庭院完全没有面板，也不会被这里影响。
 const PCK_SIZE = 12840448;
 fetch('../yard/index.html', {cache: 'no-cache'}).then(r => { if (!r.ok) throw r.status; return r.text(); }).then(t => {
-  const out = t.replace('<head>', () => '<head><base href="../yard/"><script src="../yard-test/test.js"><\/script>').replace('"mainPack":"index.pck"', '"mainPack":"../yard-test/index.pck"').replace(/"index\.pck":\d+/, '"../yard-test/index.pck":' + PCK_SIZE)
+  const out = t.replace('<head>', () => '<head><base href="../yard/"><script src="../yard-test/test.js?' + Date.now() + '"><\/script>').replace('"mainPack":"index.pck"', '"mainPack":"../yard-test/index.pck"').replace(/"index\.pck":\d+/, '"../yard-test/index.pck":' + PCK_SIZE)
     // 先问要不要演开头故事（test.js 的 catBoot），演完才开庭院
     .replace(/engine\.startGame\(\{[\s\S]*?\}, displayFailureNotice\);/, m => 'window.catBoot(() => { ' + m + ' });')
     .replace('庭院</title>', '庭院（测试版）</title>');

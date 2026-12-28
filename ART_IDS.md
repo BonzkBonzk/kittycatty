@@ -257,6 +257,19 @@
 - MAHe6YiSoe8（浅蓝底，两只手掌朝上，毛衣袖），设计 DAHepiE2Dys 第 12 页。Drive「KittyCatty 素材」：hand_sweater_v1.png 1D1TlOaLlu9ZGjvIpJkbMX0e6b9eIeafj。游戏用的 `godot/art/hand/` 由 `tools/art/hand.py` 做。
 - 粉红手套的样子（以后的皮肤，程式画的）：hold_hands_glove_ref.png 1lg4J2sWjaejEI7ttR7TGHf9KksBvgLGt。
 
+## 手套皮肤（2026-12-28，用第二版，「手套皮肤可以」，没接进游戏）
+- 参考图都是 MAHe6YiSoe8（玩家的手）。条纹 MAHe9BdeK0s；猫掌 MAHe9LDPSOc（原图米黄色，游戏图换成灰白）；左手草莓＋右手星星同一张 MAHe9LOu-yg。导出用设计 DAHepiE2Dys（页名 hands，照图认页，不要认第几页）。
+- Drive「KittyCatty 素材」：glove_stripe_v1.png 1L8jeQi5uEvWZfBXck5YVhLuO54p4wg-L、glove_paw_v1.png 1TRTKLbvrGwExgYOXeICkAnpF6xjVdJlg、glove_strawberry_star_v1.png 1BSQ2SNfCHfBSCd5ypXgpVHYB6hnf2Rg2。
+- 游戏图 `godot/art/glove/<stripe|paw|berry|star>/` 的 hand、thumb、back 由 `tools/art/glove.py` 做：
+  - stripe：`stripe <图>`
+  - paw：`paw <图> plain fur=230,220,214`
+  - star：`star <图> mirror crease light=0.15,246,236,250`
+  - berry：`berry <图> crease seed light=0.35,255,216,210 leaf=164,188,130`
+- **第二版（手腕有立体装饰）**：左手草莓＋右手夜空 MAHe9URm-Cc（页 PBsf96b8QQ6wKygd），Drive glove_strawberry_sky_v2.png 11W4I3zu72JcwXwwPPEqUKV7YyV2tN1CG；左手毛线＋右手猫掌 MAHe9pk25vU（页 PB6C6W8V2fnX1ftJ），Drive glove_stripe_paw_v2.png 1745zHp1ucr7RHgpd2qgJf-18GCutAB5E。
+  - berry2：`berry2 <图> deco=1140 crease light=0.25,255,216,210`
+  - sky：`sky <图> mirror deco=1140 crease light=0.12,246,236,250`
+  - stripe2：`stripe2 <图> cut`；paw2：`paw2 <图> cut plain fur=230,220,214`（对齐和剪下来的外框在 `tools/art/glove_cut.json`）
+
 ## 猫砂盆皮肤 6 种（2026-12-28，「6种可以吧」）
 - 程式画的，没有 Canva 编号。Drive「KittyCatty 素材」：box_skins_2026-12-28.tgz 1H2nSJ_6lcJcPJDIawehGfnR7bmr8fxvU（图和脚本）。
 
