@@ -5,8 +5,9 @@ extends Node
 ## 金币在打开的那一刻就算好、存好，画面上的邮戳和数字慢一点才到；中途关掉也不会少拿。
 
 const BOX := Vector2(1660, 306)    # 信箱的脚：大树右后，靠围栏，在大树和小店中间。左边有栅栏门和名牌，会盖住
-const SLOT := Vector2(0, -70)      # 信飘到这里就进去了
-const FALL := 6.5                  # 飞几秒：转三个圈，5 秒太赶
+const SLOT := Vector2(0, -84)      # 信箱口
+const FALL := 8.5                  # 飞几秒
+const DIVE := 0.9                  # 最后这么早就飞到信箱口上面，剩下的时间慢慢滑进去
 const HIT := Rect2(-46, -126, 92, 140)
 
 var yard: Node2D
@@ -14,7 +15,8 @@ var letter := PostLetter.new()
 var state := ""                    # "" 今天的看过了 / fall 正在飘 / in 在信箱里
 var on := false                    # 信开着
 var skin := "plain"                # 用哪个信箱
-var _air := Node2D.new()           # 飘着的信、叹号
+var _air := Node2D.new()           # 叹号
+var _fly := Node2D.new()           # 飘着的信：在庭院上面、夜色下面，雾和月光才照得到它
 var _pic: Sprite2D
 var _t := 0.0
 var _wait := 0.0
@@ -35,6 +37,9 @@ func setup(y: Node2D) -> void:
 	yard.talk.add_child(_air)
 	_air.show_behind_parent = true
 	_air.draw.connect(_draw_air)
+	yard.add_child(_fly)
+	yard.move_child(_fly, yard.sky.get_index())
+	_fly.draw.connect(_draw_fly)
 	yard.hud.add_child(letter)
 	letter.visible = false
 	_new_day()
@@ -77,6 +82,8 @@ func live(d: float) -> void:
 		_new_day()                       # 开着过了半夜：新的一天有新的信
 	_live_letter(d)
 	_air.queue_redraw()
+	_fly.scale = Vector2.ONE * yard.talk.unit
+	_fly.queue_redraw()
 
 func _live_letter(d: float) -> void:
 	letter.a = move_toward(letter.a, float(on), d / (0.55 if on else 0.22))
@@ -233,10 +240,10 @@ func input(e: InputEvent) -> bool:
 	return e is InputEventMouse
 
 ## 信飞的路线：我在图上画的那条，转三个圈再进信箱（2026-12-29）。点是手机画面上的点
-const LOOPS: Array[Vector2] = [Vector2(-34, 62), Vector2(20, 71), Vector2(64, 74), Vector2(87, 105), Vector2(84, 152), Vector2(57, 179), Vector2(27, 162), Vector2(40, 131), Vector2(90, 113), Vector2(141, 111),
+const LOOPS: Array[Vector2] = [Vector2(-34, 82), Vector2(20, 88), Vector2(64, 91), Vector2(86, 114), Vector2(84, 152), Vector2(57, 179), Vector2(27, 162), Vector2(40, 131), Vector2(90, 113), Vector2(141, 111),
 	Vector2(178, 142), Vector2(178, 188), Vector2(148, 227), Vector2(119, 218), Vector2(127, 183), Vector2(171, 153), Vector2(220, 146), Vector2(270, 145), Vector2(295, 190), Vector2(291, 240),
-	Vector2(264, 276), Vector2(230, 274), Vector2(216, 251), Vector2(228, 224), Vector2(266, 211), Vector2(318, 219), Vector2(358, 238), Vector2(374, 252)]
-static var _way: Array = []        # [走到这里用了几成时间, 哪里, 信转到哪个角度]
+	Vector2(264, 276), Vector2(230, 274), Vector2(216, 251), Vector2(228, 224), Vector2(266, 211), Vector2(318, 219), Vector2(352, 224), Vector2(374, 222)]
+static var _way: Array = []        # [走到这里用了几成时间, 哪里, 路线转了多少]
 
 ## 把路线切细，算好每一点几时到：往下快一点、往上慢一点，像被风托着
 static func _make_way() -> void:
@@ -255,22 +262,48 @@ static func _make_way() -> void:
 			turn += angle_difference(old, v.angle())
 			old = v.angle()
 		_way.append([time, p[i], turn])
-	var off := turn - roundf(turn / TAU) * TAU                  # 到信箱的时候刚好是正的
 	for q: Array in _way:
 		q[0] /= time
-		q[2] -= off * q[0]
 
-## 现在飞到哪里：[画面上的点, 转了多少]。信箱不在画面里，圈还是一样圆，只是一路往那边飞
+## 现在飞到哪里：[画面上的点, 路线转了多少]。信箱不在画面里，圈还是一样圆，只是一路往那边飞
 func _flight() -> Array:
 	if _way.is_empty():
 		_make_way()
-	var u := _t + 0.05 * sin(_t * PI) * _t                       # 最后慢一点点进去
+	var u := clampf(_t / DIVE, 0.0, 1.0)
+	u += 0.012 * sin(u * TAU * 6.0)                              # 飘一下、停一下，不是一样快
+	u = lerpf(u, 1.0 - (1.0 - u) * (1.0 - u), smoothstep(0.6, 1.0, u))      # 到信箱前慢下来
 	var i := clampi(_way.bsearch_custom(u, func(q: Array, x: float) -> bool: return q[0] < x), 1, _way.size() - 1)
 	var a: Array = _way[i - 1]
 	var b: Array = _way[i]
 	var k := clampf((u - a[0]) / maxf(b[0] - a[0], 0.00001), 0.0, 1.0)
-	var to: Vector2 = yard.screen(BOX + SLOT) / yard.talk.unit
-	return [(a[1] as Vector2).lerp(b[1], k) + (to - LOOPS[-1]) * smoothstep(0.0, 1.0, u), lerpf(a[2], b[2], k)]
+	return [(a[1] as Vector2).lerp(b[1], k) + (_above() - LOOPS[-1]) * smoothstep(0.0, 1.0, u), lerpf(a[2], b[2], k)]
+
+## 信箱口上面一点点，信在这里摆正、变小，再滑进去
+func _above() -> Vector2:
+	return yard.screen(BOX + SLOT + Vector2(0, -26)) / yard.talk.unit
+
+func _draw_letter(a: float) -> void:
+	var f := _flight()
+	var world: Color = yard.world.modulate                      # 跟庭院一起变暗，晚上才不会像自己在发光；快进信箱时跟信箱同一个颜色
+	var tint: Color = (world * (yard.cat.modulate as Color)).lerp(world, lerpf(0.25, 1.0, smoothstep(0.7, 1.0, _t)))
+	var col := Color(tint, a)
+	var calm := 1.0 - smoothstep(0.74, DIVE, _t)                # 快到了：纸慢慢摊平
+	var small: float = 0.44 * yard.zoom / yard.talk.unit
+	var k := lerpf(1.0, small, smoothstep(0.76, DIVE, _t))
+	var p: float = f[0].y
+	var flip: float = f[1] - 0.42 * sin(2.0 * f[1])             # 一圈翻一次面，正对着你的时候停久一点
+	var last: float = _way[-1][2]
+	flip = lerpf(flip, roundf(last / TAU) * TAU, 1.0 - calm)
+	var sway := calm * (0.42 * sin(_t * FALL * 1.9) + 0.16 * sin(_t * FALL * 3.3 + 1.0))
+	var in_ := smoothstep(DIVE, 1.0, _t)
+	var at := Vector2(f[0].x, p)
+	var cut := 1.0
+	if in_ > 0.0:
+		var slot: Vector2 = yard.screen(BOX + SLOT) / yard.talk.unit
+		var half := 19.0 * k
+		at = _above().lerp(slot + Vector2(0, -half + 0.5 * half), in_)
+		cut = clampf((slot.y - at.y + half) / (2.0 * half), 0.05, 1.0)       # 信箱口以下看不到
+	PaperLetter.draw(_fly, at, k, sway, flip, calm * 0.5 * sin(_t * FALL * 1.3 + 0.6), 0.25 + 0.75 * calm if calm > 0.0 else 0.25 * (1.0 - in_), _t * FALL, col, cut)
 
 func _letter_at() -> Vector2:
 	return _flight()[0]
@@ -295,16 +328,18 @@ func tap(p: Vector2) -> bool:
 func _say_at() -> Vector2:
 	return yard.screen(BOX + Vector2(-16, -112)) / yard.talk.unit + Vector2(0, 2.0 * sin(_clock * 2.4))
 
+func _hidden() -> bool:
+	return _busy() and yard.near > 0.3 or yard.scoop.state != "" or yard.mover.on
+
+func _draw_fly() -> void:
+	if state == "fall" and _wait <= 0.0 and not _hidden():
+		_draw_letter(1.0 - clampf(yard.near / 0.3, 0.0, 1.0))
+
 func _draw_air() -> void:
-	if _busy() and yard.near > 0.3 or yard.scoop.state != "" or yard.mover.on:
+	if _hidden():
 		return
 	var a: float = 1.0 - clampf(yard.near / 0.3, 0.0, 1.0)
-	if state == "fall" and _wait <= 0.0:
-		var k := 1.0 - 0.62 * smoothstep(0.93, 1.0, _t)            # 进信箱的时候变小
-		var f := _flight()
-		var tint: Color = yard.world.modulate * yard.cat.modulate      # 跟庭院一起变暗、跟猫一样亮，晚上才不会像自己在发光
-		PostArt.put(_air, "letter", f[0], k, f[1], Transform2D.IDENTITY, Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0), a))
-	elif state == "in":
+	if state == "in":
 		var p := _say_at()
 		var t := ScoopKit.tex("say")
 		_air.draw_set_transform(p, 0.0, Vector2(-0.6, 0.6))
