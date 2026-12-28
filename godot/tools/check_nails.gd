@@ -11,6 +11,7 @@ var dir := OS.get_environment("NAIL_SHOTS")
 var film := OS.get_environment("NAIL_FILM") != ""
 var frame := 0
 var at := Vector2.ZERO
+var pressing := false
 
 func _initialize() -> void:
 	OS.set_environment("NAIL_SAVE", KEY)
@@ -49,6 +50,7 @@ func open() -> void:
 
 func touch(p: Vector2, yes: bool) -> void:
 	at = p
+	pressing = yes
 	var e := InputEventMouseButton.new()
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = yes
@@ -61,6 +63,7 @@ func move(p: Vector2) -> void:
 	e.position = p * g.unit
 	e.global_position = e.position
 	e.relative = (p - at) * g.unit
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressing else 0
 	at = p
 	root.push_input(e, true)
 
@@ -113,7 +116,7 @@ func _go() -> void:
 	await carry(1, c.quick + 24.0)
 	ok(g.held and g.aim == 1 and absf(g.aim_at - c.quick - 24.0) < 6.0, "指甲剪跟着手指、对到第 2 根（离根 %.0f，要 %.0f）" % [g.aim_at, c.quick + 24.0])
 	ok(g.finger.y - g.tool_v.y > 45.0, "刀口浮在手指上面 %.0f 点" % (g.finger.y - g.tool_v.y))
-	var eyes := cat(g._bend(NailGame.EYES[0])).x > 20.0 and cat(g._bend(NailGame.EYES[1])).x < g.wide - 20.0
+	var eyes := cat(NailGame.FACE - Vector2(226, 0)).x > 20.0 and cat(NailGame.FACE + Vector2(226, 0)).x < g.wide - 20.0
 	ok(eyes, "推近时两只眼睛都看得到")
 	await shot("c_对准")
 	touch(at, false)
@@ -174,6 +177,39 @@ func _go() -> void:
 	await wait(50)
 	ok(g._tuck > 0.9, "指甲缩进去")
 	await shot("i_缩")
+	# 摸猫时不可以黏上指甲剪
+	still()
+	await wait(60)
+	var stuck := 0
+	for y in range(640, 2340, 60):
+		for x in range(760, 1680, 60):
+			if g._on_cat(cat(Vector2(x, y))):
+				g._down(cat(Vector2(x, y)))
+				stuck += int(g.held)
+				g._let_go()
+	ok(stuck == 0, "猫身上每个地方按下去都是摸，拿不到指甲剪（黏到 %d 处）" % stuck)
+	await carry(0, g.claws[0].len + 90.0)
+	touch(at, false)
+	await wait(4)
+	touch(cat(NailGame.TOES[1] - Vector2(0, 60)), true)
+	ok(not g.held, "刚放手、指甲剪还在飞回去时按下去，不会又黏上")
+	touch(at, false)
+	still()
+	await wait(60)
+	touch(g._rest() + Vector2(60, 0), true)
+	ok(g.held, "点指甲剪的把手拿得起来")
+	for i in 30:
+		move(at.lerp(cat(Vector2(1206, 1000)), 0.2))
+		await wait(1)
+	ok(not g.held and g.petting, "拿着指甲剪去摸脸 → 放下，变回摸摸的手")
+	touch(at, false)
+	still()
+	await wait(60)
+	touch(g._rest() + Vector2(60, 0), true)
+	await wait(3)
+	pressing = false
+	move(at + Vector2(0, -40))
+	ok(not g.held and g.snip <= 0.0, "在画面外放开再回来 → 不会一直黏着")
 	# 离开、再回来
 	still()
 	var keep := g.claws.duplicate(true)
