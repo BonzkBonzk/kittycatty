@@ -1,7 +1,7 @@
 extends SceneTree
 ## 字幕教：看完故事的新存档才教；照顺序一次一句；做到了就不见、重开也不再教；以前的存档不教。
 ## godot4 --headless --path godot --script res://tools/check_teach.gd --fixed-fps 30
-const KEY := "kittycatty_test_teach"
+var KEY := "kittycatty_test_teach%d" % OS.get_process_id()          # 同时跑几个也不会抢同一份存档
 var bad := 0
 var yard: Node2D
 
@@ -25,6 +25,7 @@ func open(save: Dictionary) -> void:
 	GameSave.d = {}
 	yard = load("res://yard.tscn").instantiate()
 	root.add_child(yard)
+	yard.cat.hold = true                                 # 它有时自己跑去躲猫猫，那时本来就不教；另外有一项专门查躲猫猫
 	await wait(6.0)
 
 func wait(s: float) -> void:
