@@ -135,8 +135,8 @@ func live(d: float) -> void:
 ## 动作放快几倍：走路本来就快一点；玩家刚倒了猫粮，赶着来吃，起身、走、坐下都快
 func pace() -> float:
 	if player.walking():
-		return 2.6 if eager and bed == "" else TEMPO
-	return 1.6 if eager and player.now in ["stand_up", "sit_down"] else 1.0
+		return (3.1 if position.distance_to(yard.food.spot) > 200.0 else 2.6) if eager and bed == "" else TEMPO          # 远的时候小跑，快到了就慢下来
+	return 1.8 if eager and player.now in ["stand_up", "sit_down"] else 1.0
 
 ## 嘴一张开就出声。在画面外也听得到，小声一点
 var _mews := 0
@@ -687,11 +687,12 @@ func _go_on(at: Vector2, ahead: float) -> bool:
 	return false
 
 ## 躲到附近的东西后面。kind = 只躲名字这样开头的，多远都去，先找最近的
+var careful := false             # 找路时整片都找一遍，不靠运气
 func _hide(kind := "") -> void:
 	var bend := 2 if kind == "" else 5          # 平常转来转去才走得到的就不去
 	var near: Array[Dictionary] = []
 	for it in yard.items:
-		if it.data.has("hide") and not it.data.get("no_hide", false) and it.kind.begins_with(kind) and (kind != "" or absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0)) and _free(_hole(it)):
+		if it.data.has("hide") and not it.data.get("no_hide", false) and it.kind.begins_with(kind) and not YardWeeds.closed(it.foot) and (kind != "" or absf(it.foot.x - position.x) < 700.0 and _here(it.foot.x, 0)) and _free(_hole(it)):
 			near.append(it)
 	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return absf(a.foot.x - position.x) < absf(b.foot.x - position.x) if kind != "" else a.kind == "tree" and b.kind != "tree")
 	while not near.is_empty():
@@ -701,7 +702,9 @@ func _hide(kind := "") -> void:
 				return
 			continue
 		var at := _hole(it)
+		careful = true
 		_go(at)
+		careful = false
 		if way.is_empty() or _turns() > bend:
 			way = []
 			continue
@@ -843,12 +846,12 @@ func _go(to: Vector2) -> void:
 		return
 	# one corner is nicest: try some, keep the one with the fewest turns, then the shortest
 	var best := INF
-	var turn := 55.0 if eager else 400.0          # 平常宁可走远一点也少转身
+	var turn := 55.0 if eager else 150.0 if careful else 400.0          # 平常宁可走远一点也少转身
 	var left := maxf(minf(position.x, to.x) - 260.0, ROOM.position.x)
 	var right := minf(maxf(position.x, to.x) + 260.0, ROOM.end.x)
-	for i in 750 if eager else 150:
+	for i in 750 if eager or careful else 150:
 		var c := Vector2(rng.randf_range(left, right), rng.randf_range(ROOM.position.y, ROOM.end.y))
-		if eager:                            # 赶着来吃：整片一格一格找，找到的一定是最短的那条
+		if eager or careful:                 # 赶着来吃、要去躲：整片一格一格找，找到的一定是最短的那条
 			c = Vector2(lerpf(left, right, (i % 30) / 29.0), lerpf(ROOM.position.y, ROOM.end.y, (i / 30) / 24.0))
 		var cost := position.distance_to(c) + c.distance_to(to)
 		if (c.x - position.x) * face < 0.0:
@@ -860,6 +863,13 @@ func _go(to: Vector2) -> void:
 			way = [c, to]
 	if best < INF and not eager:
 		return
+	if careful or eager:
+		var two := _two_corners(to, left, right, best)
+		if not two.is_empty():
+			way = two
+			best = _cost(two)
+			if not eager:
+				return
 	var one := way                          # 赶着来：绕一个弯的和一格一格找的，比哪条短
 	way = []
 	for id in _grid.get_point_ids():
@@ -885,6 +895,31 @@ func _go(to: Vector2) -> void:
 	if best < INF and _cost(way) >= best:
 		way = one
 
+## 转两次弯的路，从最短的开始试，要比 under 短。[] = 没有
+func _two_corners(to: Vector2, left: float, right: float, under: float) -> PackedVector2Array:
+	var a: Array[Vector2] = []           # 从这里直直走得到的
+	var b: Array[Vector2] = []           # 从那里直直走得到目的地的
+	for i in 28 * 16:
+		var c := Vector2(lerpf(left, right, (i % 28) / 27.0), lerpf(ROOM.position.y, ROOM.end.y, (i / 28) / 15.0))
+		if not _free(c):
+			continue
+		if absf(c.x - position.x) > 60.0 and _straight(position, c):
+			a.append(c)
+		if absf(c.x - to.x) > 60.0 and _straight(c, to):
+			b.append(c)
+	var all := []
+	for p in a:
+		for q in b:
+			if absf(p.x - q.x) > 60.0 and absf(p.y - q.y) <= steep() * absf(p.x - q.x):
+				var c := _cost([p, q, to])
+				if c < under:
+					all.append([c, p, q])
+	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	for one: Array in all:
+		if _straight(one[1], one[2]):
+			return [one[1], one[2], to]
+	return []
+
 ## 照这条路走要多久：多长，加上转身
 func _cost(path: PackedVector2Array) -> float:
 	var at := position
@@ -894,7 +929,7 @@ func _cost(path: PackedVector2Array) -> float:
 		sum += at.distance_to(p)
 		if signf(p.x - at.x) == -look:
 			look = -look
-			sum += 55.0 if eager else 400.0
+			sum += 55.0 if eager else 150.0 if careful else 400.0
 		at = p
 	return sum
 

@@ -49,6 +49,7 @@ func _load(cat: String) -> void:
 	yard.talk.card = ""
 	yard.litter.picked = {}
 	GameSave.load_all()
+	YardWeeds.begin(false)
 	YardGrow.open()
 	CatCare.open_all()
 	GameSave.save()
@@ -58,7 +59,14 @@ func _load(cat: String) -> void:
 	yard.tree.refresh()
 	yard.keep_off()
 	yard._tell()
+	if yard.weeds.on != "":
+		yard.weeds.leave()
+	yard.weeds.ask = ""
 	yard.goods.refresh()                 # 小店买过的东西
+	yard.mover.out_of_weeds()
+	yard._opened()                       # 杂草铲开了哪几块
+	yard.weeds.refresh()
+	yard._look(yard.look_x)
 	yard.food.refresh()
 	yard.talk.refresh()
 	for i in 2:                          # 树、盆挡住的地方下一帧才算好
