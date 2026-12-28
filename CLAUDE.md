@@ -42,6 +42,7 @@
 - 版本记录（日期、改了什么）、过时的决定、旧方案写进 NOTES_ARCHIVE.md（加在最上面的版本记录里），不要塞回 GAME_NOTES.md。GAME_NOTES.md 快超过 10KB 时，把过时的内容搬去 NOTES_ARCHIVE.md。
 - GAME_NOTES.md 开头的"现在的状态"写最后更新日期（马来西亚时间）和一段现状。我的另一个 AI 顾问会读这份和 commit 记录。
 - 代码和笔记的备份就是 GitHub；选用的原图另存 Google Drive「KittyCatty 素材」，编号写进 ART_IDS.md。
+- 做坏的图、录影先别丢：当下登记到 `/mnt/project-files/story/credits/失败记录.md`（日期、是什么、怎么坏、后来怎样、档案），图和录影放旁边的「失败品」文件夹，再备份到 Google Drive「KittyCatty 素材／失败品」，下载核对过才算备份好。真猫照片、别人的图、授权不清楚的不放。
 
 ## 交流
 - 中文，轻松，先给结果，简短。
