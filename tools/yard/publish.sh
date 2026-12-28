@@ -34,7 +34,9 @@ cp "$T/web/index.pck" $D/index.pck
 cp godot/music/*.ogg godot/music/*License.md godot/music/CREDITS.txt play/yard-test/          # 音乐不打包，庭院打开后才下载
 [ "$D" = play/yard-test ] || cp godot/music/*.ogg godot/music/*License.md godot/music/CREDITS.txt $D/
 if [ "$D" = play/yard-test ]; then                       # 测试版的页面是拿正式版那一页改的，这里只有游戏和 test.js
-  sed -i -E "s/PCK_SIZE = [0-9]+/PCK_SIZE = $(stat -c %s $D/index.pck)/" $D/index.html; ls -la $D; exit
+  sed -i -E "s/PCK_SIZE = [0-9]+/PCK_SIZE = $(stat -c %s $D/index.pck)/" $D/index.html; ls -la $D
+  NODE_PATH=${NODE_PATH:-$(npm root -g)} node tools/yard/check_panel.js >"$T/panel.log" || { grep 不合格 "$T/panel.log"; echo '测试面板有按钮坏了，先不要合并。'; exit 1; }          # 手机大小，每个按钮都要有反应
+  tail -1 "$T/panel.log"; exit
 fi
 cp "$T/web/index.pck" play/yard-test/index.pck; sed -i -E "s/PCK_SIZE = [0-9]+/PCK_SIZE = $(stat -c %s $D/index.pck)/" play/yard-test/index.html
 sed -i -E "s/\"index.pck\":[0-9]+/\"index.pck\":$(stat -c %s $D/index.pck)/" $D/index.html
