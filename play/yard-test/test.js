@@ -26,7 +26,7 @@
 
   // 歌和环境声都放在测试版自己的文件夹（新歌先只在这里）
   const ask = window.fetch.bind(window);
-  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/^((?:bgm_|amb_|purr)\w*\.ogg)$/, '../yard-test/$1') : u, o);
+  window.fetch = (u, o) => ask(typeof u === 'string' ? u.replace(/^((?:bgm_|amb_)\w*\.ogg)$/, '../yard-test/$1') : u, o);
 
   const sec = () => Math.floor(Date.now() / 1000);
   const load = () => { try { return JSON.parse(read(MINE)); } catch (e) { return null; } };
@@ -173,8 +173,8 @@
     sleep: () => { if (night(0)) setTimeout(() => note('它睡着了' + away()), 400); }, tired: () => { if (night(40)) setTimeout(() => note('大约 40 秒后它就想睡了' + away()), 400); },
     hungry: () => edit((d, c) => { if (c.care) { c.care.full = 0; c.care.at = sec(); }
       Object.assign(d.grow, { bowl: sec() - 30 * 86400, meals: 0, meal_day: '' }); if (d.coins < 50) d.coins = 50; }) && note('它饿了，饭盆空了，点饭盆加猫粮'),
-    // 剪指甲：熟到第 2 档（好感 50）才肯；没有 nail_log 那一格 = 该剪了
-    nailsNow: () => { if (nails(50)) catYard('nails'); },
+    // 剪指甲：只有小猫的图，中猫会先换成小猫；熟到第 2 档（好感 50）才肯；没有 nail_log 那一格 = 该剪了
+    nailsNow: () => { if (nails(50)) { catYard('nails'); note('收起面板就能剪，点猫旁边的空地退出'); } },
     nailsLong: () => { if (nails(50)) note('指甲长了，点它推近，旁边会冒出小指甲剪'); },
     nailsNo: () => { if (nails(5)) note('指甲长了，可是还不熟：点小指甲剪，看它怎样'); },
     poop: () => edit((d, c) => { const id = Object.keys(d.cats)[0], t = sec(), box = d.own.box > 0;
@@ -203,8 +203,7 @@
     note(say);
   }
   function nails(love) {
-    if (age() !== 'kitten') return note('剪指甲只有小猫的图，先按「换成小猫」');
-    return edit((d, c) => { const id = Object.keys(d.cats)[0]; if (d.nail_log) delete d.nail_log[id]; c.love = love; if (c.care) c.care.tier = love > 40 ? 2 : 0; });
+    return edit((d, c) => { const id = Object.keys(d.cats)[0]; if (d.nail_log) delete d.nail_log[id]; c.age = 'kitten'; c.love = love; if (c.care) c.care.tier = love > 40 ? 2 : 0; });
   }
   let sure = false;
 

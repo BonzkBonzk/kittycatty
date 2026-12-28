@@ -14,6 +14,7 @@ for s in 5 6 7; do (YARD_LAND=all YARD_FULL=1 YARD_SEED=$s godot4 --headless --p
 (YARD_LAND=all YARD_MOVED=1 YARD_FULL=1 YARD_SEED=8 godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/8.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_land.gd --fixed-fps 30 >"$T/land.log" 2>&1 || touch "$T/fail") &
 (timeout 200 godot4 --headless --path godot --script res://tools/check_weeds.gd --fixed-fps 60 >"$T/weeds.log" 2>&1 || { sed 's/^ *//' "$T/weeds.log" | grep 不合格; touch "$T/fail"; }) &
+(timeout 300 godot4 --headless --path godot --script res://tools/check_yard_nails.gd --fixed-fps 60 >"$T/nails.log" 2>&1 || touch "$T/fail") &
 (YARD_LAND=all godot4 --headless --path godot --script res://tools/check_move.gd --fixed-fps 30 >"$T/move.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_scoop.gd --fixed-fps 30 >"$T/scoop.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30 >"$T/hand.log" 2>&1 || touch "$T/fail") &
