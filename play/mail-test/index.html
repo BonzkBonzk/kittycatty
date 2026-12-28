@@ -4,7 +4,7 @@
 <title>KittyCatty 每天的信（试玩）</title></head>
 <body style="margin:0;background:#e6e9c0"><script>
 // 每天的信的试玩页：拿庭院（../yard/）那一页来用，换成这里自己的 index.pck（tools/post/publish.sh 导出）。存档是另一份 kittycatty_mail_test，碰不到别的进度。
-const PCK_SIZE = 15636876;
+const PCK_SIZE = 16305080;
 fetch('../yard/index.html', {cache: 'no-cache'}).then(r => { if (!r.ok) throw r.status; return r.text(); }).then(t => {
   const out = t.replace('<head>', () => '<head><base href="../yard/"><script>{ const ask = window.fetch.bind(window); window.fetch = (u, o) => ask(typeof u === "string" ? u.replace(/^((?:bgm_|amb_|purr)\\w*\\.ogg)$/, "../yard-test/$1") : u, o); }<\/script>').replace('"mainPack":"index.pck"', '"mainPack":"../mail-test/index.pck"').replace(/"index\.pck":\d+/, '"../mail-test/index.pck":' + PCK_SIZE)
     .replace('庭院</title>', '每天的信（试玩）</title>');

@@ -450,8 +450,13 @@ static func _gifts(g: Dictionary) -> Array:
 			return pool.map(func(it: Dictionary) -> String: return it.id)
 	return []
 
+## 池塘那块还长着草：先不送金鱼，收下了也看不到
+static func _pond_shut(id: Variant) -> bool:
+	var y: Variant = GameSave.d.get("yard")
+	return id == "goldfish" and y is Dictionary and y.get("land") is Array and not y.land.has("left1a")
+
 static func _giftable(it: Dictionary, g: Dictionary) -> bool:
-	return sells(it) and GrowTable.price(it) in GrowTable.LOGIN_GIFT and _ready(it) and g.lv >= it.at and not g.own.has(it.id)
+	return not _pond_shut(it.get("id")) and sells(it) and GrowTable.price(it) in GrowTable.LOGIN_GIFT and _ready(it) and g.lv >= it.at and not g.own.has(it.id)
 
 ## 定好这张卡送什么。还有效就不动，马上存档，所以重开、改时间都不能重抽；自己买了那一样才换
 static func _draw_prize(g: Dictionary) -> void:
