@@ -99,8 +99,14 @@ func release() -> void:
 	down = false
 	part = ""
 
+## 没推近就摸（YardStroke）
+func _far() -> bool:
+	return scoop == null and yard.stroke.far()
+
 ## 小手的指尖在猫图的哪里
 func _at() -> Vector2:
+	if _far():
+		return body.get_global_transform().affine_inverse() * finger
 	return body.get_global_transform().affine_inverse() * YardHand.tip(finger, yard.talk.unit)
 
 ## 坐着的猫，这一点是哪个部位；没碰到 = ""
@@ -121,14 +127,14 @@ func live(d: float) -> void:
 	_wave(d)
 	if not _hearts.is_empty() or visible:
 		queue_redraw()
-	if (scoop.petting if scoop != null else yard.focus == "cat" and yard.goal == 1.0) and fmod(_t, 1.0) < d:
+	if (scoop.petting if scoop != null else yard.focus == "cat" and yard.goal == 1.0 or yard.stroke.on and petting()) and fmod(_t, 1.0) < d:
 		CatRoutine.touch(id)                 # 陪着它的时候不会去睡
 	var p := _player()
 	_soft(d, down and part != "" and petting() and p.act is PetAction and p.act.joy > 0.6)
 	if not petting():
 		return
 	var f := _at()
-	part = part_at(f) if down else ""
+	part = "" if not down else ("head" if body.hit(f, YardStroke.ROOM) else "") if _far() else part_at(f)
 	_easy = down and (_easy or learning())          # 学会的那一刻手指还按着：放开才照平常算
 	if part != "" and _easy:
 		part = "head"
@@ -197,6 +203,10 @@ func _heart(wait: float, x: float) -> void:
 
 ## 小手。摸的时候没有别的特效（我说的，12-27：手可以，特效不要）；爱心只在躲猫猫找到时冒。猫不喜欢、正在躲：手停在那里，不跟着手指
 func _wave(d: float) -> void:
+	if _far():
+		var over_cat: bool = down and body.hit(_at(), YardStroke.ROOM)
+		hand.live(d, finger - Vector2(0, 12.0) * yard.talk.unit, over_cat, _player().now == "refuse", yard.talk.unit * clampf(yard.world.scale.x / yard.talk.unit / 2.5, YardStroke.SMALL, 1.0))
+		return
 	var on: bool = down and part != "" and petting() and (scoop != null or yard.near > 0.9)
 	hand.live(d, YardHand.tip(finger, yard.talk.unit), on, _player().now == "refuse", yard.talk.unit)
 

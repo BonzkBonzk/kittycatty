@@ -387,7 +387,7 @@ func appear() -> void:
 
 func _routine(d: float) -> void:
 	_ask -= d
-	if not by_clock or _ask > 0.0 or petting() or finding or hold or yard.focus == "cat":
+	if not by_clock or _ask > 0.0 or petting() or finding or hold or yard.focus == "cat" or yard.stroke.far():
 		return
 	_ask = 0.5
 	player.drowsy = CatRoutine.drowsy(id)

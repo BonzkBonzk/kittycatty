@@ -73,7 +73,9 @@ func _process(d: float) -> void:
 			_from = yard.look_x
 		elif absf(yard.look_x - _from) > 90.0:
 			learned("slide")
-	if now == "pet" and yard.pet.down and yard.pet.part != "":
+	if yard.stroke.on and yard.pet.petting():           # 没推近就先摸了
+		learned("cat")
+	if (now == "pet" or yard.stroke.on and yard.pet.petting()) and yard.pet.down and yard.pet.part != "":
 		_rubbed += d
 		if _rubbed > 1.2:
 			learned("pet")
