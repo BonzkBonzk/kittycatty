@@ -3,6 +3,13 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
+- 2026-12-29 02:45：**木头猫小游戏能玩了**（`godot/statue/`，试玩页 `play/statue-test/`，导出 `tools/statue/publish.sh`，检查 `godot/tools/check_statue.gd`）。照之前的网页试玩页重做，猫换成庭院那只小猫。云端 390x844 查过，iPhone 没试过；我还没看。
+  - 玩法：按住 = 手盖住眼睛，放手 = 打开；看不到时它才靠近，看它就定住；跑到一半放手会大步定住。点或滑猫 = 摸；按着猫不动 0.16 秒 = 遮眼。4 种个性轮流：好奇、爱玩、胆小（会不见一次）、爱睡。不会输。机器人遮 4–5 次玩完，约 16–19 秒；人边看边玩会更久。
+  - 接进庭院（给「做庭院主画面」，还没接）：`var g := StatueGame.new(); g.home = true; g.light = YardSky.now; g.round_ = 随机数`，放进新的 `CanvasLayer`（自己有背景，不跟庭院镜头）。`closed` = 离开或「好了」，这时才移走；`finished(个性)` = 坐到手上，要记日记接这个。不写存档。开着时停掉庭院的点按和猫的作息；关掉后重设 `ScoopKit.fine`。
+  - 导出要带：`statue/`、`art/statue/`、`art/hand/hand.png`、`thumb.png`、`art/yard/` 的 bush2、pot_pink、tree20_s（和 `_s`）、字幕那几样、`_play`／`_mew` 用到的 `art/sfx/`。只有奶油色小猫。
+  - 共用猫档加了开关 `close_up`（预设关，只有木头猫开）：镜头很近时补下巴、远侧前脚、脚底的小白角。关着时 16 个姿势跟原本逐像素一样，庭院不用改。`leaf_at` = 叶子放在头上哪里。
+  - 试玩页的五种光抄自 `YardSky.LOOK`，改了那边 `check_statue.gd` 会不合格，要一起改。
+  - 盲看两轮：猜得到玩法和心情，跟旧试玩页并排看不出画风差别。小毛病：脸贴近时线条放大后有点糊；捧着的手只看得到拇指（旧试玩页就是这样）。
 - **2026-12-29 02:30 小纸条能玩了**（play/note-test/，存档 `kittycatty_note_test`）：点大树上的纸条 → 树干面板 → 「去做」→ 镜头滑到做事的地方。扫落叶、捡小树枝、找毛线球、擦池塘边（泥脚印）、扶正栅栏；没有时间、不会失败，中途离开纸条还在。
   - 接进庭院照 `post/note_demo.gd`：`YardChores` 的 setup、input、tap、live 四样；导出清单看 `tools/post/publish.sh` 的 note 那段。检查 `tools/check_notes.gd`（真的送手指事件，五件从头做到完、返回、点旁边、坏存档、6 种屏幕）。
   - 规则：拿着的东西浮在手指上方 58 点；猫坐在那块草地就换另一块（LAWNS）；往外扫时叶子几乎不动，不会越扫越散；`left1a` 没铲开不会抽到池塘；五件的 `ready` 已改 true，另外七件还没做。
