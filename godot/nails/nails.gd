@@ -23,6 +23,10 @@ const NEAR := 15.0               # 刀口离指甲左右多少算对到（点）
 const SAY := {"first": "它有点怕……先摸摸它", "calm": "它放松了，把指甲剪拖过去，放手就剪", "deep": "有点太近了，等它一下",
 	"seen": "它睁着眼睛呢，等它闭上再剪", "look": "它睁开眼睛了，先别放手", "more": "还有一点长", "back": "它又把手给你了"}
 
+const EVERY := 10 * 86400          # 剪完多少秒以后又长长了【建议 10 天，他还没定】
+
+var cat := ""                      # 哪只猫，add_child 之前给；每只猫的指甲分开记
+var once := false                  # 庭院用 true：剪完只有「好了」，不能马上再剪
 var claws: Array[Dictionary] = []      # {len, quick, goal, done}；len = 露出来多长（raw）
 var fear := 0.8
 var pose := "hold"               # hold 手放在你手上、pull 正在抽走、back 缩在胸前、give 正在放回来、end 剪完
@@ -114,9 +118,22 @@ func _ready() -> void:
 	_tell("first", 5.0)
 
 # ---------------------------------------------------------------- 存档：剪到一半离开也记得
+static func _note(id: String) -> Dictionary:
+	var all: Variant = GameSave.d.get("nail_log")
+	var n: Variant = all.get(id) if all is Dictionary else null
+	return n if n is Dictionary else {}
+
+## 这只猫的指甲该剪了没有：没剪过、剪到一半、或上次剪完够久了
+static func due(id: String) -> bool:
+	var at: Variant = _note(id).get("at")
+	if not _number(at) or at <= 0:
+		return true
+	var gone := GameSave.now() - int(at)
+	return gone >= EVERY or gone < -86400              # 手机时间往回调过，不要让它永远长不出来
+
 func _load_claws() -> void:
 	claws.clear()
-	var l: Variant = GameSave.d.get("nails")
+	var l: Variant = _note(cat).get("claws", GameSave.d.get("nails") if cat == "" else null)      # nails 是试玩页的旧写法
 	if l is Array and l.size() == 4:
 		for q: Variant in l:
 			if q is Dictionary and _number(q.get("len")) and _number(q.get("quick")) and q.quick >= 20.0 and q.quick <= 60.0 and q.len >= q.quick and q.len <= 150.0:
@@ -139,7 +156,10 @@ func fresh() -> void:
 	keep()
 
 func keep() -> void:
-	GameSave.d.nails = claws.map(func(c: Dictionary) -> Dictionary: return {"len": c.len, "quick": c.quick, "goal": c.goal, "done": c.done})
+	if not GameSave.d.get("nail_log") is Dictionary:
+		GameSave.d.nail_log = {}
+	GameSave.d.nail_log[cat] = {"at": GameSave.now() if left() == 0 else 0,
+		"claws": claws.map(func(c: Dictionary) -> Dictionary: return {"len": c.len, "quick": c.quick, "goal": c.goal, "done": c.done})}
 	GameSave.save()
 
 ## 剪到多短才算好：越后面越要剪得准
@@ -305,7 +325,7 @@ func _up(p: Vector2) -> void:
 		keep()
 		closed.emit()
 	elif was == "end" and tap and _end_t > 1.0:
-		if _again_rect().has_point(p):
+		if not once and _again_rect().has_point(p):
 			again()
 		else:
 			closed.emit()
@@ -378,7 +398,8 @@ func _cut() -> void:
 				_finish()
 		else:
 			_tell("more", 2.2, true)
-		keep()
+		if pose != "end":
+			keep()
 		next = maxf(next, 0.8)
 	aim = -1
 
@@ -402,6 +423,7 @@ func _finish() -> void:
 	_end_t = 0.0
 	act = ""
 	_play("res://art/scoop/snd/done.wav", 0.8)
+	keep()                                                # 先存好才说剪完了
 	finished.emit()
 
 # ---------------------------------------------------------------- 每一格
@@ -823,7 +845,7 @@ func _draw_over() -> void:
 	if pose == "end" and _end_t > 0.9:
 		var a := clampf((_end_t - 0.9) * 3.0, 0.0, 1.0)
 		_pill(_again_rect(), a)
-		ScoopKit.text(over, "再剪一次", _again_rect().get_center(), 18, Color(ScoopKit.INK, a), true)
+		ScoopKit.text(over, "好了" if once else "再剪一次", _again_rect().get_center(), 18, Color(ScoopKit.INK, a), true)
 	elif _say_t > 0.0 and pose != "end" and (not held or _say == SAY.look):
 		var a := clampf(_say_t * 3.0, 0.0, 1.0)
 		var w := ScoopKit.text_w(_say, 16) + 38.0

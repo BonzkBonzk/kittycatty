@@ -235,19 +235,65 @@ func _go() -> void:
 	ok(g.claws[1].done and not g.claws[0].done, "整个关掉重开也记得")
 	# 坏掉的存档
 	for junk: Variant in [null, 5, "x", [1, 2, 3, 4], [{}, {}, {}, {}], [{"len": "a", "quick": 40}, {}, {}, {}], [{"len": 1e9, "quick": 40}, {}, {}, {}], [{"len": -5, "quick": -9, "goal": "z", "done": 3}]]:
+		GameSave.d.erase("nail_log")
 		GameSave.d.nails = junk
 		g._load_claws()
 		ok(g.claws.size() == 4 and g.left() == 4, "坏存档 %s → 四根新的" % str(junk).left(30))
+		for l: Variant in [junk, {"": junk}, {"": {"claws": junk, "at": junk}}]:
+			GameSave.d.nail_log = l
+			NailGame.due("")
+			g._load_claws()
+			ok(g.left() == 4, "坏存档（新写法）%s" % str(l).left(40))
+	# 多久剪一次、每只猫分开记
+	var t1 := GameSave.now()
+	GameSave.d.nail_log = {}
+	ok(NailGame.due("a"), "没剪过 → 该剪")
+	g.cat = "a"
+	g._load_claws()
+	g.claws[1].done = true
+	g.keep()
+	ok(NailGame.due("a"), "剪到一半 → 还是该剪")
+	g._load_claws()
+	ok(g.left() == 3, "剪到一半有记住")
+	for w in g.claws:
+		w.done = true
+	g.keep()
+	GameSave.load_all()
+	ok(not NailGame.due("a") and NailGame.due("b"), "剪完 → 这只不用剪，另一只还要")
+	GameSave.fake_now = t1 + NailGame.EVERY - 60
+	ok(not NailGame.due("a"), "还没到时间")
+	GameSave.fake_now = t1 + NailGame.EVERY + 60
+	ok(NailGame.due("a"), "时间到了 → 又该剪")
+	GameSave.fake_now = t1 - 90 * 86400
+	ok(NailGame.due("a"), "手机时间往回调 → 不会永远不长")
+	GameSave.fake_now = 0
+	g.cat = ""
 	g.again()
 	var t := await bot(4.0)
 	ok(t > 0.0 and g.left() == 0 and g.pose == "end", "机器人从头剪到完（%.0f 秒）" % t)
 	await wait(100)
 	await shot("k_剪完")
+	ok(not NailGame.due(""), "玩完一次真的记下剪好的时间")
 	touch(g._again_rect().get_center(), true)
 	await wait(2)
 	touch(at, false)
 	await wait(3)
 	ok(g.left() == 4 and g.pose == "hold", "再剪一次")
+	# 庭院用的 once：剪完点「好了」就离开，不会马上再剪
+	var y := NailGame.new()
+	y.once = true
+	y.cat = "k"
+	root.add_child(y)
+	var out := [0]
+	y.closed.connect(func() -> void: out[0] += 1)
+	for w in y.claws:
+		w.done = true
+	y._finish()
+	y._end_t = 2.0
+	y._down(y._again_rect().get_center())
+	y._up(y._again_rect().get_center())
+	ok(out[0] == 1 and y.left() == 0 and not NailGame.due("k"), "庭院：剪完点「好了」就离开")
+	y.queue_free()
 	print("全部合格" if bad == 0 else "%d 项不合格" % bad)
 	quit(int(bad > 0))
 
