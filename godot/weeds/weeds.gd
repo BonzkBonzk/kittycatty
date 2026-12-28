@@ -11,7 +11,7 @@ signal opened(id: String)        # 一块铲完了，庭院变大
 const DIR := "res://art/weeds/"
 const MID := [1050.0, 1890.0]    # 一开始开放的中间
 ## 左右各两块，每块再分上半（a）和下半（b），一半一半开。x、y 从哪里到哪里；after 要先开哪一半；gift 整块铲完送的（第一半就先送）；find 藏着什么惊喜。
-## 池塘不能切开，所以左 1 切得比较下面。等级和价钱在 COST，接进庭院时改看 GrowTable.LAND
+## 池塘不能切开，所以左 1 切得比较下面。等级和价钱在 GrowTable.LAND
 const BLOCKS := {
 	"left1a": {"x": [356.0, 1050.0], "y": [340.0, 738.0], "after": "", "gift": [960, 690], "find": "frog"},
 	"left1b": {"x": [356.0, 1050.0], "y": [738.0, 908.0], "after": "left1a", "gift": [], "find": "yarn"},
@@ -21,8 +21,7 @@ const BLOCKS := {
 	"right1b": {"x": [1890.0, 2330.0], "y": [624.0, 908.0], "after": "right1a", "gift": [2200, 800], "find": "yarn"},
 	"right2a": {"x": [2330.0, 2870.0], "y": [340.0, 624.0], "after": "right1a", "gift": [], "find": "fish"},
 	"right2b": {"x": [2330.0, 2870.0], "y": [624.0, 908.0], "after": "right2a", "gift": [2560, 800], "find": "bell"}}
-static var COST := {"left1a": [7, 100], "left1b": [18, 200], "left2a": [27, 300], "left2b": [36, 400],
-	"right1a": [45, 500], "right1b": [54, 600], "right2a": [63, 700], "right2b": [72, 800]}
+static var COST := _cost()       # {哪一块: [等级, 价钱]}
 const PEEK := 270.0              # 没开的地方，镜头多露这么多
 const UP := 58.0                 # 铲子浮在手指上面多高（点），跟庭院移东西一样
 const REACH := Vector2(30, 24)   # 铲尖离草根多近算碰到
@@ -76,7 +75,21 @@ var _mark := Node2D.new()        # 后面的绳子和淡淡的光：画在草下
 var _mark_front := Node2D.new()  # 前面那一排绳子
 var _tex := {}
 
+static func _cost() -> Dictionary:
+	var out := {}
+	for b in GrowTable.LAND:
+		out[b.id] = [b.at, b.price]
+	return out
+
 # ---------------------------------------------------------------- 存档
+## 打开庭院时先问一次：以前的存档没有 land = 全部早就开着；new = 第一次玩，从中间开始
+static func begin(new: bool) -> void:
+	if not _yard().has("land"):
+		if new and OS.get_environment("YARD_LAND") != "all":          # 自动检查可以要整个庭院
+			_yard().land = []
+		else:
+			open_all()
+
 static func _yard() -> Dictionary:
 	if not GameSave.d.get("yard") is Dictionary:
 		GameSave.d.yard = {}
@@ -117,6 +130,14 @@ static func closed(p: Vector2) -> bool:
 		if not has(id) and p.x >= b.x[0] and p.x <= b.x[1] and p.y >= b.y[0] and p.y <= b.y[1]:
 			return true
 	return false
+
+## 这么大一块（东西的底）有没有压到杂草
+static func covers(r: Rect2) -> bool:
+	return closed(r.position) or closed(r.end) or closed(Vector2(r.end.x, r.position.y)) or closed(Vector2(r.position.x, r.end.y))
+
+## 到了这一级，有没有一块刚好可以铲
+static func ready(lv: int) -> bool:
+	return BLOCKS.keys().any(func(id: String) -> bool: return int(COST[id][0]) == lv and not has(id) and has(BLOCKS[id].after))
 
 ## 镜头可以看到的左右边；正在铲的那块整块都看得到
 func ends(whole: float, rest: float) -> Vector2:

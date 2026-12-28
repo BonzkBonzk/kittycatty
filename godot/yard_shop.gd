@@ -266,6 +266,11 @@ func _press(b: String) -> void:
 			if YardGrow.why_not(pick) == "coins":
 				yard.talk.play("toggle")
 				YardGrow.aim("" if _wanted(pick) else pick)
+			elif YardGrow.why_not(pick) == "" and yard.goods.why_not(pick) != "":          # 先说清楚，不收钱
+				var why: String = yard.goods.why_not(pick)
+				yard.talk.play("no")
+				close()
+				yard.talk.say(why)
 			elif YardGrow.buy(pick):
 				yard.talk.play("jingle_buy")
 				_happy = 1.0

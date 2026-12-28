@@ -89,7 +89,7 @@ func put(id: String, fresh := false) -> void:
 		yard.items.append(it)
 	elif kinds.has(id):
 		it = yard._place({"kind": id, "x": foot.x, "y": foot.y, "name": id, "home": home}, _data(id), DIR)
-		if fresh:
+		if fresh or YardWeeds.closed(foot):
 			yard.mover.room_for(it)
 		yard.ground.move_child(yard.touch, -1)          # 水纹、咚都在新东西上面
 		_extra(id, it)
@@ -101,6 +101,21 @@ func put(id: String, fresh := false) -> void:
 	if fresh:
 		_new.append([it, 0.0])
 		_pop(it, 0.0)
+
+## 买之前先问：现在摆不出来的原因；"" = 可以买
+func why_not(id: String) -> String:
+	if id == "goldfish" and YardWeeds.closed(Vector2(SPOTS.goldfish[0], SPOTS.goldfish[1])):
+		return "池塘还长满杂草，先铲开才能养鱼"
+	if not SPOTS.has(id) or not kinds.has(id) or id == "goldfish":
+		return ""
+	var home := Vector2(SPOTS[id][0], SPOTS[id][1])
+	var saved: Variant = YardMove._saved().get(id)
+	var ok: bool = yard.mover.room_for({"kind": id, "name": id, "foot": home, "flip": false, "data": _data(id), "nodes": []})
+	if saved == null:
+		YardMove._saved().erase(id)          # 只是问问，不记位置
+	else:
+		YardMove._saved()[id] = saved
+	return "" if ok else "庭院快放不下了，先铲开一块杂草" if YardWeeds.land().size() < YardWeeds.BLOCKS.size() else "庭院放不下了，先搬开一些东西"
 
 ## 猫要坐在挡路范围的后面一点，不然它走不到那里；后面那层跟着退，所以猫还是夹在中间
 func _data(id: String) -> Dictionary:

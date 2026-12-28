@@ -5,13 +5,16 @@ set -e
 cd "$(dirname "$0")/../.."; T=$(mktemp -d); D=play/yard; [ "$1" != test ] || D=play/yard-test
 [ "$D" = play/yard-test ] || grep -q 'SHOW_CREDITS := true' godot/yard_music.gd || { echo '正式版要有制作名单：先把 yard_music.gd 的 SHOW_CREDITS 改回 true'; exit 1; }
 godot4 --headless --path godot --import >/dev/null 2>&1 || true
-for s in 1 2 3 4; do (YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done; wait
+# 1、3 = 新玩家，只开中间一块；其他整个庭院都开
+for s in 1 2 3 4; do (YARD_LAND=$([ $((s % 2)) = 1 ] || echo all) YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done; wait
 # 小店的东西全部摆出来再走一遍，和小店本身的检查
-for s in 5 6 7; do (YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done
+for s in 5 6 7; do (YARD_LAND=all YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/$s.log" 2>&1 || touch "$T/fail") & done
 (godot4 --headless --path godot --script res://tools/check_hide.gd --fixed-fps 30 >"$T/hide.log" 2>&1 || touch "$T/fail") &
-(YARD_AGE=adult godot4 --headless --path godot --script res://tools/check_hide.gd --fixed-fps 30 >"$T/hide2.log" 2>&1 || touch "$T/fail") &
-(YARD_MOVED=1 YARD_FULL=1 YARD_SEED=8 godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/8.log" 2>&1 || touch "$T/fail") &
-(godot4 --headless --path godot --script res://tools/check_move.gd --fixed-fps 30 >"$T/move.log" 2>&1 || touch "$T/fail") &
+(YARD_LAND=all YARD_AGE=adult godot4 --headless --path godot --script res://tools/check_hide.gd --fixed-fps 30 >"$T/hide2.log" 2>&1 || touch "$T/fail") &
+(YARD_LAND=all YARD_MOVED=1 YARD_FULL=1 YARD_SEED=8 godot4 --headless --path godot --script res://tools/check_yard.gd --fixed-fps 30 >"$T/8.log" 2>&1 || touch "$T/fail") &
+(godot4 --headless --path godot --script res://tools/check_land.gd --fixed-fps 30 >"$T/land.log" 2>&1 || touch "$T/fail") &
+(timeout 200 godot4 --headless --path godot --script res://tools/check_weeds.gd --fixed-fps 60 >"$T/weeds.log" 2>&1 || { sed 's/^ *//' "$T/weeds.log" | grep 不合格; touch "$T/fail"; }) &
+(YARD_LAND=all godot4 --headless --path godot --script res://tools/check_move.gd --fixed-fps 30 >"$T/move.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_scoop.gd --fixed-fps 30 >"$T/scoop.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30 >"$T/hand.log" 2>&1 || touch "$T/fail") &
 (YARD_AGE=adult godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30 >"$T/hand2.log" 2>&1 || touch "$T/fail") &
@@ -23,7 +26,7 @@ for s in 5 6 7; do (YARD_FULL=1 YARD_SEED=$s godot4 --headless --path godot --sc
 (godot4 --headless --path godot --script res://tools/check_shop.gd --fixed-fps 60 >"$T/shop.log" 2>&1 || touch "$T/fail") & wait
 # 夜里边缘漏光：要真的画出来看，没有萤幕的电脑用 xvfb
 X=; [ -n "$DISPLAY" ] || X='xvfb-run -a -s "-screen 0 900x1900x24"'
-eval "$X" godot4 --path godot --rendering-driver opengl3 --resolution 860x1864 --audio-driver Dummy --fixed-fps 30 --script res://tools/check_glow.gd >"$T/glow.log" 2>&1 || touch "$T/fail"
+export YARD_LAND=all; eval "$X" godot4 --path godot --rendering-driver opengl3 --resolution 860x1864 --audio-driver Dummy --fixed-fps 30 --script res://tools/check_glow.gd >"$T/glow.log" 2>&1 || touch "$T/fail"; unset YARD_LAND
 grep -hE "^合格$|全部合格|不合格|躲过|ERROR" "$T"/*.log; [ ! -e "$T/fail" ] && ! grep -q ERROR "$T"/*.log || { echo '没有导出。先修好再来。'; exit 1; }
 mkdir -p "$T/web" $D; godot4 --headless --path godot --export-release Yard "$T/web/index.html" >"$T/export.log" 2>&1
 cmp "$T/web/index.wasm" play/index.wasm || { echo 'Godot 版本跟 play/ 的引擎不一样，不能共用'; exit 1; }

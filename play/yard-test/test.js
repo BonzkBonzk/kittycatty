@@ -179,11 +179,25 @@
       d.poop.left = {}; d.poop.last = t; }),
     clean: () => edit(d => { d.poop.list = []; d.poop.left = {}; d.poop.last = d.poop.clean = sec(); }),
     coins: () => edit(d => { d.coins += 500; }),
+    // 杂草：八块照这个先后开（等级、价钱跟 godot/game/grow_table.gd 的 LAND 一样）
+    weedAll: () => weeds([], '两边长满杂草了，中间留着。往左滑，点杂草就能铲'),
+    weedNext: () => { const d = load(), have = d && d.yard && d.yard.land; if (!Array.isArray(have) || have.length >= 8) return note('整个庭院都开了，先按「长满杂草」'); weeds(LAND.slice(0, have.length + 1).map(x => x[0]), '帮你开好一块了'); },
+    weedNone: () => weeds(LAND.map(x => x[0]), '整个庭院都开了'),
     skip: () => note(window.catMusic && catMusic.skip() ? '跳到最后 8 秒：等一下会淡出，只剩环境声 20 到 40 秒（半夜 40 到 60 秒）' : '现在没有歌可以跳'),
     fresh: () => { if (!sure) { sure = true; note('再按一次就清掉（正式的不会动）'); return; }
       shut = true; for (const k of [MINE, MINE + '_bak', MINE + '_bad', CLOCK, STORY, BEFORE]) try { del.call(localStorage, k); } catch (e) {} location.reload(); },
   };
   for (const lv of [1, 5, 7, 10, 14, 17, 20, 50]) DO['lv' + lv] = () => edit(d => { d.grow.lv = lv; d.grow.xp = 0; if (lv === 1) d.own.box = d.own.litter = 0; });
+  const LAND = [['left1a', 7, 100], ['left1b', 18, 200], ['left2a', 27, 300], ['left2b', 36, 400], ['right1a', 45, 500], ['right1b', 54, 600], ['right2a', 63, 700], ['right2b', 72, 800]];
+  // 开好 land 这几块；下一块要的等级和金币也给够，按了就能铲
+  function weeds(land, say) {
+    if (!edit(d => {
+      d.yard = d.yard || {}; d.yard.land = land; d.yard.weeds = {};
+      const next = LAND.find(x => !land.includes(x[0]));
+      if (next) { if (!(d.grow.lv >= next[1])) { d.grow.lv = next[1]; d.grow.xp = 0; } if (d.coins < next[2]) d.coins = next[2]; say += `。下一块要 ${next[1]} 级、${next[2]} 金币，都给你了`; }
+    })) return;
+    note(say);
+  }
   let sure = false;
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
@@ -194,6 +208,7 @@
     '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
+    '杂草': [['weedAll', '长满杂草'], ['weedNext', '帮我开一块'], ['weedNone', '全部铲开']],
     '等级': [1, 5, 7, 10, 14, 17, 20, 50].map(n => ['lv' + n, n + ' 级']),
     '声音': [['skip', '跳到歌快播完']],
     '重来': [['fresh', '清掉测试进度']],

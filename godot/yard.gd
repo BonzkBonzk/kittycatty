@@ -34,6 +34,7 @@ var litter := YardLitter.new()
 var tree := YardTree.new()          # 中央的大树，跟着等级长
 var pet := YardPet.new()
 var teach := YardTeach.new()         # 第一次玩：一句字幕教
+var weeds := YardWeeds.new()         # 还没开的地方长着杂草，付钱铲开
 var shop := YardShop.new()           # 围栏外的小店：棚子和面板
 var goods := YardGoods.new()         # 小店买回来的东西
 var mover := YardMove.new()          # 小铲子：玩家自己搬东西
@@ -149,6 +150,9 @@ func _ready() -> void:
 	sky.setup(self)
 	teach.setup(self)
 	add_child(teach)
+	add_child(weeds)
+	weeds.setup(self)
+	weeds.opened.connect(_opened)
 	if TestPanel.wanted():                  # 只有 play/yard-test/
 		var t := TestPanel.new()
 		t.yard = self
@@ -168,10 +172,26 @@ func _measure(plan: Dictionary) -> void:
 	brake = plan.get("brake", brake)
 	var up: float = plan.get("top", 335.0)                # 大树后面也走得过去
 	YardCat.ROOM = Rect2(100 + rest, up, size.x - 200 - 2 * rest, 795.0 - up)
+	_cat_room()
 	var c: Array = plan.get("cat", [800, 950, 610, 710])
 	YardCat.HOME = Rect2(c[0], c[2], c[1] - c[0], c[3] - c[2])
 	var l: Array = plan.get("lawn", [1078, 560])
 	YardLitter.lawn = Vector2(l[0], l[1])
+
+## 猫只在开好的地方走（上半开了，下半的杂草它照样走得进去）
+func _cat_room() -> void:
+	var l := maxf(100.0 + rest, YardWeeds.left() + 30.0)
+	var r := minf(size.x - 100.0 - rest, YardWeeds.right(size.x) - 30.0)
+	YardCat.ROOM.position.x = l
+	YardCat.ROOM.size.x = r - l
+
+## 杂草铲完一块（或测试面板换了存档）：猫走得到的地方重新算
+func _opened(_id := "") -> void:
+	_cat_room()
+	cat.blocks = []
+	cat._grid.clear()
+	cat._make_grid()
+	keep_off()
 
 func _json(path: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -184,6 +204,7 @@ func _open_save() -> void:
 	if OS.get_environment("YARD_NOW") != "":
 		GameSave.fake_now = OS.get_environment("YARD_NOW").to_int()
 	GameSave.load_all()
+	YardWeeds.begin(GameSave.d.cats.is_empty())
 	if GameSave.d.cats.is_empty():
 		GameSave.d.cats = {"c1": {"name": _story_name(), "age": "kitten", "body": "mid", "love": CatCare.START_LOVE}}
 		GameSave.d.poop.last = GameSave.now()
@@ -334,7 +355,8 @@ func _more_lawn(lawn: Sprite2D) -> void:
 ## 画面最上面是庭院的哪里
 func top() -> float:
 	var extra := get_viewport_rect().size.y / zoom - size.y
-	return -minf(UP, extra * 0.55) if extra > 0.0 else -extra / 2.0
+	var t := -minf(UP, extra * 0.55) if extra > 0.0 else -extra / 2.0
+	return t if weeds.up >= 0.0 or weeds.night() else minf(t, weeds.up)          # 铲杂草问价钱时镜头退后，天空要铺到更上面
 
 ## 第一屏看哪里：小店要嘛整间，要嘛不出现，不露一半（我说的，12-28）。往比较近的那边挪
 func open_at() -> void:
@@ -356,8 +378,8 @@ func _look(x: float) -> void:
 ## how far left and right the camera may rest
 func _ends() -> Vector2:
 	var half := get_viewport_rect().size.x / zoom / 2.0
-	var r := minf(rest, maxf(0.0, size.x / 2.0 - half))
-	return Vector2(half + r, size.x - half - r)
+	var e := weeds.ends(size.x, minf(rest, maxf(0.0, size.x / 2.0 - half)))          # 还长着草的地方只看得到边上一点
+	return Vector2(e.x + half, maxf(e.x + half, e.y - half))
 
 ## the finger pulls the yard. Past the end it gives less and less, and never shows what is behind the yard
 func _pull(by: float) -> void:
@@ -428,6 +450,9 @@ func sees(x: float, wide: float) -> bool:
 	return absf(x - look_x) < get_viewport_rect().size.x / zoom / 2.0 + wide
 
 func _unhandled_input(e: InputEvent) -> void:
+	if weeds.input(e):
+		_drag = false
+		return
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
@@ -513,7 +538,7 @@ func _tap(p: Vector2) -> void:
 	if q.is_empty() and shop.hit(at) and not tree.covers(at):
 		talk.play("shop_open")
 		shop.open()
-	elif q.is_empty():
+	elif q.is_empty() and not weeds.tap(p):
 		touch.tap(at)
 
 ## 会变的东西：猫砂盆、便便、长大的树
@@ -585,7 +610,10 @@ func _scooped() -> void:
 func _level_up(had: int) -> void:
 	if tree.refresh():
 		talk.play("jingle_level")
-		talk.say("庭院 %d 级了！" % tree.level if litter.box() == had else "庭院 %d 级了！有纸箱给它上厕所了" % tree.level if litter.box() == 1 else "庭院 %d 级了！猫砂盆也变大了" % tree.level)
+		if YardWeeds.ready(tree.level):
+			talk.say("庭院 %d 级了！可以铲开一块杂草了" % tree.level)
+		else:
+			talk.say("庭院 %d 级了！" % tree.level if litter.box() == had else "庭院 %d 级了！有纸箱给它上厕所了" % tree.level if litter.box() == 1 else "庭院 %d 级了！猫砂盆也变大了" % tree.level)
 	keep_off()
 
 ## 躲猫猫：点到躲着的猫就算找到。没找到也没关系，它躲一阵子会自己走出来
@@ -653,8 +681,10 @@ func _process(delta: float) -> void:
 		_frame()
 		if near == 1.0:
 			_keep_seen()                         # so that it is still on the screen when the camera goes back
-	_hide_news()
-	_news(delta)
+	weeds.live(delta)
+	if weeds.on == "":
+		_hide_news()
+		_news(delta)
 	_tick += delta
 	if _tick > 20.0:                          # real time goes on: hungry, a new day
 		_tick = 0.0
