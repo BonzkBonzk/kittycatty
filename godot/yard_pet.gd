@@ -4,7 +4,9 @@ extends Node2D
 ## 画面上不写好感，也没有任何数字，玩家自己看猫的反应。
 ## 这个节点挂在猫的身体上，用猫图的坐标。铲屎的近景里也有一只（setup_scoop），规则完全一样。
 
-const HEAD := PetAction.HEAD
+## 坐着时各部位从哪里开始（猫图的坐标）：尾巴在这个 x 左边、前脚在这个 y 下面、前脚和肚子在这个 x 右边
+const BIG := {"tail": Vector2(-230, 480), "paw": Vector2(150, 770), "belly": 180.0}
+const SMALL := {"tail": Vector2(100, 400), "paw": Vector2(330, 600), "belly": 356.0}
 const SLIP := 0.4                # 摸着摸着滑到不给摸的地方：这么久才算数，不会一滑就翻脸
 const HEART_LIFE := 1.9
 const NEWS := {"chin": "今天，%s 让你摸下巴了", "back": "今天，%s 让你摸背了", "tail": "今天，%s 让你摸尾巴了"}
@@ -16,6 +18,7 @@ var id := ""
 var down := false
 var finger := Vector2.ZERO       # 萤幕上，真的手指
 var hand := YardHand.new()       # 半透明的小手；摸到哪里照它的指尖算
+var head := PetAction.HEAD       # 坐着时头的中间，照它的身形
 var part := ""                   # 正摸着哪里
 var _hold := 0.0                 # 手在不给摸的地方多久
 var _move := 0.0                 # 刚刚有在滑
@@ -44,9 +47,19 @@ func setup_scoop(y: Node2D, layer: Node2D, who: String) -> void:
 
 func _start(who: String) -> void:
 	id = who
-	body.add_child(self)
+	wear(body)
 	hand.visible = false
 	z_index = 1
+
+## 猫换了身形：离开旧的、挂到新的身上
+func leave() -> void:
+	release()
+	body.remove_child(self)
+
+func wear(b: CurveCat) -> void:
+	body = b
+	body.add_child(self)
+	head = body.art.get_script_constant_map().get("BODY", {}).get("head", PetAction.HEAD)
 
 func _player() -> CatPlayer:
 	return cat.player if cat != null else scoop._player
@@ -87,14 +100,15 @@ func _at() -> Vector2:
 
 ## 坐着的猫，这一点是哪个部位；没碰到 = ""
 func part_at(f: Vector2) -> String:
-	if Rect2(-430, 480, 200, 400).has_point(f):
+	var at: Dictionary = SMALL if body.mine.bed == "curl_kitten" else BIG
+	if Rect2(at.tail.x - 200, at.tail.y, 200, 400).has_point(f):
 		return "tail"
 	if not body.hit(f, 60.0):
 		return ""
-	var gap := f - HEAD
+	var gap := f - head
 	if gap.length() < PetAction.TOUCH:
 		return "chin" if gap.y > 175.0 and absf(gap.x) < 110.0 else "head" if gap.y < 0.0 else "cheek"
-	return "paw" if f.y > 770.0 and f.x > 150.0 else "belly" if f.x > 180.0 else "back"
+	return "paw" if f.y > at.paw.y and f.x > at.paw.x else "belly" if f.x > at.belly else "back"
 
 func live(d: float) -> void:
 	_t += d
@@ -116,12 +130,15 @@ func live(d: float) -> void:
 		if part != "" and fine and p.now == "refuse":
 			play_pet()
 		elif part != "" and not fine and _hold > SLIP and p.now == "pet":
-			p.play("refuse")
 			_hits = 0
+			if p.can("refuse"):
+				p.play("refuse")
+			else:
+				_back_off()
 	if not p.queue.is_empty():
 		return
 	var a := p.act
-	a.finger = HEAD + (f - HEAD).limit_length(270.0) if part != "" else f          # 摸背、摸肚子也由头和脸来反应
+	a.finger = head + (f - head).limit_length(270.0) if part != "" else f          # 摸背、摸肚子也由头和脸来反应
 	a.seen = down
 	a.down = part != ""
 	if a is RefuseAction:
@@ -134,6 +151,16 @@ func live(d: float) -> void:
 		if NEWS.has(part):
 			yard.talk.play("star")
 			yard.talk.say(NEWS[part] % GameSave.cat_name(id))
+
+## 小猫没有奶凶：站起来往后退几步，再坐下来看你【暂时用的】。铲屎的时候位子小，只坐好不理你
+func _back_off() -> void:
+	down = false                                          # 要再按一次
+	if cat == null:
+		_player().play("sit")
+		return
+	for n: String in ["stand_up", "back_off", "sit_down"]:
+		cat.player.play(n)
+	play_pet()
 
 func play_pet() -> void:
 	var a := PetAction.new()

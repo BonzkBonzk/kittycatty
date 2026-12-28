@@ -40,7 +40,7 @@ wait "${J[@]}"
 for a in sit doze poke meow stand_up sit_down idle stretch walk run walk_tired sleep_curl sleep_paws sleep_flat sleep_side sleep_belly eat_hungry eat all; do echo "== $a"; grep -v '^合格' "$T/$a.txt"; done
 # CAT_PROPS=0：只录猫自己（草丛会盖住身体和眼睛，量不到）；有草丛的样子要自己看
 # 另外四只：同样的动作，用各自的基准（stand_<身形>.json）量；shape.py 还没有它们的标准，等我点头才存
-for b in thin fat kitten old; do export CAT_BODY=$b CAT_PROPS=0; J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$b/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$b/$a" > "$T/$b/$a.txt" 2>&1 || touch "$T/fail"; echo "== $b $a"; grep -v '^合格' "$T/$b/$a.txt") & J+=($!); sleep .4; done < <([ $b != kitten ] || printf 'eat 34\neat_hungry 16\nsniff 6\nsniff_shy 6\nhide 22\nback_off 5\nshake_off 5\nwash 11\nlitter 22\nsnack 9\nfollow 9\n'; [ $b = old ] || printf 'held 7\nheld_stand 7\n'; cat <<'L'
+for b in thin fat kitten old; do export CAT_BODY=$b CAT_PROPS=0; J=(); while read -r a s x k; do (tools/curve/shots.sh "$T/$b/$a" $s 390x844 ${a/poke/doze} ${x:--} $k >/dev/null; python3 tools/curve/check.py "$T/$b/$a" > "$T/$b/$a.txt" 2>&1 || touch "$T/fail"; echo "== $b $a"; grep -v '^合格' "$T/$b/$a.txt") & J+=($!); sleep .4; done < <([ $b != kitten ] || printf 'eat 34\neat_hungry 16\nsniff 6\nsniff_shy 6\nhide 22\nback_off 5\nshake_off 5\nwash 11\nlitter 22\nsnack 9\nfollow 9\npounce_hit 7\npounce_miss 7\npounce_flop 9\nbat 8\ngroom 11\ndrink 11\nlisten 4\nlisten_stand 4\nlie_down 16 12\nrefuse 12\nbelly 15\npet_chin 9\npet_cheek 9\npet_back 9\npet_tail 9\nsleep_paws 20 15\nsleep_flat 20 15\nsleep_side 20 15\nsleep_belly 20 15\nrun 6 3.5\n'; [ $b = old ] || printf 'held 7\nheld_stand 7\n'; cat <<'L'
 sit 4
 doze 20
 poke 20 - 13.5

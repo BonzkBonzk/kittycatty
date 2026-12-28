@@ -8,6 +8,7 @@ const BRAKE := 0.65
 var cyc := 0.30             # 从后脚蹬地开始
 var amp := 0.0
 var stopping := false
+var chase := false          # 后面接着扑：煞车短一点，停好马上接，不等呼吸回来
 var calm := 0.0             # 停好多久了：换回平常那只后，呼吸、东张西望慢慢回来
 var legs := {}
 
@@ -23,7 +24,7 @@ func stop() -> void:
 	stopping = true
 
 func at_rest() -> bool:
-	return calm >= 0.3
+	return calm >= (0.05 if chase else 0.3)
 
 func _still() -> bool:
 	return amp <= 0.0 and legs.values().all(func(l): return absf(l.x) < 0.5 and l.y < 0.5)
@@ -35,16 +36,17 @@ func apply(o: Dictionary, t: float, d: float) -> void:
 	o.head_rot = 0.04 * hump(0.04, READY, t)
 	if t < READY:
 		return
-	amp = move_toward(amp, 0.0 if stopping else 1.0, d / (BRAKE if stopping else START))
+	amp = move_toward(amp, 0.0 if stopping else 1.0, d / (BRAKE * (0.6 if chase else 1.0) if stopping else START))
 	var a := smoothstep(0.0, 1.0, amp)
 	cyc += d / CatRun.PERIOD
-	o.speed = a * CatRun.SPEED / CatRun.PERIOD
+	var big: float = body.get("run", {}).get("stride", 1.0)      # 步子多大
+	o.speed = a * CatRun.SPEED * big / CatRun.PERIOD
 	var feet := {}
 	for id in legs:
 		var L: Dictionary = legs[id]
 		var way := CatRun.path(id, cyc)
-		var goal: float = way[0] * a
-		var y: float = way[1] * a
+		var goal: float = way[0] * a * big
+		var y: float = way[1] * a * big
 		if way[3]:                            # 在地上：跟地面一起走
 			L.x = goal if a >= 1.0 and not L.air and absf(L.x - goal) < 1.0 else L.x - o.speed * d
 			L.air = false

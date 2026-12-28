@@ -18,7 +18,7 @@ var _skin := {}                         # back、bowl 两张图，换花色用
 func setup(at: Vector2, flip: float) -> void:
 	spot = at
 	position = at
-	scale = Vector2(YardCat.SCALE * flip, YardCat.SCALE)
+	fit(1.0, flip)
 	ground_shade.show_behind_parent = true
 	add_child(ground_shade)
 	ground_shade.draw.connect(_draw_shade)
@@ -29,6 +29,10 @@ func setup(at: Vector2, flip: float) -> void:
 	refresh()
 	level = _want
 	_show()
+
+## 小猫的盆小一号，跟它吃饭动作画的盆一样大
+func fit(k: float, flip := YardCat.EAT_FACE) -> void:
+	scale = Vector2(flip, 1.0) * YardCat.SCALE * k
 
 func _pic(n: String) -> Sprite2D:
 	var s := Sprite2D.new()

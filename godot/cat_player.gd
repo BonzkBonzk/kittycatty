@@ -37,9 +37,17 @@ const ACTIONS := {
 	"follow": preload("res://cat_actions/follow.gd"),
 	"snack": preload("res://cat_actions/snack.gd"),
 	"litter": preload("res://cat_actions/litter.gd"),
+	"pounce": preload("res://cat_actions/pounce.gd"),
+	"bat": preload("res://cat_actions/bat.gd"),
+	"groom": preload("res://cat_actions/groom.gd"),
+	"drink": preload("res://cat_actions/drink.gd"),
+	"listen": preload("res://cat_actions/listen.gd"),
+	"lie_down": preload("res://cat_actions/lie_down.gd"),
+	"listen_stand": preload("res://cat_actions/listen_stand.gd"),
+	"belly": preload("res://cat_actions/belly.gd"),
 }
 ## the story of the first cat: made and checked for the kitten only
-const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off", "wash", "litter", "snack", "follow"]
+const KITTEN: Array[String] = ["sniff", "sniff_shy", "hide", "back_off", "shake_off", "wash", "litter", "snack", "follow", "pounce", "bat", "groom", "drink", "listen", "listen_stand", "lie_down", "belly"]
 const WET := Color(0.955, 0.955, 0.95)        # wet fur is darker
 const REST := {"sit": "sit", "stand": "idle", "tired": "sleep_curl"}          # 累到站不住，没人叫它做别的就睡
 
@@ -70,6 +78,11 @@ var drowsy := 0.0           # 有多累 0 到 1，庭院给的：醒着的动作
 var _dz := 0.0              # 慢慢跟上 drowsy，换动作时不会跳
 const DROWSY_ON: Array[String] = ["sit", "idle", "walk", "stand_up", "sit_down", "meow"]
 const DROOP := 6.3          # 几秒合一次眼
+## 眼睛和头跟着什么看（猫的坐标；null = 照平常东张西望）。坐、站、走、跑、坐下、站起来都可以；自己会看东西的动作（扑、拍）不受影响
+var watch: Variant = null
+var _gaze := Vector2.ZERO
+var _keen := 0.0
+const WATCHING: Array[String] = ["sit", "idle", "walk", "run", "stand_up", "sit_down"]
 var clock := 0.0            # breathing, tail, blinking: run on through every action
 
 func _init(c: CurveCat) -> void:
@@ -99,7 +112,7 @@ func can(name: String) -> bool:
 		return not str(cat.art.resource_path if cat.art else "").contains("curve_art_old")          # 不 preload：庭院没有老猫，不用跟着打包
 	if name in KITTEN:
 		return cat.mine.bed == "curl_kitten"
-	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" or name.begins_with("sleep_") or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or name == "refuse")
+	return cat.art == CurveArt or (name == "sleep_curl" and cat.mine.bed != "") or not (name == "run" and not cat.mine.has("run") or (name.begins_with("sleep_") and not cat.mine.get("beds", {}).has(name.trim_prefix("sleep_"))) or (name.begins_with("eat") and cat.mine.eat.is_empty()) or (name == "pet" and cat.mine.ears.is_empty()) or (name == "refuse" and cat.mine.bed != "curl_kitten"))
 
 ## dirty all over (with a leaf on its head), or clean. The mud stays on through every action until it is washed off (WashAction)
 func dirty(on := true) -> void:
@@ -145,9 +158,26 @@ func step(d: float) -> void:
 	act.apply(o, t, d)
 	var awake: bool = now in DROWSY_ON or now == "doze" and act.get("end") < INF and not act.get("poked")
 	_dz = move_toward(_dz, drowsy if awake else 0.0, d * 0.8)
+	if watch != null or _keen > 0.001:
+		_follow(o, d)
 	if _dz > 0.0:
 		_sag(o, smoothstep(0.0, 1.0, _dz))
 	_show(o)
+
+func _follow(o: Dictionary, d: float) -> void:
+	var on: bool = watch != null and now in WATCHING
+	_keen = lerpf(_keen, float(on), 1.0 - exp(-d * 10.0))
+	if on:
+		var side: Vector2 = watch - Vector2(lerpf(560.0, 800.0, o.fwd), 330.0)
+		_gaze = _gaze.lerp(Vector2(clampf(side.x / 400.0, -1.0, 1.0), clampf(side.y / 320.0, -1.0, 1.0)), 1.0 - exp(-d * 9.0))
+	var g := _gaze * _keen
+	o.look = o.look * (1.0 - _keen) + Vector2(g.x * 20.0, g.y * 16.0)
+	o.head_off += Vector2(g.x * 9.0, g.y * 12.0)
+	o.head_rot += 0.08 * g.y
+	o.face.at = o.face.get("at", Vector2.ZERO) + g * 7.0
+	o.face.open = lerpf(o.face.open, maxf(o.face.open, 1.12) if o.face.open > 0.9 else o.face.open, _keen)
+	if now in ["sit", "idle"]:
+		o.sleepy = maxf(o.sleepy, _keen * 0.8)          # 盯着东西就不东张西望
 
 func _sag(o: Dictionary, k: float) -> void:
 	var u := fmod(clock, DROOP)
@@ -201,8 +231,10 @@ func _show(o: Dictionary) -> void:
 	cat.ear_flat = o.get("flat", 0.0)
 	cat.swat = o.get("swat", 0.0)
 	cat.arm = o.get("arm", 0.0)
+	cat.arms = o.get("arms", {})
 	cat.fluff = o.get("fluff", 0.0)
 	cat.lean = o.get("lean", 0.0)
+	cat.arch = o.get("arch", Vector2.ZERO)
 	cat.hang = o.get("hang", 0.0)
 	cat.hang_wag = o.get("hang_wag", 0.0)
 	cat.body_fat = 1.0 + o.get("fat", 0.0)
@@ -251,7 +283,7 @@ func view() -> Vector2:
 	var sit_x: float = -385.0 + (cat.art.HEAD_SIT_AT.x - CurveArt.HEAD_SIT_AT.x) * 0.5          # the middle of the sitting cat
 	var v := Vector2(500.0 + lerpf(sit_x, -65.0 if cat.mine.tail_arc else 0.0, cat.fwd) + (45.0 + 0.5 * more) * cat.bow, 1290.0 + more + 120.0 * cat.bow)
 	if act is LieAction:
-		v = v.lerp(Vector2(450, 1740) if act.pose == "belly" else Vector2(455, 1500), act.laid())
+		v = v.lerp(Vector2(455, 1290) if act.pose in ["lie", "tip", "tummy"] else Vector2(450, 1740) if act.pose == "belly" and not cat.mine.bed else Vector2(455, 1500), act.laid())
 	return v
 
 ## a body that reaches further in the stretch needs more room (all the time, or the picture would shrink on the way down)
@@ -268,12 +300,15 @@ func camera(screen: Vector2, ground: float, extra := 0.0) -> Vector3:
 ## the shadow on the floor: [middle, half width], and how far the cat is above the floor
 func shadow() -> Vector3:
 	var s := Vector3(lerpf(75.0, 445.0, cat.fwd) + 95.0 * cat.bow, lerpf(370.0, 430.0, cat.fwd) + 90.0 * cat.bow, 0.0)
-	if cat.art != CurveArt and not cat.report.is_empty():          # another body: from its rump to its far front paw
+	if _runner and _runner.visible and cat.art != CurveArt:
+		s = Vector3((cat.mine.run.leg.HN.foot.x + cat.mine.run.leg.FF.foot.x) / 2.0, (cat.mine.run.leg.FF.foot.x - cat.mine.run.leg.HN.foot.x) / 2.0 + 100.0, 0.0)
+		s.x += act.get("shift") if act.get("shift") else 0.0
+	elif cat.art != CurveArt and not cat.report.is_empty():          # another body: from its rump to its far front paw
 		var left: float = cat.report.back.reduce(func(m, p): return minf(m, p.x), INF)
 		var right: float = cat.report.FF[2].x + 57.0
 		s = Vector3((left + right) / 2.0 - 30.0 * (1.0 - cat.fwd), (right - left) / 2.0 + 40.0, 0.0)
 	if act is LieAction:
-		s = s.lerp(CatSleep.shadow(cat.mine, LieAction.FACE_X) if cat.mine.bed else Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
+		s = s.lerp(CatSleep.shadow(cat.mine, LieAction.FACE_X, act.pose) if cat.mine.bed else Vector3(480, 660, 0) if act.pose == "belly" else Vector3(520, 500, 0), act.laid())
 	if _runner and _runner.visible:
 		s.z = clampf(_runner.up / 50.0, 0.0, 1.0)
 	return s
@@ -287,6 +322,12 @@ func draw_shadow(on: CanvasItem, ground: float) -> void:
 			var a := TAU * i / 48.0
 			pts.append(Vector2(s.x, ground - 26) + Vector2(cos(a) * (s.y + 55.0 - k * 9.0), sin(a) * (48.0 - k * 4.0) * (1.0 - 0.3 * s.z)))
 		on.draw_colored_polygon(pts, Color(0.66, 0.5, 0.42, (0.028 - 0.009 * s.z) * _shade))
+	for q in act.get("puffs") if act.get("puffs") else []:
+		var g: float = q[1] / 0.42
+		for k in 3 if g < 1.0 else 0:
+			var at := Vector2(q[0] - [0.0, 34.0, 60.0][k] * (0.6 + g), ground - 6 - [12.0, 30.0, 8.0][k] * (0.4 + g))
+			for ring in 5:
+				on.draw_circle(at, q[2] * [20.0, 25.0, 14.0][k] * (0.6 + 0.8 * g) * (1.0 - ring * 0.13), Color("e6c9a6", 0.20 * (1.0 - g)), true, -1.0, true)
 	if now == "run" and act.amp >= 1.0:
 		CatRun.dust(on, act.cyc, ground)
 
@@ -297,13 +338,21 @@ func _run(r: Dictionary) -> void:
 		if r.is_empty():
 			return
 		_runner = CatRun.new()
+		_runner.art = cat.art
 		cat.add_sibling(_runner)
 	_runner.visible = not r.is_empty()
 	_runner.transform = cat.transform
 	if _runner.visible:
 		cat.visible = false
+		if r.has("pose"):
+			_runner.new_face = cat.new_face
+			_runner.look = cat.look
+			_runner.fx = cat.fx
+			_runner.strike(r.pose)
+			return
 		_runner.amp = r.amp
 		_runner.step_x = r.feet
+		_runner.chase = _gaze * _keen if watch != null else Vector2.ZERO
 		_runner.run(r.cyc)
 
 ## lying down = the pictures of cat_sleep.gd in the place of the drawn cat; both show for a moment while one becomes the other

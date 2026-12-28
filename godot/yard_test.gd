@@ -4,6 +4,7 @@ extends Node
 ##   catYard("load", 猫) 改好了，重新读存档、更新画面。猫 = "sleep" 马上躺着睡，"" 照作息自己来
 ##   catYard("hide", "tree" 或 "bush") 猫马上去躲起来，睡着的会醒
 ##   catYard("where") 把猫在画面哪里写进 window.catAt（自动检查用）
+##   catYard("far", 0 到 2) 平常的镜头：以前的、远一点、再远一点
 ##   catYard("tick") 时间跳了，马上重算，不等下一个 20 秒
 
 var yard: Node2D
@@ -15,6 +16,14 @@ static func wanted() -> bool:
 func _ready() -> void:
 	_call = JavaScriptBridge.create_callback(_from_page)
 	JavaScriptBridge.get_interface("window").catYard = _call
+	var f: Variant = JavaScriptBridge.eval("window.catFar", true)          # 上次选的
+	if f != null:
+		_far(int(f))
+
+func _far(i: int) -> void:
+	yard.far = yard.FAR[clampi(i, 0, 2)]
+	yard._fit()
+	yard.open_at()
 
 func _from_page(a: Array) -> void:
 	match str(a[0]):
@@ -30,6 +39,7 @@ func _from_page(a: Array) -> void:
 			var p: Vector2 = yard.screen(yard.cat.middle())
 			var k: float = DisplayServer.screen_get_scale()
 			JavaScriptBridge.get_interface("window").catAt = "%d,%d,%s" % [p.x / k, p.y / k, yard.cat.hiding()]
+		"far": _far(int(str(a[1]).to_int()))
 		"tick": yard._tick = 100.0
 
 func _load(cat: String) -> void:
@@ -42,6 +52,9 @@ func _load(cat: String) -> void:
 	YardGrow.open()
 	CatCare.open_all()
 	GameSave.save()
+	if yard.cat.kitten == yard.cat.grown():           # 面板换了小猫或中猫
+		yard.dress()
+		_put(yard.cat)
 	yard.tree.refresh()
 	yard.keep_off()
 	yard._tell()
