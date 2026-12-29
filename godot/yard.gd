@@ -114,7 +114,8 @@ func _ready() -> void:
 				stand.add_child(tree)
 				items.append(tree.item)
 			elif it.kind == "plate":
-				_write(_place(it).nodes[0], GameSave.cat_name(food.id))
+				if GameSave.named(food.id):          # 还没取名就先不挂，正式领养那天才挂
+					_write(_place(it).nodes[0], GameSave.cat_name(food.id))
 			else:
 				_place(it)
 	touch.yard = self
@@ -231,6 +232,8 @@ func _open_save() -> void:
 func _story_name() -> String:
 	var s: Variant = GameSave.d.get("story")
 	var n := str(s.get("name", "")).strip_edges() if s is Dictionary else ""
+	if n == "" and s is Dictionary and s.get("foster"):          # 先暂时养着：正式领养那天才取名
+		return ""
 	return n.left(6) if n != "" else "奶油"
 
 ## 存档里的猫换了年纪：庭院、铲屎近景、饭盆一起换

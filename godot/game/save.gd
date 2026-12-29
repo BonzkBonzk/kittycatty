@@ -153,7 +153,14 @@ static func _small(cat: String) -> bool:
 	return c is Dictionary and c.get("age", "adult") == "kitten"
 
 static func cat_name(id: String) -> String:
-	return str(d.cats[id].get("name", "？？？")) if d.cats.has(id) else "？？？"
+	if not d.cats.has(id):
+		return "？？？"
+	var n := str(d.cats[id].get("name", "？？？"))
+	return n if n != "" else "小猫"          # 先暂时养着，还没取名（开头故事演完）
+
+## 取过名字了没有。没有 = 还没正式领养：围栏上先不挂名牌
+static func named(id: String) -> bool:
+	return d.cats.has(id) and str(d.cats[id].get("name", "")) != ""
 
 ## 铲了一坨，加几个金币。零头留到下次
 static func earn_poop(what := "poop") -> int:

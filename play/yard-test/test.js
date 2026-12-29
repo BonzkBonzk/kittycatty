@@ -38,10 +38,12 @@
   const tale = () => { try { const s = JSON.parse(read(STORY)); return s && s.on ? s : null; } catch (e) { return null; } };
   const saveTale = s => { try { set.call(localStorage, STORY, JSON.stringify({ on: 1, ...s })); } catch (e) {} };   // 存不了也照演，只是关掉要重来
   let frame = null, begin = null, scene = 0, warmed = false;
+  const SEND = 15, LAST = 19;                         // 故事的第几幕：送它走、最后一幕（跟 story/index.html 一样）
   // 演完故事（或跳过）的新存档：送 100、买洗澡盆 50；木箱在故事里搬到的地方。原本有的进度先收起来，不会不见
-  function newSave(cat) {
+  // 先暂时养着，还没有名字：foster = 1，庭院里写「小猫」，围栏上没有名牌（正式领养才取名）
+  function newSave() {
     if (hasCat()) write(BEFORE, read(MINE));
-    write(MINE, JSON.stringify({ coins: 50, own: { box: 0, litter: 0, bath: 1 }, story: { name: cat }, yard: { moved: { 'chest#1': [1602, 446] } } }));
+    write(MINE, JSON.stringify({ coins: 50, own: { box: 0, litter: 0, bath: 1 }, story: { name: '', foster: 1 }, yard: { moved: { 'chest#1': [1602, 446] } } }));
     drop(STORY);
   }
   // 手指点故事的时候，顺便让庭院的声音也算「点过了」，进庭院不用再点一次才有歌
@@ -61,8 +63,8 @@
   window.catStory = {
     load: () => tale() || {}, touch: wake, edges,
     save: s => { saveTale(s || { at: 0 }); scene = s ? s.at : 0;
-      if (scene >= 14 && !warmed) { warmed = true; for (const u of ['../index.wasm', '../yard-test/index.pck']) ask(u).then(r => r.arrayBuffer()).catch(() => {}); } },   // 快演完了，先下载庭院
-    end: cat => { newSave(cat); start(true); },
+      if (scene >= SEND && !warmed) { warmed = true; for (const u of ['../index.wasm', '../yard-test/index.pck']) ask(u).then(r => r.arrayBuffer()).catch(() => {}); } },   // 快演完了，先下载庭院
+    end: () => { newSave(); start(true); },
   };
   // 开庭院。cover = 故事最后的黑屏先盖着，庭院画好了才淡出
   function start(cover) {
@@ -158,9 +160,9 @@
   const look = i => { if (!window.catYard) return note('等庭院打开了再按'); write(FAR, String(i)); catYard('far', String(i)); };
   const DO = {
     story: () => { const w = frame && frame.contentWindow; if (w && w.catAgain) w.catAgain(); else toStory({ at: 0 }); },
-    ten: () => { const w = frame && frame.contentWindow; if (w && w.catJump) w.catJump(9); else toStory({ at: 13, think: 9 }); },
+    ten: () => { const w = frame && frame.contentWindow; if (w && w.catJump) w.catJump(9); else toStory({ at: SEND, v: 2, think: 9 }); },
     play: () => { if (!begin) return note('已经在庭院里了');
-      if (hasCat()) drop(STORY); else newSave((tale() || {}).name || '奶油');
+      if (hasCat()) drop(STORY); else newSave();
       wake(); start(false); },
     far0: () => look(0), far1: () => look(1), far2: () => look(2),
     back: () => { const s = read(BEFORE); if (!s) return note('没有收起来的进度');
@@ -209,7 +211,7 @@
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
   const TABS = {
-    '故事': [['story', '从故事开始'], ['ten', '第十天'], ['play', '直接开始玩'], ['back', '换回之前的进度']],
+    '故事': [['story', '从故事开始'], ['ten', '不理它第十次'], ['play', '直接开始玩'], ['back', '换回之前的进度']],
     '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间']],
     '镜头': [['far0', '以前的'], ['far1', '远一点'], ['far2', '再远一点']],
     '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['nailsNow', '马上剪指甲'], ['nailsLong', '指甲长了'], ['nailsNo', '指甲长了、还不熟'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
@@ -232,7 +234,7 @@
       now ? '♪ ' + names[now] : catMusic.bad ? '♪ 这个时段那首' : s.includes('rest') ? '歌播完了，只剩环境声' : '音乐下载中';
     if (realNow() < noteTill) { line.textContent = said; return; }
     sure = false;
-    if (frame) { line.textContent = '开头故事　第 ' + (scene + 1) + ' 幕，共 19 幕'; return; }
+    if (frame) { line.textContent = '开头故事　第 ' + (scene + 1) + ' 幕，共 ' + (LAST + 1) + ' 幕'; return; }
     line.textContent = (off ? '假装现在 ' : '真实时间 ') + part + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0') + '　' + song;
   }
   function build() {
