@@ -6,6 +6,7 @@ extends Node
 ##   catYard("where") 把猫在画面哪里写进 window.catAt（自动检查用）
 ##   catYard("far", 0 到 2) 平常的镜头：以前的、远一点、再远一点
 ##   catYard("nails") 马上打开剪指甲（面板先把存档改成指甲长了）
+##   catYard("job", 哪一件) 庭院里马上冒出那一件小事；catYard("visit", "watch"、"meow"、"run") 做小事时猫来凑热闹，还没开始做就等下一次。结果写进 window.catDid
 ##   catYard("tick") 时间跳了，马上重算，不等下一个 20 秒
 
 var yard: Node2D
@@ -49,7 +50,28 @@ func _from_page(a: Array) -> void:
 			if yard.mover.on:
 				yard.mover.stop()
 			yard.nails.open()
+		"job":
+			yard.nails.shut()
+			if yard.near > 0.0:
+				yard.go_close("")
+				while yard.near > 0.0:
+					await get_tree().process_frame
+			_say(yard.errand.call_out(str(a[1])))
+		"visit": _visit(str(a[1]))
 		"tick": yard._tick = 100.0
+
+func _say(ok: bool) -> void:
+	JavaScriptBridge.get_interface("window").catDid = ok
+
+func _visit(kind: String) -> void:
+	var e: YardErrand = yard.errand
+	var c: YardCat = yard.cat
+	if not e.visit.free():                     # 睡着、累了：叫醒，坐好
+		CatRoutine.touch(c.id)
+		_put(c)
+	if e.chores.job == "":
+		e.visit.want = kind
+	_say(e.chores.job != "" and e.visit.now(kind))
 
 func _load(cat: String) -> void:
 	GameSave.load_all()                               # 要最先读：镜头退回去时会存档，会把面板改的盖掉

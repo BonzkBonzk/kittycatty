@@ -187,6 +187,7 @@ func tap(p: Vector2) -> bool:
 		"bubble lawn": yard.open_scoop("lawn")
 		"bubble nails": yard.nails.tap()
 		"clean": yard.open_scoop(picked.where)
+		"bubble job leaves", "bubble job twigs", "bubble job lost_yarn", "bubble job pond", "bubble job fence": yard.errand.start(_down.trim_prefix("bubble job "))
 		"fill": _fill(false)
 		"sure": _fill(true)
 		"music":
@@ -238,6 +239,8 @@ func _bubbles() -> Array[String]:
 			out.append(w)
 	if _empty:
 		out.append("food")
+	for id: String in yard.errand.marks():
+		out.append("job " + id)
 	return out
 
 ## 冒着小聊天框的东西，框的尾巴尖在它的右上方（庭院的点）
@@ -247,6 +250,8 @@ func _bubble_spot(b: String) -> Vector2:
 		p = yard.litter.position + Vector2(20, -96)
 	elif b == "lawn":
 		p = yard.litter.first("lawn") + Vector2(8, -20)
+	elif b.begins_with("job "):
+		p = yard.errand.mark(b.trim_prefix("job "))
 	return p
 
 func _bubble_at(b: String) -> Vector2:
@@ -493,6 +498,9 @@ static func bubble_parts(b: String, flipped: bool) -> Array:
 		for n in ["back", "bowl"]:
 			var r: Rect2 = CatEat.AT[n]
 			out.append([_eat(n), Transform2D(0.0, r.size / _eat(n).get_size() * BOWL_SIZE, 0.0, mid + (r.position - all.get_center()) * BOWL_SIZE)])
+	elif b.begins_with("job"):
+		var bang: Texture2D = load("res://art/yard/bang.png")
+		out.append([bang, Transform2D(0.0, Vector2.ONE * BANG_SIZE / 2.5, 0.0, mid - bang.get_size() * BANG_SIZE / 5.0)])
 	else:
 		var t := ScoopKit.tex("scoop")
 		var turn := Transform2D(0.9, Vector2.ONE * SCOOP_SIZE / ScoopKit.PX, 0.0, Vector2.ZERO)
@@ -500,6 +508,7 @@ static func bubble_parts(b: String, flipped: bool) -> Array:
 	return out
 const BOWL_SIZE := 0.115
 const SCOOP_SIZE := 0.3
+const BANG_SIZE := 0.86
 
 static var _pics := {}
 static func _eat(n: String) -> Texture2D:
