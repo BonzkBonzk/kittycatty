@@ -49,7 +49,7 @@ func _go() -> void:
 	ok("摸到头：小手出来了", pet.part == "head" and pet.hand.a == 1.0)
 	ok("指尖露在手指上面 %.0f 点" % ((pet.finger.y - pet.hand.position.y) / yard.talk.unit), pet.finger.y - pet.hand.position.y > 20.0 * yard.talk.unit)
 	await stroke(head, 80, 120)
-	ok("摸的时候没有特效", pet._hearts.is_empty())
+	ok("摸得舒服会冒爱心，不会太多（%d 颗）" % pet._hearts.size(), pet._hearts.size() in [1, 2, 3])
 	pet.move(Vector2(20, 60))
 	for i in 30:
 		await process_frame

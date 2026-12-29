@@ -106,5 +106,6 @@ func _poops(ci: CanvasItem, place: String, from: Vector2, cover: String, k: floa
 	for q: Dictionary in list(place):
 		var p := at(q) - from
 		var hop := absf(sin(clock * 5.0)) * 3.0 if is_same(q, picked) else 0.0
-		ScoopKit.put(ci, ScoopLayer.pic(q), p - Vector2(0, hop), s * k)
-		ScoopKit.put(ci, cover if cover != "" else ["grassy", "grassy2", "grassy3"][int(ScoopLayer.where(q).x) % 3], p + Vector2(0, 7) * s, s)
+		var g := ScoopLayer.big(q)
+		ScoopKit.put(ci, ScoopLayer.pic(q), p - Vector2(0, hop), s * k * g)
+		ScoopKit.put(ci, cover if cover != "" else ["grassy", "grassy2", "grassy3"][int(ScoopLayer.where(q).x) % 3], p + Vector2(0, 7) * s, s * g)

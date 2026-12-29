@@ -29,8 +29,10 @@ const PULL := 30.0               # 拉多远就起来（庭院点）
 const TOUGH := 74.0              # 顽固的一丛第一次拉多远会滑掉
 const EASY := 0.32               # 手指停着不动，等这么久也会自己起来
 const DEEP := 620.0              # 退后时草地往下铺多少
-const EDGE := 56.0
-const SLIDE := 420.0
+## 拖着铲子推向左右两边，镜头就跟着走（我说的，12-30）。离边这么近（画面宽的几成）就开始慢慢走，越靠边越快；
+## 不用贴到最边，iPhone 从最左边滑会变成「返回上一页」
+const EDGE := 0.34
+const SLIDE := 640.0
 const SHORT := 450
 const BASKET := Vector2(76, 46)  # 篮子离画面左下角（点）
 const GREEN := 7.0               # 土坑几秒长回草地
@@ -56,6 +58,7 @@ var _pressed := 0
 var _drag_t := -9.0
 var _pan := NAN
 var _moving := false              # 手指真的拖了（不是短短点一下）
+var _push := 0.0                  # 镜头正往哪边走，-1 到 1
 var _caught := false              # 铲子追上手指了，才开始碰草
 var _fly: Array[Dictionary] = []
 var _bits: Array[Dictionary] = []
@@ -324,6 +327,7 @@ func input(e: InputEvent) -> bool:
 			down = ending < 0.0
 			_moving = false
 			_caught = false
+			_push = 0.0
 			_pan = NAN
 			return true
 		var short: bool = _press.distance_to(e.position) < 12.0 * yard.talk.unit and Time.get_ticks_msec() - _pressed < SHORT
@@ -579,10 +583,16 @@ func _dig(d: float, unit: float) -> void:
 		if not _moving:
 			return
 	var vs: Vector2 = yard.get_viewport_rect().size
-	var edge := EDGE * unit
-	var push := clampf((finger.x - vs.x + edge) / edge, 0.0, 1.0) - clampf((edge - finger.x) / edge, 0.0, 1.0)
-	if push != 0.0:
-		yard._look(yard.look_x + push * SLIDE * d)
+	var edge := EDGE * vs.x
+	var room := edge - 40.0 * unit                    # 离边 40 点就已经是最快
+	var push := clampf((finger.x - vs.x + edge) / room, 0.0, 1.0) - clampf((edge - finger.x) / room, 0.0, 1.0)
+	var half: float = vs.x / yard.zoom / 2.0          # 看得到这一块的边就停，不滑去还不能铲的草那里
+	if push < 0.0 and yard.look_x - half < BLOCKS[on].x[0] - 80.0 or push > 0.0 and yard.look_x + half > BLOCKS[on].x[1] + 80.0:
+		push = 0.0
+		_push = 0.0
+	_push = lerpf(_push, push * absf(push), 1.0 - exp(-7.0 * d))          # 慢慢起步，不会一下冲出去
+	if absf(_push) > 0.004:
+		yard._look(yard.look_x + _push * SLIDE * d)
 	var above := UP * unit * clampf((vs.y - finger.y) / (90.0 * unit), 0.0, 1.0)      # 最下面慢慢贴近手指，不然拔不到
 	var to := _to(finger - Vector2(0, above))
 	var was := tool
@@ -821,7 +831,7 @@ func _draw_over() -> void:
 	if tool_a > 0.0:
 		var dark: Color = yard.world.modulate
 		var wob := 0.16 * shake * sin(shake * 30.0)
-		_put(_over, "trowel_big", tool + Vector2(-8, 6), Vector2.ONE * (0.8 + 0.2 * tool_a), 0.3 + tilt + wob, tool_a, Color.WHITE.lerp(Color(1.0 / dark.r, 1.0 / dark.g, 1.0 / dark.b), 0.5))      # 晚上铲子亮一点，才找得到
+		_put(_over, "trowel_big", tool + Vector2(-8, 6), Vector2.ONE * (0.8 + 0.2 * tool_a), 0.3 + tilt + wob, tool_a, Color.WHITE.lerp(Color(1.0 / dark.r, 1.0 / dark.g, 1.0 / dark.b), 0.2))      # 晚上铲子只亮一点点，才找得到
 
 func _draw_ui() -> void:
 	var unit: float = yard.talk.unit
@@ -834,7 +844,7 @@ func _draw_ui() -> void:
 		var k: float = q.t
 		var p := a.lerp(b, smoothstep(0.0, 1.0, k)) + Vector2(0, -130.0 * sin(PI * k))
 		var size: float = q.size * yard.world.scale.x / unit * lerpf(1.15, 0.85, k)
-		_put(_ui, q.pic, p, Vector2(-size if q.flip else size, size), q.spin * k, 1.0, (yard.world.modulate as Color).lerp(Color.WHITE, k))      # 从夜色里飞到篮子，慢慢变亮
+		_put(_ui, q.pic, p, Vector2(-size if q.flip else size, size), q.spin * k, 1.0, yard.world.modulate)
 	if on != "" and ending < 0.0 and hint < 5.0:
 		_strip("拖着小铲子，碰到杂草就拔起来", smoothstep(0.3, 0.6, hint) * (1.0 - smoothstep(4.6, 5.0, hint)))
 	if ask != "":
@@ -852,13 +862,14 @@ func _draw_basket(unit: float) -> void:
 	var near: float = tool.distance_to(_to(_basket())) if down and _moving else INF
 	var a := clampf(tool_a if ending < 0.0 else 1.0 - smoothstep(1.0, 1.4, ending), 0.0, 1.0) * lerpf(0.35, 1.0, smoothstep(60.0, 150.0, near))      # 铲到篮子后面：变淡，看得到草
 	var size := Vector2(1.0 + 0.08 * sin(hit * PI), 1.0 - 0.1 * sin(hit * PI))
-	_put(_ui, "basket_s", p, size, 0.0, a)
-	_put(_ui, "basket_b", p, size, 0.0, a)
+	var dye: Color = yard.world.modulate          # 篮子画在画面上，不在庭院里，夜色要自己染
+	_put(_ui, "basket_s", p, size, 0.0, a, dye)
+	_put(_ui, "basket_b", p, size, 0.0, a, dye)
 	var many := ceili(9.0 * (all - rest) / all)
 	for i in many:
 		var x := [0, -16, 16, -8, 9, -22, 22, -3, 5][i] as float
-		_put(_ui, "weed%d" % [2, 4, 1, 1, 4, 2, 4, 1, 2][i], p + Vector2(x, -23.0 - 2.6 * (i / 3)), Vector2.ONE * 0.8, x * 0.02, a)
-	_put(_ui, "basket", p, size, 0.0, a)
+		_put(_ui, "weed%d" % [2, 4, 1, 1, 4, 2, 4, 1, 2][i], p + Vector2(x, -23.0 - 2.6 * (i / 3)), Vector2.ONE * 0.8, x * 0.02, a, dye)
+	_put(_ui, "basket", p, size, 0.0, a, dye)
 	if rest > 0:
 		ScoopKit.text(_ui, "还有 %d 丛" % rest, p + Vector2(0, 20), 16, Color(Color("fff6e2") if night() else ScoopKit.INK, a), true)
 

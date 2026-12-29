@@ -64,12 +64,13 @@ var drag_t := 0                       # 上次拖完放手是几时（毫秒）
 var pour := 0.0                       # 花洒倾斜多少，1 = 正在倒
 var face := 1.0                       # 花洒的壶嘴：1 在左边，-1 在右边（靠右边的时候翻过来，整个才看得到）
 var _face := 1.0
+var tip := 0.0                        # 画出来斜多少：斜下去快，收回来慢，经过两块脏印中间不会一直摇
 var pet: Node2D                       # YardPet；样片没有庭院，是空的
 var petting := false                  # 手现在是摸猫的手
 var pet_t := 0.0
 var tool_a := 1.0
 var trail: Array = []                 # 最近的手指位置，算甩的速度
-var inside: Array[String] = []           # 桶里有什么，越丢越满
+var inside: Array = []                   # 桶里有什么 [图, 多大]，越丢越满
 var pail_hit := 0.0
 var drip := 0.0
 var step_snd := 0.0
@@ -195,6 +196,10 @@ func open(at: Vector2, k: float, place := "") -> void:
 static func pic(e: Dictionary) -> String:
 	return "clump%d" % int(GameSave.d.own.litter) if e.what == "pee" else "poop%d" % int(e.kind)
 
+## 画多大：小猫的小，大猫的大（我说的，12-30）。只是样子，好不好铲、几个金币都一样
+static func big(e: Dictionary) -> float:
+	return 0.68 if e.get("small", false) else 1.1
+
 static func where(e: Dictionary) -> Vector2:
 	if e.get("where", "") != "box":
 		return AREA.position + Vector2(e.u, e.v) * AREA.size
@@ -222,6 +227,7 @@ func _input(e: InputEvent) -> void:
 			down = true
 			near = false
 			finger = p
+			_turn_can()
 			trail = [[real, p]]
 			tap_at = p
 			tap_t = Time.get_ticks_msec()
@@ -469,6 +475,24 @@ func _step_cat(dt: float) -> void:
 	_watch.perk = maxf(0.0, _watch.perk - dt * 2.0)
 	_player.step(dt)
 
+## 花洒的壶嘴朝哪边：手指按下去的那一刻，照最近那一块脏的地方决定。拖着的时候，手指要真的到了另一头（超过 TURN）才翻一次，
+## 在中间来回浇不会一直翻（我说的「一直转左右 很不顺」，12-30）
+const TURN := 55.0
+func _turn_can() -> void:
+	if state != "clean" or box > 0:
+		return
+	var best := INF
+	var x := finger.x
+	for s in stains:
+		if s.a > 0.0 and s.p.distance_to(finger) < best:
+			best = s.p.distance_to(finger)
+			x = s.p.x
+	var s2 := _sides()
+	if x + CAN.size.x > s2.y - 8.0:
+		face = -1.0
+	elif x - CAN.size.x < s2.x + 8.0:
+		face = 1.0
+
 ## 没拿着的时候放哪里：花洒比较宽，放左下角，整个看得到，也不盖住脏的地方
 func _rest() -> Vector2:
 	return Vector2(_sides().x + 125.0, 846) if state == "clean" and box == 0 else Vector2(330, 800)
@@ -476,7 +500,9 @@ func _rest() -> Vector2:
 ## 拿着的时候跟到哪里：浮在手指上面，左右不出画面
 func _want() -> Vector2:
 	var can := state == "clean" and box == 0
-	var s := _sides() + (Vector2(10, -10) if can else Vector2(38, -38))
+	var s := _sides() + Vector2(38, -38)
+	if can:                                            # 整个花洒都在画面里：壶嘴朝左时右边留给壶身，朝右时左边留
+		s = _sides() + (Vector2(10, -CAN.size.x - 8.0) if face > 0.0 else Vector2(CAN.size.x + 8.0, -10))
 	return Vector2(clampf(finger.x, s.x, s.y), maxf(finger.y - (FLOAT.can if can else FLOAT.scoop), 170.0))
 
 func _move_tool(dt: float) -> void:
@@ -499,12 +525,14 @@ func _move_tool(dt: float) -> void:
 	if down and tool.distance_to(want) < 34.0:
 		near = true
 	tool_v = (tool - was) / maxf(dt, 0.001)
-	var s := _sides()
-	if face > 0.0 and tool.x + CAN.size.x > s.y - 8.0:
-		face = -1.0
-	elif face < 0.0 and tool.x - CAN.size.x < s.x + 8.0:
-		face = 1.0
-	_face = move_toward(_face, face, dt * 14.0)
+	if down and state == "clean" and box == 0:
+		var s := _sides()
+		if face > 0.0 and finger.x > s.y - CAN.size.x - 8.0 + TURN:
+			face = -1.0
+		elif face < 0.0 and finger.x < s.x + CAN.size.x + 8.0 - TURN:
+			face = 1.0
+	_face = move_toward(_face, face, dt * 9.0)
+	tip = lerpf(tip, pour, 1.0 - exp(-dt * (18.0 if pour > tip else 3.0)))
 	lean = lerpf(lean, clampf(tool_v.x * 0.00035, -0.3, 0.3), 1.0 - exp(-dt * 12.0))
 
 func _scoop(dt: float) -> void:
@@ -650,7 +678,7 @@ func _coming() -> int:
 
 func _in_pail(q: Dictionary) -> void:
 	q.st = "gone"
-	inside.append(pic(q.d))
+	inside.append([pic(q.d), big(q.d)])
 	pail_hit = 1.0
 	play("plop")
 	_watch.perk = maxf(_watch.perk, 0.6)
@@ -841,7 +869,7 @@ func _draw_over() -> void:
 	ScoopKit.put(ci, "pail_b", PAIL, ps)
 	for i in inside.size():
 		var up := minf(i, 5) * 4.0
-		ScoopKit.put(ci, inside[i], MOUTH + Vector2([-12, 13, 1, -17, 16, 3][i % 6], 44.0 - up - (pail_hit * 5.0 if i == inside.size() - 1 else 0.0)), Vector2(0.72, 0.72))
+		ScoopKit.put(ci, inside[i][0], MOUTH + Vector2([-12, 13, 1, -17, 16, 3][i % 6], 44.0 - up - (pail_hit * 5.0 if i == inside.size() - 1 else 0.0)), Vector2(0.72, 0.72) * inside[i][1])
 	for q in poops:
 		if q.st == "fly" and q.t > 0.55:
 			_draw_fly(ci, q)
@@ -854,24 +882,25 @@ func _draw_over() -> void:
 
 func _draw_ground(ci: CanvasItem, q: Dictionary) -> void:
 	var sway: float = sin(clock * 34.0) * 0.12 * q.wob
+	var g0 := big(q.d)
 	if q.has("loose"):
-		shadow(ci, (q.p if q.st == "ground" else Vector2(q.p.x, lerpf(q.from.y, q.to.y, q.t))) + Vector2(2, 1), Vector2(27, 8), 0.8)
-		ScoopKit.put(ci, pic(q.d), q.p, Vector2.ONE, sway + (q.t * TAU * signf(q.to.x - q.from.x) if q.st == "roll" else 0.0))
+		shadow(ci, (q.p if q.st == "ground" else Vector2(q.p.x, lerpf(q.from.y, q.to.y, q.t))) + Vector2(2, 1), Vector2(27, 8) * g0, 0.8)
+		ScoopKit.put(ci, pic(q.d), q.p, Vector2.ONE * g0, sway + (q.t * TAU * signf(q.to.x - q.from.x) if q.st == "roll" else 0.0))
 		return
 	var sink := (1.0 - float(q.dug)) * (6.0 if box > 0 else 3.0)
 	if box == 0:
-		shadow(ci, q.p + Vector2(3, 1), Vector2(32, 10), 0.9)
-	ScoopKit.put(ci, pic(q.d), q.p + Vector2(0, sink), Vector2(1.0 + 0.05 * q.wob, 1.0 - 0.04 * q.wob), sway)
+		shadow(ci, q.p + Vector2(3, 1), Vector2(32, 10) * g0, 0.9)
+	ScoopKit.put(ci, pic(q.d), q.p + Vector2(0, sink), Vector2(1.0 + 0.05 * q.wob, 1.0 - 0.04 * q.wob) * g0, sway)
 	var m := 1.0 - 0.6 * float(q.dug)
 	var wide := 1.22 if q.kind == 3 else 1.0
-	ScoopKit.put(ci, "mound%d" % litter if box > 0 else ["grassy", "grassy2", "grassy3"][int(q.p.x) % 3], q.p + Vector2(0, 7), Vector2((0.95 + 0.25 * q.dug) * wide, m * 0.8 if box > 0 else 0.92), sway * 0.4 if box == 0 else 0.0)
+	ScoopKit.put(ci, "mound%d" % litter if box > 0 else ["grassy", "grassy2", "grassy3"][int(q.p.x) % 3], q.p + Vector2(0, 7), Vector2((0.95 + 0.25 * q.dug) * wide, m * 0.8 if box > 0 else 0.92) * g0, sway * 0.4 if box == 0 else 0.0)
 	if q.d.hide != "" and fmod(clock + q.p.x, 2.4) < 0.7:          # 底下藏了东西，偶尔闪一下
 		var g: float = sin(PI * fmod(clock + q.p.x, 2.4) / 0.7)
 		ScoopKit.put(ci, "hint", q.p + Vector2(24, -8), Vector2.ONE * 0.8 * g, 0.0, Color(1, 1, 1, g))
 
 func _draw_fly(ci: CanvasItem, q: Dictionary) -> void:
 	var k := clampf(q.t, 0.0, 1.0)
-	ScoopKit.put(ci, pic(q.d), q.p, Vector2.ONE * lerpf(0.94, 0.74, k), 0.5 * sin(k * 9.0) if q.rim else k * 0.9)
+	ScoopKit.put(ci, pic(q.d), q.p, Vector2.ONE * big(q.d) * lerpf(0.94, 0.74, k), 0.5 * sin(k * 9.0) if q.rim else k * 0.9)
 
 func _draw_marks(ci: CanvasItem) -> void:
 	if box == 0:
@@ -911,10 +940,10 @@ func _draw_tool(ci: CanvasItem) -> void:
 		ScoopKit.put(ci, "scoop", tool, Vector2.ONE, lean, fade)
 		for i in range(held.size() - 1, -1, -1):
 			var q := held[i]
-			ScoopKit.put(ci, pic(q.d), q.p + Vector2(0, sin(clock * 9.0 + i) * 0.6), Vector2.ONE * (0.94 if ShopItems.LITTER[litter].carry == 1 else 0.72), lean * 0.8 + 0.05 * sin(clock * 7.0 + i))
+			ScoopKit.put(ci, pic(q.d), q.p + Vector2(0, sin(clock * 9.0 + i) * 0.6), Vector2.ONE * big(q.d) * (0.94 if ShopItems.LITTER[litter].carry == 1 else 0.72), lean * 0.8 + 0.05 * sin(clock * 7.0 + i))
 	if state in ["clean", "sand", "end"]:
 		if box == 0:
-			var turn := 0.32 * (1.0 - smoothstep(0.0, 1.0, pour)) + 0.02 * sin(clock * 11.0) * pour
+			var turn := 0.32 * (1.0 - smoothstep(0.0, 1.0, tip))
 			ScoopKit.put(ci, "can", tool + Vector2(0, -76), Vector2(_face, 1.0), turn * signf(face), fade)
 		else:
 			ScoopKit.put(ci, "rake", tool, Vector2.ONE, lean, fade)
