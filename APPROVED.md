@@ -64,4 +64,4 @@
 | 手套皮肤特别版 4 款：毛线、猫掌、草莓、夜空 | 「手套皮肤可以」12-28（静态图） | `art/glove/` 的 stripe2、paw2、berry2、sky，`tools/art/glove.py`；第一版 stripe、paw、berry、star 不用，留着 | 还没接（接法在 NOTES_ARCHIVE 12-28） |
 | 剪指甲小游戏（正面、共用的猫脸、难度） | 「剪指甲可以暂定了」12-29（能玩的版本） | `godot/nails/nails.gd`、`art/nails/`、`tools/nails/` | play/nail-test/、play/yard-test/ |
 | 每天的信（信纸、邮票、第 7 格的皇冠）、普通信箱、信箱皮肤 6 种（吐司机、贪吃鱼、蘑菇、月亮、牛奶盒、热气球） | 「其他的还可以」12-28（静态图；同一句要求小纸条的背景换成树干）；能玩的我还没看 | `post_letter.gd`、`post/mail.gd`、`art/post/`、`tools/yard/post_art.py` | play/mail-test/；皮肤还没接 |
-| 小纸条：夹在大树上、背景是放大的树干、三张纸条 | 「好，可以」12-29（静态图）；能玩的五件小事我还没看 | `post_notes.gd`、`post/chores.gd`、`art/post/` | play/note-test/ |
+| 小纸条：夹在大树上、背景是放大的树干、三张纸条 | 「好，可以」12-29（静态图）；五件小事的玩法「五件事 玩法是可以」12-30 | `post_notes.gd`、`post/chores.gd`、`post/chore_spot.gd`、`art/post/` | play/note-test/ |

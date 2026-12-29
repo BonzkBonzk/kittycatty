@@ -81,7 +81,7 @@ func move(p: Vector2, n := 10) -> void:
 
 ## 要让拿着的东西到庭院的 p，手指该在哪里
 func under(p: Vector2) -> Vector2:
-	return yard.screen(p) + Vector2(0, YardChores.UP * yard.talk.unit)
+	return yard.screen(p) + Vector2(0, ChoreSpot.UP * yard.talk.unit)
 
 func coins() -> int:
 	return int(GameSave.d.coins)
@@ -98,18 +98,127 @@ func note(id: String) -> void:                     # 指定今天有这件事，
 	await tap(c.notes.buttons().go0.get_center() * yard.talk.unit)
 	await wait(1.2)
 	var eye: Vector2 = yard.get_viewport_rect().size
-	if c.job != id or not Rect2(eye * 0.2, eye * 0.6).has_point(yard.screen(c._to_[0])):
+	if c.cur == null or c.cur.job != id or not Rect2(eye * 0.2, eye * 0.6).has_point(yard.screen(c._to_[0])):
 		ok(false, "%s：镜头要在做事的地方" % id)
 
 func want(id: String) -> bool:
 	return only == "" or id in only.split(",")
 
 func done(id: String, had: int) -> void:
-	ok(c.ending >= 0.0 and coins() == had + 3 and not YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == id), id + "：做好了，3 金币，换一张新的")
+	ok(c.cur.ending >= 0.0 and coins() == had + 3 and not YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == id), id + "：做好了，3 金币，换一张新的")
 	await wait(0.35)
 	await shot(id + "_3")
 	await wait(3.4)
-	ok(c.job == "" and yard.near == 0.0 and c._extra.is_empty() and coins() == had + 3, "  镜头回来，摆出来的东西收走")
+	ok(c.cur == null and yard.near == 0.0 and c.shown().is_empty() and coins() == had + 3, "  镜头回来，摆出来的东西收走")
+
+## 直接摆在庭院里：两件同时摆、点了就做、做一半离开、猫来捣乱、按着摸猫
+func _yard() -> void:
+	print("摆在庭院里")
+	var log_ := []
+	c.started.connect(func(id: String) -> void: log_.append(id))
+	c.ended.connect(func(id: String, done_: bool) -> void: log_.append([id, done_]))
+	YardGrow._open().day.merge({"done": 0, "last": "", "jobs": ["leaves", "fence", "pond"]}, true)
+	yard._look(1240.0)
+	ok(c.show("leaves", YardChores.LAWNS[0]) and c.show("fence") and not c.show("fence"), "摆两件，同一件不会摆两次")
+	await wait(0.5)
+	await shot("yard_0")
+	await wait(1.4)
+	await shot("yard_1")
+	ok(c.shown() == ["leaves", "fence"] and c.mark("fence").distance_to(YardChores.FENCE) < 125.0 and c.area("leaves").has_point(c.mark("leaves")) and c.mark("pond") == Vector2.INF, "叹号、范围")
+	ok(c.tool_spot() == Vector2.INF, "没在做：没有拿着的东西")
+	ok(c.start("leaves") and not c.start("fence") and log_ == ["leaves"], "不经过纸条直接开始，一次一件")
+	await wait(1.2)
+	ok(c.cur.on and yard.near == 1.0 and c.tool_spot() != Vector2.INF, "镜头直接推近")
+	await press(true, under(c.cur.lawn + Vector2(100, 0)))
+	await move(under(c.cur.lawn + Vector2(100, -10)), 10)
+	await move(under(c.cur._pile()), 20)
+	await press(false, at)
+	await wait(0.5)
+	var in_ := c.cur.things.filter(func(q: Dictionary) -> bool: return q.in).size()
+	ok(in_ > 0, "扫进 %d 片" % in_)
+	var hit_ := c.bother(c.cur._pile(), 1.0)
+	await wait(1.0)
+	var now_ := c.cur.things.filter(func(q: Dictionary) -> bool: return q.in).size()
+	ok(hit_ and now_ < in_ and now_ >= in_ - 3, "猫踩过那一堆：踢散 %d 片" % (in_ - now_))
+	await shot("yard_2")
+	var spot := c.cur
+	await tap(yard.talk._buttons().back.get_center() * yard.talk.unit)
+	await wait(1.2)
+	ok(c.cur == null and c.shown().size() == 2 and log_[-1] == ["leaves", false] and spot.things.filter(func(q: Dictionary) -> bool: return q.in).size() == now_, "做一半离开：样子留着")
+	await shot("yard_3")
+	yard._look(1470.0)
+	await tree()
+	await wait(0.8)
+	var i := 0
+	while c.notes.jobs[i].id != "leaves":
+		i += 1
+	await tap(c.notes.buttons()["go%d" % i].get_center() * yard.talk.unit)
+	await wait(1.4)
+	ok(c.cur == spot, "从纸条去做：用摆着的那一份")
+	for k in 60:                                     # 猫一直捣乱也做得完
+		if c.cur.ending >= 0.0:
+			break
+		var out := c.cur.things.filter(func(q: Dictionary) -> bool: return not q.in)
+		if at != Vector2.ZERO:
+			await press(false, at)
+		var from: Vector2 = c.cur._pile() + (out[0].at - c.cur._pile()) * 1.35
+		c.cur.tool = from
+		await press(true, under(from))
+		await move(under(c.cur._pile()), 14)
+		if k in [3, 6]:
+			c.bother(c.cur._pile(), -1.0)
+	await press(false, at)
+	ok(c.cur.ending >= 0.0, "捣乱以后还是扫得完")
+	await wait(3.6)
+	ok(c.shown() == ["fence"] and log_[-1] == ["leaves", true], "做完收走，另一件还在")
+	ok(c.bother(YardChores.FENCE, 1.0) and c.hide("fence") and c.shown().is_empty(), "收走栅栏")
+	await wait(0.8)
+	# 其余三件：捣乱以后数目只多一点点
+	c.show("pond")
+	c.show("twigs", YardChores.LAWNS[1])
+	await wait(1.6)
+	var p: ChoreSpot = c.spots.pond
+	var many := 0
+	for k in 20:
+		many += int(c.bother(YardChores.POND + Vector2.from_angle(k) * Vector2(190, 110), 1.0))
+	ok(many == 2 and p.things.size() == 9, "池塘最多 9 个脚印")
+	var w: ChoreSpot = c.spots.twigs
+	var was: Vector2 = w.things[0].at
+	ok(c.bother(was, 1.0), "树枝被碰开")
+	await wait(1.0)
+	ok(w.things[0].at.distance_to(was) > 15.0 and w.area().has_point(w.things[0].at), "  还在那块草地里")
+	c.hide("pond")
+	c.show("lost_yarn", YardChores.LAWNS[0])
+	yard.cat.position = YardChores.LAWNS[0] + Vector2(-20, 52)
+	yard.cat.plan.assign(["seat"])
+	await wait(1.6)
+	c.start("lost_yarn")
+	yard.cat.stay()
+	await wait(1.6)
+	var y := c.cur
+	await tap(yard.screen(y.things[y._where].at + Vector2(0, -24)))
+	await wait(1.6)
+	y._held = -1
+	y._s = 0.5
+	ok(c.bother(y._ball(), 1.0), "毛线球被拍一下")
+	await wait(0.8)
+	ok(y._step == 2 and y._s > 0.65 and y._s < 0.8, "  滚出去一点")
+	await shot("yard_4")
+	var on_cat: Vector2 = yard.screen(yard.cat.middle())
+	await press(true, on_cat)
+	await move(on_cat + Vector2(26, 0), 12)
+	ok(yard.stroke.on and not y.down, "做事时从猫身上滑：摸猫")
+	await press(false, at)
+	await tap(yard.screen(yard.cat.middle()))
+	await wait(0.3)
+	ok(c.cur == y and yard.goal == 1.0, "点一下猫：不会退出")
+	yard.go_close("")
+	await wait(1.4)
+	for id: String in c.shown():
+		c.hide(id)
+	await wait(0.8)
+	ok(c.get_children().filter(func(x: Node) -> bool: return x is ChoreSpot).is_empty(), "全部收走")
+	yard.cat.hold = false
 
 func _go() -> void:
 	if dir == "":
@@ -124,7 +233,7 @@ func _go() -> void:
 	await tap(at)
 	await tap(at)
 	await wait(0.8)
-	ok(c.open_ and c.job == "", "连点：没有跳进别的地方")
+	ok(c.open_ and c.cur == null, "连点：没有跳进别的地方")
 	await shot("1_open")
 	await tap(c.notes.buttons().x.get_center() * yard.talk.unit)
 	await wait(1.0)
@@ -133,18 +242,18 @@ func _go() -> void:
 	if want("leaves"):
 		await note("leaves")
 		await shot("leaves_1")
-		ok(c.job == "leaves" and c.things.size() == 15, "扫落叶")
-		await press(true, under(c.lawn))
+		ok(c.cur.job == "leaves" and c.cur.things.size() == 15, "扫落叶")
+		await press(true, under(c.cur.lawn))
 		for k in 3:
 			for i in 14:
 				var a := TAU * i / 14.0
-				await move(under(c.lawn + Vector2(cos(a) * 112.0, sin(a) * 76.0)), 5)
-				await move(under(c._pile()), 7)
+				await move(under(c.cur.lawn + Vector2(cos(a) * 112.0, sin(a) * 76.0)), 5)
+				await move(under(c.cur._pile()), 7)
 				if k == 0 and i == 8:
 					await shot("leaves_2")
-				if c.ending >= 0.0:
+				if c.cur.ending >= 0.0:
 					break
-			if c.ending >= 0.0:
+			if c.cur.ending >= 0.0:
 				break
 		await press(false, at)
 		await done("leaves", had)
@@ -152,14 +261,14 @@ func _go() -> void:
 	if want("twigs"):
 		await note("twigs")
 		await shot("twigs_1")
-		var q0: Dictionary = c.things[0]
+		var q0: Dictionary = c.cur.things[0]
 		await press(true, yard.screen(q0.at))
-		await move(under(c.lawn + Vector2(60, -40)), 14)
+		await move(under(c.cur.lawn + Vector2(60, -40)), 14)
 		await press(false, at)
-		ok(not q0.in and c.ending < 0.0, "树枝放在篮子外面：留在那里")
-		for i in c.things.size():
-			await press(true, yard.screen(c.things[i].at))
-			await move(under(c.lawn + Vector2(4, 40)), 14)
+		ok(not q0.in and c.cur.ending < 0.0, "树枝放在篮子外面：留在那里")
+		for i in c.cur.things.size():
+			await press(true, yard.screen(c.cur.things[i].at))
+			await move(under(c.cur.lawn + Vector2(4, 40)), 14)
 			await wait(0.2)
 			if i == 3:
 				await shot("twigs_2")
@@ -170,20 +279,20 @@ func _go() -> void:
 	if want("lost_yarn"):
 		await note("lost_yarn")
 		await shot("lost_yarn_1")
-		var wrong := (c._where + 1) % 3
-		await tap(yard.screen(c.things[wrong].at + Vector2(0, -20)))
-		ok(c._step == 0 and "不在这里" in c._words.words, "找错一丛：再找找看")
+		var wrong := (c.cur._where + 1) % 3
+		await tap(yard.screen(c.cur.things[wrong].at + Vector2(0, -20)))
+		ok(c.cur._step == 0 and "不在这里" in c._words.words, "找错一丛：再找找看")
 		await wait(0.5)
-		await tap(yard.screen(c.things[c._where].at + Vector2(0, -20)))
+		await tap(yard.screen(c.cur.things[c.cur._where].at + Vector2(0, -20)))
 		await wait(1.6)
-		ok(c._step == 2 and c._s == 1.0, "找到，毛线球滚出来")
-		await press(true, yard.screen(c._ball()))
+		ok(c.cur._step == 2 and c.cur._s == 1.0, "找到，毛线球滚出来")
+		await press(true, yard.screen(c.cur._ball()))
 		for i in 30:
 			var s := 1.0 - (i + 1) / 30.0
-			var was := c._s
-			c._s = s
-			var p := c._ball()
-			c._s = was
+			var was := c.cur._s
+			c.cur._s = s
+			var p := c.cur._ball()
+			c.cur._s = was
 			await move(under(p), 4)
 			if i == 14:
 				await shot("lost_yarn_2")
@@ -193,9 +302,9 @@ func _go() -> void:
 	if want("pond"):
 		await note("pond")
 		await shot("pond_1")
-		await press(true, under(c.things[0].at))
-		for i in c.things.size():
-			var p: Vector2 = c.things[i].at
+		await press(true, under(c.cur.things[0].at))
+		for i in c.cur.things.size():
+			var p: Vector2 = c.cur.things[i].at
 			await move(under(p), 8)
 			for k in 5:
 				await move(under(p + Vector2(-20, 0)), 4)
@@ -208,24 +317,24 @@ func _go() -> void:
 	if want("fence"):
 		await note("fence")
 		await shot("fence_1")
-		var foot := c._foot()
-		await press(true, yard.screen(foot + Vector2(0, -70).rotated(c._angle)))
+		var foot := c.cur._foot()
+		await press(true, yard.screen(foot + Vector2(0, -70).rotated(c.cur._angle)))
 		await move(yard.screen(foot + Vector2(-8, -70)), 8)
 		await press(false, at)
 		await wait(0.5)
-		ok(c._step == 0, "扶一半放手：慢慢歪回去 %.2f" % c._angle)
-		await press(true, yard.screen(foot + Vector2(0, -70).rotated(c._angle)))
+		ok(c.cur._step == 0, "扶一半放手：慢慢歪回去 %.2f" % c.cur._angle)
+		await press(true, yard.screen(foot + Vector2(0, -70).rotated(c.cur._angle)))
 		await move(yard.screen(foot + Vector2(4, -70)), 24)
 		await wait(0.4)
 		await press(false, at)
-		ok(c._step == 1 and c._angle == 0.0, "扶正了")
+		ok(c.cur._step == 1 and c.cur._angle == 0.0, "扶正了")
 		await wait(0.4)
 		await shot("fence_2")
-		await tap(yard.screen(c._nail(0)))
+		await tap(yard.screen(c.cur._nail(0)))
 		await wait(0.1)
 		await shot("fence_25")
 		await wait(0.3)
-		await tap(yard.screen(c._nail(1)))
+		await tap(yard.screen(c.cur._nail(1)))
 		await done("fence", had)
 		had = coins()
 	ok(yard.items.filter(func(it: Dictionary) -> bool: return it.kind == "fence").all(func(it: Dictionary) -> bool: return it.nodes[-1].get_child(0).region_rect.size.x > 1000.0), "栅栏恢复原样")
@@ -234,17 +343,17 @@ func _go() -> void:
 	await note("leaves")
 	await tap(yard.talk._buttons().back.get_center() * yard.talk.unit)
 	await wait(1.2)
-	ok(c.job == "" and coins() == had and yard.near == 0.0 and YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == "leaves"), "按「返回」：回庭院，纸条还在")
+	ok(c.cur == null and coins() == had and yard.near == 0.0 and YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == "leaves"), "按「返回」：回庭院，纸条还在")
 	await note("twigs")
-	await tap(yard.screen(c.lawn + Vector2(0, -210)))
+	await tap(yard.screen(c.cur.lawn + Vector2(0, -210)))
 	await wait(1.2)
-	ok(c.job == "" and c._extra.is_empty(), "轻点很旁边：也回庭院")
+	ok(c.cur == null and c.shown().is_empty(), "轻点很旁边：也回庭院")
 	await note("twigs")
-	await press(true, yard.screen(c.lawn + Vector2(0, -210)))
-	await move(yard.screen(c.lawn + Vector2(80, -210)), 20)
+	await press(true, yard.screen(c.cur.lawn + Vector2(0, -210)))
+	await move(yard.screen(c.cur.lawn + Vector2(80, -210)), 20)
 	await press(false, at)
 	await wait(1.0)
-	ok(c.job == "twigs", "拖着不会退出")
+	ok(c.cur and c.cur.job == "twigs", "拖着不会退出")
 	await tap(yard.talk._buttons().back.get_center() * yard.talk.unit)
 	await wait(1.2)
 	var look: float = yard.look_x
@@ -252,6 +361,9 @@ func _go() -> void:
 	await move(Vector2(160, 600), 8)
 	await press(false, at)
 	ok(absf(yard.look_x - look) > 40.0, "回来以后庭院可以滑")
+
+	if want("yard"):
+		await _yard()
 
 	print("做满 6 件")
 	YardGrow._open().day.merge({"done": 6, "jobs": []}, true)
@@ -270,7 +382,7 @@ func _go() -> void:
 		pond = pond or YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == "pond")
 	ok(not pond, "池塘那块没铲开：不会叫人去擦")
 
-	var all := "".join(YardChores.HELP.values()) + "做好了，送你 0123456789 金币不在这里，再找找看找到了！拖着毛线球，把线卷回来点一点钉子，敲紧它"
+	var all := "".join(ChoreSpot.HELP.values()) + "做好了，送你 0123456789 金币不在这里，再找找看找到了！拖着毛线球，把线卷回来点一点钉子，敲紧它"
 	for x in all:
 		if not Subtitle.font().has_char(x.unicode_at(0)) and not Subtitle.font().fallbacks[0].has_char(x.unicode_at(0)):
 			ok(false, "字体没有这个字：" + x)
@@ -296,10 +408,10 @@ func _go() -> void:
 			await wait(1.0)
 			for id: String in ["leaves", "twigs", "lost_yarn", "pond", "fence"]:
 				await note(id)
-				for q in c.things:
+				for q in c.cur.things:
 					var p: Vector2 = yard.screen(q.at)
 					fine = fine and Rect2(Vector2.ZERO, v).has_point(p)
-				fine = fine and c.job == id
+				fine = fine and c.cur and c.cur.job == id
 				yard.go_close("")
 				await wait(1.0)
 			ok(fine, "%dx%d：按钮、要做的东西都在画面里" % [v.x, v.y])
