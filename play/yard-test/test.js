@@ -84,7 +84,7 @@
   }
   window.catBoot = f => {
     begin = f;
-    if (!tale() && hasCat()) return start(false);
+    if (!tale() && (hasCat() || (load() || {}).story)) return start(false);          // 有 story = 故事演完了，只是庭院还没下载好就关掉：不用再演一次
     if (navigator.standalone) { document.documentElement.style.setProperty('--blur', '40px'); document.documentElement.style.minHeight = document.body.style.minHeight = '100vh'; }
     frame = document.createElement('iframe');
     frame.src = '../yard-test/story/index.html'; frame.title = '开头故事'; frame.allow = 'autoplay';
