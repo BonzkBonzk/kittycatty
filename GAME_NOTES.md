@@ -7,7 +7,7 @@
 ## 现在的状态
 最后更新 2026-12-29 03:20（马来西亚）：**庭院、喂食、铲屎、摸猫、作息已合成一个游戏，在 play/yard/（中猫）；测试版是小猫**。**新画风 + 新脸「先暂定」，不是定版。**
 - https://bonzkbonzk.github.io/kittycatty/play/ ：点画面换动作（`main.gd`）。play/curve/ ：换猫、单独看动作。
-- play/yard-test/ ：测试版，存档分开。新玩家先演开头故事（`story/`，进度在 `test.js`），再进庭院；故事的背景直接从庭院拍（`story_bg.gd`）。**新东西只放这里（`publish.sh test`）**。「正式版都不要更新，待 故事线做完先」（我说的，12-27 17:16）：play/、play/yard/ 都不动。
+- play/yard-test/ ：测试版，存档分开。新玩家先演开头故事（`story/`，20 幕，进度在 `test.js`；12-30 改成回到荒废的庭院、先暂时养、还没取名），再进庭院；故事的背景直接从庭院拍（`story_bg.gd`），自动玩一遍看 `tools/yard/story_play.html`。**新东西只放这里（`publish.sh test`）**。「正式版都不要更新，待 故事线做完先」（我说的，12-27 17:16）：play/、play/yard/ 都不动。
 
 - **所有网页只有一套动作**（我说的，12-25）：`cat_player.gd` 用名字播。睡姿 = `cat_actions/lie.gd` + `cat_sleep.gd`；跑步 = `run.gd` + `cat_run.gd`。瘦胖老只有蜷着睡（BODY 的 `bed`），小猫 5 种都有（`beds`），还有吃饭、摸头、故事动作（`KITTEN`，道具在 `cat_props.gd`）；先问 `player.can(名字)`。
 - 打瞌睡：**一直睡、冒 ZZZ，碰到才惊醒，冒「？」、左右看、再看你**（12-25）。没人碰睡 20 秒自己醒。**睡觉是另一回事**：累累地走过去（`walk_tired`，流口水），到了不伸懒腰、直接换成睡姿，一次只有一种睡姿（12-25）。

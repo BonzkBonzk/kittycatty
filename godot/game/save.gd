@@ -154,7 +154,7 @@ static func cat_name(id: String) -> String:
 
 ## 取过名字了没有。没有 = 还没正式领养：围栏上先不挂名牌
 static func named(id: String) -> bool:
-	return d.cats.has(id) and str(d.cats[id].get("name", "")) != "
+	return d.cats.has(id) and str(d.cats[id].get("name", "")) != ""
 
 ## 铲了一坨，加几个金币。零头留到下次
 static func earn_poop(what := "poop") -> int:

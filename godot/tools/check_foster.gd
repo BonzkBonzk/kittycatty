@@ -10,6 +10,8 @@ func ok(name: String, yes: bool) -> void:
 
 func _initialize() -> void:
 	OS.set_environment("YARD_SAVE", KEY)
+	if OS.get_environment("PIC") != "":          # 拍照用中午
+		OS.set_environment("YARD_NOW", str(int(Time.get_unix_time_from_system() / 86400) * 86400 + 5 * 3600))
 	_go.call_deferred()
 
 func _yard(save: Dictionary) -> Node2D:
@@ -37,8 +39,10 @@ func _go() -> void:
 		y.look_x = 1250.0
 		y.cat.hide_at = "bush"
 		CatRoutine.hide("c1")
-		for i in 90:
+		for i in 600:
 			await process_frame
+			if y.cat.playing() and i > 60:
+				break
 		root.get_texture().get_image().save_png(OS.get_environment("PIC") + "/hide.png")
 	y.queue_free()
 	await process_frame

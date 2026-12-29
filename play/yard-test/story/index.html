@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><title>KittyCatty 开头故事</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-@font-face{font-family:Kuai;src:url(kuai.woff2?12) format("woff2");font-display:block}@font-face{font-family:KuaiAll;src:url(kuai-all.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Kuai;src:url(kuai.woff2?13) format("woff2");font-display:block}@font-face{font-family:KuaiAll;src:url(kuai-all.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light}*{box-sizing:border-box;min-width:0}
 html,body{height:100%;overflow:hidden}body{margin:0;background:#fffaf0;touch-action:none;color:#6b4630;font:16px/1.5 Kuai,KuaiAll,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #st{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);outline:none;overflow:hidden;container-type:inline-size;touch-action:none;cursor:pointer;background:#dbdda6}
@@ -114,7 +114,7 @@ const SP={chest:[130,86,62,66],trowel:[44,76,22,60],pit:[72,24,36,12],twig2:[60,
 const put=(k,x,y,sx=1,sy=sx,r=0)=>{const e=I[k],[w,h,a,b]=SP[k];if(!e.naturalWidth)return;g.save();g.translate(x,y);g.rotate(r);g.scale(sx,sy);g.drawImage(e,-a,-b,w,h);g.restore()};
 const BU=[1155,441],TW=[1470,336],TR=[1360.4,350],BO=[1286.5,440],FB=[1570,568],GA=[1176.5,274],SG=[1285.5,250];
 // 荒废的庭院：第一天中间也有杂草，右边那段一直有（左边的已经画在背景里）。避开门口、饭碗、洗澡盆、小树枝、木箱
-const WILD=[[1064,322,1,1],[1092,330,3,0],[1340,312,2,1],[1392,322,1,0],[1512,318,4,1],[1650,322,1,1],[1700,330,2,0],[1752,356,3,1],[1812,330,4,0],[1690,424,1,1],[1742,470,4,0],[1800,440,2,1],[1846,500,1,0],[1080,604,2,0],[1140,650,1,1],[1212,622,4,0],[1290,662,3,1],[1366,640,1,0],[1452,668,2,1],[1530,640,4,0],[1612,660,1,1],[1690,628,3,0],[1762,668,2,1],[1838,632,1,0],[1106,720,1,0],[1188,738,3,1],[1262,716,4,0],[1700,742,1,1],[1788,728,2,0],[1864,744,4,1]],
+const WILD=[[1064,322,1,1],[1092,330,3,0],[1340,312,2,1],[1392,322,1,0],[1512,318,4,1],[1650,322,1,1],[1700,330,2,0],[1752,356,3,1],[1812,330,4,0],[1690,424,1,1],[1742,470,4,0],[1800,440,2,1],[1846,500,1,0],[1080,604,2,0],[1140,650,1,1],[1212,622,4,0],[1290,662,3,1],[1366,640,1,0],[1452,668,2,1],[1530,640,4,0],[1612,660,1,1],[1690,628,3,0],[1762,668,2,1],[1838,632,1,0],[1500,432,1,0],[1548,476,3,1],[1604,512,2,0],[1484,566,4,1],[1530,600,2,1],[1648,566,1,0],[1590,436,4,0],[1362,582,1,1],[1424,600,3,0],[1106,512,1,1],[1066,470,2,0],[1146,560,3,1],[1106,720,1,0],[1188,738,3,1],[1262,716,4,0],[1700,742,1,1],[1788,728,2,0],[1864,744,4,1]],
  WILDR=[];for(let y=330,i=0;y<900;y+=52)for(let x=1910;x<2060;x+=64)WILDR.push([x+(i*37%41)-20,y+(i*53%29)-14,1+(i*7+(x/64|0))%4,i++%2]);
 const weed=([x,y,k,f])=>{const e=I['weed'+k];if(!e.naturalWidth)return;const w=e.naturalWidth/2.6,h=e.naturalHeight/2.6;g.save();g.translate(x,y);if(f)g.scale(-1,1);g.drawImage(e,-w/2,-h,w,h);g.restore()};
 // 路的尽头：自己家的围栏和门，图跟庭院同一套，照小猫在路边的大小放大
@@ -307,7 +307,7 @@ async()=>{yard({pit:1,gate:1,fade:1});quick();$('coin').classList.remove('on');c
 async()=>{yard({pit:1,gate:1});$('coin').classList.remove('on');Object.assign(cam,{cx:1470,cy:430,z:1});Object.assign(cat,{x:1191.5,y:322});act('sit');await text('嗯？');await wait(500);await camTo(1500,{cx:1222,cy:372,z:1.6});clear();await wait(250);await meow('meowa','ks1',1.6);act('sit');await say('原来你一直|跟着我呀。');
  await act('up',1.3);const m=camTo(2400,{cx:1240,cy:410,z:1.6});m.catch(()=>{});await walkTo(1286.5-13.8,2.1,440-cat.y);await act('down',1.2);act('sit');sfx('gate',.45);V.gate=0;await m;await wait(300)},
 // 8 木箱里以前的猫粮
-async()=>{late([1240,410],1.6,1286.5,440,'sit',{dirty:1,planted:0,bowl:null});await say('是不是|还没吃饱？');await camTo(1200,{cx:1418,cy:404,z:1.26});await say('旧木箱里，|还留着以前的猫粮。');await hint('点一点木箱');V.nudge='chest';{const p=scr(V.chest[0],V.chest[1]-26);ghost([p[0],p[1]+60,...p]);await tapOn(...p,75)}V.ghost=V.nudge=null;clear();
+async()=>{late([1240,410],1.6,1286.5,440,'sit',{dirty:1,planted:0,bowl:null});await say('是不是|还没吃饱？');await camTo(1200,{cx:1420,cy:410,z:1.08});await say('旧木箱里，|还留着以前的猫粮。');await hint('点一点木箱');V.nudge='chest';{const p=scr(V.chest[0],V.chest[1]-26);ghost([p[0],p[1]+60,...p]);await tapOn(...p,75)}V.ghost=V.nudge=null;clear();
  sfx('crate',.8);puff('dirt',6,V.chest[0],V.chest[1]-40,.8,24,70,.7);await tween(420,u=>V.crot=.06*Math.sin(u*Math.PI*4)*(1-u));V.crot=0;V.bowl=0;const a=[V.chest[0]-16,V.chest[1]-6];await tween(720,u=>{V.bo=[a[0]+(BO[0]-a[0])*u,a[1]+(BO[1]-a[1])*u];V.drop=70*Math.sin(u*Math.PI)});V.bo=null;V.drop=0;sfx('put',.7);
  await camTo(1000,{cx:1262,cy:410,z:1.6});await hint('点一点碗，|倒一点猫粮');V.nudge='bowl';const p=scr(BO[0]+16,BO[1]-8);ghost([p[0],p[1]+60,...p]);await tapOn(...p,70);V.ghost=V.nudge=null;clear();
  sfx('fill',.9);let n=0;await tween(950,u=>{V.bowl=Math.min(8,Math.round(u*8.4));if(u<.86&&u-n>.03){n=u;for(let i=0;i<2;i++)parts.push({k:'kibble',x:BO[0]+16+(Math.random()-.5)*17,y:BO[1]-62,vx:0,vy:50,g:260,s:.9,t:0,l:.32+.06*Math.random()})}});V.bowl=8;await wait(350);
@@ -360,7 +360,7 @@ async()=>{let n=egg;egg=0;gateWas=0;const DOOR=[1191.5,322];
   const m=camTo(2600,{cx:cat.x-14,cy:362,z:2});m.catch(()=>{});await say('是没有地方去吗？');await say('有妈妈照顾的小猫，|应该不会那么脏吧……');await say('难道，|只剩你自己了？')}
  else{V.gate=0;inBush();await wait(400);await back(n)}
  while(await choose('怎么办呢？',['先让它住下来',n?'还是不要理它':'不要理它'])){n++;
-  if(cam.z>1.7)await camTo(700,{cx:1222,cy:372,z:1.6});else await camTo(700,{cx:1222,cy:372});if(!V.gate)await openGate(1);await hint('按住小猫，|把它抱到门外');await carry([1181.5,266]);V.outside=1;await wait(500);sfx('gate',.8);await wait(120);V.gate=0;await text(n===1?'外面的世界很大，|要好好的哦。':'这次真的要|好好回家哦。');await wait(1900);clear();
+  if(cam.z>1.7)await camTo(700,{cx:1222,cy:372,z:1.6});else await camTo(700,{cx:1222,cy:372});if(!V.gate)await openGate(1);await hint('按住小猫，|把它抱到门外');await carry([1181.5,266]);V.outside=1;await wait(500);sfx('gate',.8);await wait(120);V.gate=0;setTimeout((my=>()=>{if(my===tok)sfx('mk2',.4)})(tok),900);await text(n===1?'外面的世界很大，|要好好的哦。':'这次真的要|好好回家哦。');await wait(1900);clear();
   if(n<10)keep(n);else P.save(null);          // 第 10 次就是结局：清掉进度，不会卡在没有猫的那天
   await nextDay('过了几天',()=>{V.outside=0;if(n>=10)cat.on=false;else{act('peek');Object.assign(cat,{x:1400-STEP(26),y:437,dir:1,seq:null,hide:true,lift:44})}Object.assign(cam,{cx:1215,cy:410,z:1.6})},n>=10);
   if(n>=10){wind();for(let i=0;i<4;i++)setTimeout((my=>()=>{if(my===tok)puff('leaf',2,GA[0]-20+i*22,GA[1]-60,.42,30,14,3)})(tok),500+i*900);await wait(2600);await say('今天，它没有来。');await over('猫猫游戏结束了 :(');await credits('重新遇见它',()=>run(0));return}
