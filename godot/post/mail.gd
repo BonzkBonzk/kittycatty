@@ -293,20 +293,23 @@ func _draw_letter(a: float) -> void:
 	var calm := 1.0 - smoothstep(0.74, DIVE, _t)                # 快到了：纸慢慢摊平
 	var small: float = 0.44 * yard.zoom / yard.talk.unit
 	var k := lerpf(1.0, small, smoothstep(0.76, DIVE, _t))
-	var p: float = f[0].y
-	var flip: float = f[1] - 0.42 * sin(2.0 * f[1])             # 一圈翻一次面，正对着你的时候停久一点
-	var last: float = _way[-1][2]
-	flip = lerpf(flip, roundf(last / TAU) * TAU, 1.0 - calm)
-	var sway := calm * (0.42 * sin(_t * FALL * 1.9) + 0.16 * sin(_t * FALL * 3.3 + 1.0))
+	var s := _t * FALL
+	var laps := absf(f[1]) / TAU                                # 转了几圈；一圈里啪地翻过去、啪地翻回来，其他时候都正对着你
+	var part := laps - floorf(laps)
+	var face := fposmod(PI * (smoothstep(0.24, 0.42, part) + smoothstep(0.70, 0.88, part)), TAU) * calm
+	var beat := s * 3.7                                          # 左摇一下、右摇一下，摇到头停一停
+	var sway := calm * 0.34 * sin(beat + 0.35 * sin(2.0 * beat))
+	var bend := calm * (0.17 + 0.15 * sin(beat * 2.0 - 0.9))     # 一张纸只轻轻弯一点，比摇慢半拍
+	var tall := 1.0 + calm * 0.045 * sin(beat * 2.0)
 	var in_ := smoothstep(DIVE, 1.0, _t)
-	var at := Vector2(f[0].x, p)
+	var at: Vector2 = f[0]
 	var cut := 1.0
 	if in_ > 0.0:
 		var slot: Vector2 = yard.screen(BOX + SLOT) / yard.talk.unit
 		var half := 19.0 * k
 		at = _above().lerp(slot + Vector2(0, -half + 0.5 * half), in_)
 		cut = clampf((slot.y - at.y + half) / (2.0 * half), 0.05, 1.0)       # 信箱口以下看不到
-	PaperLetter.draw(_fly, at, k, sway, flip, calm * 0.5 * sin(_t * FALL * 1.3 + 0.6), 0.25 + 0.75 * calm if calm > 0.0 else 0.25 * (1.0 - in_), _t * FALL, col, cut)
+	PaperLetter.draw(_fly, at, k, sway, face, bend, tall, col, cut)
 
 func _letter_at() -> Vector2:
 	return _flight()[0]
