@@ -33,7 +33,7 @@ var hide_at := ""                # 指定躲哪一种，"tree" 或 "bush"（测�
 var hold := false                # 玩家在搬东西：不做作息的事，坐着看
 var goal_at := Vector2.ZERO      # 叫它去哪里（send）
 var goal_face := 1.0
-var trot := false                # 小跑着过去
+var trot := 0.0                  # 走快几倍（0 = 平常）：你在做小事，它赶着来看
 var finding := false             # 刚被找到，正走出来跟你打招呼
 var hid := 0.0                   # 躲好多久了
 var called := false               # 有饭吃了：睡着也起来，不等睡够
@@ -110,6 +110,8 @@ func sit_step() -> float:
 func live(d: float) -> void:
 	var fast := pace()
 	player.step(d * fast)
+	if trot > 0.0:
+		player.clock -= d * (fast - 1.0)          # 走得快，眨眼和呼吸照平常
 	var go := player.speed * body.scale.x * fast * d
 	if player.walking() and not way.is_empty() and not arrived:
 		_walk(go)
@@ -137,8 +139,8 @@ func live(d: float) -> void:
 
 ## 动作放快几倍：走路本来就快一点；玩家刚倒了猫粮，赶着来吃，起身、走、坐下都快
 func pace() -> float:
-	if trot and bed == "":
-		return 2.4 if player.walking() else 1.6 if player.now in ["stand_up", "sit_down"] else 1.0
+	if trot > 0.0 and bed == "":
+		return trot if player.walking() else 1.6 if player.now in ["stand_up", "sit_down"] else 1.0
 	if player.walking():
 		return (3.1 if position.distance_to(yard.food.spot) > 200.0 else 2.6) if eager and bed == "" else TEMPO          # 远的时候小跑，快到了就慢下来
 	return 1.8 if eager and player.now in ["stand_up", "sit_down"] else 1.0

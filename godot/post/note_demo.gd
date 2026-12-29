@@ -10,6 +10,7 @@ var _buttons := Node2D.new()
 var _was := -1
 
 func _ready() -> void:
+	with_errand = false
 	var k := OS.get_environment("YARD_SAVE")
 	GameSave.key = k if k != "" else SAVE
 	GameSave.fake_now = 0

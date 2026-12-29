@@ -3,6 +3,11 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
+- 2026-12-30 07:45：**五件小事直接冒在庭院里**，接进测试版。云端查过，iPhone 没试过。
+  - `yard_errand.gd`：今天有哪几件只问 `YardGrow.jobs()`，庭院最多摆两件，放在 SITES 里空着的草地（避开东西、便便、没铲开的地、猫）；做完 40–80 秒后才冒下一件。字幕教还没教到猫以前先不冒。小叹号画在 `YardTalk` 的小聊天框（`art/yard/bang.png`，`tools/yard/bang_art.py`）。
+  - `yard_visit.gd`：猫来凑热闹三种：坐着看（眼睛跟着扫把，用 `player.watch`）、喵一声、跑进来坐一下再跑出去。CHANCE 0.65、刚来过 0.4；一趟最多弄乱几次在 MESS。走得比平常快（HURRY、DASH），不然你做完它还没到。画面外的猫直接从画面边走进来。
+  - 刚收走的同一件要等它淡完才再摆（`_leaving`），不然歪栅栏的图剪两次会坏。独立测试页用 `with_errand = false` 关掉。
+  - 测试面板「小事」：叫出每一件、每一种猫的反应。检查 `check_errand.gd`（小猫、中猫；五件 × 四种都从头做到完）。
 - **2026-12-30 五件小事可以直接摆在庭院**（我说「实时的…点就直接做 或者 小纸条那里做」；五件玩法「是可以」）：每一件拆成自己的 `post/chore_spot.gd`，`post/chores.gd` 只管纸条、镜头、手指。
   - `YardChores`：`show(id, at)`、`hide(id)`、`shown()`、`mark(id)`、`area(id)`、`start(id)`、`bother(p, way)`、`tool_spot()`，信号 `started(id)`、`ended(id, done)`。`live(d)` 平常也要每一格叫。草地那三件要 240×170（`ChoreSpot.LAWN`），池塘、栅栏位置固定。
   - 做一半离开留着（不进存档，重新打开就没有）；没先摆出来、从纸条直接做的，离开就收走。猫捣乱只弄乱一点：落叶最多踢散 3 片，脚印最多 9 个。做事时从猫身上滑 = 摸猫。

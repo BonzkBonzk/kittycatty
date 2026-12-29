@@ -213,7 +213,7 @@
     catYard('save');
     if (window.catBusy) return note('先退出铲屎再按');
     window.catDid = null; catYard('job', id);
-    setTimeout(() => note(window.catDid ? '冒出来了，收起面板，点旁边的叹号就能做' : id === 'pond' ? '池塘那块还没铲开，先按「杂草」里的「全部铲开」' : '现在没有空的草地放'), 900);
+    setTimeout(() => note(window.catDid ? '冒出来了，收起面板，点旁边的叹号就能做' : id === 'pond' ? '池塘那块还没铲开，先按「杂草」里的「全部铲开」' : '现在没有空的草地放'), 2200);
   }
   function visit(kind, say) {
     if (!window.catYard) return note('等庭院打开了再按');

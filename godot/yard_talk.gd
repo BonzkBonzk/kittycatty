@@ -499,7 +499,9 @@ static func bubble_parts(b: String, flipped: bool) -> Array:
 			var r: Rect2 = CatEat.AT[n]
 			out.append([_eat(n), Transform2D(0.0, r.size / _eat(n).get_size() * BOWL_SIZE, 0.0, mid + (r.position - all.get_center()) * BOWL_SIZE)])
 	elif b.begins_with("job"):
-		var bang: Texture2D = load("res://art/yard/bang.png")
+		if not _pics.has("bang"):                       # 要留着，画完就放掉会变空白
+			_pics.bang = load("res://art/yard/bang.png")
+		var bang: Texture2D = _pics.bang
 		out.append([bang, Transform2D(0.0, Vector2.ONE * BANG_SIZE / 2.5, 0.0, mid - bang.get_size() * BANG_SIZE / 5.0)])
 	else:
 		var t := ScoopKit.tex("scoop")

@@ -56,7 +56,7 @@ func _from_page(a: Array) -> void:
 				yard.go_close("")
 				while yard.near > 0.0:
 					await get_tree().process_frame
-			_say(yard.errand.call_out(str(a[1])))
+			_say(await yard.errand.call_out(str(a[1])))
 		"visit": _visit(str(a[1]))
 		"tick": yard._tick = 100.0
 
@@ -66,12 +66,12 @@ func _say(ok: bool) -> void:
 func _visit(kind: String) -> void:
 	var e: YardErrand = yard.errand
 	var c: YardCat = yard.cat
-	if not e.visit.free():                     # 睡着、累了：叫醒，坐好
+	if not e.visit.idle():                     # 睡着、累了：叫醒，坐好
 		CatRoutine.touch(c.id)
 		_put(c)
-	if e.chores.job == "":
+	if e.chores.cur == null:
 		e.visit.want = kind
-	_say(e.chores.job != "" and e.visit.now(kind))
+	_say(e.chores.cur != null and e.visit.now(kind))
 
 func _load(cat: String) -> void:
 	GameSave.load_all()                               # 要最先读：镜头退回去时会存档，会把面板改的盖掉
