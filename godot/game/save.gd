@@ -68,6 +68,7 @@ static func _clean_up() -> void:
 			ok.append({"cat": str(p.get("cat", "")), "at": int(p.at), "u": clampf(p.u, 0, 1), "v": clampf(p.v, 0, 1),
 				"kind": clampi(int(p.get("kind", 0)) if _num(p.get("kind", 0)) else 0, 0, 3), "hide": str(p.get("hide", "")),
 				"what": "pee" if str(p.get("what", "")) == "pee" else "poop",
+				"small": p.small if p.get("small") is bool else _small(str(p.get("cat", ""))),
 				"where": str(p.get("where", "")) if str(p.get("where", "")) in ["box", "lawn"] and d.own.box > 0 else _usual()})      # 旧存档没有写放哪里
 	d.poop.list = ok
 	d.poop.turn = maxi(0, int(d.poop.turn))
@@ -144,7 +145,12 @@ static func add_poop(cat: String, at: int, what := "poop", where := "") -> void:
 		hide = "coin" + str([5, 10, 20].pick_random())
 	elif r < 0.17:
 		hide = FINDS.pick_random()
-	d.poop.list.append({"cat": cat, "at": at, "u": best.x, "v": best.y, "kind": 3 if randf() < 0.07 and what == "poop" else randi() % 3, "hide": hide, "what": what, "where": where})
+	d.poop.list.append({"cat": cat, "at": at, "u": best.x, "v": best.y, "kind": 3 if randf() < 0.07 and what == "poop" else randi() % 3, "hide": hide, "what": what, "where": where, "small": _small(cat)})
+
+## 小猫拉的比较小。拉的时候就记下来，它长大了旧的那几坨也不会突然变大
+static func _small(cat: String) -> bool:
+	var c: Variant = d.get("cats", {}).get(cat)
+	return c is Dictionary and c.get("age", "adult") == "kitten"
 
 static func cat_name(id: String) -> String:
 	return str(d.cats[id].get("name", "？？？")) if d.cats.has(id) else "？？？"

@@ -7,7 +7,7 @@ extends Node2D
 const PARTS := [["late", 0.0], ["morning", 6.0], ["day", 10.0], ["evening", 17.0], ["night", 19.5]]          # 名字、几点开始
 const TURN := 0.75               # 换段前后各几小时慢慢变
 const QUICK := 1.5               # 时间突然跳了（测试版的按钮）：几秒变过去
-## 每一段：tint 整个庭院乘的颜色；cat 猫和饭盆少染几成，晚上才看得清；mist 雾；cast 长影子往右几成（负的往左）；warm 天边的光；wash 整片加一点点颜色（草是黄绿色，只乘蓝色会变灰）；dark 灯和萤火虫多亮；shop 小店的灯；rays 斜斜的晨光；moon 月亮和星星
+## 每一段：tint 整个庭院乘的颜色；cat 猫少染几成，晚上才看得清（只有猫；饭盆、猫砂盆、篮子跟庭院一样暗，我说的，12-30）；mist 雾；cast 长影子往右几成（负的往左）；warm 天边的光；wash 整片加一点点颜色（草是黄绿色，只乘蓝色会变灰）；dark 灯和萤火虫多亮；shop 小店的灯；rays 斜斜的晨光；moon 月亮和星星
 const LOOK := {
 	"morning": {"tint": Color(0.87, 0.93, 0.965), "cat": 0.5, "mist": 0.85, "cast": -1.0, "warm": Color(1.0, 0.36, 0.3, 0.2), "wash": Color(0.0, 0.0, 0.02), "dark": 0.0, "shop": 0.0, "rays": 1.0, "moon": 0.0},
 	"day": {"tint": Color(1, 1, 1), "cat": 0.0, "mist": 0.0, "cast": 0.0, "warm": Color(1.0, 0.8, 0.6, 0.0), "wash": Color(0, 0, 0), "dark": 0.0, "shop": 0.0, "rays": 0.0, "moon": 0.0},
@@ -136,11 +136,13 @@ func _put() -> void:
 	modulate.a = 1.0 - smoothstep(0.0, 0.4, yard.scoop.zoom) if yard.scoop.state != "" else 1.0
 	yard.world.modulate = now.tint
 	_pale.set_shader_parameter("haze", Color(_haze * now.tint, _haze.a))          # 淡色也要跟着染夜色
-	yard.scoop.modulate = Color.WHITE.lerp(now.tint, 0.35)          # 铲屎的近景也染一点点，不会突然变白天
+	yard.scoop.modulate = Color.WHITE.lerp(Color(now.tint.r, now.tint.g, now.tint.b * (1.0 + 0.35 * now.dark)), 0.75)          # 铲屎的近景也是晚上，留一点亮才看得清要铲哪里
+	var in_scoop: Color = yard.scoop.modulate
+	yard.scoop._cat.modulate = Color(1.0 / in_scoop.r, 1.0 / in_scoop.g, 1.0 / in_scoop.b).lerp(Color.WHITE, 0.5)          # 猫比较亮，跟庭院里一样
 	_clear(yard.cat, now.cat)
 	yard.cat.player.eat.ground_shade.modulate = Color(1.0 / yard.cat.modulate.r, 1.0 / yard.cat.modulate.g, 1.0 / yard.cat.modulate.b)
-	_clear(yard.food, now.cat)
-	_clear(yard.litter, now.cat * 0.75)
+	for s: Sprite2D in yard.cat.player.eat._dish:          # 正在吃的那个盆挂在猫身上，不跟着猫提亮
+		s.modulate = yard.cat.player.eat.ground_shade.modulate
 	if is_instance_valid(yard.shop.lights):
 		_clear(yard.shop.lights, now.dark)
 		yard.shop.lights.modulate.a = smoothstep(0.05, 0.6, now.shop)
