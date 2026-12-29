@@ -440,6 +440,17 @@ func _keep_seen() -> void:
 	if absf(aim.x - look_x) > get_viewport_rect().size.x / zoom * 0.35:
 		_look(aim.x)
 
+## 点了右上角的猫：镜头滑去看它。手指一碰庭院就停
+var _see: Tween
+func go_see() -> void:
+	if near > 0.0 or goal > 0.0:
+		return
+	speed = 0.0
+	if _see:
+		_see.kill()
+	_see = create_tween()
+	_see.tween_method(_look, look_x, clampf(cat.position.x, _ends().x, _ends().y), clampf(absf(cat.position.x - look_x) / 900.0, 0.35, 1.1)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
 func open_pet() -> void:
 	if cat.busy_eating():
 		talk.say("让它先吃完吧")
@@ -472,6 +483,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_LEFT:
 			if e.pressed:
+				if _see:
+					_see.kill()
 				_press = e.position
 				_pressed = Time.get_ticks_msec()
 				if talk.press(e.position):
@@ -717,7 +730,7 @@ func _process(delta: float) -> void:
 		food.refresh()
 		talk.refresh()
 
-## 躲猫猫要让玩家知道：跑去躲的时候说一句，整段时间名字下面挂着「躲猫猫中」（YardTalk），没找到自己走出来也说一句。
+## 躲猫猫要让玩家知道：跑去躲的时候说一句，整段时间名字下面写着「躲猫猫中」（YardStatus），没找到自己走出来也说一句。
 ## 还不熟、怕生躲起来的也说一样的话，不然就猜得到好感了
 var _playing := false
 var _lost := false               # 走出来了，等画面上没有别的字再说

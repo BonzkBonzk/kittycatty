@@ -24,7 +24,9 @@ var part := ""                   # 正摸着哪里
 var _hold := 0.0                 # 手在不给摸的地方多久
 var _move := 0.0                 # 刚刚有在滑
 var _hits := 0
-var _hearts := []                # [几时, 第几颗, 往旁边多少]
+var _hearts := []                # [几时, 第几颗, 从哪里冒（猫图的坐标）, 多大（猫图的像素）]
+var _rub := 0.0                  # 上一颗爱心之后，手指滑了多远（点）
+var _gap := 9.0                  # 上一颗爱心过了多久
 var _n := 0
 var _t := 0.0
 
@@ -87,10 +89,12 @@ func press(p: Vector2) -> void:
 	part = part_at(_at())
 	_hold = SLIP
 	_move = 0.0
+	_rub = 0.0
 
 func move(p: Vector2) -> void:
 	if down and p.distance_to(finger) > 0.5:
 		_move = 0.5
+		_rub += p.distance_to(finger) / yard.talk.unit
 	finger = p
 
 func release() -> void:
@@ -124,6 +128,7 @@ func part_at(f: Vector2) -> String:
 func live(d: float) -> void:
 	_t += d
 	_move -= d
+	_gap += d
 	_wave(d)
 	if not _hearts.is_empty() or visible:
 		queue_redraw()
@@ -157,6 +162,8 @@ func live(d: float) -> void:
 			CatCare.swatted(id)
 			down = false
 		return
+	if fine and _move > 0.0 and a.joy > 0.6:
+		_love()
 	if fine and _move > 0.0 and a.joy > 0.6 and CatCare.pet(id, part, d) == "first":          # 它觉得舒服才算摸到
 		if NEWS.has(part):
 			yard.talk.play("star")
@@ -197,11 +204,30 @@ func play_pet() -> void:
 	_player().play_made("pet", a)
 	_hits = 0
 
+## 找到躲猫猫的猫时，头上冒的
 func _heart(wait: float, x: float) -> void:
-	_hearts.append([_t + wait, _n, x])
+	_hearts.append([_t + wait, _n, Vector2(60.0 + x, 70.0), maxf(27.0, _px(11.0))])
 	_n += 1
 
-## 小手。摸的时候没有别的特效（我说的，12-27：手可以，特效不要）；爱心只在躲猫猫找到时冒。猫不喜欢、正在躲：手停在那里，不跟着手指
+## 每一次摸得舒服都有爱心（我说的，12-30，取代 12-27 的「特效不要」），跟木头猫小游戏一样：滑一段才冒一颗，从手指上面飘走，同时最多三颗
+const RUB := 50.0
+const GAP := 0.9
+func _love() -> void:
+	if _rub < RUB or _gap < GAP or _hearts.size() >= 3:
+		return
+	_rub = 0.0
+	_gap = 0.0
+	var up := 30.0 if _far() else 62.0                 # 推近时小手比较大，从手的上面冒出来
+	var p: Vector2 = finger + Vector2(randf_range(-20.0, 20.0), -up) * yard.talk.unit
+	_hearts.append([_t, _n, body.get_global_transform().affine_inverse() * p, _px(15.0)])
+	_n += 1
+	yard.talk.play("heart", 1.0, 0.3)
+
+## 画面上几点大 → 猫图的几个像素。猫近看远看，爱心都看得清楚
+func _px(points: float) -> float:
+	return points * yard.talk.unit / maxf(0.001, absf(body.get_global_transform().get_scale().y))
+
+## 小手。摸得舒服会冒爱心（_love）。猫不喜欢、正在躲：手停在那里，不跟着手指
 func _wave(d: float) -> void:
 	if _far():
 		var over_cat: bool = down and body.hit(_at(), YardStroke.ROOM)
@@ -211,20 +237,23 @@ func _wave(d: float) -> void:
 	hand.live(d, YardHand.tip(finger, yard.talk.unit), on, _player().now == "refuse", yard.talk.unit)
 
 func _draw() -> void:
+	var dim: Color = scoop.modulate * body.modulate if scoop != null else (yard.world.modulate as Color) * cat.modulate          # 晚上爱心不跟着变暗
+	self_modulate = Color(1.0 / dim.r, 1.0 / dim.g, 1.0 / dim.b).lerp(Color.WHITE, 0.2)
 	_hearts = _hearts.filter(func(h: Array) -> bool: return _t - h[0] < HEART_LIFE)
 	for h: Array in _hearts:
 		var k: float = (_t - h[0]) / HEART_LIFE
 		if k <= 0.0:
 			continue
-		var size: float = [27.0, 20.0][h[1] % 2] * smoothstep(0.0, 0.2, k)
+		var k2: float = h[3] / 27.0
+		var size: float = h[3] * (0.74 if h[1] % 2 else 1.0) * smoothstep(0.0, 0.2, k)
 		var a: float = 0.9 * smoothstep(0.0, 0.15, k) * (1.0 - smoothstep(0.55, 1.0, k))
 		if size < 2.0 or a < 0.02:
 			continue
 		var pts := PackedVector2Array()
 		for i in 40:
 			var u := TAU * i / 40.0
-			pts.append(Vector2(60.0 + h[2] - 45.0 * k + 12.0 * sin(k * 5.0 + h[1]), 70.0 - 200.0 * k)
+			pts.append(h[2] + Vector2(-45.0 * k + 12.0 * sin(k * 5.0 + h[1]), -200.0 * k) * k2
 				+ (Vector2(16.0 * pow(sin(u), 3.0), -(13.0 * cos(u) - 5.0 * cos(2.0 * u) - 2.0 * cos(3.0 * u) - cos(4.0 * u))) / 16.0 * size).rotated(0.16 * sin(k * 4.0 + h[1])))
 		draw_colored_polygon(pts, Color(Color("f6b3a2"), a))
 		pts.append(pts[0])
-		draw_polyline(pts, Color(Color("d98f7c"), a), 4.5, true)
+		draw_polyline(pts, Color(Color("d98f7c"), a), 4.5 * k2, true)
