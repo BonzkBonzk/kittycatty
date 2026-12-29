@@ -139,6 +139,19 @@ func _go() -> void:
 	await tap(weeds._rect().get_center())
 	ok(weeds.on == "left1a" and int(GameSave.d.coins) == coins - 100, "付 100 开始铲")
 	await wait(60)
+	# 拖着铲子推向左边、停在离边 70 点的地方：镜头自己往左走，看得到这一块的左边就停
+	var size: Vector2 = yard.get_viewport_rect().size
+	var low: float = YardWeeds.UP * yard.talk.unit
+	touch(size * Vector2(0.5, 0.2) + Vector2(0, low), true)
+	for i in 20:
+		move(size * Vector2(0.5 - 0.016 * i, 0.2) + Vector2(0, low))
+		await process_frame
+	var x0: float = yard.look_x
+	await wait(240)
+	var seen: float = weeds._to(Vector2.ZERO).x
+	ok(yard.look_x < x0 - 100.0 and absf(seen - (YardWeeds.BLOCKS.left1a.x[0] - 80.0)) < 40.0, "铲子推向左边，镜头跟着走到这一块的左边（%d → %d）" % [x0, yard.look_x])
+	touch(at, false)
+	await wait(50)
 	await shot("d_start")
 	var all: int = weeds.clumps.left1a.size()
 	print("铲：共 %d 丛" % all)
@@ -148,7 +161,8 @@ func _go() -> void:
 	await wait(50)
 	var had: int = YardWeeds.started().left1a.size()
 	ok(had == n, "每一丛都存起来")
-	await tap(Vector2(yard.get_viewport_rect().size.x * 0.5, yard.screen(Vector2(0, 240)).y))
+	var wide: float = yard.get_viewport_rect().size.x          # 点离铲子远的那一边，点到铲子不算离开
+	await tap(Vector2(wide * (0.85 if yard.screen(weeds.tool).x < wide * 0.5 else 0.15), yard.screen(Vector2(0, 240)).y))
 	ok(weeds.on == "", "短短点旁边就离开")
 	ok(not YardWeeds.has("left1a"), "还没铲完不算开放")
 	GameSave.save()

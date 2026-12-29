@@ -125,6 +125,12 @@ func _go() -> void:
 		for kind: String in ["", "watch", "meow", "run"]:
 			if only == "" or only == id or only == id + " " + kind:
 				await _try(id, kind)
+	yard.queue_free()
+	yard = null
+	er = null
+	for i in 20:                     # 最后那声还在放：等它停，不然退出时会报没收好
+		OS.delay_msec(25)
+		await wait(1)
 	file(null)
 	print("全部合格" if bad == 0 else "%d 项不合格" % bad)
 	quit(int(bad > 0))

@@ -1,6 +1,6 @@
 class_name YardTalk
 extends Node2D
-## 庭院上面的字：左上角金币、右上角名字、东西旁边的小聊天框、推近以后的牌子和按钮、画面下面一行小字。
+## 庭院上面的字：左上角金币、右上角每只猫一行（名字、正在做什么，YardStatus）、东西旁边的小聊天框、推近以后的牌子和按钮、画面下面一行小字。
 ## 这里用「点」画：画面宽 = 430 点左右；东西在哪里用 yard.screen() 换过来。字照 GAME_STORY_AND_RULES.md 第二部分。
 
 const CARD := Vector2(236, 112)
@@ -24,6 +24,7 @@ var credits_a := 0.0
 var sound := false               # 点了小音符：音乐开关、音效大小
 var sound_a := 0.0
 var clock := 0.0
+var status := YardStatus.new()
 var _down := ""                  # 手指按着哪个按钮
 var _snd: YardSound
 var _empty := false              # 饭盆空了
@@ -93,6 +94,7 @@ func say(s: String) -> void:
 func _process(d: float) -> void:
 	clock += d
 	toast_t += d
+	status.live(d, yard)
 	var on := lesson != "" and _lesson == lesson and (toast_t > 4.0 or toast == "")
 	if _lesson_a == 0.0:
 		_lesson = lesson
@@ -124,8 +126,8 @@ func _buttons() -> Dictionary:
 			out.move_done = Rect2(wide / 2.0 + 30, tall - low - 52, 120, 44)
 		return out
 	out.music = _music_rect()
-	if hiding_tag():
-		out.hiding = _tag_rect()
+	if yard.near < 0.3 and yard.goal == 0.0:
+		out["hiding" if yard.cat.playing() else "cat"] = _row(0)
 	if yard.near == 0.0 and YardMusic.SHOW_CREDITS:
 		out.credits = _credits_rect()
 	if card != "" and card_a > 0.6:
@@ -193,6 +195,9 @@ func tap(p: Vector2) -> bool:
 		"music":
 			play("open")
 			sound = true
+		"cat":
+			play("tab")
+			yard.go_see()
 		"hiding":
 			play("leaves")
 			say("左右滑滑看，会动的草丛和大树后面最可疑")
@@ -295,15 +300,9 @@ func _draw() -> void:
 	ScoopKit.text(self, str(int(round(shown))), Vector2(62, top + 22), 21)
 	if yard.scoop.state != "":
 		return
-	var who := GameSave.cat_name(yard.food.id)
-	var w := maxf(76.0, ScoopKit.text_w(who, 21) + 34.0)
-	ScoopKit.put(self, "chip", Vector2(wide - 14.0 - w, top), Vector2(w / 92.0, 1.1))
-	ScoopKit.text(self, who, Vector2(wide - 14.0 - w / 2.0, top + 22), 21, ScoopKit.INK, true)
+	_draw_cats()
 	if yard.near < 0.3 and YardMusic.SHOW_CREDITS:
 		ScoopKit.text(self, "制作名单", _credits_rect().get_center(), 14, Color(ScoopKit.SOFT.lerp(Color("f3ead8"), yard.sky.now.dark), 1.0 - yard.near / 0.3), true)
-	if hiding_tag():
-		_button("chip", _tag_rect(), "", _down == "hiding")
-		ScoopKit.text(self, "躲猫猫中", _tag_rect().get_center(), 15, ScoopKit.INK, true)
 	_draw_music()
 	_draw_pops()
 	for b in _bubbles():
@@ -406,12 +405,57 @@ func _draw_credits() -> void:
 		ScoopKit.text(self, YardMusic.CREDITS[i][0], c + Vector2(-164, y), 13, Color(ScoopKit.SOFT, credits_a))
 		ScoopKit.text(self, YardMusic.CREDITS[i][1], c + Vector2(-108, y), 12, Color(ScoopKit.INK, credits_a))
 
-## 躲猫猫的时候，名字下面挂一块小牌子；点了给一句提示
-func hiding_tag() -> bool:
-	return yard.cat.playing() and yard.near < 0.3 and yard.scoop.state == "" and not yard.mover.on
+## 右上角：一只猫一行，小头像、名字、正在做什么。没有框，跟字幕一样的手写字加淡色的边。
+## 点一下，镜头滑去看它；躲猫猫的时候不带你去，只给一句提示
+const ROW := 48.0
+const FACE := 17.0
+func _cats() -> Array:                            # 庭院里这一只排第一
+	var out: Array = GameSave.d.cats.keys()
+	out.erase(yard.cat.id)
+	out.push_front(yard.cat.id)
+	return out
 
-func _tag_rect() -> Rect2:
-	return Rect2(wide - 14.0 - 92.0, top + 50.0, 92, 36)
+func _row_w() -> float:                           # 每一行一样宽，换一句时头像才不会跳
+	var w := Subtitle.width("躲猫猫中", 15)
+	for id: Variant in _cats():
+		w = maxf(w, minf(Subtitle.width(GameSave.cat_name(str(id)), 19), 124.0))
+	return FACE * 2.0 + 8.0 + w
+
+func _row(i: int) -> Rect2:
+	var w := _row_w()
+	return Rect2(wide - 16.0 - w, top + 1.0 + ROW * i, w, ROW - 4.0)
+
+func _draw_cats() -> void:
+	var a: float = 1.0 - smoothstep(0.0, 0.3, yard.near)          # 推近时看得到它本人，后面的牌子又大，先收起来
+	if a <= 0.0:
+		return
+	var all := _cats()
+	for i in all.size():
+		var id := str(all[i])
+		var r := _row(i)
+		var say := status.line(id)
+		var held := i == 0 and _down in ["cat", "hiding"]
+		var c := r.position + Vector2(FACE, 22.0 + (1.0 if held else 0.0))
+		var rest: bool = say[0] in ["睡觉中", "打瞌睡"]
+		draw_circle(c, FACE + 1.5, Color(Subtitle.EDGE, 0.9 * a), true, -1.0, true)
+		ScoopKit.avatar(self, id, c + Vector2(0, 0.0 if rest else 0.6 * sin(clock * 2.0 + i)), FACE, a)
+		var x := r.position.x + FACE * 2.0 + 8.0
+		_soft(GameSave.cat_name(id), Vector2(x, r.position.y + 17.0), 19, a)
+		_soft(say[0], Vector2(x, r.position.y + 37.0), 15, say[1] * a)
+		if rest:                                      # 头上慢慢飘的小 z
+			for k in 2:
+				var t := fposmod(clock * 0.45 + k * 0.5, 1.0)
+				_soft("z", c + Vector2(-13.0 - 7.0 * t, -9.0 - 12.0 * t), 11 + 2 * k, sin(PI * t) * say[1] * a)
+
+## 没有框的小字：先描一圈淡色的边。p = 左边、基线
+func _soft(s: String, p: Vector2, size: int, a: float) -> void:
+	if a <= 0.0:
+		return
+	for edge: bool in [true, false]:
+		if edge:
+			draw_string_outline(Subtitle.font(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, roundi(size * 0.4), Color(Subtitle.EDGE, a), TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, ScoopKit.fine)
+		else:
+			draw_string(Subtitle.font(), p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(Subtitle.INK, a), TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_AUTO, TextServer.ORIENTATION_HORIZONTAL, ScoopKit.fine)
 
 ## 音乐开关：金币旁边一个小音符，关掉就变淡、画一条斜线
 func _music_rect() -> Rect2:

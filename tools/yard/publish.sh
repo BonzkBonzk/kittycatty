@@ -21,6 +21,7 @@ for a in kitten adult; do (ERRAND_AGE=$a timeout 400 godot4 --headless --path go
 (godot4 --headless --path godot --script res://tools/check_scoop.gd --fixed-fps 30 >"$T/scoop.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30 >"$T/hand.log" 2>&1 || touch "$T/fail") &
 (YARD_AGE=adult godot4 --headless --path godot --script res://tools/check_hand.gd --fixed-fps 30 >"$T/hand2.log" 2>&1 || touch "$T/fail") &
+(timeout 200 godot4 --headless --path godot --script res://tools/check_status.gd --fixed-fps 60 >"$T/status.log" 2>&1 || touch "$T/fail") &      # 猫的状态、爱心、大便大小、花洒
 (godot4 --headless --path godot --script res://tools/check_sound.gd >"$T/sound.log" 2>&1 || touch "$T/fail") &
 (python3 tools/yard/loud.py >"$T/loud.log" 2>&1 || touch "$T/fail") &      # 歌有没有盖过环境声
 (godot4 --headless --path godot --script res://tools/check_sky.gd >"$T/sky.log" 2>&1 || touch "$T/fail") &

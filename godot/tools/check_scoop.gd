@@ -51,7 +51,7 @@ func drag(a: Vector2, b: Vector2, n: int, look := Callable()) -> void:
 ## 花洒的图有没有整个在画面里
 func can_in() -> bool:
 	var r := Rect2(0, -62, 149, 90)                 # can.png 有画的地方
-	var turn := 0.32 * (1.0 - smoothstep(0.0, 1.0, s.pour)) * signf(s.face)
+	var turn := 0.32 * (1.0 - smoothstep(0.0, 1.0, s.tip)) * signf(s.face)
 	var xf := s.base * Transform2D(turn, Vector2(s._face, 1.0), 0.0, s.tool + Vector2(0, -76))
 	var all := Rect2(Vector2.ZERO, yard.get_viewport_rect().size).grow(1.0)
 	return all.has_point(xf * r.position) and all.has_point(xf * r.end) and all.has_point(xf * Vector2(r.position.x, r.end.y)) and all.has_point(xf * Vector2(r.end.x, r.position.y))
