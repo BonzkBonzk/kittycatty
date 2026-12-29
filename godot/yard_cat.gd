@@ -31,6 +31,9 @@ var bed := ""                     # 正累累地走去睡觉：到了以后用�
 var hide_in := {}                 # the thing it sits behind
 var hide_at := ""                # 指定躲哪一种，"tree" 或 "bush"（测试版的按钮）；"" = 它自己选
 var hold := false                # 玩家在搬东西：不做作息的事，坐着看
+var goal_at := Vector2.ZERO      # 叫它去哪里（send）
+var goal_face := 1.0
+var trot := 0.0                  # 走快几倍（0 = 平常）：你在做小事，它赶着来看
 var finding := false             # 刚被找到，正走出来跟你打招呼
 var hid := 0.0                   # 躲好多久了
 var called := false               # 有饭吃了：睡着也起来，不等睡够
@@ -107,6 +110,8 @@ func sit_step() -> float:
 func live(d: float) -> void:
 	var fast := pace()
 	player.step(d * fast)
+	if trot > 0.0:
+		player.clock -= d * (fast - 1.0)          # 走得快，眨眼和呼吸照平常
 	var go := player.speed * body.scale.x * fast * d
 	if player.walking() and not way.is_empty() and not arrived:
 		_walk(go)
@@ -134,6 +139,8 @@ func live(d: float) -> void:
 
 ## 动作放快几倍：走路本来就快一点；玩家刚倒了猫粮，赶着来吃，起身、走、坐下都快
 func pace() -> float:
+	if trot > 0.0 and bed == "":
+		return trot if player.walking() else 1.6 if player.now in ["stand_up", "sit_down"] else 1.0
 	if player.walking():
 		return (3.1 if position.distance_to(yard.food.spot) > 200.0 else 2.6) if eager and bed == "" else TEMPO          # 远的时候小跑，快到了就慢下来
 	return 1.8 if eager and player.now in ["stand_up", "sit_down"] else 1.0
@@ -286,6 +293,12 @@ func _think(d: float) -> void:
 			yard.food.eaten()
 		"eat_off":                             # 站起来以后离盆太近，先往外走，不踩过盆
 			way = [position + Vector2(70.0 * -eat_face, 0)]
+		"to":
+			if position.distance_to(goal_at) > 12.0:
+				_go(goal_at)
+		"turn":
+			if face != goal_face:
+				turning = 0.001
 		"pet_out": _come_out()
 		"pet_sit":
 			if player.now != "sit":
@@ -493,7 +506,7 @@ func _place(at: String) -> Vector2:
 			"fence": p = Vector2(position.x + rng.randf_range(-260, 260), ROOM.position.y + rng.randf_range(0, 20))
 			"pond": p = foot + Vector2(side * rng.randf_range(225, 290), rng.randf_range(-60, 80))
 			"food": p = _bowl_stop() + Vector2(rng.randf_range(10, 90), rng.randf_range(-60, 10))
-		if ROOM.has_point(p) and absf(p.x - position.x) > 70.0 and _here(p.x, i) and _free(p) and not _hidden(p):
+		if ROOM.has_point(p) and absf(p.x - position.x) > 70.0 and _here(p.x, i) and _free(p) and not _hidden(p) and not yard.errand.on_it(p):
 			return p
 	return _spot()
 var _tries := 0
@@ -530,6 +543,15 @@ func stay() -> void:
 	_tries = 0
 	plan = ["pet_out", "seat"]
 	_drop()
+
+## 去 seat 坐下，脸朝 dir（YardVisit）。seat = 坐好以后的脚底点；走不到就在原地坐着
+func send(seat: Vector2, dir: float) -> void:
+	goal_face = dir
+	goal_at = seat - Vector2(sit_step() * dir, 0)
+	if not ROOM.has_point(goal_at) or not _free(goal_at):
+		goal_at = seat
+	_drop()
+	plan.assign(["up", "to", "turn", "seat"])
 
 ## 东西放到它站的地方：起来走开几步
 func step_aside() -> void:
@@ -661,12 +683,12 @@ func _to_bowl() -> void:
 func _room_to_lie() -> bool:
 	var end := way[way.size() - 1]
 	var front := end + Vector2(LIE_AHEAD * signf(end.x - (position.x if way.size() == 1 else way[way.size() - 2].x)), 0)
-	return ROOM.has_point(front) and _free(front) and not _hidden(front)
+	return ROOM.has_point(front) and _free(front) and not _hidden(front) and not yard.errand.on_it(end)
 
 func _spot(near := 140.0, far := 460.0) -> Vector2:
 	for i in 100 if near_you else 40:
 		var p := Vector2(clampf(position.x + rng.randf_range(near, far) * (1 if rng.randf() < 0.5 else -1), ROOM.position.x, ROOM.end.x), rng.randf_range(ROOM.position.y, ROOM.end.y))
-		if absf(p.x - position.x) > minf(near, 100.0) and _here(p.x, i) and _free(p) and not _hidden(p):
+		if absf(p.x - position.x) > minf(near, 100.0) and _here(p.x, i) and _free(p) and not _hidden(p) and not yard.errand.on_it(p):
 			return p
 	return position
 

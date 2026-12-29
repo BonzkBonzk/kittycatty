@@ -184,6 +184,9 @@
       d.poop.list = [one(.3, .4, 'lawn', 'poop', 0)].concat(box ? [one(.3, .35, 'box', 'poop', 1), one(.7, .6, 'box', 'pee', 0)] : [one(.7, .6, 'lawn', 'poop', 2)]);
       d.poop.left = {}; d.poop.last = t; }),
     clean: () => edit(d => { d.poop.list = []; d.poop.left = {}; d.poop.last = d.poop.clean = sec(); }),
+    // 小纸条的五件小事：庭院里马上冒出来；猫来凑热闹的三种
+    jLeaves: () => job('leaves'), jTwigs: () => job('twigs'), jYarn: () => job('lost_yarn'), jPond: () => job('pond'), jFence: () => job('fence'),
+    vWatch: () => visit('watch', '坐在旁边看'), vMeow: () => visit('meow', '过来喵一声'), vRun: () => visit('run', '跑进来捣乱'),
     coins: () => edit(d => { d.coins += 500; }),
     // 杂草：八块照这个先后开（等级、价钱跟 godot/game/grow_table.gd 的 LAND 一样）
     weedAll: () => weeds([], '两边长满杂草了，中间留着。往左滑，点杂草就能铲'),
@@ -207,6 +210,18 @@
   function nails(love) {
     return edit((d, c) => { const id = Object.keys(d.cats)[0]; if (d.nail_log) delete d.nail_log[id]; c.age = 'kitten'; c.love = love; if (c.care) c.care.tier = love > 40 ? 2 : 0; });
   }
+  function job(id) {
+    if (!window.catYard) return note('等庭院打开了再按');
+    catYard('save');
+    if (window.catBusy) return note('先退出铲屎再按');
+    window.catDid = null; catYard('job', id);
+    setTimeout(() => note(window.catDid ? '冒出来了，收起面板，点旁边的叹号就能做' : id === 'pond' ? '池塘那块还没铲开，先按「杂草」里的「全部铲开」' : '现在没有空的草地放'), 2200);
+  }
+  function visit(kind, say) {
+    if (!window.catYard) return note('等庭院打开了再按');
+    catYard('visit', kind);
+    note(window.catDid ? '它要' + say + '了，收起面板看看' : '记住了：下次开始做小事，它就会' + say);
+  }
   let sure = false;
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
@@ -215,8 +230,9 @@
     '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间']],
     '镜头': [['far0', '以前的'], ['far1', '远一点'], ['far2', '再远一点']],
     '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['nailsNow', '马上剪指甲'], ['nailsLong', '指甲长了'], ['nailsNo', '指甲长了、还不熟'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
-    '躲猫猫': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
+    '躲躲': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
+    '小事': [['jLeaves', '扫落叶'], ['jTwigs', '捡小树枝'], ['jYarn', '找毛线球'], ['jPond', '擦池塘边'], ['jFence', '扶正栅栏'], ['vWatch', '猫坐着看'], ['vMeow', '猫来喵一声'], ['vRun', '猫跑进来']],
     '杂草': [['weedAll', '长满杂草'], ['weedNext', '帮我开一块'], ['weedNone', '全部铲开']],
     '等级': [1, 5, 7, 10, 14, 17, 20, 50].map(n => ['lv' + n, n + ' 级']),
     '声音': [['skip', '跳到歌快播完']],

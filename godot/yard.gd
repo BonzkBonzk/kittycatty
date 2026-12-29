@@ -43,6 +43,8 @@ var sky := YardSky.new()             # 早上、白天、傍晚、晚上的光
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
 var stroke := YardStroke.new()       # 不推近也能摸猫
 var nails := YardNails.new()          # 剪指甲：盖在庭院上面，自己一个画面
+var with_errand := true              # 小纸条、信的独立测试页自己接，那里关掉
+var errand := YardErrand.new()        # 小纸条的五件小事：直接冒在庭院里
 var beside := YardPet.new()      # petting the cat that sits beside the box while scooping: the same rules
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
 var near := 0.0                  # 0 = the whole yard, 1 = the camera is close to `aim`
@@ -160,6 +162,9 @@ func _ready() -> void:
 	add_child(weeds)
 	weeds.setup(self)
 	weeds.opened.connect(_opened)
+	if with_errand:
+		add_child(errand)
+		errand.setup(self)
 	if TestPanel.wanted():                  # 只有 play/yard-test/
 		var t := TestPanel.new()
 		t.yard = self
@@ -475,6 +480,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if stroke.input(e):
 		return
+	if errand.input(e):
+		_drag = false
+		return
 	if weeds.on != "" and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed and not weeds.tool_at(e.position) and stroke.press(e.position):
 		return
 	if weeds.input(e):
@@ -536,6 +544,8 @@ func _unhandled_input(e: InputEvent) -> void:
 ## a finger that went down and up in the same place
 func _tap(p: Vector2) -> void:
 	if talk.tap(p):
+		return
+	if near == 0.0 and not mover.on and errand.tap(p):
 		return
 	if near > 0.0:
 		if near >= 1.0 and Time.get_ticks_msec() - _pressed < SHORT and not (focus == "cat" and cat.hit((p - world.position) / world.scale.x)):
@@ -717,6 +727,7 @@ func _process(delta: float) -> void:
 		if near == 1.0:
 			_keep_seen()                         # so that it is still on the screen when the camera goes back
 	weeds.live(delta)
+	errand.live(delta)
 	if weeds.on == "":
 		_hide_news()
 		_news(delta)
@@ -750,7 +761,7 @@ var _heard := {"visit": 0, "woke": 0, "tired": false}
 var _listen := 0.0
 func _news(d: float) -> void:
 	_listen -= d
-	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits or shop.visible or mover.on:
+	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits or shop.visible or mover.on or errand.busy():
 		return
 	_listen = 0.5
 	var n := CatRoutine.news(food.id)

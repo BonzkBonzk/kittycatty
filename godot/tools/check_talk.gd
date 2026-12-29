@@ -7,7 +7,7 @@ const FINE := 2.0            # 1 点量几格
 
 func _initialize() -> void:
 	var bad := 0
-	for b in ["food", "box", "lawn"]:
+	for b in ["food", "box", "lawn", "job leaves"]:
 		for flipped in [false, true]:
 			var parts := YardTalk.bubble_parts(b, flipped)
 			var white := _dots(parts[0], func(c: Color) -> bool: return c.a > 0.8 and minf(c.r, minf(c.g, c.b)) > 0.78)
