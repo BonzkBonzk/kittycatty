@@ -297,8 +297,7 @@ func _draw() -> void:
 	if yard.near < 0.3 and YardMusic.SHOW_CREDITS:
 		ScoopKit.text(self, "制作名单", _credits_rect().get_center(), 14, Color(ScoopKit.SOFT.lerp(Color("f3ead8"), yard.sky.now.dark), 1.0 - yard.near / 0.3), true)
 	if hiding_tag():
-		_button("chip", _tag_rect(), "", _down == "hiding")
-		ScoopKit.text(self, "躲猫猫中", _tag_rect().get_center(), 15, ScoopKit.INK, true)
+		Subtitle.put(self, "躲猫猫中", _tag_rect().get_center(), 0.7 if _down == "hiding" else 1.0, 15)          # 不要框，跟字幕一样手写字加猫掌（12-30）
 	_draw_music()
 	_draw_pops()
 	for b in _bubbles():
@@ -401,12 +400,12 @@ func _draw_credits() -> void:
 		ScoopKit.text(self, YardMusic.CREDITS[i][0], c + Vector2(-164, y), 13, Color(ScoopKit.SOFT, credits_a))
 		ScoopKit.text(self, YardMusic.CREDITS[i][1], c + Vector2(-108, y), 12, Color(ScoopKit.INK, credits_a))
 
-## 躲猫猫的时候，名字下面挂一块小牌子；点了给一句提示
+## 躲猫猫的时候，名字下面写一句「躲猫猫中」；点了给一句提示
 func hiding_tag() -> bool:
 	return yard.cat.playing() and yard.near < 0.3 and yard.scoop.state == "" and not yard.mover.on
 
 func _tag_rect() -> Rect2:
-	return Rect2(wide - 14.0 - 92.0, top + 50.0, 92, 36)
+	return Rect2(wide - 10.0 - 118.0, top + 50.0, 118, 40)
 
 ## 音乐开关：金币旁边一个小音符，关掉就变淡、画一条斜线
 func _music_rect() -> Rect2:

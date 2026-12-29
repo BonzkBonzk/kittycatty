@@ -1,10 +1,10 @@
 <!doctype html><meta charset=utf8><title>开头故事自动玩</title><!-- 自动把开头故事玩一遍，每一句字、每隔一阵拍一格，排在一起看。不进游戏。
 用法：?runs=0-8,9-13,14-16:1.1.0,17-19   一段 = 从第几幕-到第几幕:选项（0 左边 1 右边，用点隔开）；&ev=1200 几毫秒拍一格；&big=1 只看大图 -->
-<style>body{margin:8px;font:12px/1.35 sans-serif;background:#fff}iframe{width:390px;height:844px;border:1px solid #999;transform-origin:0 0}
-.row{margin-bottom:14px}.t{display:inline-block;width:132px;margin:2px;vertical-align:top}.t canvas{width:130px;display:block}.bad{color:#c00}#fr{display:flex;gap:6px}</style>
-<div id=st>跑着…</div><div id=fr></div><div id=out></div>
+<style>body{margin:4px;font:12px/1.35 sans-serif;background:#fff}iframe{width:390px;height:844px;border:1px solid #999;transform-origin:0 0}
+.row{margin-bottom:6px}#fr{position:fixed;right:0;top:0;opacity:.9;pointer-events:none}.t{display:inline-block;width:131px;margin:1px;vertical-align:top}.t canvas{width:130px;display:block}.bad{color:#c00}#fr{display:flex;gap:6px}</style>
+<div id=st>跑着…</div><div aria-hidden=true id=fr></div><div aria-hidden=true id=out></div>
 <script>
-const q=new URLSearchParams(location.search),runs=(q.get('runs')||'0-19').split(','),EV=+q.get('ev')||1500,Z=+q.get('z')||.5,saves=[],only=q.get('t');
+const q=new URLSearchParams(location.search),runs=(q.get('runs')||'0-19').split(','),EV=+q.get('ev')||1500,Z=+q.get('z')||.22,saves=[],only=q.get('t');
 let left=runs.length;const base=location.pathname.replace(/tools\/yard\/.*/,'play/yard-test/story/index.html');
 const say=(o,s,c)=>{const d=document.createElement('div');if(c)d.className=c;d.textContent=s;o.append(d)};
 window.catStory={load:()=>JSON.parse(q.get('had')||'{}'),save:s=>saves.push(JSON.stringify(s)),touch(){},end:n=>{saves.push('END['+n+']')}};
@@ -16,7 +16,7 @@ async function play(spec){const [ab,ch='0']=spec.split(':'),[a,b]=ab.split('-').
  if(a)w.__t.run(a);const t0=performance.now(),sec=()=>((performance.now()-t0)/1000).toFixed(1);let last='',shot=0,k=0,busy=null;const Tm=+q.get('max')||170000;
  const pic=c=>{const s=w.__t.at(),d=document.createElement('div'),v=document.createElement('canvas');d.className='t';v.width=390;v.height=844;const g=v.getContext('2d');g.drawImage($('cv'),0,0,390,844);
   const z=g=>g.replace(/\s+/g,' ').trim(),day=$('day');if(+day.style.opacity>.4){g.fillStyle=`rgba(28,20,17,${day.style.opacity})`;g.fillRect(0,0,390,844)}g.font='22px sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#fff';g.fillStyle=+day.style.opacity>.4?'#c60':'#630';const tx=z(+day.style.opacity>.4?day.textContent:$('cap').textContent)+($('ask').classList.contains('on')?z($('ask').innerText):'');tx.match(/.{1,16}/g)?.forEach((l,i)=>{g.strokeText(l,195,640+i*28);g.fillText(l,195,640+i*28)});
-  d.append(v);say(d,`${sec()} 第${s.scene}幕 ${c||''} ${w.__t.cat.on?w.__t.cat.a:'-'} ${w.__t.cat.x|0},${w.__t.cat.y|0}`);row.append(d);shot=performance.now()};
+  d.append(v);say(d,`${sec()} #${s.scene}${c||''} ${w.__t.cat.on?w.__t.cat.a:'-'} ${w.__t.cat.x|0},${w.__t.cat.y|0}`);row.append(d);shot=performance.now()};
  const R=()=>$('cv').getBoundingClientRect(),P=(ty,[x,y])=>{const r=R();$('st').dispatchEvent(new w.PointerEvent(ty,{bubbles:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:r.left+x*r.width/390,clientY:r.top+y*r.height/844}))};
  for(;;){if(performance.now()-t0>Tm){say(row,'太久了，卡住？','bad');break}const s=w.__t.at();if(s.scene>b||(s.scene<a)){say(row,sec()+' 到第 '+s.scene+' 幕，这一段好了');break}if(saves.at(-1)?.startsWith('END')&&s.scene===19){say(row,sec()+' 故事结束');break}
   const full=[...D.querySelectorAll('#cap b')].every(e=>e.classList.contains('on')),ask=$('ask').classList.contains('on'),key=$('cap').textContent+ask+$('shop').className+(+$('day').style.opacity>.9);

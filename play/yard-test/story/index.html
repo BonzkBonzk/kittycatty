@@ -119,7 +119,7 @@ const WILD=[[1064,322,1,1],[1092,330,3,0],[1340,312,2,1],[1392,322,1,0],[1512,31
 const weed=([x,y,k,f])=>{const e=I['weed'+k];if(!e.naturalWidth)return;const w=e.naturalWidth/2.6,h=e.naturalHeight/2.6;g.save();g.translate(x,y);if(f)g.scale(-1,1);g.drawImage(e,-w/2,-h,w,h);g.restore()};
 // 路的尽头：自己家的围栏和门，图跟庭院同一套，照小猫在路边的大小放大
 const HOME=[1105,556],HK=1.9;
-const home=()=>{const e=I.fence;if(!e.naturalWidth)return;g.save();g.translate(...HOME);g.scale(HK,HK);g.drawImage(e,0,0,240,284,-153,-108,96,113.6);g.drawImage(e,0,0,400,284,57,-108,160,113.6);if(V.gate){if(I.gate1.naturalWidth)g.drawImage(I.gate1,-79,-164,236/1.5,200)}else lit(V.nudge==='gate',()=>put('gate0',0,0,1.28,1));g.restore()};
+const home=()=>{const e=I.fence;if(!e.naturalWidth)return;g.save();g.translate(...HOME);g.scale(HK,HK);g.drawImage(e,195,0,115,284,-103,-108,46,113.6);g.drawImage(e,0,0,400,284,57,-108,160,113.6);if(V.gate){if(I.gate1.naturalWidth)g.drawImage(I.gate1,-79,-164,236/1.5,200)}else lit(V.nudge==='gate',()=>put('gate0',0,0,1.28,1));g.restore()};
 const glow=(x,y,rx,ry,c,a)=>{if(a<=0)return;g.save();g.translate(x,y);g.scale(1,ry/rx);const q=g.createRadialGradient(0,0,0,0,0,rx);q.addColorStop(0,`rgba(${c},${a})`);q.addColorStop(.55,`rgba(${c},${a*.6})`);q.addColorStop(1,`rgba(${c},0)`);g.fillStyle=q;g.fillRect(-rx,-rx,2*rx,2*rx);g.restore()};
 // 围栏门、草丛、木箱、小铲子……照前后一样一样画，猫夹在中间
 // 提示光：先把东西描成一片颜色，再往四周抹开。以前用 shadowBlur，iPhone 上从大图里剪一格出来画的（猫、饭碗）会变成四方形
@@ -333,7 +333,8 @@ async()=>{yard({pit:1});near();act('sit');await wait(300);await hint('按住小�
  inTub();cat.held=false;cat.rot=0;Object.assign(cam,{cx:1362,cy:415,z:1.75});const low=act('lower');low.catch(()=>{});await until(()=>cat.t>=.62);sfx('plop',1);puff('drop',16,TUB[0],TUB[1]-22,1,70,200,.8);const m=camTo(900,{cx:1400,cy:TUB[1]-65,z:2.3});m.catch(()=>{});await low;await m;puff('leaf',1,TUB[0]+9,TUB[1]-66,.42,40,60,1.8);act('wnod');cat.sh=1;await wait(200)},
 async()=>{yard({pit:1});inTub();act('wnod');mask=document.createElement('canvas');mask.width=550;mask.height=420;const mg=mask.getContext('2d');V.dirt=1;V.foam=[];
  // 要擦的点：猫身上、在水面以上的地方
- await until(()=>I.c_wnod0.naturalWidth);og.globalCompositeOperation='copy';cell('wnod',0,og,-FX/2,-FY/2,.5);const D=og.getImageData(0,0,550,420).data,P=[];for(let y=10;y<310;y+=22)for(let x=10;x<540;x+=22)if(D[(y*550+x)*4+3]>200)P.push([x,y,0]);const N=P.length;
+ await until(()=>I.c_wnod0.naturalWidth);og.globalCompositeOperation='copy';cell('wnod',0,og,-FX/2,-FY/2,.5);let D=null;try{D=og.getImageData(0,0,550,420).data}catch(e){}const P=[];          // 读不到像素（图从别的网址来）就当成一个椭圆
+ for(let y=10;y<310;y+=22)for(let x=10;x<540;x+=22)if(D?D[(y*550+x)*4+3]>200:((x-250)/190)**2+((y-170)/130)**2<1)P.push([x,y,0]);const N=P.length;
  let lp=null,ls=0,done=null;const fin=new Promise(y=>done=y);
  V.scrub=p=>{V.ghost=null;V.rub=p;const w=wor(...p),x=((w[0]-cat.x)/cat.s+cat.m-FX)/2,y=((w[1]-cat.y)/cat.s+OY-FY)/2;mg.lineCap='round';mg.lineWidth=92;mg.filter='none';mg.strokeStyle='#000';mg.beginPath();const o=lp||[x,y];mg.moveTo(...o);mg.lineTo(x+.01,y);mg.stroke();lp=[x,y];const n=performance.now();
   let hit=0;for(const q of P){if(!q[2]){const vx=x-o[0],vy=y-o[1],u=Math.max(0,Math.min(1,((q[0]-o[0])*vx+(q[1]-o[1])*vy)/(vx*vx+vy*vy||1)));if(Math.hypot(q[0]-o[0]-u*vx,q[1]-o[1]-u*vy)<46)q[2]=1}hit+=q[2]}if(x>0&&x<550&&y>0&&y<400)rubOn();if(x>0&&x<550&&y>0&&y<400&&n-ls>230){ls=n;V.foam.push([w[0]+(Math.random()-.5)*22,w[1]+(Math.random()-.5)*14,2+Math.random()*2.6,n]);if(V.foam.length>30)V.foam.shift()}V.pct=hit/N;const k=V.pct<.3?'wnod':V.pct<.66?'wmid':'wyed';if(k!==cat.a){V.was=[cat.a.slice(0,3),frame(),n];act(k);if(k==='wmid')cat.t=.3}if(V.pct>.82)done()};
