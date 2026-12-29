@@ -21,6 +21,8 @@ func _ready() -> void:
 	_clock()
 	add_child(chores)
 	chores.setup(self)
+	chores.started.connect(func(_id: String) -> void: cat.stay())
+	chores.ended.connect(func(_id: String, _done: bool) -> void: cat.hold = false)
 	hud.add_child(_buttons)
 	_buttons.draw.connect(_draw_buttons)
 	_look(1470.0)
