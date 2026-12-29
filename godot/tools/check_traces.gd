@@ -126,6 +126,7 @@ func _go() -> void:
 		if not early.is_empty():
 			print("      ", early.slice(0, 8))
 		ok("痕迹都看得到 %s" % [hidden.slice(0, 6)], hidden.is_empty())
+	ok("池塘开了，池塘边画得出来", yard.traces.can(20000).any(func(x: Array) -> bool: return x[0] == "pond"))
 	at(300, 12)
 	ok("很久没来：「%s」" % CatAway.words(look()), CatAway.LINES[CatAway.now().id].rank == 0)
 	# 字

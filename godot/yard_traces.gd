@@ -393,8 +393,8 @@ func _flower() -> Dictionary:
 func _pond_side(front: bool) -> Vector2:
 	if front:
 		return POND + Vector2(150, 126)
-	for by: Vector2 in [Vector2(240, 40), Vector2(244, -20), Vector2(222, 82), Vector2(-244, 30), Vector2(-240, -30)]:
-		if open_at(POND + by):
+	for by: Vector2 in [Vector2(240, 40), Vector2(244, -20), Vector2(222, 82), Vector2(-244, 30), Vector2(-240, -30), Vector2(130, 138), Vector2(-130, 138), Vector2(20, 150)]:
+		if not YardWeeds.closed(POND + by) and not yard.cat._covered(POND + by) and not _behind(POND + by):          # 石头边猫走不到，看得到就好
 			return POND + by
 	return Vector2.INF
 
