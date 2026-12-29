@@ -297,7 +297,7 @@ async()=>{street({lunch:.62});Object.assign(cat,{on:true,x:214.8,y:570.8});
 async()=>{street({lunch:.62});quick();V.bush=true;Object.assign(cat,{on:true,x:214.8,y:570.8});act('stand');sfx('up',4);tween(700,u=>V.lunch=.62*(1-ease(u))).catch(()=>{});await text('天快黑了，|准备回家啰。');await wait(1500);
  // 字先看完，镜头停一下才走；镜头走了，猫过一下才跟。镜头停，猫慢一拍也停，装没事看旁边
  const R=2.1,v=R*PACE*cat.s;let c=195,ls=0;const feet=D=>{const my=tok,T=(D/v+.8)*1000;for(let t=330;t<T-300;t+=660)setTimeout(()=>{if(my!==tok||sp>1)return;let n;do n=1+Math.random()*6|0;while(n===ls);ls=n;sfx('st'+n,3.6)},t)};for(const d of [250,270]){const a=c;c+=d;feet(d);const m=glide(d,v,p=>cam.cx=a+p);m.catch(()=>{});await wait(d===250?1700:1000);if(d===250)clear();await walkTo(c-45,R,560-cat.y);await m;if(d===250)text('咦，它跟在后面。').catch(()=>{});await act('glance');act('stand');await wait(d===250?700:150);clear()}
- feet(390);const a=c;text('走着走着，|它不见了。').catch(()=>{});await glide(390,v,p=>cam.cx=a+p);await wait(700)},
+ {const a=c,q=v*1.5,T=390/q+.8;for(let t=330,ls=0;t<T*1000-300;t+=540)setTimeout((my=>()=>{if(my===tok&&sp===1)sfx('st'+(1+Math.random()*6|0),3.6)})(tok),t);const m=glide(390,q,p=>cam.cx=a+p);m.catch(()=>{});await until(()=>cam.cx>918);text('走着走着，|它不见了。').catch(()=>{});await m;await wait(1500)}},
 // 5 到家：点栅栏门
 async()=>{street({lunch:0});cam.cx=HOME[0];await say('到家了。');await hint('点一点栅栏门，把门打开');V.nudge='gate';const p=[195,440];ghost([p[0],p[1]+60,...p]);await tapOn(...p,125);V.ghost=V.nudge=null;clear();sfx('gate',.8);await wait(180);V.gate=1;await wait(600);await Promise.all([camTo(1500,{cy:470,z:2.1}),wait(600).then(()=>tween(850,u=>V.fade=ease(u)))])},
 // 6 荒废很久的庭院：左边滑到右边，再回到中间种大树的地方
