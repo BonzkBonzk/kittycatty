@@ -2,6 +2,7 @@ class_name YardTraces
 extends Node2D
 ## 「你不在的时候」：打开庭院时，把猫留下的痕迹画出来，说一句。选哪一样、几时说在 game/away.gd，图在 art/traces/（tools/yard/trace_art.py）。
 ## 接法：庭院最后叫 setup(yard)、加进 ground；点到东西之前先问 tap(庭院的点)。其他什么都不用通知，玩家做过什么自己比出来。
+## 加图、加档案要一起写进 export_presets.cfg 的 Yard，不然网页上看不到。
 ## 痕迹不挡路、不能清、不是任务：没有叹号，过几小时自己淡掉。点了会动一下。东西在画面外时，有一排小脚印从画面里带过去。
 
 const DIR := "res://art/traces/"
@@ -13,7 +14,6 @@ const PX := 2.5
 const FLAT := 0.62                # 脚印贴在地上：看起来扁一点
 const STEP := 27.0                # 两个脚印隔多远
 const TRAIL := 34                 # 带路的脚印最多几个
-const Away := preload("res://game/away.gd")          # 打包时才会一起带上
 const POND := Vector2(590, 600)   # 这两个跟 post/chore_spot.gd 一样
 const FENCE := Vector2(24 * 43.4 + 5.6, 274.0)
 const PICKET := Vector2(-12, 18)  # 那撮毛离木板的脚多远

@@ -147,13 +147,15 @@ static func _true(a: Dictionary, id: String, thing: String, gone: int, t: int) -
 	if l.rank == 0:
 		return gone >= LONG
 	if id.begins_with("new_"):
-		return recent.call("new:" + thing)
+		return recent.call("new:" + thing) or id != "new_any" and not a.first.has(thing)          # 以前就买了、还没说过的，也从这句开始
 	if id == "moved":
 		return recent.call("moved:" + thing)
 	if l.has("did") and not recent.call(l.did):
 		return false
 	var hour: int = GameSave._local(t).hour
 	match id:
+		"cushion", "blanket":                      # 「又」：要先说过第一次
+			return a.first.has(thing)
 		"dawn", "dew":
 			return hour >= 5 and hour < 10
 		"night":
