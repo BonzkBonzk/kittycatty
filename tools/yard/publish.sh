@@ -27,6 +27,7 @@ for a in kitten adult; do (ERRAND_AGE=$a timeout 400 godot4 --headless --path go
 (godot4 --headless --path godot --script res://tools/check_sky.gd >"$T/sky.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_talk.gd >"$T/talk.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_teach.gd --fixed-fps 30 >"$T/teach.log" 2>&1 || touch "$T/fail") &
+(timeout 200 godot4 --headless --path godot --script res://tools/check_traces.gd --fixed-fps 30 >"$T/traces.log" 2>&1 || touch "$T/fail") &      # 你不在的时候
 (godot4 --headless --path godot --script res://tools/check_shop.gd --fixed-fps 60 >"$T/shop.log" 2>&1 || touch "$T/fail") & wait
 # 夜里边缘漏光：要真的画出来看，没有萤幕的电脑用 xvfb
 X=; [ -n "$DISPLAY" ] || X='xvfb-run -a -s "-screen 0 900x1900x24"'

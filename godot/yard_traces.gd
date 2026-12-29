@@ -13,8 +13,11 @@ const PX := 2.5
 const FLAT := 0.62                # 脚印贴在地上：看起来扁一点
 const STEP := 27.0                # 两个脚印隔多远
 const TRAIL := 34                 # 带路的脚印最多几个
+const Away := preload("res://game/away.gd")          # 打包时才会一起带上
+const POND := Vector2(590, 600)   # 这两个跟 post/chore_spot.gd 一样
+const FENCE := Vector2(24 * 43.4 + 5.6, 274.0)
 const PICKET := Vector2(-12, 18)  # 那撮毛离木板的脚多远
-const SOFT := {"cushion": Color("4d8792"), "blanket": Color("b2584c")}
+const SOFT := {"cushion": Color(0.3, 0.53, 0.57, 0.85), "blanket": Color(0.72, 0.42, 0.36, 0.6)}
 const FIXED: Array[String] = ["chest", "bush1", "bush3", "bush4", "bush5", "stone3", "food", "litter"]          # 搬过会说的
 
 var yard: Node2D
@@ -75,10 +78,10 @@ func live(d: float) -> void:
 # ---------------------------------------------------------------- 现在画得出来的
 func can(gone: int) -> Array:
 	var out := []
-	for w: String in ["long1", "long2", "leaves", "twigs", "yarn", "fed", "dawn", "night", "dew", "fence", "rub", "deck"]:
+	for w: String in ["long1", "long2", "leaves", "twigs", "yarn", "fed", "dawn", "night", "dew", "fence", "rub", "deck", "gate", "trowel", "bowl", "chest", "turn", "round", "run", "shop", "leaf", "seats", "mat"]:
 		out.append([w, ""])
 	for id: String in yard.goods.placed:
-		if not YardGoods.SPOTS.has(id) or id == "goldfish" and YardWeeds.closed(ChoreSpot.POND):
+		if not YardGoods.SPOTS.has(id) or id == "goldfish" and YardWeeds.closed(POND):
 			continue
 		out.append(["new_" + id if CatAway.LINES.has("new_" + id) else "new_any", id])
 		if CatAway.LINES.has(id):
@@ -86,9 +89,11 @@ func can(gone: int) -> Array:
 	for it: Dictionary in yard.items:
 		if it.has("name") and not YardWeeds.closed(it.foot) and (yard.goods.placed.has(it.name) or it.kind in FIXED):
 			out.append(["moved", it.name])
-	if not YardWeeds.closed(ChoreSpot.POND):
+	if yard.litter.box() > 0:
+		out.append(["box", ""])
+	if not YardWeeds.closed(POND) and _pond_side(false) != Vector2.INF:
 		out.append_array([["wiped", ""], ["pond", ""]])
-	if not YardWeeds.closed(ChoreSpot.FENCE + Vector2(0, 80)) and not _behind(ChoreSpot.FENCE + PICKET):
+	if not YardWeeds.closed(FENCE + Vector2(0, 80)) and not _behind(FENCE + PICKET):
 		out.append(["picket", ""])
 	if not YardWeeds.land().is_empty():
 		out.append(["land", ""])
@@ -162,9 +167,11 @@ func _put(got: Dictionary) -> void:
 			_bit("ball", spot + Vector2(0, -14))
 		"wiped", "pond":
 			spot = _pond_side(false)
+			if spot == Vector2.INF:
+				return
 			_wet(spot)
 		"picket":
-			spot = ChoreSpot.FENCE + PICKET
+			spot = FENCE + PICKET
 			_bit("fur", spot)
 		"fed":
 			spot = yard.food.spot + Vector2(-46 if _rng.randf() < 0.5 else 46, 8)
@@ -209,6 +216,48 @@ func _put(got: Dictionary) -> void:
 		"rub":
 			spot = tree + Vector2(-yard.tree.now.half * yard.tree.size - 26.0, 12)
 			_bit("fur", spot)
+		"gate":
+			spot = _free_near(Vector2(1240, YardCat.ROOM.position.y + 16), 40)
+			_walk(spot + Vector2(150, 90), spot + Vector2(10, 14))
+		"trowel":
+			spot = yard.tree.beside() + Vector2(0, 26)
+			_walk(spot + Vector2(-120, 60), spot + Vector2(-8, 2))
+			_walk(spot + Vector2(14, 8), spot + Vector2(110, 70))
+		"bowl", "chest":
+			var one: Array = yard.items.filter(func(x: Dictionary) -> bool: return x.kind == ("food" if got.id == "bowl" else "chest"))
+			if one.is_empty():
+				return
+			spot = one[0].foot + Vector2(0, 14)
+			_around(one[0])
+		"box":
+			spot = yard.litter.position + Vector2(0, 14)
+			_steps(spot + Vector2(-20, 8), spot + Vector2(-170, 120), Color.WHITE, true, 44.0)
+		"turn":
+			spot = _free_near(Vector2(mid, 705), 60)
+			_walk(spot + Vector2(-200, 26), spot)
+			_walk(spot + Vector2(18, -26), spot + Vector2(70, -150))
+		"round":
+			spot = _free_near(Vector2(mid + _rng.randf_range(-60, 60), 700), 80)
+			_ring(spot, Vector2(62, 36))
+		"run":
+			spot = Vector2(mid, 715)
+			_steps(Vector2(mid - 240, 690), Vector2(mid + 240, 752), Color.WHITE, true, 58.0)
+		"shop":
+			spot = Vector2(YardShop.SPOT.x, YardCat.ROOM.position.y + 18)
+			_walk(spot + Vector2(-190, 70), spot + Vector2(50, 0))
+		"leaf":
+			spot = _free_near(Vector2(mid + _rng.randf_range(-100, 100), 700), 90)
+			_bit("leaf_b", spot, 1.0, _rng.randf_range(0, TAU))
+			_ring(spot, Vector2(54, 30), 0.55)
+		"seats":
+			spot = _free_near(Vector2(mid - 90, 705), 60)
+			_bit("dent", spot, 0.72)
+			var two := _free_near(spot + Vector2(200, 6), 80)
+			_walk(spot + Vector2(56, 0), two - Vector2(56, 0))
+			_bit("dent", two, 0.72)
+		"mat":
+			spot = Vector2(1468, 818) + Vector2(_rng.randf_range(-40, 40), 26)
+			_bit("fur", spot)
 		"deck":
 			var deck: Array = yard.items.filter(func(x: Dictionary) -> bool: return x.kind == "deck")
 			if deck.is_empty():
@@ -224,9 +273,9 @@ func _bit(pic: String, at: Vector2, k := 1.0, turn := 0.0, col := Color.WHITE, f
 func _walk(a: Vector2, b: Vector2, back := false) -> void:
 	_steps(b if back else a, a if back else b, Color.WHITE, true)
 
-func _steps(a: Vector2, b: Vector2, col: Color, ask := false) -> void:
+func _steps(a: Vector2, b: Vector2, col: Color, ask := false, far := STEP) -> void:
 	var way := (b - a).normalized()
-	var n := int(a.distance_to(b) / STEP)
+	var n := int(a.distance_to(b) / far)
 	var bend := _rng.randf_range(-16, 16)
 	for i in n + 1:
 		var t := float(i) / maxi(1, n)
@@ -249,9 +298,18 @@ func _around(it: Dictionary) -> void:
 		if sin(a) > -0.45 and (open_at(p) or not YardWeeds.closed(p) and sin(a) > 0.2):          # 后面被它自己挡住
 			_bit("paw", p, _paw(), Vector2(-sin(a) * r.x, cos(a) * r.y).angle() + PI / 2.0, Color.WHITE, true)
 
+## 草地上走一圈；much = 走多少圈
+func _ring(c: Vector2, r: Vector2, much := 1.0) -> void:
+	var n := int(TAU * (r.x + r.y) * 0.5 * much / STEP)
+	for i in n:
+		var a := TAU * much * i / n + 0.6
+		var p := c + Vector2(cos(a) * r.x, sin(a) * r.y) * (1.08 if i % 2 else 0.94)
+		if open_at(p):
+			_bit("paw", p, _paw(), Vector2(-sin(a) * r.x, cos(a) * r.y).angle() + PI / 2.0, Color.WHITE, true)
+
 func _wet(p: Vector2) -> void:
 	_bit("puddle", p)
-	var way := signf(p.x - ChoreSpot.POND.x)
+	var way := signf(p.x - POND.x)
 	_steps(p + Vector2(34 * way, 8), p + Vector2(130 * way, 40), Color(0.72, 0.95, 1.25), true)
 
 ## 东西在画面外：从画面里走一排脚印过去
@@ -274,7 +332,7 @@ func _lead() -> void:
 func open_at(p: Vector2) -> bool:
 	if not YardCat.ROOM.has_point(p) or YardWeeds.closed(p) or not yard.cat._free(p) or yard.cat._covered(p) or _behind(p):
 		return false
-	if (p - ChoreSpot.POND).length_squared() < 300.0 * 300.0 and ((p - ChoreSpot.POND) / Vector2(225, 142)).length() < 1.0:
+	if (p - POND).length_squared() < 300.0 * 300.0 and ((p - POND) / Vector2(225, 142)).length() < 1.0:
 		return false
 	for it: Dictionary in yard.items:
 		if it.kind in YardGoods.USE and absf(p.x - it.foot.x) < 100.0 and p.y < it.foot.y + 6.0 and p.y > it.foot.y - 90.0:
@@ -301,6 +359,9 @@ func _free_near(p: Vector2, far: float) -> Vector2:
 		for e: Vector2 in [Vector2.ZERO, Vector2(-44, 0), Vector2(44, 0), Vector2(0, 14), Vector2(0, -14)]:
 			ok += float(open_at(c + e))
 		ok -= 2.0 * float(absf(c.x - yard.cat.position.x) < 120.0 and absf(c.y - yard.cat.position.y) < 60.0)          # 不要压在猫下面
+		for x: Dictionary in yard.litter.list("lawn"):                       # 也不要在便便的聊天框后面
+			ok -= 2.0 * float((yard.litter.at(x) + Vector2(30, -30)).distance_to(c) < 85.0)
+		ok -= 3.0 * float(_behind(c))
 		if ok > most:
 			most = ok
 			best = c
@@ -330,7 +391,12 @@ func _flower() -> Dictionary:
 	return _near_kind(["daisy_pink", "daisy_cream"])
 
 func _pond_side(front: bool) -> Vector2:
-	return ChoreSpot.POND + (Vector2(150, 126) if front else Vector2(232, 40))
+	if front:
+		return POND + Vector2(150, 126)
+	for by: Vector2 in [Vector2(240, 40), Vector2(244, -20), Vector2(222, 82), Vector2(-244, 30), Vector2(-240, -30)]:
+		if open_at(POND + by):
+			return POND + by
+	return Vector2.INF
 
 func _new_land() -> Rect2:
 	var id: String = str(YardWeeds.land()[-1]) if not YardWeeds.land().is_empty() else ""
