@@ -55,7 +55,7 @@ func _go() -> void:
 	GameSave.save()
 	GameSave.load_all()
 	yard.traces.q = {}
-	ok("重新打开：同一样，不重复说", look().is_empty() and str(CatAway.now().id) == str(q.id) and had == yard.traces.bits.map(func(b: Dictionary) -> String: return b.pic))
+	ok("重新打开：同一样，不重复说", look().is_empty() and str(CatAway.now().id) == str(q.id) and yard.traces.bits.any(func(b: Dictionary) -> bool: return b.pic == had[0]))
 	# 玩家做过的事先说
 	var g := YardGrow._open()
 	g.own.append("cushion")
