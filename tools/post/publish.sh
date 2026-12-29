@@ -20,7 +20,7 @@ if w == 'mail':
     more += ['res://post/mail.gd', 'res://post/paper.gd', 'res://post_letter.gd', 'res://art/items/mailbox_s.png']
     more += art('letter letter_back sheet pocket flap stamp stamp_on stamp_big mark crown warn warn_box red mail_plain mail_plain_in')
 else:
-    more += ['res://post/chores.gd', 'res://post_notes.gd', 'res://art/weeds/basket.png', 'res://art/weeds/basket_s.png', 'res://art/weeds/basket_b.png']
+    more += ['res://post/chores.gd', 'res://post/chore_spot.gd', 'res://post_notes.gd', 'res://art/weeds/basket.png', 'res://art/weeds/basket_s.png', 'res://art/weeds/basket_b.png']
     more += ['res://art/yard/%s.png' % n for n in ('bush1', 'bush1_s', 'bush2', 'bush2_s', 'bush4', 'bush4_s') if os.path.exists(g + '/art/yard/%s.png' % n)]
     more += art('bark label note_cream note_pink note_mint peg bit1 bit2 bit3 i_leaves i_twigs i_lost_yarn i_pond i_fence broom leaf_a leaf_b leaf_c twig1 twig2 ball cloth mud1 mud2 mud3 hammer nail spark')
 more = [f for f in more if '"%s"' % f not in y]
