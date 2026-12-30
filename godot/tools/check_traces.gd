@@ -82,6 +82,10 @@ func _go() -> void:
 		YardGrow.job_done(job)
 		look()
 		at(6 + CatAway.JOBS.find(job), 12)
+		for i in 300:                                 # 今天刚好又抽到同一件的话，故意不说，所以先换掉
+			if not YardGrow.jobs().any(func(x: Dictionary) -> bool: return x.id == job):
+				break
+			YardGrow._open().day.jobs = []
 		var j := look()
 		var closed: bool = job == "pond" and YardWeeds.closed(YardTraces.POND) or job == "fence" and YardWeeds.closed(YardTraces.FENCE + Vector2(0, 80))
 		ok("做完「%s」：%s" % [job, "地还没开，说别的" if closed else CatAway.words(j)], CatAway.LINES[j.id].get("did", "") == job or closed and CatAway.LINES[j.id].get("did", "") != job)
@@ -101,7 +105,9 @@ func _go() -> void:
 		var same := 0
 		var before := ""
 		var hidden := []
+		var mixed := []
 		var empty := 0
+		var pair := 0
 		for i in 60:
 			at(from + i, [7.0, 8.5, 13.0, 18.5, 21.0, 23.0][i % 6])
 			var x := look()
@@ -117,6 +123,27 @@ func _go() -> void:
 			last[key] = i
 			if yard.traces.bits.is_empty():
 				hidden.append(key + " 没画")
+			for w: Dictionary in YardGrow.jobs():
+				if YardTraces.LIKE.get(w.id, []).has(x.id):
+					mixed.append("%s 跟今天的 %s" % [x.id, w.id])
+			for w: String in yard.errand.chores.shown():      # 像真的一样，小事接着冒出来
+				yard.errand.chores.hide(w)
+			yard.errand._at.clear()
+			for n in yard.errand.chores.get_children():
+				if n is ChoreSpot:
+					n.free()
+			yard.errand._next = 0.0
+			for k in 2:
+				yard.errand._refresh()
+			yard.traces._give_way()
+			for b: Dictionary in yard.traces.bits:
+				if yard.errand.on_it(b.at):
+					mixed.append("%s %s 压在小事上" % [key, b.pic])
+			for w: String in yard.errand._at:
+				if not w in YardErrand.FIXED:
+					pair += 1
+					if yard.traces.on(Rect2(yard.errand._at[w] - YardErrand.SIZE / 2.0, YardErrand.SIZE)):
+						mixed.append("%s 摆在 %s 上" % [w, key])
 			for b: Dictionary in yard.traces.bits:
 				if YardWeeds.closed(b.at):
 					hidden.append("%s %s 在杂草里" % [key, b.pic])
@@ -125,8 +152,9 @@ func _go() -> void:
 		ok("%s 60 天：说了 %d 种，没有两天一样；14 天内重复的 %d 次" % ["整个庭院" if all else "新玩家", seen.size(), early.size()], same == 0 and empty == 0 and early.is_empty())
 		if not early.is_empty():
 			print("      ", early.slice(0, 8))
+		ok("跟小事不撞（冒出来 %d 件）%s" % [pair, mixed.slice(0, 4)], mixed.is_empty() and pair > 20)
 		ok("痕迹都看得到 %s" % [hidden.slice(0, 6)], hidden.is_empty())
-	ok("池塘开了，池塘边画得出来", yard.traces.can(20000).any(func(x: Array) -> bool: return x[0] == "pond"))
+	ok("池塘开了，池塘边画得出来", yard.traces._pond_side(false) != Vector2.INF)
 	at(300, 12)
 	ok("很久没来：「%s」" % CatAway.words(look()), CatAway.LINES[CatAway.now().id].rank == 0)
 	# 字

@@ -20,6 +20,9 @@ const PICKET := Vector2(-12, 18)  # 那撮毛离木板的脚多远
 const SOFT := {"cushion": Color(0.3, 0.53, 0.57, 0.85), "blanket": Color(0.72, 0.42, 0.36, 0.6)}
 const FIXED: Array[String] = ["chest", "bush1", "bush3", "bush4", "bush5", "stone3", "food", "litter"]          # 搬过会说的
 
+## 跟庭院里的小事长得像的痕迹：今天有那件小事就不说，不然会以为也是要做的
+const LIKE := {"leaves": ["leaves", "leaf"], "twigs": ["twigs"], "lost_yarn": ["yarn"], "pond": ["wiped", "pond", "new_goldfish"], "fence": ["picket"]}
+
 var yard: Node2D
 var bits: Array[Dictionary] = []  # 画出来的每一样 {pic, at, k, turn, col, flat, t 被点了多久}
 var q := {}                       # CatAway.now()
@@ -55,10 +58,11 @@ func live(d: float) -> void:
 	_tick += d
 	if _tick >= 1.0:
 		_tick = 0.0
-		if yard.scoop.state == "" and yard.near == 0.0 and not yard.mover.on and not yard.nails.on:
+		if yard.scoop.state == "" and yard.near == 0.0 and not yard.mover.on and not yard.nails.on and not yard.errand.busy():
 			_look()
 		CatAway.here()
-	if _say != "" and yard.talk.toast_t >= 4.0 and yard.near == 0.0 and yard.scoop.state == "":
+		_give_way()
+	if _say != "" and yard.talk.toast_t >= 4.0 and yard.near == 0.0 and yard.scoop.state == "" and not yard.errand.busy():
 		yard.talk.say(_say)
 		_say = ""
 	_a = move_toward(_a, 1.0, d / 0.8)
@@ -82,6 +86,8 @@ func can(gone: int) -> Array:
 		out.append([w, ""])
 	for id: String in yard.goods.placed:
 		if not YardGoods.SPOTS.has(id) or id == "goldfish" and YardWeeds.closed(POND):
+			continue
+		if yard.goods.placed[id].has("foot") and yard.errand.on_it(yard.goods.placed[id].foot + Vector2(0, -30)):          # 小事正摆在它上面
 			continue
 		out.append(["new_" + id if CatAway.LINES.has("new_" + id) else "new_any", id])
 		if CatAway.LINES.has(id):
@@ -107,7 +113,32 @@ func can(gone: int) -> Array:
 		out.append([where, ""])
 		if where == "bed_grass" and bed[1] < CatAway.WARM and not CatRoutine.asleep(yard.cat.id):
 			out.append(["warm", ""])
+	var no := _like(YardGrow.jobs().map(func(j: Dictionary) -> String: return j.id))
+	return out.filter(func(x: Array) -> bool: return not no.has(x[0]))
+
+func _like(jobs: Array) -> Array:
+	var out := []
+	for id: Variant in jobs:
+		out.append_array(LIKE.get(id, []))
 	return out
+
+## 庭院里冒出小事了：长得像的收起来，压到的小脚印让开
+func _give_way() -> void:
+	if bits.is_empty() or q.is_empty():
+		return
+	var n := bits.size()
+	var today: Array = YardGrow.jobs().map(func(j: Dictionary) -> String: return j.id)
+	if _like(yard.errand.chores.shown().filter(func(id: String) -> bool: return today.has(id))).has(q.id):
+		bits.clear()
+		_say = ""
+	else:
+		bits = bits.filter(func(b: Dictionary) -> bool: return not yard.errand.on_it(b.at))
+	if bits.size() != n:
+		queue_redraw()
+
+## 小事不要摆在主要的痕迹上（YardErrand 问的）
+func on(r: Rect2) -> bool:
+	return spot != Vector2.INF and not bits.is_empty() and r.grow(30.0).has_point(spot)
 
 # ---------------------------------------------------------------- 摆出来
 func _put(got: Dictionary) -> void:
@@ -337,6 +368,8 @@ func open_at(p: Vector2) -> bool:
 	for it: Dictionary in yard.items:
 		if it.kind in YardGoods.USE and absf(p.x - it.foot.x) < 100.0 and p.y < it.foot.y + 6.0 and p.y > it.foot.y - 90.0:
 			return false
+	if yard.errand.on_it(p):
+		return false
 	for x: Dictionary in yard.litter.list("lawn"):
 		if yard.litter.at(x).distance_to(p) < 40.0:
 			return false
