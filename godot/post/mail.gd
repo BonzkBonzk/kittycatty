@@ -8,6 +8,7 @@ const BOX := Vector2(1660, 306)    # 信箱的脚：大树右后，靠围栏，�
 const SLOT := Vector2(0, -84)      # 信箱口
 const FALL := 8.5                  # 飞几秒
 const DIVE := 0.9                  # 最后这么早就飞到信箱口上面，剩下的时间慢慢滑进去
+const WAIT := 1.2                  # 风先吹这么久，信才进来
 const HIT := Rect2(-46, -126, 92, 140)
 
 var yard: Node2D
@@ -18,6 +19,7 @@ var skin := "plain"                # 用哪个信箱
 var _words := PostWords.new()
 var _air := Node2D.new()           # 叹号
 var _fly := Node2D.new()           # 飘着的信：在庭院上面、夜色下面，雾和月光才照得到它
+var _wind := YardWind.new()        # 把信吹进来的风：信后面的叶子、风线，庭院的草和树（yard_wind.gd）
 var _pic: Sprite2D
 var _t := 0.0
 var _wait := 0.0
@@ -40,6 +42,13 @@ func setup(y: Node2D) -> void:
 	_air.draw.connect(_draw_air)
 	yard.add_child(_fly)
 	yard.move_child(_fly, yard.sky.get_index())
+	yard.add_child(_wind)
+	yard.move_child(_wind, _fly.get_index())
+	_wind.setup(yard)
+	_wind.before = WAIT
+	_wind.last = FALL
+	_wind.ground = BOX + Vector2(20, 36)            # 信箱脚边的草地，不要落在木箱上
+	_wind.way = _ride
 	_fly.draw.connect(_draw_fly)
 	yard.hud.add_child(letter)
 	letter.visible = false
@@ -54,7 +63,7 @@ func _new_day() -> void:
 	elif state == "":
 		state = "fall"
 		_t = 0.0
-		_wait = 1.2
+		_wait = WAIT
 	_dress()
 
 func _dress() -> void:
@@ -84,8 +93,20 @@ func live(d: float) -> void:
 		_new_day()                       # 开着过了半夜：新的一天有新的信
 	_live_letter(d)
 	_air.queue_redraw()
+	_blow(d)
 	_fly.scale = Vector2.ONE * yard.talk.unit
 	_fly.queue_redraw()
+
+## 风跟着信走：信停住（别的面板开着）风也停住；信进了信箱，风自己收尾；信在半路被点开，风就停
+func _blow(d: float) -> void:
+	var s := _wind.t + d
+	if state == "fall":
+		s = WAIT - _wait if _wait > 0.0 else WAIT + _t * FALL
+		if _wind.t < 0.0 and s > 0.0 and _wait > 0.0 and not _hidden():
+			_wind.begin()
+	elif state == "" and _wind.t >= 0.0 and _wind.t < WAIT + FALL:
+		_wind.stop()
+	_wind.live(d, s, 0.0 if _hidden() else 1.0 - clampf(yard.near / 0.3, 0.0, 1.0))
 
 func _live_letter(d: float) -> void:
 	letter.a = move_toward(letter.a, float(on), d / (0.55 if on else 0.22))
@@ -269,17 +290,30 @@ static func _make_way() -> void:
 		q[0] /= time
 
 ## 现在飞到哪里：[画面上的点, 路线转了多少]。信箱不在画面里，圈还是一样圆，只是一路往那边飞
-func _flight() -> Array:
+func _flight(t := _t) -> Array:
 	if _way.is_empty():
 		_make_way()
-	var u := clampf(_t / DIVE, 0.0, 1.0)
+	var u := clampf(t / DIVE, 0.0, 1.0)
 	u += 0.012 * sin(u * TAU * 6.0)                              # 飘一下、停一下，不是一样快
 	u = lerpf(u, 1.0 - (1.0 - u) * (1.0 - u), smoothstep(0.6, 1.0, u))      # 到信箱前慢下来
 	var i := clampi(_way.bsearch_custom(u, func(q: Array, x: float) -> bool: return q[0] < x), 1, _way.size() - 1)
 	var a: Array = _way[i - 1]
 	var b: Array = _way[i]
 	var k := clampf((u - a[0]) / maxf(b[0] - a[0], 0.00001), 0.0, 1.0)
-	return [(a[1] as Vector2).lerp(b[1], k) + (_above() - LOOPS[-1]) * smoothstep(0.0, 1.0, u), lerpf(a[2], b[2], k)]
+	return [(a[1] as Vector2).lerp(b[1], k) + (_above() - LOOPS[-1]) * smoothstep(0.0, 1.0, u), lerpf(a[2], b[2], k), smoothstep(0.0, 1.0, u)]
+
+## 给风用的同一条路，第 s 秒在哪里。风一格要问一百多次，所以先每 1/30 秒记一点（不算镜头），再加上信箱现在在哪里
+static var _marks: Array[Vector3] = []
+func _ride(s: float) -> Vector2:
+	var to := _above() - LOOPS[-1]
+	if _marks.is_empty():
+		for i in int(FALL * 30.0) + 2:
+			var f := _flight(minf(i / 30.0 / FALL, 1.0))
+			var p: Vector2 = f[0] - to * (f[2] as float)
+			_marks.append(Vector3(p.x, p.y, f[2]))
+	var at := clampf(s * 30.0, 0.0, _marks.size() - 1.001)
+	var q := _marks[int(at)].lerp(_marks[int(at) + 1], at - int(at))
+	return Vector2(q.x, q.y) + to * q.z
 
 ## 信箱口上面一点点，信在这里摆正、变小，再滑进去
 func _above() -> Vector2:
