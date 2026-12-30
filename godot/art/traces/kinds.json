@@ -1,0 +1,44 @@
+{
+ "paw": {
+  "layer": "ground",
+  "at": [
+   -12.4,
+   -10.8
+  ]
+ },
+ "dent": {
+  "layer": "ground",
+  "at": [
+   -64.4,
+   -30.0
+  ]
+ },
+ "dent_soft": {
+  "layer": "ground",
+  "at": [
+   -44.8,
+   -22.4
+  ]
+ },
+ "fur": {
+  "layer": "ground",
+  "at": [
+   -22.0,
+   -17.2
+  ]
+ },
+ "puddle": {
+  "layer": "ground",
+  "at": [
+   -31.2,
+   -16.4
+  ]
+ },
+ "kibble": {
+  "layer": "ground",
+  "at": [
+   -19.6,
+   -8.0
+  ]
+ }
+}

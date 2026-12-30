@@ -133,6 +133,8 @@ func _clear(p: Vector2, id: String) -> bool:
 			return false
 	if r.intersects(Rect2(yard.food.spot - Vector2(60, 40), Vector2(120, 60))) or yard.litter.blocks().any(func(b: Rect2) -> bool: return b.intersects(r)):
 		return false
+	if not _at.has(id) and yard.traces.on(r):          # 猫留下的痕迹（yard_traces.gd）先让它看得到
+		return false
 	for other: String in _at:
 		if other != id and not FIXED.has(other) and absf(_at[other].x - p.x) < SIZE.x + 60.0 and absf(_at[other].y - p.y) < SIZE.y + 40.0:
 			return false

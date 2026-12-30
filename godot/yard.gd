@@ -42,6 +42,7 @@ var touch := YardTouch.new()       # small things that move when tapped
 var sky := YardSky.new()             # 早上、白天、傍晚、晚上的光
 var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and moves its camera itself
 var stroke := YardStroke.new()       # 不推近也能摸猫
+var traces := YardTraces.new()       # 你不在的时候，猫留下的痕迹
 var nails := YardNails.new()          # 剪指甲：盖在庭院上面，自己一个画面
 var with_errand := true              # 小纸条、信的独立测试页自己接，那里关掉
 var errand := YardErrand.new()        # 小纸条的五件小事：直接冒在庭院里
@@ -173,6 +174,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_fit)
 	_fit()
 	open_at()
+	traces.setup(self)
 
 func _measure(plan: Dictionary) -> void:
 	size.x = plan.get("long", 1960.0)
@@ -579,7 +581,7 @@ func _tap(p: Vector2) -> void:
 	if q.is_empty() and shop.hit(at) and not tree.covers(at):
 		talk.play("shop_open")
 		shop.open()
-	elif q.is_empty() and not weeds.tap(p):
+	elif q.is_empty() and not weeds.tap(p) and not traces.tap(at):
 		touch.tap(at)
 
 ## 会变的东西：猫砂盆、便便、长大的树
@@ -728,6 +730,7 @@ func _process(delta: float) -> void:
 			_keep_seen()                         # so that it is still on the screen when the camera goes back
 	weeds.live(delta)
 	errand.live(delta)
+	traces.live(delta)
 	if weeds.on == "":
 		_hide_news()
 		_news(delta)

@@ -141,6 +141,7 @@
       note(age() !== to ? '没换成，请截图告诉我' : (had === to ? '现在已经是' : '换好了，现在是') + name + away());
     }, 400);
   }
+  const goneFor = n => { if (!window.catYard) return note('等庭院打开了再按'); stay(); setOff(off + n * 86400e3); catYard('tick'); note(`过了 ${n} 天，收起面板看它留下了什么`); };
   const real = () => edit(d => { const by = -Math.round(off / 1000); setOff(0); shift(d, by, day()); });
   // 半夜 2 点半，还可以醒 up 秒
   const night = up => edit((d, c) => {
@@ -171,6 +172,8 @@
     hideTree: () => hide('tree'), hideBush: () => hide('bush'),
     m: () => { stay(); forward(8); }, a: () => { stay(); forward(14); }, e: () => { stay(); forward(18); }, n: () => { stay(); forward(21); }, z: () => { stay(); forward(2.5); }, real,
     moon: () => { if (!window.catYard) return note('等庭院打开了再按'); catYard('moon'); const h = new Date().getHours(); note(h >= 20 || h < 6 ? '换好了，看围栏上面和池塘' : '换好了，先按「晚上 9 点」才看得到'); },
+    // 你不在的时候：时间往前跳几天，回来看猫留下什么（godot/yard_traces.gd）
+    gone1: () => goneFor(1), gone5: () => goneFor(5),
     kitten: () => become('kitten'), adult: () => become('adult'),
     sleep: () => { if (night(0)) setTimeout(() => note('它睡着了' + away()), 400); }, tired: () => { if (night(40)) setTimeout(() => note('大约 40 秒后它就想睡了' + away()), 400); },
     hungry: () => edit((d, c) => { if (c.care) { c.care.full = 0; c.care.at = sec(); }
@@ -227,7 +230,7 @@
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
   const TABS = {
     '故事': [['story', '从故事开始'], ['ten', '不理它第十次'], ['play', '直接开始玩'], ['back', '换回之前的进度']],
-    '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间']],
+    '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间'], ['gone1', '隔一天回来'], ['gone5', '隔五天回来']],
     '镜头': [['far0', '以前的'], ['far1', '远一点'], ['far2', '再远一点']],
     '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['nailsNow', '马上剪指甲'], ['nailsLong', '指甲长了'], ['nailsNo', '指甲长了、还不熟'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲躲': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
