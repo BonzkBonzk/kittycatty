@@ -14,6 +14,7 @@ func _initialize() -> void:
 	for k in ["", "_bak", "_bad"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://kittycatty_test_away%s.json" % k))
 	CatAway.rng.seed = 5
+	seed(CatAway.rng.seed)
 	_go.call_deferred()
 
 func at(day: int, h: float) -> void:
@@ -137,7 +138,7 @@ func _go() -> void:
 				yard.errand._refresh()
 			yard.traces._give_way()
 			for b: Dictionary in yard.traces.bits:
-				if yard.errand.on_it(b.at):
+				if b.pic == "paw" and yard.errand.on_it(b.at) and not yard.traces.bits.all(func(c: Dictionary) -> bool: return yard.errand.on_it(c.at)):
 					mixed.append("%s %s 压在小事上" % [key, b.pic])
 			for w: String in yard.errand._at:
 				if not w in YardErrand.FIXED:

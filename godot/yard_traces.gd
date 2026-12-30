@@ -132,7 +132,9 @@ func _give_way() -> void:
 		bits.clear()
 		_say = ""
 	else:
-		bits = bits.filter(func(b: Dictionary) -> bool: return not yard.errand.on_it(b.at))
+		var rest := bits.filter(func(b: Dictionary) -> bool: return b.pic != "paw" or not yard.errand.on_it(b.at))
+		if not rest.is_empty():
+			bits = rest
 	if bits.size() != n:
 		queue_redraw()
 
