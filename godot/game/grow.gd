@@ -1,18 +1,17 @@
 class_name YardGrow
 extends RefCounted
 ## 庭院等级和装饰：升级解锁东西，金币只买装饰。只算数，没有画面。数值全部在 grow_table.gd。
-## 资料放在自己的一格 GameSave.d.grow = {lv, xp, days, upto, day:{date, did:[], ups, found, jobs:[id], done, last},
+## 资料放在自己的一格 GameSave.d.grow = {lv, xp, days, upto, day:{date, did:[], ups, play:{玩什么: 几次}, play_xp 今天玩的给了多少, jobs:[id], done, last},
 ##   late:[id], login:{date 上次签到, n 签了几格, mends 补了几格, prize 这张卡的礼物, before 上一样, flip 上次换礼物, sum 这张卡赚的}, own:[id], goal, seen:[id],
 ##   tend:{日期: 那天照顾得多好 0 到 1}, frac 任务加成的零头, bowl 饭盆上次补满的时间, meal_day 上次加猫粮是哪一天, meals 那天加了几次,
 ##   cats:[[猫的 id, 来的时候玩了几天]] 照来的先后, room 可以有几只猫, close 最新那只熟了几天, close_day 最后算到哪一天, drops 大便和尿团轮到哪一个}，
 ## 另外只会加 d.coins（赚、花），和把 d.own 的盆、砂换成更好的（不会换回比较差的）。
-## 摸、喂、玩猫什么都不给（只有找到躲起来的猫有一点经验），赚的和升级都来自打理庭院，所以也看不出好感。
+## 跟猫玩的只给经验、不给金币；照顾和玩给多少都跟好感无关，所以看不出好感。
 ##
-## 接法：清理完 YardGrow.did("clean")，一天叫几次都只算第一次。铲一坨的金币用 poop_worth()；喂过、清理完都叫一次 tend()。
+## 接法：清理完 YardGrow.did("clean")，喂了 did("feed")，一天叫几次都只算第一次；玩完一次 played("hide")。铲一坨的金币用 poop_worth()；喂过、清理完都叫一次 tend()。
 ##       打开游戏、过了半夜叫 login()，签到卡用 card()、mend(价钱)、restart()、swap()；任务用 jobs()、job_done(id)；补做用 late()、late_done(id)。
 ##       开游戏时叫 open()；小店用 shop()、why_not()、buy()；预告用 ahead()；新东西提示用 news() 和 saw()。
 
-const DOES: Array[String] = ["clean"]
 const LEVEL_MAX := 1000000              # 等级没有上限，这个只挡坏掉的存档
 static var all_ready := false           # 测试用：当作全部做好了
 
@@ -21,29 +20,42 @@ static var all_ready := false           # 测试用：当作全部做好了
 static func open() -> void:
 	_open()
 
-## 做了一件事。回传 {coins, xp, ups:[{level, items:[…], gift}]}；今天已经算过就全部是 0 和空的
+## 照顾了一次。回传 {coins, xp, ups:[{level, items:[…], gift}]}；今天已经算过就全部是 0 和空的
 static func did(what: String) -> Dictionary:
 	var g := _open()
 	var got := _nothing()
-	if not DOES.has(what) or g.day.did.has(what):
+	if not GrowTable.CARE.has(what) or g.day.did.has(what):
 		return got
-	if g.day.did.is_empty():                              # 今天的第一件事
+	g.day.did.append(what)
+	got.xp = int(GrowTable.CARE[what])
+	if what == "clean":                                   # 有清理才算来了一天
 		g.days += 1
 		if g.days <= GrowTable.EXTRA.size():
 			got.xp += GrowTable.EXTRA[g.days - 1]
-	g.day.did.append(what)
-	got.xp += GrowTable.CLEAN_XP
 	return _earn(g, got)
 
-## 找到躲起来的猫：给一点经验，没有金币，一天最多 FIND_A_DAY 次。回传跟 did() 一样
-static func found_cat() -> Dictionary:
+## 玩完一次（GrowTable.PLAY 和 RARE 的 id）。只给经验，没有金币；今天给完了就是 0，画面照样开心，不要写「没有了」。回传跟 did() 一样
+static func played(what: String) -> Dictionary:
 	var g := _open()
 	var got := _nothing()
-	if g.day.found >= GrowTable.FIND_A_DAY:
-		return got
-	g.day.found += 1
-	got.xp = GrowTable.FIND_XP
-	return _earn(g, got)
+	got.xp = _play_xp(g, what)
+	return _earn(g, got) if got.xp > 0 else got
+
+## 今天玩过这一样几次
+static func plays(what: String) -> int:
+	return int(_open().day.play.get(what, 0))
+
+static func _play_xp(g: Dictionary, what: String) -> int:
+	if GrowTable.RARE.has(what):
+		return GrowTable.RARE[what]
+	if not GrowTable.PLAY.has(what):
+		return 0
+	var n := int(g.day.play.get(what, 0))
+	g.day.play[what] = n + 1
+	var each: Array = GrowTable.PLAY[what]
+	var xp := mini(each[n] if n < each.size() else 0, GrowTable.PLAY_MAX - int(g.day.play_xp))
+	g.day.play_xp += xp
+	return xp
 
 # ---- 照顾得好，铲屎和任务多赚一点 ----
 ## 告诉这里今天照顾得怎样，一天叫几次都可以，记最好的一次。没有人叫就当 0，照样能玩。
@@ -274,7 +286,7 @@ static func jobs() -> Array:
 static func jobs_left() -> int:
 	return GrowTable.JOB_MAX - int(_open().day.done)
 
-## 做完一个任务。只给金币，不给经验；马上换一个不同种的上来。没有在看得到的里面就不算
+## 做完一个任务。给金币和一点经验（PLAY 的 job）；马上换一个不同种的上来。没有在看得到的里面就不算
 static func job_done(id: String) -> Dictionary:
 	var g := _open()
 	var got := _nothing()
@@ -287,6 +299,7 @@ static func job_done(id: String) -> Dictionary:
 	g.frac += GrowTable.JOB_COINS * (1.0 + care_more())
 	got.coins = int(g.frac + 0.0001)
 	g.frac = maxf(0.0, g.frac - got.coins)
+	got.xp = _play_xp(g, "job")
 	return _earn(g, got)
 
 ## 没来的日子积下来的事，可以分几天做，不会过期。画面不要写「你没来」之类怪人的话
@@ -609,6 +622,7 @@ static func _open() -> Dictionary:
 static func _mend(g: Dictionary) -> void:
 	g.lv = _whole(g.get("lv"), 1, LEVEL_MAX, 1)
 	g.xp = _whole(g.get("xp"), 0, 100000, 0)
+	_ruler(g)
 	g.days = _whole(g.get("days"), 0, LEVEL_MAX, 0)
 	if not g.get("upto") is String or not _is_day(g.upto):
 		g.upto = ""
@@ -659,11 +673,25 @@ static func _mend(g: Dictionary) -> void:
 		g.day.date = ""
 	g.day.did = _names(g.day.get("did"))
 	g.day.ups = _whole(g.day.get("ups"), 0, LEVEL_MAX, 0)
-	g.day.found = _whole(g.day.get("found"), 0, GrowTable.FIND_A_DAY, 0)
+	var play := {}
+	if g.day.get("play") is Dictionary:
+		for what: Variant in g.day.play:
+			if what is String:
+				play[what] = _whole(g.day.play[what], 0, 100000, 0)
+	g.day.play = play
+	g.day.play_xp = _whole(g.day.get("play_xp"), 0, GrowTable.PLAY_MAX, 0)
 	g.day.jobs = _names(g.day.get("jobs"))
 	g.day.done = _whole(g.day.get("done"), 0, GrowTable.JOB_MAX, 0)
 	if not g.day.get("last") is String:
 		g.day.last = ""
+
+## 旧存档：升级要的点数换了表，等级不动，这一级走了几成照比例换算。只做一次
+static func _ruler(g: Dictionary) -> void:
+	if _whole(g.get("ruler"), 1, 2, 1) == 2:
+		return
+	g.ruler = 2
+	var old := float(GrowTable.NEED_OLD[g.lv - 1] if g.lv <= GrowTable.NEED_OLD.size() else GrowTable.NEED_OLD[-1])
+	g.xp = ceili(g.xp * GrowTable.need(g.lv) / old)
 
 static func _whole(x: Variant, low: int, high: int, other: int) -> int:
 	return clampi(int(x), low, high) if (x is int or x is float) and is_finite(x) and x >= low and x <= 1.0e15 else other
@@ -683,11 +711,12 @@ static func _new_day(g: Dictionary) -> void:
 	if today > g.day.date:
 		if g.days > 0 and today > g.upto:
 			var from: String = _later(g.day.date, g.upto)
-			var idle: int = 1 if g.day.did.is_empty() and from == g.day.date else 0       # 那天有打开，但没有清理
+			var idle: int = 1 if not g.day.did.has("clean") and from == g.day.date else 0       # 那天有打开，但没有清理
 			_add_late(g, _days_between(from, today) - 1 + idle)
 		g.day.did = []
 		g.day.ups = 0
-		g.day.found = 0
+		g.day.play = {}
+		g.day.play_xp = 0
 		g.day.jobs = []
 		g.day.done = 0
 		g.day.last = ""

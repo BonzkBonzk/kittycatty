@@ -28,6 +28,7 @@ var _drag_t := -9.0
 var _clock := 0.0
 var _said := false
 var _cat := false                  # 这根手指在摸猫
+var _box := 0                      # 加经验以前的猫砂盆：升级那句等镜头退回去才说
 var _out := false                  # 说过 ended 了
 var _from := []                    # 镜头从大树滑到做事的地方：[看哪里, 推多近]
 var _to_ := []
@@ -146,8 +147,11 @@ func leave() -> void:
 
 func _paid(s: ChoreSpot) -> void:
 	var had := int(GameSave.d.coins)
-	YardGrow.job_done(s.job)
+	_box = yard.litter.box()
+	var xp: int = YardGrow.job_done(s.job).xp
 	yard.talk.refresh()
+	if xp > 0:
+		yard.talk.pop("+%d 经验" % xp, yard.aim + Vector2(0, -30))
 	var got := int(GameSave.d.coins) - had
 	yard.talk.play("jingle_buy")
 	_words.say("做好了，送你 %d 金币" % got if got > 0 else "做好了")
@@ -178,6 +182,10 @@ func _live_cur(d: float) -> void:
 			ended.emit(s.job, s.ending >= 0.0)
 		if yard.near <= 0.25 or yard.focus not in ["chore", ""]:
 			cur = null
+			if s.ending >= 0.0:
+				if YardGrow.level() > yard.tree.level:
+					_words.t = maxf(_words.t, _words.stay)      # 「做好了」先收起来，两句才不会叠在一起
+				yard._level_up(_box)
 			if s.ending >= 0.0 or not s.kept:
 				hide(s.job)
 		return

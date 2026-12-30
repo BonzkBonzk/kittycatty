@@ -16,6 +16,7 @@ static var play_too := true
 static var buy_box := "first"                           # first 先存钱升盆、last 装饰买光才升、never 一直不升
 static var want := ""                                   # 只存钱买这一样，买到之前不买别的，也不换盆
 static var many := true
+static var fun: Array = ["pet", "hide"]                 # 每次来跟猫玩什么，--nofun 只照顾、--grind 全部一直玩
 static var good := true                                 # 猫照顾得好不好（吃饱、干净、体型适中）
 
 func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
@@ -78,8 +79,10 @@ func run(every: Variant, jobs: int, seed_: int) -> Dictionary:
 			out.cats.append(day)
 			out.cat_lv.append(G.level())
 		var got := []
-		for w in G.DOES:
+		for w: String in GrowTable.CARE:
 			got.append(G.did(w))
+		for w: String in fun:
+			got.append(G.played(w))
 		for j: Dictionary in G.late():
 			got.append(G.late_done(j.id))
 			out.acts += 1
@@ -218,6 +221,7 @@ func show(title: String, every: Variant, jobs: int) -> void:
 		print("  第几天买到：", ", ".join(GrowTable.LIST.filter(YardGrow.sells).map(func(it: Dictionary) -> String: return "%s %s" % [it.name, str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0))).replace("0", "还没") if m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)) == 0 else str(m.call(func(o: Dictionary) -> int: return o.buy.get(it.name, 0)))])))
 
 ## 参数：--long 看 800 天  --want 只存一样几天买到  --act 第 7 天连 500 的也送  --all 也看隔几天来的
+##       --quick 每种只跑一次  --nofun 不跟猫玩  --grind 什么都一直玩
 ##       --bad 猫照顾不好  --one 一直只有 1 只猫  --noplay 逗猫棒还没做好  --boxlast 先买装饰后升盆  --boxnever 一直不升盆  --boxauto 盆自动换  --lawn 没来几天草坪上几坨  --three 只看做 3 个任务的  --fat 胖猫  --nofood 不付猫粮  --trick 先补猫粮再领金币  --only6 只看做满任务  --mend 补签划不划算（一天 3 个任务）
 ## 补签划不划算：平均一个月（头 5 个月）
 func compare() -> void:
@@ -238,7 +242,14 @@ func _init() -> void:
 	if "--long" in arg:
 		days = 801
 		seeds = 1
+	if "--quick" in arg:
+		seeds = 1
 	good = not "--bad" in arg
+	if "--nofun" in arg:
+		fun = []
+	if "--grind" in arg:
+		for i in 10:
+			fun.append_array(GrowTable.PLAY.keys())
 	body = "fat" if "--fat" in arg else "mid"
 	GrowTable.BOX_BUY = not "--boxauto" in arg
 	buy_box = "last" if "--boxlast" in arg else ("never" if "--boxnever" in arg else "first")

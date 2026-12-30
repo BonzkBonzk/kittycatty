@@ -93,21 +93,22 @@ func _go() -> void:
 	run(60.0, func() -> bool: return not cat.finding)
 
 	var g := YardGrow._open()
-	g.day.found = 0
+	g.day.play = {}
+	g.day.play_xp = 0
 	g.lv = 20
 	g.xp = 0
 	var had: int = GameSave.d.coins
 	hide("tree")
 	yard._found()
-	ok("找到：给 %d 经验，没有金币" % GrowTable.FIND_XP, YardGrow._open().xp == GrowTable.FIND_XP and GameSave.d.coins == had)
+	ok("找到：给 %d 经验，没有金币" % GrowTable.PLAY.hide[0], YardGrow._open().xp == GrowTable.PLAY.hide[0] and GameSave.d.coins == had)
 	run(40.0, func() -> bool: return not cat.finding)
 	hide("bush")
 	yard._found()
-	ok("同一天再找到：还是有反应，经验不再加", YardGrow._open().xp == GrowTable.FIND_XP * GrowTable.FIND_A_DAY and cat.finding)
+	ok("同一天再找到：还是有反应，经验少一点", YardGrow._open().xp == GrowTable.PLAY.hide[0] + GrowTable.PLAY.hide[1] and cat.finding)
 	clock += 86400
 	GameSave.fake_now = int(clock)
 	YardGrow.open()
-	ok("过了一天又可以", YardGrow.found_cat().xp == GrowTable.FIND_XP)
+	ok("过了一天又可以", YardGrow.played("hide").xp == GrowTable.PLAY.hide[0])
 
 	run(40.0, func() -> bool: return not cat.finding)
 	hide("tree")
@@ -116,7 +117,7 @@ func _go() -> void:
 	yard.talk.toast_t = 9.0
 	yard._hide_news()
 	ok("没找到：说它自己走出来了", yard.talk.toast.contains("自己走出来"))
-	ok("没找到：%.0f 秒后自己走出来，经验没有变" % out, out < 120.0 and YardGrow._open().day.found == 1)
+	ok("没找到：%.0f 秒后自己走出来，经验没有变" % out, out < 120.0 and YardGrow.plays("hide") == 1)
 
 	hide("bush")
 	yard._found()

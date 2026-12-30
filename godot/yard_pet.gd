@@ -26,6 +26,7 @@ var _move := 0.0                 # 刚刚有在滑
 var _hits := 0
 var _hearts := []                # [几时, 第几颗, 从哪里冒（猫图的坐标）, 多大（猫图的像素）]
 var _rub := 0.0                  # 上一颗爱心之后，手指滑了多远（点）
+var _nice := 0.0                 # 摸得舒服多久了，满了算玩一次（经验）
 var _gap := 9.0                  # 上一颗爱心过了多久
 var _n := 0
 var _t := 0.0
@@ -164,6 +165,11 @@ func live(d: float) -> void:
 		return
 	if fine and _move > 0.0 and a.joy > 0.6:
 		_love()
+		_nice += d
+		if scoop == null and _nice >= GrowTable.PET_SECS:
+			_nice = 0.0
+			if YardGrow.plays("pet") == 0:
+				yard.played("pet", cat.middle() + Vector2(0, -70))
 	if fine and _move > 0.0 and a.joy > 0.6 and CatCare.pet(id, part, d) == "first":          # 它觉得舒服才算摸到
 		if NEWS.has(part):
 			yard.talk.play("star")

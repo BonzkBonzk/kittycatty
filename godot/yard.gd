@@ -200,7 +200,10 @@ func _cat_room() -> void:
 	YardCat.ROOM.size.x = r - l
 
 ## 杂草铲完一块（或测试面板换了存档）：猫走得到的地方重新算
-func _opened(_id := "") -> void:
+func _opened(id := "") -> void:
+	if YardWeeds.BLOCKS.has(id):
+		var b: Dictionary = YardWeeds.BLOCKS[id]
+		played("land", Vector2(clampf(look_x, b.x[0] + 60.0, b.x[1] - 60.0), (b.y[0] + b.y[1]) / 2.0))
 	_cat_room()
 	cat.blocks = []
 	cat._grid.clear()
@@ -641,7 +644,10 @@ func _scooped() -> void:
 	_frame()
 	var had := litter.box()
 	if GameSave.tidy():
-		YardGrow.did("clean")
+		var got := YardGrow.did("clean")
+		if got.xp > 0:
+			var spot: Vector2 = litter.spot[scoop.place_] + ScoopLayer.where({"u": 0.5, "v": 0.5, "where": scoop.place_}) * float(YardLitter.SIZE[scoop.place_])
+			talk.pop("+%d 经验" % got.xp, spot + Vector2(0, -70))
 		YardGrow.tend(true, GameSave.d.cats.values().map(func(x: Dictionary) -> Dictionary: return {"fed": not CatBowl.empty(), "fit": x.get("body", "mid") == "mid"}))
 	if litter.box() > had:
 		talk.play("put_wood")
@@ -649,6 +655,18 @@ func _scooped() -> void:
 	talk.refresh()
 	_level_up(had)
 	keep_off()
+
+## 玩完一次：冒出加了多少经验，够了就升级。今天这一样给完了就什么都不写。at = 从庭院哪里冒
+func played(what: String, at: Vector2) -> void:
+	var had := litter.box()
+	earned(YardGrow.played(what), at, had)
+
+func earned(got: Dictionary, at: Vector2, had: int) -> void:
+	if got.xp <= 0:
+		return
+	talk.pop("+%d 经验" % got.xp, at)
+	_level_up(had)
+	talk.refresh()
 
 ## 升级了就说一声。had = 之前的猫砂盆几级
 func _level_up(had: int) -> void:
@@ -670,7 +688,7 @@ func _found() -> void:
 	cat.found()
 	for i in 4:
 		pet._heart(0.3 + 0.16 * i, [-60.0, 40.0, -10.0, 80.0][i])
-	var got := YardGrow.found_cat()
+	var got := YardGrow.played("hide")
 	talk.say("找到 %s 了！%s" % [GameSave.cat_name(cat.id), "+%d 经验" % got.xp if got.xp > 0 else ""])
 	talk.pop("+%d 经验" % got.xp if got.xp > 0 else "！", cat.middle() + Vector2(0, -70))
 	_level_up(had)
