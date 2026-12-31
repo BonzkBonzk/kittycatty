@@ -3,6 +3,11 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
+- **2026-12-31 玩什么都有经验，升级重新平衡**（Duet 做的；数字我说「先暂时这样吧」，已放测试版，iPhone 没试过）。规则和表在 GAME_STORY_AND_RULES 第 5 节「经验」。
+  - 数字只在 `grow_table.gd`（CARE、PLAY、PLAY_MAX、RARE、NEED）。玩完叫 `YardGrow.played("hide")`，照顾叫 `did("clean")`、`did("feed")`；庭院画面用 `yard.played(id, 从哪里冒)`，会冒「+3 经验」、够了就升级。
+  - 接好了：喂、清理、摸猫、躲猫猫、小纸条、剪指甲、铲杂草。木头猫、逗猫棒的数字写好了，还没接进庭院。
+  - 旧存档：`_ruler` 照比例换算一次（存档多一格 `ruler`），等级不动。
+  - 看节奏：`grow_sim.gd` 多了 `--quick`、`--nofun`（只照顾）、`--grind`（一直刷）；`check_grow.gd` 会印三种玩家第几天几级。
 - **2026-12-31 信旁边加风**（Duet 做的，只更新 play/mail-test/，iPhone 没试过）：我说「信飘的动作可以了……要感觉有风把它吹进来」（12-30）。
   - `yard_wind.gd`：风先到 1.2 秒，大树、草、名牌往右歪，信再进来。叶子和风线问信的那条路（`way`）第几秒在哪里，所以一定同方向、同快慢；信往右冲时树歪多一点。信进信箱风就停，树弹回来，一片叶子落在信箱旁边。
   - 信的动作逐格比过，跟以前一样。叶子用 `art/post/leaf_*`；风声 `wind_gust.ogg` 从庭院原本的 `amb_wind_leaves.ogg` 剪的，最响时比歌低 6 dB 以上。

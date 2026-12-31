@@ -9,6 +9,7 @@ var yard: Node2D
 var game: NailGame
 var on := false                  # 从点了小框到完全退回庭院
 var _want := false               # 正要打开（true）还是正要关掉
+var _cut := false                # 四个都剪完了，回庭院再加经验
 var _no := false                 # 这次推近它已经不肯了
 var _a := 0.0                    # 小框多清楚
 var _cover := ColorRect.new()
@@ -55,6 +56,7 @@ func shut() -> void:
 	_drop()
 	on = false
 	_want = false
+	_cut = false
 	_cover.modulate.a = 0.0
 
 func _drop() -> void:
@@ -69,6 +71,7 @@ func _start() -> void:
 	game.cat = yard.cat.id
 	game.once = true
 	add_child(game)
+	game.finished.connect(func() -> void: _cut = true)
 	game.closed.connect(func() -> void: _want = false)
 	_edges()
 
@@ -97,6 +100,9 @@ func _process(d: float) -> void:
 		_cover.modulate.a = move_toward(_cover.modulate.a, 0.0, d / FADE)
 		if not _want and _cover.modulate.a == 0.0:
 			on = false
+			if _cut:
+				yard.played("nails", yard.cat.middle() + Vector2(0, -70))
+			_cut = false
 	if game != null:
 		var sky: Dictionary = yard.sky.now
 		var c: Color = Color.WHITE.lerp(sky.tint, 1.0 - sky.cat) + sky.wash * 1.5          # 猫跟庭院里的猫一样亮、一样偏紫

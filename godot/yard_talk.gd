@@ -220,6 +220,7 @@ func _fill(sure: bool) -> void:
 		play("open")
 		card = "more"
 	elif got.ok:
+		var had: int = yard.litter.box()
 		play("bowl_fill")
 		if got.coins == 0:
 			say("金币不够也没关系，这一盆请 %s 吃" % GameSave.cat_name(yard.food.id))
@@ -228,6 +229,7 @@ func _fill(sure: bool) -> void:
 		refresh()
 		yard._tell()
 		yard.cat.feed(yard.food.hungry())
+		yard.earned(YardGrow.did("feed"), yard.food.spot + Vector2(0, -70), had)
 	else:                                             # 今天加了两次，或多加的钱不够
 		play("no")
 		say("今天已经加过两次了，明天再来吧" if CatBowl._meals() >= GrowTable.BOWL_DAY else "还差 %d 金币" % (CatBowl.price() - int(GameSave.d.coins)))

@@ -125,7 +125,7 @@ func _hide(where: String) -> void:
 			break
 	c.finding = false
 	c.hide_at = where
-	YardGrow._open().day.found = 0        # 每次按都当作今天还没找到过，才看得到加经验
+	YardGrow._open().day.merge({"play": {}, "play_xp": 0}, true)        # 每次按都当作今天还没玩过，才看得到加经验
 	CatRoutine.hide(c.id)
 
 ## 猫马上换姿势：睡着的躺着睡，其他的坐着

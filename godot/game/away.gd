@@ -197,7 +197,7 @@ static func _compare(a: Dictionary) -> void:
 	var g := YardGrow._open()
 	var y: Dictionary = GameSave.d.yard if GameSave.d.get("yard") is Dictionary else {}
 	var is_ := {"own": g.own.duplicate(), "moved": y.moved.duplicate(true) if y.get("moved") is Dictionary else {}, "land": y.land.size() if y.get("land") is Array else 0,
-		"job": "%s %s %s" % [g.day.date, g.day.last, g.day.done], "fed": int(g.bowl), "found": "%s %s" % [g.day.date, g.day.found]}
+		"job": "%s %s %s" % [g.day.date, g.day.last, g.day.done], "fed": int(g.bowl), "found": "%s %s" % [g.day.date, YardGrow.plays("hide")]}
 	var was: Dictionary = a.was
 	a.was = is_
 	if was.is_empty() or not was.get("own") is Array or not was.get("moved") is Dictionary:
@@ -215,7 +215,7 @@ static func _compare(a: Dictionary) -> void:
 		a.did[str(g.day.last)] = t
 	if is_.fed != int(was.get("fed", 0)) and CatBowl.fed_today():
 		a.did.fed = t
-	if is_.found != was.get("found") and int(g.day.found) > 0:
+	if is_.found != was.get("found") and YardGrow.plays("hide") > 0:
 		a.did.found = t
 
 static func _same(a: Variant, b: Variant) -> bool:

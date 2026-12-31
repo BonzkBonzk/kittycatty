@@ -26,7 +26,7 @@ func at(lv: int, coins := 0) -> Dictionary:
 	return g
 
 func day_all() -> Array:
-	var out := [G.did("clean")]
+	var out := [G.did("clean"), G.did("feed")]
 	while G.jobs_left() > GrowTable.JOB_MAX - 3 and not G.jobs().is_empty():
 		out.append(G.job_done(G.jobs()[0].id))
 	return out
@@ -50,6 +50,7 @@ func _init() -> void:
 	G.all_ready = true
 	table()
 	doing()
+	play()
 	clock()
 	shop()
 	preview()
@@ -132,7 +133,7 @@ func doing() -> void:
 		S.fake_now = T + i * 600
 		day_all()
 	ok("同一天再做 50 次：什么都不会多", JSON.stringify(S.d) == was)
-	ok("摸、喂、玩、不认识的事：什么都不给", ["pet", "feed", "play", "fly", ""].all(func(w: String) -> bool: return G.did(w) == G._nothing()) and JSON.stringify(S.d) == was)
+	ok("不认识的事：什么都不给", ["pet", "play", "fly", ""].all(func(w: String) -> bool: return G.did(w) == G._nothing()) and JSON.stringify(S.d) == was)
 	var days := {1: G.level()}
 	for d in range(2, 171):
 		S.fake_now = T + (d - 1) * D
@@ -141,19 +142,19 @@ func doing() -> void:
 		if G.level() - before > 1:
 			ok("第 %d 天一天升超过 1 级" % d, false)
 		days[d] = G.level()
-	ok("第 7 天 7 级、第 14 天 10 级", days[7] == 7 and days[14] == 10)
-	ok("20 级在第 47 到 48 天，50 级在第 167 到 168 天", days[46] < 20 and days[48] >= 20 and days[166] < 50 and days[168] >= 50)
+	ok("第 7 天 7 级、第 14 天约 10 级", days[7] == 7 and days[13] <= 10 and days[15] >= 10)
+	ok("20 级在第 44 到 48 天，50 级在第 155 到 165 天", days[43] < 20 and days[48] >= 20 and days[154] < 50 and days[165] >= 50)
 	_room(4)
 	S.d.coins = 5000
 	while G.buy_box():
 		pass
 	ok("50 级：盆升完，盆和砂都最好", S.d.own.box == 4 and S.d.own.litter == 4)
 	g = at(300)
-	g.xp = 39
+	g.xp = GrowTable.NEED_LAST - 1
 	G.did("clean")
 	ok("300 级照样能升，没有上限", G.level() == 301)
 	g = at(20)
-	g.xp = 200
+	g.xp = GrowTable.NEED_LAST * 5
 	G.did("clean")
 	ok("经验存很多：第一天以后一天只升 1 级", G.level() == 21)
 	G.job_done(G.jobs()[0].id)
@@ -166,7 +167,7 @@ func doing() -> void:
 		G.all_ready = ready
 		fresh()
 		sums.append(day_all().reduce(func(n: int, r2: Dictionary) -> int: return n + r2.xp, 0))
-	ok("任务做好了没有，每天的经验总数一样", sums[0] == sums[1] and sums[1] == 10 + GrowTable.EXTRA[0])
+	ok("任务做好了没有，每天的经验总数一样", sums[0] == sums[1] and sums[1] == 20 + 3 * GrowTable.PLAY.job[0] + GrowTable.EXTRA[0])
 	# 好感和体型不影响
 	var out := []
 	for cat in [{"love": 0.0, "body": "thin"}, {"love": 100.0, "body": "fat"}]:
@@ -179,6 +180,63 @@ func doing() -> void:
 		S.d.coins += roundi(100 * G.poop_worth("poop") * G.poop_day())
 		out.append([S.d.grow.lv, S.d.grow.xp, S.d.coins, S.d.cats.c1.love == cat.love])
 	ok("好感 0 和 100、照顾一样：等级、金币、加成都一样，好感没被改", out[0] == out[1] and out[0][3])
+
+## 玩什么都有经验：重复玩越来越少，一天有上限，旧存档的等级不倒退
+func play() -> void:
+	var g := at(30)
+	ok("玩：第一次多，再玩少一点，之后没有", range(5).map(func(_i: int) -> int: return G.played("statue").xp) == [3, 1, 1, 0, 0])
+	ok("玩：没有金币，不认识的不给", S.d.coins == 0 and G.played("fly").xp == 0 and G.played("").xp == 0)
+	reopen()
+	ok("玩：重开还记得今天玩过几次", G.plays("statue") == 5 and G.played("statue").xp == 0)
+	for i in 50:
+		for what: String in GrowTable.PLAY:
+			G.played(what)
+	ok("玩：全部一直刷，一天最多 %d" % GrowTable.PLAY_MAX, S.d.grow.day.play_xp == GrowTable.PLAY_MAX and S.d.grow.xp == GrowTable.PLAY_MAX)
+	ok("玩：给满了，剪指甲和铲杂草照样有", G.played("nails").xp == 5 and G.played("land").xp == 10)
+	ok("玩：给满了，任务还是有金币", G.job_done(G.jobs()[0].id).coins == GrowTable.JOB_COINS)
+	S.fake_now += D
+	ok("玩：隔天又有", G.played("statue").xp == 3)
+	ok("玩：只有玩没有清理，不算来了一天", S.d.grow.days == 30)
+	ok("每一样玩的，第一次都有经验", GrowTable.PLAY.values().all(func(l: Array) -> bool: return l[0] > 0 and range(1, l.size()).all(func(i: int) -> bool: return l[i] <= l[i - 1])))
+	g = fresh()
+	g.day.found = 1                                       # 以前的格子，不理它
+	ok("喂：今天第一次才有", G.did("feed").xp == 5 and G.did("feed").xp == 0 and g.days == 0)
+	# 三种玩家
+	var when := {}
+	for who: String in ["只照顾", "普通", "一直刷"]:
+		fresh()
+		when[who] = {}
+		for d in 400:
+			S.fake_now = T + d * D
+			var had := G.level()
+			G.did("feed")
+			G.did("clean")
+			if who == "普通":
+				G.played("pet")
+				G.played("hide")
+				G.job_done(G.jobs()[0].id)
+			elif who == "一直刷":
+				for i in 30:
+					for what: String in GrowTable.PLAY:
+						G.played(what)
+			for lv in range(had + 1, G.level() + 1):
+				when[who][lv] = d + 1
+		print("    ", who, "：", [2, 3, 4, 5, 6, 7, 10, 12, 14, 19, 20, 26, 30, 33, 50, 65].map(func(lv: int) -> String: return "%d级 第%s天" % [lv, when[who].get(lv, "?")]))
+	ok("三种玩家：头 3 天一样到 5 级，刷的不会快很多，只照顾的不会慢很多", when["只照顾"][5] <= 4 and when["一直刷"][5] >= 3 and when["普通"][50] / float(when["一直刷"][50]) < 1.35 and when["只照顾"][50] / float(when["普通"][50]) < 1.4)
+	ok("普通玩：6 级约第 5 天、7 级约第 7 天（正式领养、长大）", absi(when["普通"][6] - 5) <= 1 and absi(when["普通"][7] - 7) <= 1)
+	# 旧存档
+	var same := true
+	for lv in range(1, 40):
+		var old: int = GrowTable.NEED_OLD[mini(lv, GrowTable.NEED_OLD.size()) - 1]
+		for xp in old:
+			S.d = S.fresh()
+			S.d.grow = {"lv": lv, "xp": xp, "days": 30}
+			G.open()
+			same = same and G.level() == lv and S.d.grow.xp < GrowTable.need(lv) and G.part() >= float(xp) / old - 0.0001 and G.part() < float(xp) / old + 0.06
+			var now: int = S.d.grow.xp
+			reopen()
+			same = same and S.d.grow.xp == now
+	ok("旧存档：等级不变，这一级走了几成也不变，只换算一次", same)
 
 func clock() -> void:
 	var g := fresh()
@@ -197,7 +255,7 @@ func clock() -> void:
 	was = [S.d.grow.lv, S.d.grow.xp, S.d.coins]
 	ok("离线 400 天：等级和金币都不变", was[0] == 3 and S.d.grow.day.did.is_empty())
 	var r := G.did("clean")
-	ok("  回来只算一天，补做的事最多积 %d 件" % GrowTable.LATE_MAX, r.xp == GrowTable.CLEAN_XP + GrowTable.EXTRA[1] and S.d.grow.lv <= 4 and G.late().size() == GrowTable.LATE_MAX)
+	ok("  回来只算一天，补做的事最多积 %d 件" % GrowTable.LATE_MAX, r.xp == GrowTable.CARE.clean + GrowTable.EXTRA[1] and S.d.grow.lv <= 4 and G.late().size() == GrowTable.LATE_MAX)
 	fresh()
 	S.fake_now = T + 14 * 3600 + 3540                    # 23:59
 	day_all()
@@ -628,11 +686,11 @@ func jobs() -> void:
 			last = now.pick_random()
 			var c: int = S.d.coins
 			var r := G.job_done(last)
-			fine = fine and r.xp == 0 and r.coins == GrowTable.JOB_COINS + r.ups.reduce(func(a: int, u: Dictionary) -> int: return a + u.gift, 0) and S.d.coins == c + r.coins
+			fine = fine and r.xp >= 0 and r.xp <= 2 and r.coins == GrowTable.JOB_COINS + r.ups.reduce(func(a: int, u: Dictionary) -> int: return a + u.gift, 0) and S.d.coins == c + r.coins
 			n += 1
 		fine = fine and n == GrowTable.JOB_MAX and G.jobs_left() == 0
-	ok("任务：200 天，每天刚好 6 个，不连续同一种，只给金币", fine)
-	ok("任务：只做任务不会升级，做不做都一样快", G.level() == 1 and S.d.grow.xp == 0 and S.d.grow.days == 0)
+	ok("任务：200 天，每天刚好 6 个，不连续同一种，金币对，经验一件最多 2", fine)
+	ok("任务：只做任务、不清理，不算来了一天", S.d.grow.days == 0)
 	fresh()
 	G.job_done(G.jobs()[0].id)
 	S.fake_now = T + 5 * D
@@ -998,7 +1056,7 @@ func late() -> void:
 	var c: int = S.d.coins
 	for j: Dictionary in G.late():
 		G.late_done(j.id)
-	ok("补做：两件 = 一天的经验，金币一点点", S.d.grow.xp + (GrowTable.need(lv) if G.level() > lv else 0) == x + 10 and S.d.coins >= c + 2 * GrowTable.LATE_COINS and G.late().is_empty())
+	ok("补做：两件 = 一天的经验，金币一点点", S.d.grow.xp + (GrowTable.need(lv) if G.level() > lv else 0) == x + 2 * GrowTable.LATE_XP and 2 * GrowTable.LATE_XP == 20 and S.d.coins >= c + 2 * GrowTable.LATE_COINS and G.late().is_empty())
 	ok("补做：做完了不能再做", G.late_done("leaves").xp == 0)
 	ok("补做：跟任务不会同一种", G.jobs().size() == 3)
 	day_all()
@@ -1015,7 +1073,7 @@ func late() -> void:
 	ok("补做：不会过期", G.late().size() == 5)
 	at(20)
 	day_all()
-	S.d.grow.xp = 0
+	S.d.grow.xp = GrowTable.NEED_LAST - 10
 	S.fake_now = T + 4 * D
 	lv = G.level()
 	day_all()
@@ -1126,7 +1184,7 @@ func broken() -> void:
 		G.login()
 		day_all()
 		var g: Dictionary = S.d.grow
-		fine = fine and G.jobs().size() == 3 and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 1 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
+		fine = fine and G.jobs().size() == 3 and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 2 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
 	ok("坏掉的格子 %d 种：都不会卡死" % junk.size(), fine)
 	S.d = S.fresh()
 	S.d.grow = {"lv": 1e30, "xp": 1e30}
