@@ -3,7 +3,8 @@
 set -e
 cd "$(dirname "$0")/../.."; T=$(mktemp -d); D=play/statue-test; trap 'rm -rf "$T"' EXIT
 godot4 --headless --path godot --import >"$T/import.log" 2>&1 || true
-timeout 170 godot4 --headless --path godot --fixed-fps 60 --script res://tools/check_statue.gd >"$T/check.log" 2>&1 || { grep -E "不合格|ERROR" "$T/check.log"; echo '没有导出。先修好再来。'; exit 1; }
+for a in bot play end; do (STATUE_ONLY=$a timeout 170 godot4 --headless --path godot --fixed-fps 60 --script res://tools/check_statue.gd >"$T/check_$a.log" 2>&1 || touch "$T/fail") & done; wait
+cat "$T"/check_*.log >"$T/check.log"; [ ! -e "$T/fail" ] || { grep -E "不合格|ERROR" "$T/check.log"; echo '没有导出。先修好再来。'; exit 1; }
 grep -E "SCRIPT ERROR|res://" "$T/check.log" && exit 1
 cp -r godot "$T/godot"; mkdir -p "$T/web"
 python3 -I - "$T/godot" <<'P'
@@ -12,7 +13,7 @@ g = sys.argv[1]
 # 只装木头猫用到的档，不带庭院，手机开得快
 need = ['statue/statue.gd', 'statue/statue_demo.gd', 'statue/statue_demo.tscn', 'art/scoop/chip.png', 'art/hand/hand.png', 'art/hand/thumb.png']
 need += ['art/yard/%s.png' % n for n in ['bush2', 'bush2_s', 'pot_pink', 'pot_pink_s', 'tree20_s']] + ['art/statue/' + n for n in ['bg.jpg', 'tree.webp', 'cover.webp']]
-need += ['art/sfx/%s.ogg' % n for n in set(re.findall(r'(?:_play|_mew)\("(\w+)"', open(g + '/statue/statue.gd', encoding='utf-8').read()))]
+need += ['art/sfx/run_step%d.ogg' % n for n in (1, 2, 3, 4)] + ['art/sfx/%s.ogg' % n for n in set(re.findall(r'(?:_play|_mew)\("(\w+)"', open(g + '/statue/statue.gd', encoding='utf-8').read()))]
 missing = [f for f in need if not os.path.exists(g + '/' + f)]
 assert not missing, missing
 src = {re.search(r'^class_name (\w+)', open(f, encoding='utf-8').read(), re.M).group(1): f for f in glob.glob(g + '/**/*.gd', recursive=True) if re.search(r'^class_name (\w+)', open(f, encoding='utf-8').read(), re.M)}

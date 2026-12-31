@@ -16,6 +16,7 @@ for s in 5 6 7; do (YARD_LAND=all YARD_FULL=1 YARD_SEED=$s godot4 --headless --p
 (timeout 200 godot4 --headless --path godot --script res://tools/check_weeds.gd --fixed-fps 60 >"$T/weeds.log" 2>&1 || { sed 's/^ *//' "$T/weeds.log" | grep 不合格; touch "$T/fail"; }) &
 (timeout 300 godot4 --headless --path godot --script res://tools/check_yard_nails.gd --fixed-fps 60 >"$T/nails.log" 2>&1 || touch "$T/fail") &
 (timeout 200 godot4 --headless --path godot --script res://tools/check_xp.gd --fixed-fps 60 >"$T/xp.log" 2>&1 || touch "$T/fail") &      # 玩什么都有经验
+(timeout 300 godot4 --headless --path godot --script res://tools/check_yard_statue.gd --fixed-fps 60 >"$T/statue.log" 2>&1 || touch "$T/fail") &      # 木头猫：来邀请、不理它、玩完给经验
 for a in kitten adult; do (STROKE_AGE=$a timeout 300 godot4 --headless --path godot --script res://tools/check_stroke.gd --fixed-fps 60 >"$T/stroke_$a.log" 2>&1 || touch "$T/fail") & done
 for a in kitten adult; do (ERRAND_AGE=$a timeout 400 godot4 --headless --path godot --script res://tools/check_errand.gd --fixed-fps 60 >"$T/errand_$a.log" 2>&1 || touch "$T/fail") & done
 (YARD_LAND=all godot4 --headless --path godot --script res://tools/check_move.gd --fixed-fps 30 >"$T/move.log" 2>&1 || touch "$T/fail") &
@@ -29,7 +30,7 @@ for a in kitten adult; do (ERRAND_AGE=$a timeout 400 godot4 --headless --path go
 (godot4 --headless --path godot --script res://tools/check_talk.gd >"$T/talk.log" 2>&1 || touch "$T/fail") &
 (godot4 --headless --path godot --script res://tools/check_teach.gd --fixed-fps 30 >"$T/teach.log" 2>&1 || touch "$T/fail") &
 for a in kitten adult; do (MOMENT_AGE=$a timeout 400 godot4 --headless --path godot --script res://tools/check_moment.gd --fixed-fps 60 >"$T/moment_$a.log" 2>&1 || touch "$T/fail") & done      # 小事件、庭院里的信
-(timeout 200 godot4 --headless --path godot --script res://tools/check_traces.gd --fixed-fps 30 >"$T/traces.log" 2>&1 || touch "$T/fail") &      # 你不在的时候
+(TZ=UTC timeout 200 godot4 --headless --path godot --script res://tools/check_traces.gd --fixed-fps 30 >"$T/traces.log" 2>&1 || touch "$T/fail") &      # 你不在的时候
 (godot4 --headless --path godot --script res://tools/check_shop.gd --fixed-fps 60 >"$T/shop.log" 2>&1 || touch "$T/fail") & wait
 # 夜里边缘漏光：要真的画出来看，没有萤幕的电脑用 xvfb
 X=; [ -n "$DISPLAY" ] || X='xvfb-run -a -s "-screen 0 900x1900x24"'

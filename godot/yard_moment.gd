@@ -89,7 +89,7 @@ func _process(d: float) -> void:
 # ---------------------------------------------------------------- 几时发生
 ## 庭院平静、猫没有事做，也没有别的东西正在演
 func _calm() -> bool:
-	return yard.errand.calm() and not yard.errand._learning() and yard.errand.visit.idle() and yard.errand.visit.state == "" and yard.teach.now == "" and not yard.stroke.far() \
+	return yard.errand.calm() and yard.statue.state == "" and not yard.statue.on and not yard.errand._learning() and yard.errand.visit.idle() and yard.errand.visit.state == "" and yard.teach.now == "" and not yard.stroke.far() \
 		and (yard.mail == null or not yard.mail.on and yard.mail.state != "fall")
 
 func _try() -> void:
@@ -201,7 +201,7 @@ func _give_way() -> bool:
 	if step == "off":
 		return false
 	var c: YardCat = yard.cat
-	if yard.scoop.state != "" or yard.nails.on or c.player.act is LieAction or c.busy_eating() or c.petting() or c.plan.has("pet"):
+	if yard.scoop.state != "" or yard.away() or c.player.act is LieAction or c.busy_eating() or c.petting() or c.plan.has("pet"):
 		return true
 	if step == "wear":                          # 戴着叶子照常过日子：推近看它也可以
 		return c.bed != "" or c.playing()

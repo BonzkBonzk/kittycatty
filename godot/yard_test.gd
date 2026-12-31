@@ -7,6 +7,7 @@ extends Node
 ##   catYard("far", 0 到 2) 平常的镜头：以前的、远一点、再远一点
 ##   catYard("nails") 马上打开剪指甲（面板先把存档改成指甲长了）
 ##   catYard("job", 哪一件) 庭院里马上冒出那一件小事；catYard("visit", "watch"、"meow"、"run") 做小事时猫来凑热闹，还没开始做就等下一次。结果写进 window.catDid
+##   catYard("statue") 猫马上来找你玩木头猫，今天玩过几次也重新算
 ##   catYard("moment", "leaf"、"wind"、"yarn") 庭院马上自己发生那种小事件，结果写进 window.catDid
 ##   catYard("tick") 时间跳了，马上重算，不等下一个 20 秒
 
@@ -58,6 +59,18 @@ func _from_page(a: Array) -> void:
 				while yard.near > 0.0:
 					await get_tree().process_frame
 			_say(await yard.errand.call_out(str(a[1])))
+		"statue":
+			yard.nails.shut()
+			yard.go_close("")
+			while yard.near > 0.0:
+				await get_tree().process_frame
+			CatRoutine.touch(yard.cat.id)
+			if yard.moment:
+				yard.moment.halt()
+			if not yard.errand.visit.idle() or yard.cat.playing():          # 睡着、累了、躲着：叫醒，坐好
+				_put(yard.cat)
+			YardGrow._open().day.merge({"play": {}, "play_xp": 0}, true)
+			_say(yard.statue.come())
 		"visit": _visit(str(a[1]))
 		"moment": _say(await _moment(str(a[1])))
 		"tick": yard._tick = 100.0
@@ -78,6 +91,7 @@ func _visit(kind: String) -> void:
 ## 猫换到画面里够空的地方坐好，那种小事件马上发生。这一屏不够空就看旁边的
 func _moment(kind: String) -> bool:
 	yard.nails.shut()
+	yard.statue.shut()
 	if yard.shop.on:
 		yard.shop.close()
 	if yard.mover.on:
@@ -115,6 +129,7 @@ func _moment(kind: String) -> bool:
 func _load(cat: String) -> void:
 	GameSave.load_all()                               # 要最先读：镜头退回去时会存档，会把面板改的盖掉
 	yard.nails.shut()
+	yard.statue.shut()
 	if yard.near > 0.0 and not yard.shop.on:          # 开着小店就留着，加了金币马上能买
 		yard.go_close("")
 	yard.talk.pick({})

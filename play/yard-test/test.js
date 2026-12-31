@@ -182,6 +182,8 @@
     nailsNow: () => { if (nails(50)) { catYard('nails'); note('收起面板就能剪，点猫旁边的空地退出'); } },
     nailsLong: () => { if (nails(50)) note('指甲长了，点它推近，旁边会冒出小指甲剪'); },
     nailsNo: () => { if (nails(5)) note('指甲长了，可是还不熟：点小指甲剪，看它怎样'); },
+    // 木头猫：只有小猫的图，中猫会先换成小猫
+    statue: () => { if (age() !== 'kitten' && !edit((d, c) => { c.age = 'kitten'; })) return; if (!window.catYard) return note('等庭院打开了再按'); window.catDid = null; setTimeout(() => { catYard('statue'); setTimeout(() => note(window.catDid ? '它来找你了，收起面板，点「一起玩」' : '它现在走不过来，滑到大树附近再按一次'), 1300); }, 300); },
     poop: () => edit((d, c) => { const id = Object.keys(d.cats)[0], t = sec(), box = d.own.box > 0;
       const one = (u, v, where, what, kind) => ({ cat: id, at: t - 1800, u, v, kind, hide: '', what, where });
       d.poop.list = [one(.3, .4, 'lawn', 'poop', 0)].concat(box ? [one(.3, .35, 'box', 'poop', 1), one(.7, .6, 'box', 'pee', 0)] : [one(.7, .6, 'lawn', 'poop', 2)]);
@@ -247,7 +249,7 @@
     '故事': [['story', '从故事开始'], ['ten', '不理它第十次'], ['play', '直接开始玩'], ['back', '换回之前的进度']],
     '时间': [['m', '早上 8 点'], ['a', '下午 2 点'], ['e', '傍晚 6 点'], ['n', '晚上 9 点'], ['z', '半夜 2 点半'], ['moon', '换下一种月亮'], ['real', '真实时间'], ['gone1', '隔一天回来'], ['gone5', '隔五天回来']],
     '镜头': [['far0', '以前的'], ['far1', '远一点'], ['far2', '再远一点']],
-    '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['nailsNow', '马上剪指甲'], ['nailsLong', '指甲长了'], ['nailsNo', '指甲长了、还不熟'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
+    '猫': [['kitten', '换成小猫'], ['adult', '换成中猫'], ['nailsNow', '马上剪指甲'], ['nailsLong', '指甲长了'], ['nailsNo', '指甲长了、还不熟'], ['statue', '来找你玩木头猫'], ['tired', '想睡了'], ['sleep', '睡着'], ['hungry', '饿了、盆空']],
     '躲躲': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
     '小事': [['jLeaves', '扫落叶'], ['jTwigs', '捡小树枝'], ['jYarn', '找毛线球'], ['jPond', '擦池塘边'], ['jFence', '扶正栅栏'], ['vWatch', '猫坐着看'], ['vMeow', '猫来喵一声'], ['vRun', '猫跑进来']],
@@ -264,7 +266,7 @@
     const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
     const part = h < 6 ? '半夜' : h < 10 ? '早上' : h < 17 ? '白天' : h < 19.5 ? '傍晚' : '晚上';
     const s = window.catMusic ? catMusic.state() : '', save = load();
-    const names = { morning: '早上那首', day: '白天那首', evening: '傍晚那首', night: '晚上那首', midnight: '半夜那首', tiptoe: '躲猫猫那首' };
+    const names = { morning: '早上那首', day: '白天那首', evening: '傍晚那首', night: '晚上那首', midnight: '半夜那首', tiptoe: '躲猫猫那首', statue: '木头猫那首' };
     const now = Object.keys(names).find(k => s.includes('bgm_' + k + '.'));
     const song = save && save.music === false ? '音乐关掉了' : !window.catMusic || !catMusic.touched ? '点一下画面才有声音' :
       now ? '♪ ' + names[now] : catMusic.bad ? '♪ 这个时段那首' : s.includes('rest') ? '歌播完了，只剩环境声' : '音乐下载中';

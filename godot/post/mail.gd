@@ -98,7 +98,7 @@ func _dress() -> void:
 
 ## 别的面板、小游戏开着的时候先不飘
 func _busy() -> bool:
-	return yard.near > 0.0 or yard.goal > 0.0 or yard.scoop.state != "" or yard.mover.on or yard.shop.visible or yard.weeds.on != "" or yard.weeds.ask != "" or yard.nails.on or yard.errand.busy()
+	return yard.near > 0.0 or yard.goal > 0.0 or yard.scoop.state != "" or yard.mover.on or yard.shop.visible or yard.weeds.on != "" or yard.weeds.ask != "" or yard.away() or yard.statue.state != "" or yard.errand.busy()
 
 func live(d: float) -> void:
 	_clock += d
@@ -400,7 +400,7 @@ func _say_at() -> Vector2:
 	return yard.screen(BOX + Vector2(-16, -112)) / yard.talk.unit + Vector2(0, 2.0 * sin(_clock * 2.4))
 
 func _hidden() -> bool:
-	return _busy() and yard.near > 0.3 or yard.scoop.state != "" or yard.mover.on or yard.nails.on or yard.errand.busy()
+	return _busy() and yard.near > 0.3 or yard.scoop.state != "" or yard.mover.on or yard.away() or yard.errand.busy()
 
 func _draw_fly() -> void:
 	if state == "fall" and _wait <= 0.0 and not _hidden():

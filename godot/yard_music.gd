@@ -39,7 +39,7 @@ const JS := """
 (() => {
   if (window.catMusic) return;
   const raw = {}, bufs = {}, lost = {}, loops = {}, going = {};
-  let ctx = window.catAC || null, want = { url: '', duck: 1 }, now = null, busy = '', quiet = 0, hard = 0, ones = [], vol = 0;
+  let dim = 1, ctx = window.catAC || null, want = { url: '', duck: 1 }, now = null, busy = '', quiet = 0, hard = 0, ones = [], vol = 0;
   const amb = k => k.startsWith('amb_');
   const rnd = (a, b) => a + Math.random() * (b - a);
   const M = window.catMusic = { bad: false, touched: !!ctx, shots: [],
@@ -70,7 +70,7 @@ const JS := """
     const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime;
     s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(ctx.destination); s.start(0, from || 0);
     now = { url, s, g, t: t - (from || 0), len: buf.duration, rest: want.rest, duck: want.duck, soft: 0 };
-    ramp(g.gain, want.loud, f); lean(f);
+    ramp(g.gain, want.loud * dim, f); lean(f);
     for (const k in bufs) if (/^bgm_/.test(k) && k !== url) delete bufs[k];          // 解开的歌很大，只留正在放的
   };
   const song = () => {
@@ -119,6 +119,9 @@ const JS := """
     open(l.url).then(b => { l.busy = false; if (!b || l.s || l.v <= 0 || M.bad) return;
       l.s = ctx.createBufferSource(); l.g = ctx.createGain(); l.s.buffer = b; l.s.loop = true; l.g.gain.value = 0; l.s.connect(l.g); l.g.connect(ctx.destination); l.s.start(); ramp(l.g.gain, level(k), l.f); }); };
   M.play = (url, loud, fade, rest, now_, duck) => { if (now_ && url !== want.url) hard = 1; want = { url, loud, fade, rest: rest || null, duck: duck || 1 }; if (url) get(url); tick(); };
+  // 小游戏里，歌跟着玩到哪里变大变小：k = 平常的几倍
+  M.dim = (k, f) => { dim = k; if (now && ctx && now.url === want.url) ramp(now.g.gain, want.loud * k, f); };
+  M.warm = u => { get(u); };          // 先下载好
   M.air = (bed, list, v) => { vol = v;
     for (const k in loops) if (amb(k) && !(k in bed)) M.loop(k, '', 0, 3);
     for (const k in bed) M.loop(k, k + '.ogg', bed[k] * v, 3);
@@ -141,6 +144,7 @@ const JS := """
 """
 
 var cat: YardCat                 # 看它是不是在玩躲猫猫
+var game := ""                   # 正在玩的小游戏自己的歌（YardStatue 给）；"" = 照时间
 var _web := OS.has_feature("web")
 var _song := "-"                 # 现在叫它放的歌
 var _air := "-"
@@ -184,17 +188,33 @@ func _choose() -> void:
 	var jump := absf((is_.x - _was.x) - (is_.y - _was.y)) > 300.0
 	_was = is_
 	_set_air()
-	var s := song(cat != null and cat.playing())
+	var s := game if game != "" and on() else song(cat != null and cat.playing())
 	if s == _song:
 		return
-	var seek := SEEK in [s, _song]
+	var seek := _once(s) or _once(_song)
 	var fade := 1.0 if seek else FADE if not on() or _song in ["", "-"] else CHANGE
 	var at_once := jump or seek or not on() or _song in ["", "-"]
 	_song = s
 	if _own != null:
 		_own_song()
 	elif _web:
-		JavaScriptBridge.eval("catMusic.play(%s,%f,%f,%s,%s,%f)" % [JSON.stringify(s), LOUD, fade, "null" if s == SEEK else JSON.stringify(REST_LATE if s == SONGS.late else REST), at_once, DUCK.get(s, 1.0)], true)
+		JavaScriptBridge.eval("catMusic.play(%s,%f,%f,%s,%s,%f)" % [JSON.stringify(s), LOUD, fade, "null" if _once(s) else JSON.stringify(REST_LATE if s == SONGS.late else REST), at_once, DUCK.get(s, 1.0)], true)
+
+## 躲猫猫、小游戏的歌：马上换、一直循环，中间不留白
+static func _once(s: String) -> bool:
+	return s == SEEK or s != "" and s == StatueRule.SONG
+
+## 现在这首变成几倍大声
+func dim(k: float, secs: float) -> void:
+	if _own != null:
+		create_tween().tween_property(_own, "volume_linear", LOUD * k, secs)
+	elif _web:
+		JavaScriptBridge.eval("catMusic.dim(%f,%f)" % [k, secs], true)
+
+## 等一下可能要放：先下载
+func warm(s: String) -> void:
+	if _web and s != "" and on():
+		JavaScriptBridge.eval("catMusic.warm(%s)" % JSON.stringify(s), true)
 
 func _set_air() -> void:
 	var a: Dictionary = AIR[YardSky.part()]
