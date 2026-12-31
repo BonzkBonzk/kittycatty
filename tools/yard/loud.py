@@ -65,7 +65,7 @@ def ok(what, yes):
     print('%s %s' % ('合格' if yes else '不合格', what))
 
 
-play = {f: measure(decode('godot/music/' + f))[0] + db(loud) for f in set(songs.values()) | {seek}}
+play = {f: measure(decode('godot/music/' + f))[0] + db(loud) for f in (set(songs.values()) | {seek, const('SONG', open('godot/statue/statue_rule.gd', encoding='utf8').read())}) - {''}}
 for part, a in air.items():
     far, top = around(a)
     for f in [songs[part]] + ([] if part == 'late' else [seek]):

@@ -44,6 +44,7 @@ var scoop := ScoopLayer.new()     # the scooping game: lies over the yard and mo
 var stroke := YardStroke.new()       # 不推近也能摸猫
 var traces := YardTraces.new()       # 你不在的时候，猫留下的痕迹
 var nails := YardNails.new()          # 剪指甲：盖在庭院上面，自己一个画面
+var statue := YardStatue.new()       # 木头猫：猫来找你玩，点了盖上小游戏
 var with_errand := true              # 小纸条、信的独立测试页自己接，那里关掉
 var errand := YardErrand.new()        # 小纸条的五件小事：直接冒在庭院里
 var beside := YardPet.new()      # petting the cat that sits beside the box while scooping: the same rules
@@ -152,6 +153,8 @@ func _ready() -> void:
 	hud.add_child(shop)
 	add_child(nails)
 	nails.setup(self)
+	add_child(statue)
+	statue.setup(self)
 	add_child(stroke)
 	stroke.setup(self)
 	shop.bought.connect(_bought)
@@ -481,7 +484,7 @@ func sees(x: float, wide: float) -> bool:
 	return absf(x - look_x) < get_viewport_rect().size.x / zoom / 2.0 + wide
 
 func _unhandled_input(e: InputEvent) -> void:
-	if nails.on:                          # 手指都归剪指甲
+	if nails.on or statue.on:             # 手指都归小游戏
 		return
 	if stroke.input(e):
 		return
@@ -726,7 +729,7 @@ func _process(delta: float) -> void:
 	goods.live(delta)
 	sky.live(delta)
 	mover.live(delta)
-	if nails.on:
+	if nails.on or statue.on:
 		return
 	if scoop.state != "":
 		world.transform = scoop.view * _rest
@@ -748,6 +751,7 @@ func _process(delta: float) -> void:
 			_keep_seen()                         # so that it is still on the screen when the camera goes back
 	weeds.live(delta)
 	errand.live(delta)
+	statue.live(delta)
 	traces.live(delta)
 	if weeds.on == "":
 		_hide_news()

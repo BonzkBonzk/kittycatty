@@ -43,6 +43,8 @@ static func of(c: YardCat) -> String:
 	var p := c.player.now
 	if c.playing():
 		return "躲猫猫中"
+	if c.yard.statue.state != "":
+		return "想跟你玩"
 	if c.finding:
 		return "被找到了"
 	if p in ["eat", "eat_hungry"]:
