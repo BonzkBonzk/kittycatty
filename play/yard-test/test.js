@@ -190,6 +190,10 @@
     // 小纸条的五件小事：庭院里马上冒出来；猫来凑热闹的三种
     jLeaves: () => job('leaves'), jTwigs: () => job('twigs'), jYarn: () => job('lost_yarn'), jPond: () => job('pond'), jFence: () => job('fence'),
     vWatch: () => visit('watch', '坐在旁边看'), vMeow: () => visit('meow', '过来喵一声'), vRun: () => visit('run', '跑进来捣乱'),
+    // 庭院自己发生的小事件（godot/yard_moment.gd），只看不用做
+    oLeaf: () => moment('leaf', '一片叶子要掉在它头上了'), oWind: () => moment('wind', '起风了，看它追落叶'), oYarn: () => moment('yarn', '毛线球滚过来了'),
+    // 每天的信：把上次拿信的日子往前推，今天就又有一封。连按 7 次、每次都拿，就集满一张卡
+    mail: () => { if (letter(1)) note('收起面板，信要飘进来了'); }, mailMiss: () => { if (letter(3)) note('当作漏了两天，收起面板，信飘进来后点开'); },
     coins: () => edit(d => { d.coins += 500; }),
     // 杂草：八块照这个先后开（等级、价钱跟 godot/game/grow_table.gd 的 LAND 一样）
     weedAll: () => weeds([], '两边长满杂草了，中间留着。往左滑，点杂草就能铲'),
@@ -225,6 +229,17 @@
     catYard('visit', kind);
     note(window.catDid ? '它要' + say + '了，收起面板看看' : '记住了：下次开始做小事，它就会' + say);
   }
+  function moment(kind, say) {
+    if (!window.catYard) return note('等庭院打开了再按');
+    catYard('save');
+    if (window.catBusy) return note('先退出铲屎再按');
+    window.catDid = null; catYard('moment', kind);
+    setTimeout(() => note(window.catDid ? say + '，收起面板看看' : '这里不够空，滑到空一点的草地再按'), 800);
+  }
+  function letter(ago) {
+    const d = new Date(Date.now() - ago * 86400e3), z = n => String(n).padStart(2, '0'), day = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
+    return edit(s => { const l = s.grow.login = s.grow.login || {}; if (l.n > 0) l.date = day; else l.date = ''; l.flip = ''; s.mail_from = ''; if (!(s.teach || []).includes('cat')) s.teach = ['slide', 'scoop', 'cat', 'pet']; });
+  }
   let sure = false;
 
   // 一次只看一排，面板才够矮，不会挡住猫和饭盆
@@ -236,6 +251,8 @@
     '躲躲': [['hideTree', '去躲起来：树后面'], ['hideBush', '去躲起来：草丛']],
     '庭院': [['poop', '放便便'], ['clean', '清干净'], ['coins', '+500 金币']],
     '小事': [['jLeaves', '扫落叶'], ['jTwigs', '捡小树枝'], ['jYarn', '找毛线球'], ['jPond', '擦池塘边'], ['jFence', '扶正栅栏'], ['vWatch', '猫坐着看'], ['vMeow', '猫来喵一声'], ['vRun', '猫跑进来']],
+    '信': [['mail', '再来一封信'], ['mailMiss', '漏了两天']],
+    '小事件': [['oLeaf', '头顶叶子'], ['oWind', '起风追落叶'], ['oYarn', '毛线球滚过来']],
     '杂草': [['weedAll', '长满杂草'], ['weedNext', '帮我开一块'], ['weedNone', '全部铲开']],
     '等级': [1, 5, 7, 10, 14, 17, 20, 50].map(n => ['lv' + n, n + ' 级']),
     '声音': [['skip', '跳到歌快播完']],

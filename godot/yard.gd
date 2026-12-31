@@ -45,6 +45,9 @@ var stroke := YardStroke.new()       # 不推近也能摸猫
 var traces := YardTraces.new()       # 你不在的时候，猫留下的痕迹
 var nails := YardNails.new()          # 剪指甲：盖在庭院上面，自己一个画面
 var with_errand := true              # 小纸条、信的独立测试页自己接，那里关掉
+var with_mail := true
+var moment: YardMoment               # 庭院自己发生的小事件，只看不用做；独立测试页没有
+var mail: YardMail                   # 每天的信；没接（小纸条测试页）就是 null
 var errand := YardErrand.new()        # 小纸条的五件小事：直接冒在庭院里
 var beside := YardPet.new()      # petting the cat that sits beside the box while scooping: the same rules
 var _rest := Transform2D.IDENTITY  # yard points -> points of the scooping screen
@@ -166,6 +169,12 @@ func _ready() -> void:
 	if with_errand:
 		add_child(errand)
 		errand.setup(self)
+		moment = YardMoment.new()
+		moment.setup(self)
+	if with_mail:
+		mail = YardMail.new()
+		add_child(mail)
+		mail.setup(self)
 	if TestPanel.wanted():                  # 只有 play/yard-test/
 		var t := TestPanel.new()
 		t.yard = self
@@ -483,6 +492,9 @@ func sees(x: float, wide: float) -> bool:
 func _unhandled_input(e: InputEvent) -> void:
 	if nails.on:                          # 手指都归剪指甲
 		return
+	if mail and mail.input(e):
+		_drag = false
+		return
 	if stroke.input(e):
 		return
 	if errand.input(e):
@@ -550,7 +562,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _tap(p: Vector2) -> void:
 	if talk.tap(p):
 		return
-	if near == 0.0 and not mover.on and errand.tap(p):
+	if near == 0.0 and not mover.on and (mail and mail.tap(p) or errand.tap(p)):
 		return
 	if near > 0.0:
 		if near >= 1.0 and Time.get_ticks_msec() - _pressed < SHORT and not (focus == "cat" and cat.hit((p - world.position) / world.scale.x)):
@@ -782,7 +794,7 @@ var _heard := {"visit": 0, "woke": 0, "tired": false}
 var _listen := 0.0
 func _news(d: float) -> void:
 	_listen -= d
-	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits or shop.visible or mover.on or errand.busy():
+	if _listen > 0.0 or not cat.by_clock or cat.busy_eating() or talk.toast_t < 4.5 or scoop.state != "" or talk.credits or shop.visible or mover.on or errand.busy() or mail and mail.on:
 		return
 	_listen = 0.5
 	var n := CatRoutine.news(food.id)

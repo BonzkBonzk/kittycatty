@@ -1,11 +1,9 @@
 extends "res://yard.gd"
-## 每天的信的独立测试页 play/mail-test/：真的庭院，另一份存档。庭院的档案一行都没改，
-## 这里 override 的就是接进庭院时要加的：_ready、_unhandled_input、_tap、_process。
+## 每天的信的独立测试页 play/mail-test/：真的庭院，另一份存档。信由庭院自己接（yard.gd 的 with_mail），这里只多了测试用的日子和按钮。
 ## 画面下面的小按钮只有这页有：下一天、漏一天、重来。
 
 const SAVE := "kittycatty_mail_test"
 const NAMES := ["下一天", "漏一天", "重来"]
-var mail := YardMail.new()
 var _buttons := Node2D.new()
 var _was := -1
 
@@ -20,8 +18,6 @@ func _ready() -> void:
 	_clock()
 	super()
 	_clock()
-	add_child(mail)
-	mail.setup(self)
 	hud.add_child(_buttons)
 	_buttons.draw.connect(_draw_buttons)
 	_look(1470.0)
@@ -50,22 +46,13 @@ func _go_on(days: int) -> void:
 	GameSave.save()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if mail.input(e):
-		_drag = false
-		return
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and _pressed_button(e):
+	if not mail.on and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and _pressed_button(e):
 		return
 	super(e)
-
-func _tap(p: Vector2) -> void:
-	if near == 0.0 and not mover.on and mail.tap(p):
-		return
-	super(p)
 
 func _process(d: float) -> void:
 	_clock()
 	super(d)
-	mail.live(d)
 	_buttons.queue_redraw()
 
 # ---------------------------------------------------------------- 测试按钮

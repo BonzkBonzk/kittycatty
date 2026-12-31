@@ -7,6 +7,7 @@ extends Node
 ##   catYard("far", 0 到 2) 平常的镜头：以前的、远一点、再远一点
 ##   catYard("nails") 马上打开剪指甲（面板先把存档改成指甲长了）
 ##   catYard("job", 哪一件) 庭院里马上冒出那一件小事；catYard("visit", "watch"、"meow"、"run") 做小事时猫来凑热闹，还没开始做就等下一次。结果写进 window.catDid
+##   catYard("moment", "leaf"、"wind"、"yarn") 庭院马上自己发生那种小事件，结果写进 window.catDid
 ##   catYard("tick") 时间跳了，马上重算，不等下一个 20 秒
 
 var yard: Node2D
@@ -58,6 +59,7 @@ func _from_page(a: Array) -> void:
 					await get_tree().process_frame
 			_say(await yard.errand.call_out(str(a[1])))
 		"visit": _visit(str(a[1]))
+		"moment": _say(await _moment(str(a[1])))
 		"tick": yard._tick = 100.0
 
 func _say(ok: bool) -> void:
@@ -72,6 +74,43 @@ func _visit(kind: String) -> void:
 	if e.chores.cur == null:
 		e.visit.want = kind
 	_say(e.chores.cur != null and e.visit.now(kind))
+
+## 猫换到画面里够空的地方坐好，那种小事件马上发生。这一屏不够空就看旁边的
+func _moment(kind: String) -> bool:
+	yard.nails.shut()
+	if yard.shop.on:
+		yard.shop.close()
+	if yard.mover.on:
+		yard.mover.stop()
+	yard.go_close("")
+	while yard.near > 0.0:
+		await get_tree().process_frame
+	var c: YardCat = yard.cat
+	var m: YardMoment = yard.moment
+	m.halt()
+	CatRoutine.touch(c.id)
+	var look: float = yard.look_x
+	for by: float in [0.0, -200.0, 200.0, -400.0, 400.0, -600.0, 600.0]:
+		yard._look(look + by)
+		for i in 150:
+			var p := Vector2(yard.look_x + randf_range(-170, 90), randf_range(YardCat.ROOM.position.y + 130.0, YardCat.ROOM.end.y - 40.0))
+			if not YardCat.ROOM.has_point(p) or not c._free(p) or c._hidden(p) or yard.errand.on_it(p):
+				continue
+			var was := [c.position, c.face]
+			c.position = p
+			c.face = 1.0
+			if m._room(kind):
+				_put(c)
+				c.position = p
+				c.face = 1.0
+				c.scale = Vector2(1, 1)
+				c.plan.assign(["seat", "wait 1"])
+				await get_tree().process_frame
+				return m.call_out(kind)
+			c.position = was[0]
+			c.face = was[1]
+	yard._look(look)
+	return false
 
 func _load(cat: String) -> void:
 	GameSave.load_all()                               # 要最先读：镜头退回去时会存档，会把面板改的盖掉
@@ -100,6 +139,8 @@ func _load(cat: String) -> void:
 	yard.weeds.refresh()
 	yard._look(yard.look_x)
 	yard.food.refresh()
+	if yard.mail:
+		yard.mail.refresh()
 	yard.talk.refresh()
 	for i in 2:                          # 树、盆挡住的地方下一帧才算好
 		await get_tree().process_frame
