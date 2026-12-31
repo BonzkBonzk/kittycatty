@@ -11,6 +11,7 @@ var _was := -1
 
 func _ready() -> void:
 	with_errand = false
+	with_mail = false
 	var k := OS.get_environment("YARD_SAVE")
 	GameSave.key = k if k != "" else SAVE
 	GameSave.fake_now = 0

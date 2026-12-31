@@ -24,6 +24,7 @@ var yard: Node2D
 var way := Callable()             # 被吹的东西第几秒在哪里（画面上的点）；0 秒 = 它刚出现
 var before := 0.8                 # 风比它早来几秒
 var ground := Vector2.ZERO        # 叶子落在哪里（庭院的点）
+var leaves: Array = LEAVES        # 跟着飞的叶子，可以换少一点
 var t := -1.0                     # 风吹了几秒；-1 = 没有风
 var last := 5.2                   # 它几秒飞完
 var a := 1.0
@@ -43,7 +44,7 @@ func begin() -> void:
 	t = 0.0
 	a = 1.0
 	_snd.volume_linear = LOUD * YardSound.loud() * float(YardMusic.DUCK.get(YardMusic.song(), 1.0))
-	if _snd.volume_linear > 0.0:
+	if _snd.volume_linear > 0.0 and DisplayServer.get_name() != "headless":          # 自动检查跑得比声音快，关掉时还在放会报没收好
 		_snd.play()
 
 func stop() -> void:
@@ -131,8 +132,8 @@ func _draw() -> void:
 	var s := t - before
 	for l: Array in LINES:
 		_line(l, world)
-	for i in LEAVES.size():
-		_leaf(LEAVES[i], i, s, world)
+	for i in leaves.size():
+		_leaf(leaves[i], i, s, world)
 
 func _line(l: Array, world: Color) -> void:
 	var age: float = t - l[0]
