@@ -3,7 +3,7 @@
 2026-12-09 从 GAME_NOTES.md 拆出来：下面是拆分前 GAME_NOTES.md 的全文（版本记录、旧决定、Spine/Rive 等旧方案、旧交接、第②阶段网页版细节）。现在有效的内容已整理到 GAME_NOTES.md。
 
 ## 新的版本记录（2026-12-09 起，最新在上）
-- **2026-12-31 玩什么都有经验，升级重新平衡**（Duet 做的；数字等我点头，还没放测试版）。规则和表在 GAME_STORY_AND_RULES 第 5 节「经验」。
+- **2026-12-31 玩什么都有经验，升级重新平衡**（Duet 做的；数字我说「先暂时这样吧」，已放测试版，iPhone 没试过）。规则和表在 GAME_STORY_AND_RULES 第 5 节「经验」。
   - 数字只在 `grow_table.gd`（CARE、PLAY、PLAY_MAX、RARE、NEED）。玩完叫 `YardGrow.played("hide")`，照顾叫 `did("clean")`、`did("feed")`；庭院画面用 `yard.played(id, 从哪里冒)`，会冒「+3 经验」、够了就升级。
   - 接好了：喂、清理、摸猫、躲猫猫、小纸条、剪指甲、铲杂草。木头猫、逗猫棒的数字写好了，还没接进庭院。
   - 旧存档：`_ruler` 照比例换算一次（存档多一格 `ruler`），等级不动。
