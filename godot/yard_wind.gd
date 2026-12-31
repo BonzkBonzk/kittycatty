@@ -12,20 +12,20 @@ const SPRING := 55.0
 const DAMP := 5.5
 ## 会被吹动的：名字开头
 const SOFT := ["tree", "back_", "bush", "reeds", "grass", "tuft", "daisy", "flowerbed", "pot_", "clothesline", "laundry", "plate", "cat_grass", "succulent", "sunflower"]
-## 叶子：[哪张图, 早信几秒（负 = 跟在后面）, 离路线多远, 多大, 几时离开这条路, 落地吗]
-const LEAVES := [["leaf_c", 0.66, 20.0, 0.92, 6.9, false], ["leaf_a", -0.38, 25.0, 0.84, 7.0, false], ["leaf_b", -0.74, 18.0, 0.78, 6.5, true]]
+## 叶子：[哪张图, 早信几秒（负 = 跟在后面）, 离路线多远, 多大, 走到这条路的几成时离开, 落地吗]
+const LEAVES := [["leaf_c", 0.42, 20.0, 0.92, 0.81, false], ["leaf_a", -0.25, 25.0, 0.84, 0.82, false], ["leaf_b", -0.48, 18.0, 0.78, 0.76, true]]
 ## 风线：[几时出现, 从路上第几秒开始, 比信快几倍, 多长（秒）, 离路线多远（正 = 圈的外面）]
-const LINES := [[0.1, -0.3, 1.9, 0.75, 6.0], [1.1, -0.35, 1.7, 0.7, 24.0], [2.5, 0.9, 1.8, 0.75, -9.0], [3.7, 2.2, 1.7, 0.8, 22.0], [5.0, 3.5, 1.7, 0.75, -9.0], [6.1, 4.7, 1.6, 0.8, 21.0]]
-const LIFE := 1.35                # 一条风线活几秒
+const LINES := [[0.05, -0.2, 1.7, 0.45, 6.0], [0.8, -0.2, 1.5, 0.45, 24.0], [1.7, 0.6, 1.5, 0.48, -9.0], [2.6, 1.5, 1.5, 0.48, 22.0], [3.5, 2.4, 1.5, 0.48, -9.0], [4.2, 3.0, 1.45, 0.48, 21.0]]
+const LIFE := 1.0                # 一条风线活几秒
 const WHITE := Color("fffdf3")
 const REST := 2.2                 # 落地的叶子躺几秒才不见
 
 var yard: Node2D
 var way := Callable()             # 被吹的东西第几秒在哪里（画面上的点）；0 秒 = 它刚出现
-var before := 1.2                 # 风比它早来几秒
+var before := 0.8                 # 风比它早来几秒
 var ground := Vector2.ZERO        # 叶子落在哪里（庭院的点）
 var t := -1.0                     # 风吹了几秒；-1 = 没有风
-var last := 8.5                   # 它几秒飞完
+var last := 5.2                   # 它几秒飞完
 var a := 1.0
 var _bent := {}                   # 节点 → [现在歪多少, 多快]
 var _snd: AudioStreamPlayer
@@ -83,7 +83,7 @@ func push() -> float:
 	if t < 0.0 or a <= 0.0:
 		return 0.0
 	var on := smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(before + last * 0.78, before + last * 0.92, t))
-	return on * (0.45 + 0.55 * clampf(_speed(t - before).x / 110.0, 0.0, 1.0))
+	return on * (0.45 + 0.55 * clampf(_speed(t - before).x / 180.0, 0.0, 1.0))
 
 # ---------------------------------------------------------------- 植物
 func _bend(d: float) -> void:
@@ -163,21 +163,22 @@ func _line(l: Array, world: Color) -> void:
 
 func _leaf(l: Array, i: int, s: float, world: Color) -> void:
 	var on: float = s + l[1]                                    # 在路上第几秒
-	var out := maxf(0.0, on - float(l[4]))                      # 离开路多久了
+	var leave: float = l[4] * last
+	var out := maxf(0.0, on - leave)                      # 离开路多久了
 	var ph := i * 2.1
-	var p := _on_way(minf(on, l[4]))
+	var p := _on_way(minf(on, leave))
 	var show := a
 	var turn := 0.7 * sin(on * 2.6 + ph) + 0.25 * sin(on * 5.3 + ph)
 	var flat := absf(cos(on * 2.3 + ph))                        # 翻着飞
 	var r: float = l[2]
 	var off := Vector2(cos(on * 1.9 + ph), sin(on * 2.4 + ph)) * r
 	if out > 0.0:
-		var v := _speed(l[4])
+		var v := _speed(leave)
 		if l[5]:                                                 # 风小了：左右荡着落下来
-			const FALL := 2.4
+			const FALL := 2.0
 			var k := clampf(out / FALL, 0.0, 1.0)
 			var to: Vector2 = yard.screen(ground) / yard.talk.unit
-			p = (p + off + v * 0.5 * (1.0 - exp(-out * 2.0))).lerp(to, smoothstep(0.0, 1.0, k)) + Vector2(16.0 * sin(out * 4.2) * (1.0 - k), 0.0)
+			p = (p + off + v * 0.35 * (1.0 - exp(-out * 2.0))).lerp(to, smoothstep(0.0, 1.0, k)) + Vector2(16.0 * sin(out * 4.2) * (1.0 - k), 0.0)
 			off = Vector2.ZERO
 			turn = lerpf(turn, 0.25, smoothstep(0.7, 1.0, k))
 			flat = lerpf(flat, 0.8, smoothstep(0.7, 1.0, k))

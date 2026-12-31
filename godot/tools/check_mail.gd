@@ -101,7 +101,7 @@ func _go() -> void:
 	print("第一封信")
 	await open()
 	ok(mail.state == "fall" and not mail.on, "一打开就有信在飘，没有自己跳出来")
-	await wait(0.7)
+	await wait(0.6)
 	ok(mail._wait > 0.0 and mail._wind.t > 0.5 and yard.tree.skew > 0.002, "信还没到，风先来：大树往右歪")
 	await wait(2.9)
 	ok(mail.state == "fall", "还在飘")
