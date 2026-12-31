@@ -6,9 +6,9 @@ extends Node
 
 const BOX := Vector2(1660, 306)    # 信箱的脚：大树右后，靠围栏，在大树和小店中间。左边有栅栏门和名牌，会盖住
 const SLOT := Vector2(0, -84)      # 信箱口
-const FALL := 8.5                  # 飞几秒
-const DIVE := 0.9                  # 最后这么早就飞到信箱口上面，剩下的时间慢慢滑进去
-const WAIT := 1.2                  # 风先吹这么久，信才进来
+const FALL := 5.2                  # 飞几秒。以前 8.5，我说「信转太久了 应该再快一点」（12-31）；三个圈照我画的线，没有少
+const DIVE := 0.88                  # 最后这么早就飞到信箱口上面，剩下的时间慢慢滑进去
+const WAIT := 0.8                  # 风先吹这么久，信才进来
 const HIT := Rect2(-46, -126, 92, 140)
 
 var yard: Node2D
