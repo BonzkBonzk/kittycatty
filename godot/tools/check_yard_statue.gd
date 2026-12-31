@@ -59,6 +59,11 @@ func _go() -> void:
 	var c: YardCat = yard.cat
 	await put(yard.look_x + 300.0, 640.0)
 	yard._look(900.0)
+	if yard.mail and yard.mail.state == "fall":           # 今天的信正飘进来：先让信
+		yard.statue._next = 0.0
+		ok(await until(func() -> bool: return yard.mail.state != "fall" or s.state != "", 1200) and s.state == "", "信正飘进来：它先不来")
+	else:
+		ok(false, "信正飘进来")
 	ready_()
 	ok(await until(func() -> bool: return s.state == "come", 200), "有空的时候，它自己走过来")
 	ok(await until(func() -> bool: return s.state == "ask"), "走到面前坐好")

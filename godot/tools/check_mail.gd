@@ -107,7 +107,7 @@ func _go() -> void:
 	ok(mail.state == "fall", "还在飘")
 	await shot("1_fall")
 	await wait(6.6)
-	ok(mail.state == "in" and "点一下信箱" in mail._words.words, "飘进信箱，才有叹号；第一次有一句字幕")
+	ok(mail.state == "in" and "点一下信箱" in yard.talk.toast, "飘进信箱，才有叹号；第一次有一句字幕")
 	await shot("2_in")
 	ok(mail._wind.push() == 0.0 and absf(yard.tree.skew) < 0.012, "信进了信箱，风停了")
 	await wait(4.5)

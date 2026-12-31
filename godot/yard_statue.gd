@@ -57,7 +57,11 @@ func _today() -> bool:
 func _free() -> bool:
 	var c: YardCat = yard.cat
 	return c.kitten and c.by_clock and not c.hold and not c.playing() and not c.called and yard.errand.calm() and not yard.errand._learning() and yard.errand.visit.idle() \
-		and not _petting() and yard.focus == "" and yard.talk.card == "" and yard.talk.toast_t > 5.0
+		and not _petting() and yard.focus == "" and yard.talk.card == "" and yard.talk.toast_t > 5.0 and not _others()
+
+## 信正开着、正飘进来，或庭院自己的小事件正在演（YardMoment）
+func _others() -> bool:
+	return yard.mail != null and (yard.mail.on or yard.mail.state == "fall") or yard.moment != null and yard.moment.now != ""
 
 func _petting() -> bool:
 	return yard.cat.petting() or yard.cat.plan.has("pet") or yard.stroke.far() or yard.focus == "cat"
@@ -98,7 +102,7 @@ func live(d: float) -> void:
 
 ## 你去做别的事了，或它要去吃饭
 func _gone() -> bool:
-	return not yard.errand.calm() or yard.cat.busy_eating() or yard.errand.visit.state != ""
+	return _others() or not yard.errand.calm() or yard.cat.busy_eating() or yard.errand.visit.state != ""
 
 ## 走过来。false = 画面里没有位子
 func come() -> bool:

@@ -1,7 +1,8 @@
 class_name YardMail
 extends Node
 ## 每天的信：慢慢飘下来、飘进信箱、信箱冒叹号，点信箱就打开（post_letter.gd）。
-## 接进庭院要的五样看 post/mail_demo.gd：add_child + setup、input、tap、live。
+## 庭院（yard.gd）接的四样：add_child + setup、input、tap、测试面板换存档时 refresh。每一格自己动。
+## 看完开头故事的新玩家，第二天才有第一封：第一天要学的已经很多。
 ## 金币在打开的那一刻就算好、存好，画面上的邮戳和数字慢一点才到；中途关掉也不会少拿。
 
 const BOX := Vector2(1660, 306)    # 信箱的脚：大树右后，靠围栏，在大树和小店中间。左边有栅栏门和名牌，会盖住
@@ -16,7 +17,7 @@ var letter := PostLetter.new()
 var state := ""                    # "" 今天的看过了 / fall 正在飘 / in 在信箱里
 var on := false                    # 信开着
 var skin := "plain"                # 用哪个信箱
-var _words := PostWords.new()
+var _tell := false                 # 第一次：等画面上没有别的字，说一句怎么拿信
 var _air := Node2D.new()           # 叹号
 var _fly := Node2D.new()           # 飘着的信：在庭院上面、夜色下面，雾和月光才照得到它
 var _wind := YardWind.new()        # 把信吹进来的风：信后面的叶子、风线，庭院的草和树（yard_wind.gd）
@@ -52,19 +53,42 @@ func setup(y: Node2D) -> void:
 	_fly.draw.connect(_draw_fly)
 	yard.hud.add_child(letter)
 	letter.visible = false
-	_words.setup(yard)
 	_new_day()
 
 ## 今天还没拿信：再飘一封。漏了几天也只有一封
 func _new_day() -> void:
 	var c := YardGrow.card()
-	if c.today:
+	if c.today or _too_early():
 		state = ""
 	elif state == "":
 		state = "fall"
 		_t = 0.0
 		_wait = WAIT
 	_dress()
+
+## 第一天（还在字幕教、或今天才学完）先没有信。没看过开头故事的旧存档不用等
+func _too_early() -> bool:
+	if not GameSave.d.has("story"):
+		return false
+	if not YardTeach.done().has("cat"):
+		GameSave.d.mail_from = YardGrow._today()
+	return str(GameSave.d.get("mail_from", "")) == YardGrow._today()
+
+## 存档换了（测试面板）：信照新的存档重新来
+func refresh() -> void:
+	on = false
+	letter.a = 0.0
+	letter.visible = false
+	state = ""
+	_gift = ""
+	_next = {}
+	_coins = -1.0
+	_new_day()
+
+## 庭院停住（拍照、检查）信也停
+func _process(d: float) -> void:
+	if yard and yard.is_processing():
+		live(d)
 
 func _dress() -> void:
 	var n := "mail_" + skin + ("_in" if state == "in" else "")
@@ -74,7 +98,7 @@ func _dress() -> void:
 
 ## 别的面板、小游戏开着的时候先不飘
 func _busy() -> bool:
-	return yard.near > 0.0 or yard.goal > 0.0 or yard.scoop.state != "" or yard.mover.on or yard.shop.visible or yard.weeds.on != "" or yard.weeds.ask != ""
+	return yard.near > 0.0 or yard.goal > 0.0 or yard.scoop.state != "" or yard.mover.on or yard.shop.visible or yard.weeds.on != "" or yard.weeds.ask != "" or yard.away() or yard.statue.state != "" or yard.errand.busy()
 
 func live(d: float) -> void:
 	_clock += d
@@ -87,8 +111,12 @@ func live(d: float) -> void:
 				state = "in"
 				yard.talk.play("crate")
 				_dress()
-				if not YardTeach.done().has("mail"):
-					_words.say("有一封信飘进来了，点一下信箱看看")
+				_tell = not YardTeach.done().has("mail")
+	if _tell and state != "in":
+		_tell = false
+	elif _tell and not _busy() and yard.talk.toast_t >= 4.0:
+		_tell = false
+		yard.talk.say("有一封信飘进来了，点一下信箱看看")
 	if not on and state == "" and int(_clock) != int(_clock - d):
 		_new_day()                       # 开着过了半夜：新的一天有新的信
 	_live_letter(d)
@@ -133,12 +161,15 @@ func _live_letter(d: float) -> void:
 func open() -> void:
 	if on or yard.near > 0.0 or letter.visible:
 		return
+	if state == "" and _too_early():
+		yard.talk.play("crate")
+		yard.talk.say("信箱还是空的，明天再来看看")
+		return
 	on = true
 	if not YardTeach.done().has("mail"):
 		YardTeach.done().append("mail")
 	yard.talk.pick({})
 	yard.talk.toast_t = 99.0
-	_words.t = 99.0
 	yard.talk.play("open")
 	yard.go_close("shop", BOX + Vector2(0, 78), 2.0)         # "shop" = 有自己的面板，不画「返回」
 	letter.who = GameSave.cat_name(yard.cat.id)
@@ -369,7 +400,7 @@ func _say_at() -> Vector2:
 	return yard.screen(BOX + Vector2(-16, -112)) / yard.talk.unit + Vector2(0, 2.0 * sin(_clock * 2.4))
 
 func _hidden() -> bool:
-	return _busy() and yard.near > 0.3 or yard.scoop.state != "" or yard.mover.on
+	return _busy() and yard.near > 0.3 or yard.scoop.state != "" or yard.mover.on or yard.away() or yard.errand.busy()
 
 func _draw_fly() -> void:
 	if state == "fall" and _wait <= 0.0 and not _hidden():
