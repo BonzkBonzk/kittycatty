@@ -57,11 +57,11 @@ func _today() -> bool:
 func _free() -> bool:
 	var c: YardCat = yard.cat
 	return c.kitten and c.by_clock and not c.hold and not c.playing() and not c.called and yard.errand.calm() and not yard.errand._learning() and yard.errand.visit.idle() \
-		and not _petting() and yard.focus == "" and yard.talk.card == "" and yard.talk.toast_t > 5.0 and not _others()
+		and not _petting() and yard.focus == "" and yard.talk.card == "" and yard.talk.toast_t > 5.0 and not _others() and (yard.mail == null or yard.mail.state != "fall")
 
-## 信正开着、正飘进来，或庭院自己的小事件正在演（YardMoment）
+## 信正开着，或庭院自己的小事件正在演（YardMoment）。信正飘着：猫先不来；已经来了，信就停在半空等
 func _others() -> bool:
-	return yard.mail != null and (yard.mail.on or yard.mail.state == "fall") or yard.moment != null and yard.moment.now != ""
+	return yard.mail != null and yard.mail.on or yard.moment != null and yard.moment.now != ""
 
 func _petting() -> bool:
 	return yard.cat.petting() or yard.cat.plan.has("pet") or yard.stroke.far() or yard.focus == "cat"
@@ -88,7 +88,7 @@ func live(d: float) -> void:
 				yard.cat.plan.assign(["meow"])
 				yard.talk.say("%s想跟你玩" % GameSave.cat_name(yard.cat.id))
 				yard.music.warm(StatueRule.SONG)
-			elif _t > 20.0:
+			elif _t > 40.0:                                  # 要绕路的时候走得久
 				_stop(true)
 		"ask":
 			if _petting():                                   # 你先摸它：按钮让开，摸完再等
@@ -117,7 +117,7 @@ func come() -> bool:
 	state = "come"
 	_t = 0.0
 	c.hold = true
-	c.trot = 2.0
+	c.trot = YardVisit.HURRY
 	_walk_in(seat)
 	c.send(seat, 1.0 if seat.x < yard.look_x else -1.0)
 	return true
