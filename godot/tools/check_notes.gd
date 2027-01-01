@@ -105,11 +105,11 @@ func want(id: String) -> bool:
 	return only == "" or id in only.split(",")
 
 func done(id: String, had: int) -> void:
-	ok(c.cur.ending >= 0.0 and coins() == had + 3 and not YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == id), id + "：做好了，3 金币，换一张新的")
+	ok(c.cur.ending >= 0.0 and coins() == had + GrowTable.JOB_COINS and not YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == id), id + "：做好了，%d 金币，换一张新的" % GrowTable.JOB_COINS)
 	await wait(0.35)
 	await shot(id + "_3")
 	await wait(3.4)
-	ok(c.cur == null and yard.near == 0.0 and c.shown().is_empty() and coins() == had + 3, "  镜头回来，摆出来的东西收走")
+	ok(c.cur == null and yard.near == 0.0 and c.shown().is_empty() and coins() == had + GrowTable.JOB_COINS, "  镜头回来，摆出来的东西收走")
 
 ## 直接摆在庭院里：两件同时摆、点了就做、做一半离开、猫来捣乱、按着摸猫
 func _yard() -> void:
@@ -365,8 +365,8 @@ func _go() -> void:
 	if want("yard"):
 		await _yard()
 
-	print("做满 6 件")
-	YardGrow._open().day.merge({"done": 6, "jobs": []}, true)
+	print("做满 %d 件" % GrowTable.JOB_MAX)
+	YardGrow._open().day.merge({"done": GrowTable.JOB_MAX, "jobs": []}, true)
 	yard._look(1470.0)
 	await wait(1.0)
 	await tree()

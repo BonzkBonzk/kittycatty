@@ -591,7 +591,9 @@ static func _can_do(j: Dictionary, g: Dictionary) -> bool:
 ## 补到 3 个：不跟刚做完的、已经看得到的、要补做的同一种
 static func _draw_jobs(g: Dictionary) -> void:
 	g.day.jobs = g.day.jobs.filter(func(id: String) -> bool: return _can_do(_job(id), g) and not g.late.has(id))
-	while g.day.jobs.size() < mini(GrowTable.JOB_SHOW, GrowTable.JOB_MAX - int(g.day.done)):
+	var left := maxi(0, mini(GrowTable.JOB_SHOW, GrowTable.JOB_MAX - int(g.day.done)))
+	g.day.jobs = g.day.jobs.slice(0, left)                     # 旧存档：以前一天 6 张，多出来的收起来
+	while g.day.jobs.size() < left:
 		var pool := GrowTable.JOBS.filter(func(j: Dictionary) -> bool:
 			return j.job and j.id != g.day.last and not g.day.jobs.has(j.id) and not g.late.has(j.id) and _can_do(j, g))
 		if pool.is_empty():

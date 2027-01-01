@@ -27,7 +27,7 @@ func at(lv: int, coins := 0) -> Dictionary:
 
 func day_all() -> Array:
 	var out := [G.did("clean"), G.did("feed")]
-	while G.jobs_left() > GrowTable.JOB_MAX - 3 and not G.jobs().is_empty():
+	while G.jobs_left() > 0 and not G.jobs().is_empty():
 		out.append(G.job_done(G.jobs()[0].id))
 	return out
 
@@ -127,7 +127,7 @@ func doing() -> void:
 	ok("第 1 天：升 2 级那次有旧纸箱和木箱", r.any(func(x: Dictionary) -> bool: return x.ups.any(func(u: Dictionary) -> bool: return u.level == 2 and ids(u.items) == ["box1", "crate"] and u.gift == 0)))
 	ok("第 1 天：旧纸箱自动换上", S.d.own.box == 1 and S.d.own.litter == 0)
 	ok("没有解锁的等级送金币", r.any(func(x: Dictionary) -> bool: return x.ups.any(func(u: Dictionary) -> bool: return u.level == 3 and u.items.is_empty() and u.gift == GrowTable.GIFT)))
-	ok("第 1 天：金币 = 3 个任务加礼物", S.d.coins == 3 * GrowTable.JOB_COINS + GrowTable.GIFT)
+	ok("第 1 天：金币 = 一天任务加礼物", S.d.coins == GrowTable.JOB_MAX * GrowTable.JOB_COINS + GrowTable.GIFT)
 	var was := JSON.stringify(S.d)
 	for i in 50:
 		S.fake_now = T + i * 600
@@ -167,7 +167,7 @@ func doing() -> void:
 		G.all_ready = ready
 		fresh()
 		sums.append(day_all().reduce(func(n: int, r2: Dictionary) -> int: return n + r2.xp, 0))
-	ok("任务做好了没有，每天的经验总数一样", sums[0] == sums[1] and sums[1] == 20 + 3 * GrowTable.PLAY.job[0] + GrowTable.EXTRA[0])
+	ok("任务做好了没有，每天的经验总数一样", sums[0] == sums[1] and sums[1] == 20 + GrowTable.JOB_MAX * GrowTable.PLAY.job[0] + GrowTable.EXTRA[0])
 	# 好感和体型不影响
 	var out := []
 	for cat in [{"love": 0.0, "body": "thin"}, {"love": 100.0, "body": "fat"}]:
@@ -665,7 +665,7 @@ func jobs() -> void:
 	ok("任务表：没有要碰猫、陪猫的", GrowTable.JOBS.all(func(j: Dictionary) -> bool: return touch.search(j.name) == null and not j.get("needs", "") in ["hide_seek", "brush", "paper_ball", "wand", "scratcher"]))
 	ok("任务表：不用买东西、不用解锁的够排 3 个不重复", GrowTable.JOBS.filter(func(j: Dictionary) -> bool: return j.job and not j.has("needs")).size() >= 6)
 	var g := fresh()
-	ok("任务：第一天就有 3 个，都不同种", G.jobs().size() == 3 and G.jobs_left() == 6)
+	ok("任务：第一天就有 3 个，都不同种", G.jobs().size() == GrowTable.JOB_SHOW and G.jobs_left() == GrowTable.JOB_MAX)
 	var was := ids(G.jobs())
 	reopen()
 	ok("任务：重开还是同样 3 个", ids(G.jobs()) == was)
@@ -689,12 +689,33 @@ func jobs() -> void:
 			fine = fine and r.xp >= 0 and r.xp <= 2 and r.coins == GrowTable.JOB_COINS + r.ups.reduce(func(a: int, u: Dictionary) -> int: return a + u.gift, 0) and S.d.coins == c + r.coins
 			n += 1
 		fine = fine and n == GrowTable.JOB_MAX and G.jobs_left() == 0
-	ok("任务：200 天，每天刚好 6 个，不连续同一种，金币对，经验一件最多 2", fine)
+	ok("任务：200 天，每天刚好 %d 个，不连续同一种，金币对，经验一件最多 2" % GrowTable.JOB_MAX, fine)
 	ok("任务：只做任务、不清理，不算来了一天", S.d.grow.days == 0)
 	fresh()
 	G.job_done(G.jobs()[0].id)
 	S.fake_now = T + 5 * D
-	ok("任务：没做完的不累积，隔几天还是 6 个", G.jobs_left() == 6 and G.jobs().size() == 3)
+	ok("任务：没做完的不累积，隔几天还是 %d 个" % GrowTable.JOB_MAX, G.jobs_left() == GrowTable.JOB_MAX and G.jobs().size() == GrowTable.JOB_SHOW)
+	fresh()
+	S.d.grow.day.done = GrowTable.JOB_MAX + 1
+	G.open()
+	ok("旧存档今天做多了：打开后不坏、不会出现负数", G.jobs_left() == 0 and S.d.grow.day.done == GrowTable.JOB_MAX)
+	# 以前一天 6 张、3 金币：今天做到一半换新版，树上还夹着 1 到 3 张
+	for n in 7:
+		fresh()
+		var left := ids(G.jobs()).slice(0, 6 - n)
+		S.d.coins = 77
+		S.d.grow.xp = 5
+		S.d.grow.day.merge({"done": n, "jobs": left}, true)
+		reopen()
+		var can := maxi(0, GrowTable.JOB_MAX - n)
+		var kept: bool = S.d.coins == 77 and S.d.grow.xp == 5 and S.d.grow.lv == 1 and G.jobs_left() == can and G.jobs().size() == can
+		var more := 0
+		while not G.jobs().is_empty() and more < 9:
+			G.job_done(G.jobs()[0].id)
+			more += 1
+		S.fake_now += D
+		ok("旧存档今天做了 %d 张：金币经验都在，还能做 %d 张，明天照样 3 张" % [n, can], kept and more == can and G.jobs().size() == 3 and G.jobs_left() == 3)
+	fresh()
 	while not G.jobs().is_empty():
 		G.job_done(G.jobs()[0].id)
 	S.fake_now -= 2 * D
@@ -727,10 +748,10 @@ func caring() -> void:
 	reopen()
 	ok("  存档重开还在", snappedf(G.care_more(), 0.001) == 0.3)
 	var before: int = S.d.coins
-	for i in 6:
+	for i in GrowTable.JOB_MAX:
 		G.job_done(G.jobs()[0].id)
 	var gift: int = S.d.grow.login.sum.level
-	ok("  任务也多三成，零头不会不见", S.d.coins - before - gift == int(6 * GrowTable.JOB_COINS * 1.3 + 0.001))
+	ok("  任务也多三成，零头不会不见", S.d.coins - before - gift == int(GrowTable.JOB_MAX * GrowTable.JOB_COINS * 1.3 + 0.001))
 	before = S.d.coins
 	ok("  签到不加", G.login().coins == GrowTable.LOGIN[0])
 	S.fake_now += 5 * D
@@ -1182,9 +1203,10 @@ func broken() -> void:
 		S.d.grow = j
 		G.open()
 		G.login()
+		fine = fine and G.jobs().size() == GrowTable.JOB_SHOW
 		day_all()
 		var g: Dictionary = S.d.grow
-		fine = fine and G.jobs().size() == 3 and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 2 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
+		fine = fine and G.jobs().is_empty() and g.day.done == GrowTable.JOB_MAX and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 2 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
 	ok("坏掉的格子 %d 种：都不会卡死" % junk.size(), fine)
 	S.d = S.fresh()
 	S.d.grow = {"lv": 1e30, "xp": 1e30}

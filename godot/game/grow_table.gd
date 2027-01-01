@@ -66,8 +66,8 @@ const LAND: Array[Dictionary] = [
 
 # ---- 任务：想多玩一下的人，多赚一点金币。经验看上面的 PLAY ----
 const JOB_SHOW := 3                                             # 一次看到几个
-const JOB_MAX := 6                                              # 一天最多做几个
-const JOB_COINS := 3
+const JOB_MAX := 3                                              # 一天最多做几个
+const JOB_COINS := 6
 
 # ---- 补做：没来的日子不白送，而是积多一点事情，回来做完就追得上 ----
 const LATE_A_DAY := 2                                           # 漏一天积几件
