@@ -151,7 +151,7 @@ func on_it(p: Vector2) -> bool:
 func call_out(id: String) -> bool:
 	var g := YardGrow._open()
 	g.day.jobs = ([id] + g.day.jobs.filter(func(x: String) -> bool: return x != id)).slice(0, 3)
-	g.day.done = mini(int(g.day.done), GrowTable.JOB_MAX - 3)
+	g.day.done = mini(int(g.day.done), GrowTable.JOB_MAX - GrowTable.JOB_SHOW)
 	if not YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == id):
 		return false
 	for x: String in chores.shown():

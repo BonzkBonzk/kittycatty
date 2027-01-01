@@ -269,25 +269,24 @@ func _init() -> void:
 		for id: String in ["crown", "dino", "autumn"]:
 			want = id
 			var row := []
-			for who: Array in [["每天来不做任务", 1, 0], ["每天来 3 个任务", 1, 3], ["每天来 6 个任务", 1, 6], ["两天一次 3 个任务", 2, 3]]:
+			for who: Array in [["每天来不做任务", 1, 0], ["每天来做满任务", 1, GrowTable.JOB_MAX], ["两天一次做满任务", 2, GrowTable.JOB_MAX]]:
 				row.append("%s 第 %d 天" % [who[0], mid(range(seeds).map(func(i: int) -> int: return run(who[1], who[2], i).buy.get(want, 0)))])
 			print(YardGrow.item(id).name, " ", GrowTable.price(YardGrow.item(id)), "：", "，".join(row))
 		quit()
 		return
 	if "--three" in arg:
-		show("每天来，做 3 个任务", 1, 3)
-		show("两天来一次，做 3 个任务", 2, 3)
+		show("每天来，做满任务", 1, GrowTable.JOB_MAX)
+		show("两天来一次，做满任务", 2, GrowTable.JOB_MAX)
 		quit()
 		return
 	if not "--only6" in arg:
 		show("每天来，不做任务", 1, 0)
-		show("每天来，做 3 个任务", 1, 3)
-	show("每天来，做满 6 个任务", 1, 6)
+	show("每天来，做满任务", 1, GrowTable.JOB_MAX)
 	if "--all" in arg:
-		show("两天来一次，做满", 2, 6)
-		show("三天来一次，做满", 3, 6)
-		show("一星期来一次，做满", 7, 6)
+		show("两天来一次，做满", 2, GrowTable.JOB_MAX)
+		show("三天来一次，做满", 3, GrowTable.JOB_MAX)
+		show("一星期来一次，做满", 7, GrowTable.JOB_MAX)
 		mends = true
-		show("两天来一次，做满，会补签", 2, 6)
-		show("三天来一次，做满，会补签", 3, 6)
+		show("两天来一次，做满，会补签", 2, GrowTable.JOB_MAX)
+		show("三天来一次，做满，会补签", 3, GrowTable.JOB_MAX)
 	quit()

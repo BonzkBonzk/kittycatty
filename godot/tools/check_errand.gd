@@ -179,7 +179,7 @@ func _same() -> void:
 	var had := int(GameSave.d.coins)
 	await work(id)
 	await wait(200)
-	ok(int(GameSave.d.coins) == had + 3 and not er.chores.shown().has(id) and not YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == id), "做完：庭院和纸条一起消失，只给一次 3 金币")
+	ok(int(GameSave.d.coins) == had + GrowTable.JOB_COINS and not er.chores.shown().has(id) and not YardGrow.jobs().any(func(j: Dictionary) -> bool: return j.id == id), "做完：庭院和纸条一起消失，只给一次 %d 金币" % GrowTable.JOB_COINS)
 	ok(not yard.cat.hold, "猫照旧过自己的日子")
 	# 做一半离开
 	await fresh(["twigs", "leaves", "fence"])
@@ -277,4 +277,4 @@ func _try(id: String, kind: String) -> void:
 	ok(er.chores.cur == null or er.chores.cur.ending >= 0.0, "  做得完")
 	await shot("%s_%s_z" % [id, kind])
 	await wait(260)
-	ok(int(GameSave.d.coins) == had + 3 and yard.near == 0.0 and not c.hold and c.player.watch == null, "  +3，镜头回来，猫自由了")
+	ok(int(GameSave.d.coins) == had + GrowTable.JOB_COINS and yard.near == 0.0 and not c.hold and c.player.watch == null, "  +%d，镜头回来，猫自由了" % GrowTable.JOB_COINS)
