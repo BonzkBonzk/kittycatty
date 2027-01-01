@@ -699,6 +699,23 @@ func jobs() -> void:
 	S.d.grow.day.done = GrowTable.JOB_MAX + 1
 	G.open()
 	ok("旧存档今天做多了：打开后不坏、不会出现负数", G.jobs_left() == 0 and S.d.grow.day.done == GrowTable.JOB_MAX)
+	# 以前一天 6 张、3 金币：今天做到一半换新版，树上还夹着 1 到 3 张
+	for n in 7:
+		fresh()
+		var left := ids(G.jobs()).slice(0, 6 - n)
+		S.d.coins = 77
+		S.d.grow.xp = 5
+		S.d.grow.day.merge({"done": n, "jobs": left}, true)
+		reopen()
+		var can := maxi(0, GrowTable.JOB_MAX - n)
+		var kept: bool = S.d.coins == 77 and S.d.grow.xp == 5 and S.d.grow.lv == 1 and G.jobs_left() == can and G.jobs().size() == can
+		var more := 0
+		while not G.jobs().is_empty() and more < 9:
+			G.job_done(G.jobs()[0].id)
+			more += 1
+		S.fake_now += D
+		ok("旧存档今天做了 %d 张：金币经验都在，还能做 %d 张，明天照样 3 张" % [n, can], kept and more == can and G.jobs().size() == 3 and G.jobs_left() == 3)
+	fresh()
 	while not G.jobs().is_empty():
 		G.job_done(G.jobs()[0].id)
 	S.fake_now -= 2 * D
@@ -1186,9 +1203,10 @@ func broken() -> void:
 		S.d.grow = j
 		G.open()
 		G.login()
+		fine = fine and G.jobs().size() == GrowTable.JOB_SHOW
 		day_all()
 		var g: Dictionary = S.d.grow
-		fine = fine and G.jobs().size() == 3 and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 2 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
+		fine = fine and G.jobs().is_empty() and g.day.done == GrowTable.JOB_MAX and G.card().cell == 1 and g.day.date == S.day_of(T) and g.lv >= 1 and g.xp >= 0 and g.day.did.size() == 2 and g.own.all(func(x: Variant) -> bool: return x is String) and G.goal().is_empty() and G.ahead().size() > 0
 	ok("坏掉的格子 %d 种：都不会卡死" % junk.size(), fine)
 	S.d = S.fresh()
 	S.d.grow = {"lv": 1e30, "xp": 1e30}
