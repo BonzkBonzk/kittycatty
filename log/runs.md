@@ -91,3 +91,17 @@
 - 2027-01-02 08:28 UTC run 12: out/matte/violet.png: drawn, about US$0.071 at OpenAI's prices
 - 2027-01-02 08:28 UTC run 12: out/matte/gerbera.png: drawn, about US$0.073 at OpenAI's prices
 - 2027-01-02 08:28 UTC run 12: out/matte/bamboo.png: drawn, about US$0.071 at OpenAI's prices
+- 2027-01-02 08:28 UTC run 13: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 08:29 UTC run 13: out/matte/air_plant.png: drawn, about US$0.071 at OpenAI's prices
+- 2027-01-02 08:29 UTC run 13: out/matte/banana.png: drawn, about US$0.071 at OpenAI's prices
+- 2027-01-02 08:29 UTC run 13: out/matte/calathea.png: drawn, about US$0.073 at OpenAI's prices
+- 2027-01-02 08:29 UTC run 13: out/matte/areca.png: drawn, about US$0.072 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/coconut.png: drawn, about US$0.061 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/camellia.png: drawn, about US$0.071 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/cornflower.png: drawn, about US$0.071 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/crab_cactus.png: drawn, about US$0.061 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/hibiscus.png: drawn, about US$0.039 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/fern.png: drawn, about US$0.064 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/fittonia.png: drawn, about US$0.071 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: out/matte/gerbera-v2.png: drawn, about US$0.072 at OpenAI's prices
+- 2027-01-02 08:30 UTC run 13: 6 prompts left for the next run (limit 12).
