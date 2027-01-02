@@ -1,0 +1,59 @@
+extends CatFace
+var kind := ""
+var P := {}
+func _lids() -> Array:
+	var l := super._lids()
+	l[8] = P.slope; l[3] = P.wide; l[0] = P.sag; l[2] = P.tip; l[7] = 6.6
+	return l
+func _muzzle(c: Vector2) -> void:
+	var line := SOFT.darkened(0.1)
+	var m := c + Vector2(0, 0.105 * D)
+	if P.get("jowl", 0.0) > 0.0: _beard(m)
+	chin_hair(m)
+	var lips := []
+	for q in [-1.0, _far]:
+		lips.append(_curve(m, m + Vector2(q * P.lip * 0.42, P.puff) * D, m + Vector2(q * P.lip, P.end) * D, 24))
+	if P.deep > 0.0:
+		var top := PackedVector2Array(); var w: float = P.w * D
+		for i in range(24, -1, -1): if m.x - lips[0][i].x <= w: top.append(lips[0][i])
+		for i in range(1, 25): if lips[1][i].x - m.x <= w * _far: top.append(lips[1][i])
+		var a := top[0]; var b := top[top.size() - 1]
+		var bot := PackedVector2Array(); var mid := (a + b) * 0.5; var half := (b - a) * 0.5
+		for i in range(1, 40):
+			var t := PI * i / 40.0
+			bot.append(mid + half * cos(t) * (1.0 + P.jaw * sin(t)) + Vector2(0, P.deep * D * pow(sin(t), 0.8)))
+		var shape := top.duplicate(); shape.append_array(bot)
+		draw_colored_polygon(shape, MOUTH)
+		_inside(shape, mid + Vector2(0, P.deep * D * 1.0), Vector2(P.w * 0.80, P.deep * 0.46) * D, TONGUE)
+		var rim := PackedVector2Array([b]); rim.append_array(bot); rim.append(a)
+		_stroke(rim, line, 5.6)
+	for l in lips: _stroke(l, line, 6.4)
+	var nose := PackedVector2Array()
+	for i in 40:
+		var t := TAU * i / 40.0
+		nose.append(c + Vector2(cos(t) * (0.080 - 0.014 * sin(t)), sin(t) * 0.055) * D)
+	draw_colored_polygon(nose, PINK); nose.append(nose[0]); draw_polyline(nose, PINK, 2.0, true)
+	_stroke(PackedVector2Array([c + Vector2(0, 0.05 * D), c.lerp(m, 0.7), c.lerp(m, 0.85), m]), line, 5.6)
+
+## 白胡子：下巴一撮毛往下垂，外圈是锯齿的软线
+func _beard(m: Vector2) -> void:
+	var tips := [Vector2(-0.235, 0.235), Vector2(-0.185, 0.335), Vector2(-0.105, 0.420), Vector2(-0.005, 0.470), Vector2(0.090, 0.415), Vector2(0.165, 0.330), Vector2(0.205, 0.230)]
+	var dips := [Vector2(-0.205, 0.105), Vector2(-0.180, 0.245), Vector2(-0.120, 0.325), Vector2(-0.045, 0.365), Vector2(0.040, 0.360), Vector2(0.110, 0.315), Vector2(0.160, 0.235), Vector2(0.180, 0.105)]
+	var out := PackedVector2Array(); var lines := []
+	for i in 7:
+		var a: Vector2 = m + dips[i] * D; var t: Vector2 = m + tips[i] * D; var b: Vector2 = m + dips[i + 1] * D
+		var l := _curve(a, a.lerp(t, 0.5) + Vector2(-0.018 if i < 4 else 0.0, 0.02) * D, t, 10); l.append_array(_curve(t, t.lerp(b, 0.5) + Vector2(0.0 if i < 3 else 0.016, 0.012) * D, b, 8).slice(1))
+		out.append_array(l); lines.append(l)
+	for k in 6:       # 里面白、往上淡掉
+		var p := PackedVector2Array(); for q in out: p.append(q.lerp(m + Vector2(0, 0.2) * D, 0.05 * k))
+		if not Geometry2D.triangulate_polygon(p).is_empty(): draw_colored_polygon(p, Color("fffaf1", 0.17))
+	for l in lines: _stroke(l.slice(5, 15), SOFT, 4.0, 0.30)
+	for x in [-0.09, -0.01, 0.07]: _stroke(_curve(m + Vector2(x, 0.225) * D, m + Vector2(x * 1.1, 0.27) * D, m + Vector2(x * 1.15 + 0.008, 0.315) * D), SOFT, 3.2, 0.20)
+
+## 下巴那撮浅色的短毛，跟站着、坐着的老猫一样淡
+func chin_hair(m: Vector2) -> void:
+	for i in 13:
+		var u := i / 6.0 - 1.0
+		var a := m + Vector2(u * 0.24, 0.125 + 0.035 * (1.0 - u * u) + 0.012 * sin(i * 2.3)) * D
+		var b := a + Vector2(u * 0.05, 0.07 + 0.035 * (1.0 - u * u)) * D
+		_stroke(_curve(a, a.lerp(b, 0.5) + Vector2(u * 0.012, 0) * D, b), Color("fffaf1"), 3.6, 0.5)

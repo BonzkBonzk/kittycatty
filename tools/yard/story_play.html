@@ -1,0 +1,35 @@
+<!doctype html><meta charset=utf8><title>开头故事自动玩</title><!-- 自动把开头故事玩一遍，每一句字、每隔一阵拍一格，排在一起看。不进游戏。
+用法：?runs=0-8,9-13,14-16:1.1.0,17-19   一段 = 从第几幕-到第几幕:选项（0 左边 1 右边，用点隔开）；&ev=1200 几毫秒拍一格；&had={"at":15,"v":2,"think":9} 从存到一半的地方接着演（那一段要从 0 写起）；?put={…} 先写好测试版的存档，再打开真的测试版 -->
+<style>body{margin:4px;font:12px/1.35 sans-serif;background:#fff}iframe{width:390px;height:844px;border:1px solid #999;transform-origin:0 0}
+.row{margin-bottom:6px}#fr{position:fixed;right:0;top:0;opacity:.9;pointer-events:none}.t{display:inline-block;width:131px;margin:1px;vertical-align:top}.t canvas{width:130px;display:block}.bad{color:#c00}#fr{display:flex;gap:6px}</style>
+<div id=st>跑着…</div><div aria-hidden=true id=fr></div><div aria-hidden=true id=out></div>
+<script>
+const q=new URLSearchParams(location.search);if(q.get('put')){const o=JSON.parse(q.get('put'));for(const k in o)localStorage.setItem('kittycatty_test'+k,typeof o[k]==='string'?o[k]:JSON.stringify(o[k]));location.href=location.pathname.replace(/tools\/yard\/.*/,'play/yard-test/index.html');throw 0}
+const runs=(q.get('runs')||'0-19').split(','),EV=+q.get('ev')||1500,Z=+q.get('z')||.22,saves=[],only=q.get('t');
+let left=runs.length;const base=location.pathname.replace(/tools\/yard\/.*/,'play/yard-test/story/index.html');
+const say=(o,s,c)=>{const d=document.createElement('div');if(c)d.className=c;d.textContent=s;o.append(d)};
+window.catStory={load:()=>JSON.parse(q.get('had')||'{}'),save:s=>saves.push(JSON.stringify(s)),touch(){},end:n=>{saves.push('END['+n+']')}};
+const zz=ms=>new Promise(y=>setTimeout(y,ms));
+async function play(spec){const [ab,ch='0']=spec.split(':'),[a,b]=ab.split('-').map(Number),picks=ch.split('.').map(Number);
+ const f=document.createElement('iframe');f.src=base+'?'+Math.random();f.style.cssText=`width:390px;height:844px;zoom:${Z}`;fr.append(f);
+ const row=document.createElement('div');row.className='row';out.append(row);say(row,'== '+spec);await new Promise(y=>f.onload=y);const w=f.contentWindow,D=w.document,$=i=>D.getElementById(i);
+ w.addEventListener('error',e=>say(row,'ERROR '+e.message+' '+e.lineno,'bad'));const ce=w.console.error;w.console.error=(...x)=>{say(row,'ERROR '+x.map(e=>e&&e.stack||e).join(' ').slice(0,300),'bad');ce(...x)};
+ if(a)w.__t.run(a);const t0=performance.now(),sec=()=>((performance.now()-t0)/1000).toFixed(1);let last='',shot=0,k=0,busy=null;const Tm=+q.get('max')||170000;
+ const pic=c=>{const s=w.__t.at(),d=document.createElement('div'),v=document.createElement('canvas');d.className='t';v.width=390;v.height=844;const g=v.getContext('2d');g.drawImage($('cv'),0,0,390,844);
+  const z=g=>g.replace(/\s+/g,' ').trim(),day=$('day');if(+day.style.opacity>.4){g.fillStyle=`rgba(28,20,17,${day.style.opacity})`;g.fillRect(0,0,390,844)}g.font='22px sans-serif';g.textAlign='center';g.lineWidth=5;g.strokeStyle='#fff';g.fillStyle=+day.style.opacity>.4?'#c60':'#630';const tx=z(+day.style.opacity>.4?day.textContent:$('cap').textContent)+($('ask').classList.contains('on')?z($('ask').innerText):'');tx.match(/.{1,16}/g)?.forEach((l,i)=>{g.strokeText(l,195,640+i*28);g.fillText(l,195,640+i*28)});
+  d.append(v);((q,txt)=>{q.width=390;q.height=54;const z=q.getContext('2d');z.font='30px sans-serif';z.fillText(txt,2,36);q.style.width='130px';d.append(q)})(document.createElement('canvas'),`${sec()} #${s.scene}${c||''} ${w.__t.cat.on?w.__t.cat.a:'-'} ${w.__t.cat.x|0},${w.__t.cat.y|0}`);row.append(d);shot=performance.now()};
+ const R=()=>$('cv').getBoundingClientRect(),P=(ty,[x,y])=>{const r=R();$('st').dispatchEvent(new w.PointerEvent(ty,{bubbles:true,pointerId:7,pointerType:'touch',isPrimary:true,clientX:r.left+x*r.width/390,clientY:r.top+y*r.height/844}))};
+ for(;;){if(performance.now()-t0>Tm){say(row,'太久了，卡住？','bad');break}const s=w.__t.at();if(s.scene>b||(s.scene<a)){say(row,sec()+' 到第 '+s.scene+' 幕，这一段好了');break}if(saves.at(-1)?.startsWith('END')&&s.scene===19){say(row,sec()+' 故事结束');break}
+  const full=[...D.querySelectorAll('#cap b')].every(e=>e.classList.contains('on')),ask=$('ask').classList.contains('on'),key=$('cap').textContent+ask+$('shop').className+(+$('day').style.opacity>.9);
+  if(key!==last&&full){last=key;pic()}else if(performance.now()-shot>EV)pic();
+  if(!busy){let go=null;if(ask)go=async()=>{await zz(500);D.querySelectorAll('#ask button')[picks[Math.min(k++,picks.length-1)]].click()};
+   else if($('shop').classList.contains('on'))go=async()=>{await zz(500);$('buy').click()};
+   else if($('digb').className==='hot')go=async()=>{await zz(1500);$('digb').click()};
+   else if(s.scrub&&full)go=async()=>{await zz(1500);for(let y=330;y<620&&w.__t.at().scrub;y+=30){P('pointerdown',[80,y]);for(let x=80;x<330;x+=36){P('pointermove',[x,y]);await zz(30)}P('pointerup',[330,y])}};
+   else if(s.drag&&full)go=async()=>{await zz(2600);pic('光');const u=s.drag.flat?0:s.drag.up||58,A=s.drag.from,B=[s.drag.to[0],s.drag.to[1]+u];P('pointerdown',A);for(let i=1;i<=16;i++){P('pointermove',[A[0]+(B[0]-A[0])*i/16,A[1]+(B[1]-A[1])*i/16]);await zz(90)}await zz(400);pic('拖');P('pointerup',B);await zz(400)};
+   else if(s.tap&&full&&!w.__t.V.quick)go=async()=>{const h=w.__t.V.ghost;if(h){await zz(2600);pic('光')}else await zz(350);P('pointerdown',h?h.p.slice(-2):[195,300]);P('pointerup',[195,300]);await zz(250)};
+   if(go)busy=go().catch(e=>say(row,'ERROR 自动玩 '+e,'bad')).then(()=>busy=null)}
+  await zz(80)}
+ pic('最后');f.remove();if(!--left){st.textContent='全部好了　存档：'+saves.slice(-6).join(' ')}}
+runs.forEach(play)
+</script>

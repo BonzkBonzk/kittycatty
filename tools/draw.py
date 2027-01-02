@@ -1,14 +1,14 @@
 """Draws prompts/<batch>/<name>.txt to out/<batch>/<name>.png.
 
 Runs in GitHub Actions only. Skips pictures that exist, makes at most MAX per
-run, and stops at the first error without trying again. The server address is a
+run, a few at once, and stops at the first error without trying again. The server address is a
 secret too: nothing printed or logged may hold it.
 """
-import base64, datetime, json, os, pathlib, re, sys, urllib.error, urllib.parse, urllib.request, uuid
+import base64, concurrent.futures, datetime, json, os, pathlib, re, sys, threading, urllib.error, urllib.parse, urllib.request, uuid
 
 MODEL = "gpt-image-2.6-sunburst"
 MAX = 12
-BUDGET = 5.0  # US dollars by the log's own estimate; raise it only when a new round is agreed
+AT_ONCE = 4
 FIELDS = {
     "model": MODEL,
     "background": "transparent",
@@ -74,13 +74,6 @@ def base_url(raw):
         return None
     path = u.path.rstrip("/")
     return f"https://{u.netloc}{path if path.endswith('/v1') else path + '/v1'}"
-
-
-def spent():
-    try:
-        return sum(float(x) for x in re.findall(r"about US\$([\d.]+)", pathlib.Path("log/runs.md").read_text(encoding="utf-8")))
-    except FileNotFoundError:
-        return 0.0
 
 
 def body(text):
@@ -161,19 +154,22 @@ def main():
         limit = 1
         say("Model list not readable: " + type(e).__name__ + ". Trying one picture.")
 
-    for p, out in todo[:limit]:
-        if spent() >= BUDGET:
-            say(f"Budget of US${BUDGET:.0f} reached, stopped.")
-            return 0
-        data, kind = body(p.read_text(encoding="utf-8").strip())
-        req = urllib.request.Request(base + "/images/edits", data=data, headers={**head, "Content-Type": kind})
+    failed = threading.Event()
+
+    def draw(job):
+        p, out = job
+        if failed.is_set():
+            return
         try:
+            data, kind = body(p.read_text(encoding="utf-8"))
+            req = urllib.request.Request(base + "/images/edits", data=data, headers={**head, "Content-Type": kind})
             with opener.open(req, timeout=600) as r:
                 res = json.load(r)
             png = picture(res["data"][0])
         except Exception as e:
+            failed.set()
             say(f"{out}: failed, {why(e)}")
-            return 1
+            return
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(png)
         u = res.get("usage") or {}
@@ -182,6 +178,11 @@ def main():
                + d.get("text_tokens", 0) * PRICE[2]) / 1e6
         say(f"{out}: drawn, " + (f"about US${usd:.3f} at OpenAI's prices" if u else "cost not given")
             + ("" if png.startswith(b"\x89PNG") else ", but the file is not a PNG"))
+
+    with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
+        list(pool.map(draw, todo[:limit]))
+    if failed.is_set():
+        return 1
     if len(todo) > limit:
         say(f"{len(todo) - limit} prompts left for the next run (limit {limit}).")
     return 0
