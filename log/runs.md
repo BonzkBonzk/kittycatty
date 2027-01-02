@@ -5,3 +5,16 @@
 - 2027-01-02 03:05 UTC run 4: Model list: gpt-image-2.6-sunburst is offered.
 - 2027-01-02 03:05 UTC run 4: out/batch-1/02-fern-pot.png: drawn, about US$0.064 at OpenAI's prices
 - 2027-01-02 03:06 UTC run 4: out/batch-1/03-open-flower.png: drawn, about US$0.064 at OpenAI's prices
+- 2027-01-02 03:10 UTC run 5: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 03:10 UTC run 5: out/fix-1/bug.png: drawn, about US$0.078 at OpenAI's prices
+- 2027-01-02 03:11 UTC run 5: out/fix-1/dent.png: drawn, about US$0.053 at OpenAI's prices
+- 2027-01-02 03:11 UTC run 5: out/fix-1/fish.png: drawn, about US$0.052 at OpenAI's prices
+- 2027-01-02 03:12 UTC run 5: out/fix-1/flower.png: drawn, about US$0.082 at OpenAI's prices
+- 2027-01-02 03:12 UTC run 5: out/fix-1/flowerbed.png: drawn, about US$0.042 at OpenAI's prices
+- 2027-01-02 03:13 UTC run 5: out/fix-1/fur.png: drawn, about US$0.082 at OpenAI's prices
+- 2027-01-02 03:13 UTC run 5: out/fix-1/kibble.png: drawn, about US$0.063 at OpenAI's prices
+- 2027-01-02 03:14 UTC run 5: out/fix-1/paw.png: drawn, about US$0.063 at OpenAI's prices
+- 2027-01-02 03:14 UTC run 5: out/fix-1/puddle.png: drawn, about US$0.063 at OpenAI's prices
+- 2027-01-02 03:15 UTC run 5: out/fix-1/reeds.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:16 UTC run 5: out/fix-1/veg.png: drawn, about US$0.053 at OpenAI's prices
+- 2027-01-02 03:16 UTC run 5: out/fix-1/wing.png: drawn, about US$0.083 at OpenAI's prices
