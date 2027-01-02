@@ -85,3 +85,5 @@
 - 2027-01-02 03:28 UTC run 10: out/wear/scarf.png: drawn, about US$0.065 at OpenAI's prices
 - 2027-01-02 03:28 UTC run 10: out/wear/party_hat.png: drawn, about US$0.070 at OpenAI's prices
 - 2027-01-02 03:28 UTC run 10: out/wear/straw_hat.png: drawn, about US$0.054 at OpenAI's prices
+- 2027-01-02 03:34 UTC run 11: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 03:35 UTC run 11: out/plants-2/roses.png: drawn, about US$0.083 at OpenAI's prices
