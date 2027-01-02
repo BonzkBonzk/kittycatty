@@ -58,3 +58,17 @@
 - 2027-01-02 03:24 UTC run 8: out/finds/maple-leaf.png: drawn, about US$0.065 at OpenAI's prices
 - 2027-01-02 03:24 UTC run 8: out/finds/marble.png: drawn, about US$0.070 at OpenAI's prices
 - 2027-01-02 03:24 UTC run 8: 8 prompts left for the next run (limit 12).
+- 2027-01-02 03:24 UTC run 9: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 03:25 UTC run 9: out/finds/plane.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:25 UTC run 9: out/finds/pinecone.png: drawn, about US$0.070 at OpenAI's prices
+- 2027-01-02 03:25 UTC run 9: out/finds/peg.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:25 UTC run 9: out/finds/pebble.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:25 UTC run 9: out/finds/star-sticker.png: drawn, about US$0.038 at OpenAI's prices
+- 2027-01-02 03:25 UTC run 9: out/finds/ribbon.png: drawn, about US$0.054 at OpenAI's prices
+- 2027-01-02 03:25 UTC run 9: out/finds/shell.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:25 UTC run 9: out/finds/thread.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:26 UTC run 9: out/plants-2/areca.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:26 UTC run 9: out/plants-2/coconut.png: drawn, about US$0.049 at OpenAI's prices
+- 2027-01-02 03:26 UTC run 9: out/plants-2/banana.png: drawn, about US$0.073 at OpenAI's prices
+- 2027-01-02 03:26 UTC run 9: out/plants-2/camellia.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:26 UTC run 9: 12 prompts left for the next run (limit 12).
