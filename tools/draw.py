@@ -7,7 +7,8 @@ secret too: nothing printed or logged may hold it.
 import base64, datetime, json, os, pathlib, re, sys, urllib.error, urllib.parse, urllib.request, uuid
 
 MODEL = "gpt-image-2.6-sunburst"
-MAX = 5
+MAX = 12
+BUDGET = 5.0  # US dollars by the log's own estimate; raise it only when a new round is agreed
 FIELDS = {
     "model": MODEL,
     "background": "transparent",
@@ -75,15 +76,28 @@ def base_url(raw):
     return f"https://{u.netloc}{path if path.endswith('/v1') else path + '/v1'}"
 
 
-def body(prompt):
+def spent():
+    try:
+        return sum(float(x) for x in re.findall(r"about US\$([\d.]+)", pathlib.Path("log/runs.md").read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        return 0.0
+
+
+def body(text):
+    """Lines "@ref path" name the reference pictures; prompts/style.txt is added to every prompt."""
+    refs = re.findall(r"^@ref (\S+)$", text, flags=re.M) or ["style_reference.png"]
+    prompt = re.sub(r"^@ref \S+\n?", "", text, flags=re.M).strip()
+    style = pathlib.Path("prompts/style.txt")
+    if style.exists():
+        prompt += "\n" + style.read_text(encoding="utf-8").strip()
     b = uuid.uuid4().hex
     parts = []
     for k, v in {**FIELDS, "prompt": prompt}.items():
         parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
-    parts.append(
-        f'--{b}\r\nContent-Disposition: form-data; name="image[]"; filename="style_reference.png"\r\n'
-        "Content-Type: image/png\r\n\r\n".encode()
-        + pathlib.Path("style_reference.png").read_bytes() + b"\r\n")
+    for r in refs:
+        parts.append(
+            f'--{b}\r\nContent-Disposition: form-data; name="image[]"; filename="{pathlib.Path(r).name}"\r\n'
+            "Content-Type: image/png\r\n\r\n".encode() + pathlib.Path(r).read_bytes() + b"\r\n")
     parts.append(f"--{b}--\r\n".encode())
     return b"".join(parts), f"multipart/form-data; boundary={b}"
 
@@ -148,6 +162,9 @@ def main():
         say("Model list not readable: " + type(e).__name__ + ". Trying one picture.")
 
     for p, out in todo[:limit]:
+        if spent() >= BUDGET:
+            say(f"Budget of US${BUDGET:.0f} reached, stopped.")
+            return 0
         data, kind = body(p.read_text(encoding="utf-8").strip())
         req = urllib.request.Request(base + "/images/edits", data=data, headers={**head, "Content-Type": kind})
         try:
