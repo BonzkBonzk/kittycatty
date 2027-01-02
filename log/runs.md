@@ -31,3 +31,16 @@
 - 2027-01-02 03:18 UTC run 6: out/grow/7-open-daisy.png: drawn, about US$0.086 at OpenAI's prices
 - 2027-01-02 03:18 UTC run 6: out/treats/pumpkin.png: drawn, about US$0.065 at OpenAI's prices
 - 2027-01-02 03:18 UTC run 6: out/treats/shrimp.png: drawn, about US$0.070 at OpenAI's prices
+- 2027-01-02 03:19 UTC run 7: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 03:20 UTC run 7: out/plants-1/cornflower.png: drawn, about US$0.049 at OpenAI's prices
+- 2027-01-02 03:20 UTC run 7: out/plants-1/bamboo.png: drawn, about US$0.078 at OpenAI's prices
+- 2027-01-02 03:20 UTC run 7: out/plants-1/air_plant.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:20 UTC run 7: out/plants-1/calathea.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:20 UTC run 7: out/plants-1/crab_cactus.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:20 UTC run 7: out/plants-1/fern.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:20 UTC run 7: out/plants-1/fittonia.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:21 UTC run 7: out/plants-1/gerbera.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:21 UTC run 7: out/plants-1/peperomia.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:21 UTC run 7: out/plants-1/spider_plant.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:21 UTC run 7: out/plants-1/strawberry.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:21 UTC run 7: out/plants-1/violet.png: drawn, about US$0.083 at OpenAI's prices
