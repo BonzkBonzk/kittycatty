@@ -1,2 +1,4 @@
 - 2027-01-02 02:53 UTC run 1: No OPENAI_API_KEY secret. Nothing drawn, nothing spent.
 - 2027-01-02 03:03 UTC run 2: Secrets found. No new prompts, nothing drawn.
+- 2027-01-02 03:04 UTC run 3: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 03:04 UTC run 3: out/batch-1/01-dried-fish.png: drawn, about US$0.054 at OpenAI's prices
