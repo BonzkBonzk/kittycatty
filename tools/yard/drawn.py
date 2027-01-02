@@ -15,6 +15,7 @@ POT={'violet':['matte/violet',165], 'bamboo':['matte/bamboo',250], 'gerbera':['m
  'calathea':['matte/calathea',205], 'peperomia':['matte/peperomia',175], 'cornflower':['matte/cornflower',225], 'strawberry':['matte/strawberry',205],
  'snapdragon':['matte/snapdragon',225], 'zinnia':['matte/zinnia',195], 'moth_orchid':['matte/moth_orchid',235], 'camellia':['matte/camellia',195],
  'hibiscus':['matte/hibiscus',215], 'areca':['matte/areca',370], 'banana':['matte/banana',370], 'coconut':['matte/coconut',350]}  # 名字（跟 grow_table.gd 一样）→ [新图, 多高（像素）]
+GREY={'cornflower':.66,'air_plant':.6,'moth_orchid':.735,'banana':.785}  # 灰绿色的盆 → 盆从图的多高开始
 TINT={'fern':(1.06,1.04,.82)}  # 颜色调一点：蕨类太蓝
 def clean(p):
     """透明的地方有一层很淡的雾，先清掉再裁边"""
@@ -43,6 +44,9 @@ def pot(name,src,high):
     kf=ROOT+'items/kinds.json';kinds=json.load(open(kf));old=kinds['succulent'];i=clean(src)
     if name in TINT:
         a=np.array(i).astype(float);q=a[...,2]>a[...,0]*.97;a[q,:3]=np.clip(a[q,:3]*TINT[name],0,255);i=Image.fromarray(a.round().astype('uint8'))   # 只动叶子
+    if name in GREY:                                 # 灰绿色的盆在庭院里有点暗：调亮、调暖，只动盆
+        a=np.array(i).astype(float);q=np.clip((a[...,1]-a[...,0]+8)/10,0,1)*.38;q[:int(i.height*GREY[name])]=0;q=q[...,None]   # 线是棕色（红多），不会动到
+        a[...,:3]=a[...,:3]*(1-q)+np.array([222,222,196])*q;i=Image.fromarray(a.round().astype('uint8'))
     i=size(i,i.width*high/i.height,high);c,d=foot(i);mid=(c+d)/2;n=Image.new('RGBA',(i.width+4,i.height+4));n.alpha_composite(i,(2,2));n.save(ROOT+f'items/{name}.png')
     a,b=foot(clean(ROOT+'items/succulent.png'));r=min(1.5,max(.8,(d-c)/(b-a)));sh=Image.open(ROOT+'items/succulent_s.png');size(sh,sh.width*r,sh.height*(r+1)/2).save(ROOT+f'items/{name}_s.png')
     bottom=old['at'][1]+Image.open(ROOT+'items/succulent.png').height/PX
