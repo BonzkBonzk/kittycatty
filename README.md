@@ -30,6 +30,12 @@ pointing out mistakes in code we wrote. It never writes the game's code. Check e
 answer yourself; it is an opinion, not an instruction. Everything here is public, so
 put only game material in a request.
 
+## Finished, not in the game yet
+
+`ready/` holds the 39 finished pictures (background cleaned, cropped, at most 800 px):
+`treats`, `grow` (planting), `finds` (what the cat brings home), `wear` (on the cat's
+head or neck). Use these, not the files in `out/`, where older shiny versions remain.
+
 ## What it is for
 
 Use it for objects, plants and small finds. Not for the cat, its motion, code, story or music.
