@@ -13,7 +13,11 @@ const SPOTS := {
 	"succulent": [1178, 404], "pinwheel": [1725, 430],
 	"cat_grass": [1905, 400], "scratcher": [1825, 650], "crate": [2040, 490],
 	"hammock": [2290, 390], "blanket": [2190, 700], "umbrella": [2360, 650],
-	"cabin": [2555, 420], "wood_fence": [2545, 620], "fountain": [2730, 700]}
+	"cabin": [2555, 420], "wood_fence": [2545, 620], "fountain": [2730, 700],
+	# 盆栽：图是 tools/yard/drawn.py 放进来的
+	"violet": [575, 820], "gerbera": [2690, 390], "fern": [2190, 520], "crab_cactus": [2375, 865], "strawberry": [1085, 805], "cornflower": [110, 580],
+	"bamboo": [2780, 790], "spider_plant": [1790, 505], "calathea": [2495, 535], "peperomia": [400, 790], "air_plant": [690, 405], "fittonia": [260, 460],
+	"snapdragon": [2720, 550], "zinnia": [1985, 775], "moth_orchid": [690, 870], "camellia": [335, 865], "hibiscus": [1175, 865], "areca": [2840, 385], "banana": [2130, 385], "coconut": [1745, 865]}
 ## 猫不躲在里面：没有对应的动作，或躲了整只看不到
 const NO_HIDE: Array[String] = ["hammock", "bench", "tent", "cabin"]
 ## 猫会用：走过去用现有的动作。[动作开头, 身体中间放哪里]

@@ -11,7 +11,8 @@ const FRONT := 700.0              # 风头一秒走多远（庭院的点）：�
 const SPRING := 55.0
 const DAMP := 5.5
 ## 会被吹动的：名字开头
-const SOFT := ["tree", "back_", "bush", "reeds", "grass", "tuft", "daisy", "flowerbed", "pot_", "clothesline", "laundry", "plate", "cat_grass", "succulent", "sunflower"]
+const SOFT := ["tree", "back_", "bush", "reeds", "grass", "tuft", "daisy", "flowerbed", "pot_", "clothesline", "laundry", "plate", "cat_grass", "succulent", "sunflower",
+	"fern", "crab_cactus", "spider_plant", "bamboo", "violet", "gerbera", "air_plant", "fittonia", "calathea", "peperomia", "cornflower", "strawberry", "snapdragon", "zinnia", "moth_orchid", "camellia", "hibiscus", "areca", "banana", "coconut"]
 ## 叶子：[哪张图, 早信几秒（负 = 跟在后面）, 离路线多远, 多大, 走到这条路的几成时离开, 落地吗]
 const LEAVES := [["leaf_c", 0.42, 20.0, 0.92, 0.81, false], ["leaf_a", -0.25, 25.0, 0.84, 0.82, false], ["leaf_b", -0.48, 18.0, 0.78, 0.76, true]]
 ## 风线：[几时出现, 从路上第几秒开始, 比信快几倍, 多长（秒）, 离路线多远（正 = 圈的外面）]
