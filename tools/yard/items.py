@@ -211,7 +211,7 @@ def rosette(x,y,r,c,d,tip):
             s+=shape(P+[x,y],c,d,(-1.4,-1.8),1.2,.9,.08,soft(ell(x+r*q*np.cos(t),y+.8*r*q*np.sin(t),r*.16,r*.14,8),tip,.9,.7))
     return s
 def succulent():
-    s=sh(2,1,19,5)+shape(poly([(-15,-20),(15,-20),(11.5,0),(-11.5,0)],4),C['roof'],C['roof2'],(-3,-3),1.7,2,.4,soft(ell(-7,-9,2,6),'#f9dcc8',1,1))
+    s=sh(2,1,19,5)+shape(poly([(-15,-20),(15,-20),(11.5,0),(-11.5,0)],4),C['roof'],C['roof2'],(-3,-3),1.7,2,.4)
     s+=shape(poly([(-18,-25),(18,-25),(18,-17.5),(-18,-17.5)],3),C['roof'],C['roof2'],(-2,-3),1.6,1.5,.3)
     s+=rosette(-13,-28.5,9.5,'#c9dcb6','#a3bf96','#f0b3a6')+rosette(13.5,-28.5,9,'#f3cfc5','#dda698','#e58f80')+rosette(0,-35.5,15.5,'#c2dccb','#97b9a8','#f0b3a6')
     return s

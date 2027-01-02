@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """OpenAI 画的图放进游戏（2027-01-02 起）。原图和提示词在仓库的 art-auto 分支（out/、prompts/）。
    python3 tools/yard/drawn.py <art-auto 的资料夹> [名字…]
-SWAP：换掉旧图，画布大小、位置跟旧图一样。POT：小店的盆栽，花盆跟多肉那盆一样宽，原点 = 脚底线正中间，影子借多肉的。
+SWAP：换掉旧图，画布大小、位置跟旧图一样。POT：小店的盆栽，照高度缩，原点 = 脚底线正中间，影子借多肉的。
 挡路只算盆底中间一小块：小店全买、到处乱搬的时候，猫才绕得过去（check_yard 的 YARD_MOVED）。"""
 import json,os,sys
 import numpy as np
@@ -10,12 +10,15 @@ ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../godot/art/')
 ## 旧图 → [新图, 怎么放]；fill = 拉到一样大（差不到两成才可以），foot = 照高度缩，脚底对齐
 SWAP={'traces/puddle.png':['fix-1/puddle','fill'],'traces/kibble.png':['fix-1/kibble','fill','gather'],
  'yard/reeds.png':['fix-1/reeds','foot'],'statue/wing.webp':['fix-1/wing','fill'],'statue/bug.webp':['fix-1/bug','fit']}
-LOW={'coconut':110}  # 雾比较浓的，从多少开始才算
-POT={'fern':['plants-1/fern',1.0],'crab_cactus':['plants-1/crab_cactus',1.0],'spider_plant':['plants-1/spider_plant',1.25],'bamboo':['plants-1/bamboo',1.0],'violet':['plants-1/violet',1.0],'gerbera':['plants-1/gerbera',1.0],'air_plant':['plants-1/air_plant',1.0],'fittonia':['plants-1/fittonia',1.0],'calathea':['plants-1/calathea',1.0],'peperomia':['plants-1/peperomia',1.0],'cornflower':['plants-1/cornflower',1.0],'strawberry':['plants-1/strawberry',1.0],
- 'snapdragon':['plants-2/snapdragon',1.0],'zinnia':['plants-2/zinnia',1.0],'moth_orchid':['plants-2/moth_orchid',1.0],'camellia':['plants-2/camellia',1.0],'hibiscus':['plants-2/hibiscus',1.0],'areca':['plants-2/areca',1.15],'banana':['plants-2/banana',1.15],'coconut':['plants-2/coconut',1.15]}  # 名字（跟 grow_table.gd 一样）→ [新图, 盆多宽]
+POT={'violet':['matte/violet',165], 'bamboo':['matte/bamboo',250], 'gerbera':['matte/gerbera-v2',225], 'fern':['matte/fern',175],
+ 'crab_cactus':['matte/crab_cactus',150], 'spider_plant':['matte/spider_plant',150], 'air_plant':['matte/air_plant',185], 'fittonia':['matte/fittonia',165],
+ 'calathea':['matte/calathea',205], 'peperomia':['matte/peperomia',175], 'cornflower':['matte/cornflower',225], 'strawberry':['matte/strawberry',205],
+ 'snapdragon':['matte/snapdragon',225], 'zinnia':['matte/zinnia',195], 'moth_orchid':['matte/moth_orchid',235], 'camellia':['matte/camellia',195],
+ 'hibiscus':['matte/hibiscus',215], 'areca':['matte/areca',370], 'banana':['matte/banana',370], 'coconut':['matte/coconut',350]}  # 名字（跟 grow_table.gd 一样）→ [新图, 多高（像素）]
+TINT={'fern':(1.06,1.04,.82)}  # 颜色调一点：蕨类太蓝
 def clean(p):
     """透明的地方有一层很淡的雾，先清掉再裁边"""
-    a=np.array(Image.open(p).convert('RGBA'));al=np.clip((a[...,3].astype(float)-LOW.get(os.path.basename(p)[:-4],24))/(245-LOW.get(os.path.basename(p)[:-4],24)),0,1)*255;a[...,3]=al.round();a[a[...,3]==0]=0
+    a=np.array(Image.open(p).convert('RGBA'));al=np.clip((a[...,3].astype(float)-24)/(245-24),0,1)*255;a[...,3]=al.round();a[a[...,3]==0]=0
     i=Image.fromarray(a);return i.crop(i.getchannel('A').point(lambda v:255 if v>40 else 0).getbbox())
 def size(i,w,h):return i.resize((max(1,round(w)),max(1,round(h))),Image.LANCZOS)
 def gather(i):
@@ -34,15 +37,17 @@ def swap(old,src,how,*then):
     n=Image.new('RGBA',o.size);n.alpha_composite(i,(max(0,at[0]),max(0,at[1])),(max(0,-at[0]),max(0,-at[1])))
     n.save(ROOT+old,**({'quality':92,'method':6} if old.endswith('webp') else {}));print(old,o.size,how)
 def foot(i):
-    """盆底：最下面那几行有多宽、中间在哪里"""
-    a=np.array(i)[...,3]>128;y=int(i.height*.975)-1;x=np.flatnonzero(a[y]);return x[0],x[-1]
-def pot(name,src,wide=1.0):
-    kf=ROOT+'items/kinds.json';kinds=json.load(open(kf));s=clean(ROOT+'items/succulent.png');a,b=foot(s);i=clean(src);c,d=foot(i);k=(b-a)/(d-c)*wide
-    i=size(i,i.width*k,i.height*k);mid=(c+d)/2*k;n=Image.new('RGBA',(i.width+4,i.height+4));n.alpha_composite(i,(2,2));n.save(ROOT+f'items/{name}.png')
-    sh=Image.open(ROOT+'items/succulent_s.png');sh.save(ROOT+f'items/{name}_s.png');old=kinds['succulent']
+    """盆底：最下面一小段从哪里到哪里"""
+    a=np.array(i)[...,3]>128;x=np.flatnonzero(a[int(i.height*.93):int(i.height*.985)].any(0));return x[0],x[-1]
+def pot(name,src,high):
+    kf=ROOT+'items/kinds.json';kinds=json.load(open(kf));old=kinds['succulent'];i=clean(src)
+    if name in TINT:
+        a=np.array(i).astype(float);q=a[...,2]>a[...,0]*.97;a[q,:3]=np.clip(a[q,:3]*TINT[name],0,255);i=Image.fromarray(a.round().astype('uint8'))   # 只动叶子
+    i=size(i,i.width*high/i.height,high);c,d=foot(i);mid=(c+d)/2;n=Image.new('RGBA',(i.width+4,i.height+4));n.alpha_composite(i,(2,2));n.save(ROOT+f'items/{name}.png')
+    a,b=foot(clean(ROOT+'items/succulent.png'));r=min(1.5,max(.8,(d-c)/(b-a)));sh=Image.open(ROOT+'items/succulent_s.png');size(sh,sh.width*r,sh.height*(r+1)/2).save(ROOT+f'items/{name}_s.png')
     bottom=old['at'][1]+Image.open(ROOT+'items/succulent.png').height/PX
-    kinds[name]={'layer':'stand','block':[14,6],'at':[round(-(mid+2)/PX,2),round(bottom-n.height/PX,2)],'at_s':old['at_s']}
-    json.dump(kinds,open(kf,'w'),ensure_ascii=False,indent=1);print(name,n.size,kinds[name]['at'])
+    kinds[name]={'layer':'stand','block':[14,6],'at':[round(float(-(mid+2)/PX),2),round(bottom-n.height/PX,2)],'at_s':[round(old['at_s'][0]*r,2),round(old['at_s'][1]*(r+1)/2,2)]}
+    json.dump(kinds,open(kf,'w'),ensure_ascii=False,indent=1);print(name,n.size,'foot',d-c,round(r,2))
 if __name__=='__main__':
     src,*only=sys.argv[1:]
     for o,(p,*how) in SWAP.items():
