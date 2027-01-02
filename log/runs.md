@@ -72,3 +72,16 @@
 - 2027-01-02 03:26 UTC run 9: out/plants-2/banana.png: drawn, about US$0.073 at OpenAI's prices
 - 2027-01-02 03:26 UTC run 9: out/plants-2/camellia.png: drawn, about US$0.083 at OpenAI's prices
 - 2027-01-02 03:26 UTC run 9: 12 prompts left for the next run (limit 12).
+- 2027-01-02 03:27 UTC run 10: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 03:27 UTC run 10: out/plants-2/hibiscus.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:27 UTC run 10: out/plants-2/zinnia.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:27 UTC run 10: out/plants-2/moth_orchid.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:27 UTC run 10: out/plants-2/snapdragon.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/bandana.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/beret.png: drawn, about US$0.054 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/beanie.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/bow.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/collar.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/scarf.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/party_hat.png: drawn, about US$0.070 at OpenAI's prices
+- 2027-01-02 03:28 UTC run 10: out/wear/straw_hat.png: drawn, about US$0.054 at OpenAI's prices
