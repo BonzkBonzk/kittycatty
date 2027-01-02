@@ -84,7 +84,7 @@ def base_url(raw):
 
 def body(text):
     """Lines "@ref path" name the reference pictures; prompts/style.txt is added to every prompt."""
-    refs = re.findall(r"^@ref (\S+)$", text, flags=re.M) or ["style_reference.png"]
+    refs = re.findall(r"^@ref (\S+)$", text, flags=re.M) or ["refs/matte.png"]
     prompt = re.sub(r"^@ref \S+\n?", "", text, flags=re.M).strip()
     style = pathlib.Path("prompts/style.txt")
     if style.exists():
