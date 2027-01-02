@@ -25,10 +25,10 @@
 ## 要新图时：自动画图（art-auto 分支）
 单独的分支，不合并进 main。推提示词上去，GitHub Actions 就用 OpenAI 画好，图推回同一个分支。用来画物品、植物、小东西、小图标。
 1. 另开一个资料夹拿这个分支：`git fetch origin art-auto:refs/remotes/origin/art-auto && git worktree add -B art-auto ../art-auto origin/art-auto`。
-2. 写 `prompts/<批>/<名字>.txt`：只写画什么、样子、颜色。画风不用写，`prompts/style.txt` 会自动加上。要照某张图的样子画，在最上面加 `@ref style_reference.png` 和 `@ref refs/<图>.png`。
+2. 写 `prompts/<批>/<名字>.txt`：只写画什么、样子、颜色。画风不用写，`prompts/style.txt` 会自动加上。最上面一定要有 `@ref refs/matte.png`（游戏里哑光的东西；`style_reference.png` 有反光，不要用）。要照某张图的样子画，下面再加一行 `@ref refs/<图>.png`。
 3. commit、`git push origin art-auto`。一次最多画 12 张，其余的下次推 `prompts/` 才画；出错就停，不自动重试；画过的不会重画，要重画就换名字（`fern-v2.txt`），同一样最多三次。
 4. 约两分钟后 `git pull origin art-auto`：图在 `out/<批>/<名字>.png`，结果在 `log/runs.md`。
-5. **自己看过才用**：缩到游戏里的大小，跟旁边的东西摆在庭院上比，线的颜色、粗细、毛边要像一家人。没有比旧的好就留旧的。
+5. **自己看过才用**：缩到游戏里的大小，跟旁边的东西摆在庭院上比，线的颜色、粗细、毛边要像一家人。没有比旧的好就留旧的。我不要光泽感和 AI 感：有白色反光、线太细太滑、每个像同一个模子，就重画。
 6. 放进游戏：在 `tools/yard/drawn.py` 加一行（`SWAP` 换旧图，`POT` 小店盆栽），跑 `python3 tools/yard/drawn.py <art-auto 的资料夹> <名字>`。新东西还要加进 `grow_table.gd`、`yard_goods.gd`、`yard_touch.gd`、`yard_sound.gd`、`yard_wind.gd`、`export_presets.cfg`。
 - 同一个分支也能请 GPT 看图、挑程式的错（只挑，不写）：推 `asks/<名字>.json`，答案在 `answers/<名字>.md`，格式看那个分支的 README。答案要自己核对过才算。仓库是公开的，只放游戏的东西。
 - 不要用来做：猫的图和动作、写程式、故事、音乐。APPROVED.md 里「定版」「共用」的图也不换。
