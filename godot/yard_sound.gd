@@ -18,7 +18,7 @@ const MEOW_LOUD := 0.84          # 录音本来比点击声响很多
 const SOFT := {"kit_soft": 3.3, "meow_soft": 0.68}          # 这两种多大声：照 loud.py，要比歌高 2 dB；小猫那声录得很小声，所以放大
 ## 点庭院的东西发什么声音：名字开头 → 哪一种。没写的 = leaves
 const OF := {"plate": "crate", "stone": "stone", "path": "stone", "chest": "crate", "crate": "crate", "bench": "crate", "cabin": "crate", "wood_fence": "crate", "scratcher": "crate", "tent": "crate",
-	"pond": "water", "goldfish": "water", "fountain": "water", "swing": "rope", "hammock": "rope", "succulent": "pot", "sunflower": "pot", "pot_": "pot",
+	"pond": "water", "goldfish": "water", "fountain": "water", "swing": "rope", "hammock": "rope", "succulent": "pot", "fern": "pot", "crab_cactus": "pot", "spider_plant": "pot", "bamboo": "pot", "violet": "pot", "gerbera": "pot", "air_plant": "pot", "fittonia": "pot", "calathea": "pot", "peperomia": "pot", "cornflower": "pot", "strawberry": "pot", "snapdragon": "pot", "zinnia": "pot", "moth_orchid": "pot", "camellia": "pot", "hibiscus": "pot", "areca": "pot", "banana": "pot", "coconut": "pot", "sunflower": "pot", "pot_": "pot",
 	"lamp": "toggle", "star_lights": "toggle", "chime": "star"}
 ## 小铲子把东西放下来：硬的木头、陶的、软的
 const PUT := {"crate": "put_wood", "pot": "put_clay", "stone": "put_clay", "toggle": "put_clay", "rope": "put_wood"}

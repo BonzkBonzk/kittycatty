@@ -9,7 +9,7 @@ const HOW := {"bush": ["shake", 0.13], "tree": ["shake", 0.03], "back_": ["shake
 	"swing": ["shake", 0.12], "chest": ["shake", 0.03], "trowel": ["shake", 0.16], "plate": ["shake", 0.10], "stone": ["dong", 0.0], "pond": ["ring", 0.0],
 	# 小店买的
 	"crate": ["shake", 0.03], "pinwheel": ["shake", 0.02], "cushion": ["shake", 0.04], "scratcher": ["shake", 0.03], "blanket": ["shake", 0.03], "path": ["dong", 0.0],
-	"wood_fence": ["shake", 0.03], "cat_grass": ["shake", 0.12], "bench": ["shake", 0.02], "lamp": ["shake", 0.02], "succulent": ["shake", 0.08], "sunflower": ["shake", 0.09],
+	"wood_fence": ["shake", 0.03], "cat_grass": ["shake", 0.12], "bench": ["shake", 0.02], "lamp": ["shake", 0.02], "succulent": ["shake", 0.08], "fern": ["shake", 0.08], "crab_cactus": ["shake", 0.08], "spider_plant": ["shake", 0.08], "bamboo": ["shake", 0.08], "violet": ["shake", 0.08], "gerbera": ["shake", 0.08], "air_plant": ["shake", 0.08], "fittonia": ["shake", 0.08], "calathea": ["shake", 0.08], "peperomia": ["shake", 0.08], "cornflower": ["shake", 0.08], "strawberry": ["shake", 0.08], "snapdragon": ["shake", 0.08], "zinnia": ["shake", 0.08], "moth_orchid": ["shake", 0.08], "camellia": ["shake", 0.08], "hibiscus": ["shake", 0.08], "areca": ["shake", 0.08], "banana": ["shake", 0.08], "coconut": ["shake", 0.08], "sunflower": ["shake", 0.09],
 	"umbrella": ["shake", 0.05], "tent": ["shake", 0.03], "chime": ["shake", 0.01], "hammock": ["shake", 0.06], "cabin": ["shake", 0.015],
 	"fountain": ["ring", 0.0], "star_lights": ["shake", 0.03], "goldfish": ["ring", 0.0]}
 const LONG := 1.1
