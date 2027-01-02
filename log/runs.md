@@ -1,0 +1,1 @@
+- 2027-01-02 02:53 UTC run 1: No OPENAI_API_KEY secret. Nothing drawn, nothing spent.
