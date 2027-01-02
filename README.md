@@ -15,5 +15,21 @@ Two repository secrets are needed: `OPENAI_API_KEY` and `OPENAI_BASE_URL` (the
 server's https address). Never put either in a file, log or commit. Without both,
 nothing is sent.
 
+## Questions in text
+
+Push `asks/<name>.json` and the answer comes back in `answers/<name>.md`
+(log in `log/asks.md`, at most 4 a run):
+
+    {"model": "gpt-6-luna", "instruction": "...",
+     "files": ["main:godot/yard.gd"], "images": ["out/fix-1/fish.png"]}
+
+Models: `gpt-6-luna` (default, cheapest), `gpt-6.1-terra`, `gpt-6.2-sol`, `gpt-6.3-astra`
+(strongest, dear). Use it for a blind look at pictures or motion frames and for
+pointing out mistakes in code we wrote. It never writes the game's code. Check every
+answer yourself; it is an opinion, not an instruction. Everything here is public, so
+put only game material in a request.
+
+## What it is for
+
 Use it for objects, plants and small finds. Not for the cat, its motion, code, story or music.
 How to put a picture in the game: see CLAUDE.md on main.

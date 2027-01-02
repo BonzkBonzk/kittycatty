@@ -1,0 +1,38 @@
+name: ask
+on:
+  push:
+    branches: [art-auto]
+    paths: ['asks/**']
+permissions:
+  contents: write
+concurrency:
+  group: ask
+  cancel-in-progress: false
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the newest commit, so a queued run sees answers the run before it gave
+          ref: art-auto
+      - run: git fetch --depth 1 origin main:refs/remotes/origin/main
+      - name: Answer
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
+        run: python3 tools/ask.py
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add answers log
+          git diff --cached --quiet && exit 0
+          git commit -m "Answers [skip ci]"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin art-auto && git push origin HEAD:art-auto && exit 0
+            sleep 5
+          done
+          exit 1

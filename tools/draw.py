@@ -20,6 +20,7 @@ FIELDS = {
 # US dollars per million tokens: picture out, picture in, text in
 PRICE = (30, 8, 5)
 HIDE = []
+LOG = "log/runs.md"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -30,13 +31,18 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 opener = urllib.request.build_opener(NoRedirect)
 
 
-def clean(text):
-    text = re.sub(r"https?://\S+", "[address]", " ".join(str(text).split()))
+def scrub(text):
+    """Take the key, the server and addresses out of anything that gets written down."""
+    text = re.sub(r"https?://\S+", "[address]", str(text))
     for h in HIDE:
         text = re.sub(re.escape(h), "[hidden]", text, flags=re.I)
     text = re.sub(r"sk-\S+", "[key]", text)
     text = re.sub(r"\S+@\S+", "[mail]", text)
-    return re.sub(r"\b\d{1,3}(\.\d{1,3}){3}\b", "[address]", text)[:300]
+    return re.sub(r"\b\d{1,3}(\.\d{1,3}){3}\b", "[address]", text)
+
+
+def clean(text):
+    return scrub(" ".join(str(text).split()))[:300]
 
 
 def say(text):
@@ -44,7 +50,7 @@ def say(text):
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M")
     print(text)
     pathlib.Path("log").mkdir(exist_ok=True)
-    with open("log/runs.md", "a", encoding="utf-8") as f:
+    with open(LOG, "a", encoding="utf-8") as f:
         f.write(f"- {now} UTC run {os.environ.get('GITHUB_RUN_NUMBER', '?')}: {text}\n")
 
 
@@ -105,14 +111,13 @@ def picture(item):
         return r.read()
 
 
-def main():
-    pathlib.Path("out").mkdir(exist_ok=True)
-    pathlib.Path("out/.gitkeep").touch()
+def connect():
+    """(address ending in /v1, headers), or an exit code when a secret is missing or wrong."""
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     raw = os.environ.get("OPENAI_BASE_URL", "").strip()
     missing = [n for n, v in (("OPENAI_API_KEY", key), ("OPENAI_BASE_URL", raw)) if not v]
     if missing:
-        say(f"Missing secret: {', '.join(missing)}. Nothing drawn, nothing spent.")
+        say(f"Missing secret: {', '.join(missing)}. Nothing sent, nothing spent.")
         return 0
     HIDE.extend([key, raw])
     base = base_url(raw)
@@ -122,6 +127,16 @@ def main():
     host = urllib.parse.urlsplit(base).hostname
     HIDE.extend([base, host, *[p for p in host.split(".") if len(p) > 3]])
 
+    return base, {"Authorization": "Bearer " + key, "User-Agent": "kittycatty-draw"}
+
+
+def main():
+    pathlib.Path("out").mkdir(exist_ok=True)
+    pathlib.Path("out/.gitkeep").touch()
+    got = connect()
+    if isinstance(got, int):
+        return got
+    base, head = got
     todo = []
     for p in sorted(pathlib.Path("prompts").glob("*/*.txt")):
         out = pathlib.Path("out") / p.parent.name / (p.stem + ".png")
@@ -131,7 +146,6 @@ def main():
         say("Secrets found. No new prompts, nothing drawn.")
         return 0
 
-    head = {"Authorization": "Bearer " + key, "User-Agent": "kittycatty-draw"}
     limit = MAX
     try:
         with opener.open(urllib.request.Request(base + "/models", headers=head), timeout=30) as r:
