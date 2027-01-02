@@ -20,6 +20,7 @@ jobs:
       - name: Draw
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_BASE_URL }}
         run: python3 tools/draw.py
       - name: Save results
         if: always()
