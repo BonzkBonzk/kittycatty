@@ -18,3 +18,16 @@
 - 2027-01-02 03:15 UTC run 5: out/fix-1/reeds.png: drawn, about US$0.083 at OpenAI's prices
 - 2027-01-02 03:16 UTC run 5: out/fix-1/veg.png: drawn, about US$0.053 at OpenAI's prices
 - 2027-01-02 03:16 UTC run 5: out/fix-1/wing.png: drawn, about US$0.083 at OpenAI's prices
+- 2027-01-02 03:17 UTC run 6: Model list: gpt-image-2.6-sunburst is offered.
+- 2027-01-02 03:17 UTC run 6: out/fix-1/fur-v2.png: drawn, about US$0.037 at OpenAI's prices
+- 2027-01-02 03:17 UTC run 6: out/grow/2-sprout.png: drawn, about US$0.066 at OpenAI's prices
+- 2027-01-02 03:17 UTC run 6: out/grow/1-mound.png: drawn, about US$0.066 at OpenAI's prices
+- 2027-01-02 03:17 UTC run 6: out/fix-1/paw-v2.png: drawn, about US$0.074 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/grow/3-leaves.png: drawn, about US$0.082 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/grow/4-bud.png: drawn, about US$0.082 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/grow/6-open-tulip.png: drawn, about US$0.050 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/grow/5-open-round.png: drawn, about US$0.086 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/treats/chicken.png: drawn, about US$0.054 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/grow/7-open-daisy.png: drawn, about US$0.086 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/treats/pumpkin.png: drawn, about US$0.065 at OpenAI's prices
+- 2027-01-02 03:18 UTC run 6: out/treats/shrimp.png: drawn, about US$0.070 at OpenAI's prices
