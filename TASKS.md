@@ -1,10 +1,12 @@
 # KittyCatty 任务板（唯一的一份）
 
-最后更新 2027-01-02。没做完的事全部在这里，别的清单（HANDOVER、CODEX_TASKS）不再用。
+最后更新 2027-01-02 17:40。没做完的事全部在这里，别的清单（HANDOVER、CODEX_TASKS）不再用。
 
 ## 怎么用
 - **一件事只有一个负责的。** 表里没写你的名字，就不要碰；想接手，先改这里的名字再开工。
-- **游戏程式和猫的动作只由 Claude Code 做。** Duet 不再改 `godot/`、`play/`，只管玩法、规则、台词、歌和音效。GPT 只画东西的图和挑错，经 `art-auto` 分支，由用到图的那一方叫它画。
+- **1 月 9 日 15:59 之前：** 游戏程式由 Duet 写，测试版 `play/yard-test/` 也只由 Duet 更新。Claude Code 只做猫的动作（`cat_actions/`、`cat_*.gd`、`curve_cat.gd`、`godot/art/curve/`、`tools/curve/`），放在 `play/curve/`，不碰庭院、存档、小店和 `play/yard-test/`。要接进庭院的动作，在这里写一行，由 Duet 接。
+- **1 月 9 日 15:59 之后：** 全部交给 Claude Code。Duet 停手，没做完的那一件写清楚做到哪里、在哪个分支。
+- GPT 只画东西的图和挑错，经 `art-auto` 分支，由用到图的那一方叫它画。
 - 开工：先拿最新 main，读 CLAUDE.md、GAME_NOTES.md，再看这份。**一次最多开两条 thread，而且不能碰同一个档案。**
 - 做完：开 PR、合并、更新测试版，在这里把那一行搬去「做完」，写 PR 号码。卡住就写一行原因，做下一件。
 - 只更新测试版 `play/yard-test/`。正式版等故事线做完才动。
@@ -19,7 +21,9 @@
 
 两样东西会抢同一只猫（`cat.hold`）：要用猫之前，先看 `yard.moment.now == ""`，和 `yard.statue.state == "" and not yard.statue.on`；或者叫 `yard.moment.halt()`、`yard.statue.shut()`。
 
-## Claude Code 要做的（照顺序）
+## 游戏程式（9 号前 Duet，之后 Claude Code）
+Duet 分两条线，各自照顺序：**A 线 1 → 2 → 3 → 4**，**B 线 8 → 6 → 7**。做完再接 5、9、10、11、12。合并和更新测试版一次一条。
+
 | # | 做什么 | 要点 |
 |---|---|---|
 | 1 | 爱心接进存档 | PR 113 写好了没合并（草稿），先读里面的 `godot/game/BOND_NOTES.md`。只接喂、清理、摸、玩。`love` 不改。旧存档只换一次 |
@@ -35,26 +39,27 @@
 | 11 | 照等级长大、个性和喜好、试住和离开 | 规则第一部分第 6、11 节。故事的第一只永远不会离开 |
 | 12 | 设置页、存档搬家 | 换手机能把庭院搬过去，贴错不能弄坏现在的存档 |
 
-猫的动作，跟上面的事分开一条做：
-- 小猫的伸爪拍、扑、甩头：等他看过 `play/curve/` 说可以，再放进 `yard_moment.gd` 的 `_play_yarn`、`_play_wind`、`_play_leaf`
+## 猫的动作（Claude Code，现在就做）
+只放 `play/curve/`，照顺序：
+- 小猫的伸爪拍、扑、甩头：先在 `play/curve/` 给他看；他说可以后，由 Duet 接进 `yard_moment.gd`（9 号后由 Claude Code 自己接）
 - 木头猫：中猫的姿势（现在只有小猫会来）、弹起来脚伸开、倒挂抓着树枝、坐垫不盖住耳朵
 - 戴在头上和脖子的 8 样东西，图在 `art-auto` 的 `ready/wear`，要接到猫身上
 - 另外四只猫的坐、打瞌睡、伸懒腰、逗猫棒；瘦、胖、老的跑步和吃饭；之后照 `ACTION_NOTES.md`
 
-有空才做：
+## 有空才做（9 号前 Duet，之后 Claude Code）
 - `check_notes.gd` 的「做事时从猫身上滑：摸猫」时好时坏（没改过的 main 也会）
 - 测试面板用浏览器跑一次 `tools/yard/check_panel.js`
 - `NOTES_ARCHIVE.md` 还写着小纸条经验等他决定：已定，先不补
 - 测试版约 80 MB，查哪些没用到
-- `check_yard.gd` 2027-01-02 有一次「作息说 sleep，猫在 idle」不合格，那次只换了花盆颜色，没改程式
+- `check_yard.gd` 第 8 号（搬过东西的庭院）时好时坏，同一个种子每次结果不一样，没改过的 main 也会：「作息说 sleep，猫在 idle」、「睡在看不到的地方」。要查是猫真的卡住，还是检查本身的问题
 
 最后才做：英文版。换正式版前，`SHOW_CREDITS` 改回 true，查每个声音的授权。
 
-## Duet 要做的
+## Duet 另外要做的
 | 做什么 | 状态 |
 |---|---|
 | 重画 22 张有反光的图 | 做好了，39 张都在 `art-auto` 的 `ready/`，还没放进游戏 |
-| 歌和音效：照他的意见改 | 等他听。他说可以的才交给 Claude Code 放进游戏 |
+| 歌和音效：照他的意见改 | 等他听。他说可以的才放进游戏 |
 | 歌、音效的原档和来源搬上 GitHub | 1 月 8 日前 |
 | 新玩法、规则、台词 | 只写进 `GAME_STORY_AND_RULES.md` 和这份 |
 
